@@ -116,6 +116,7 @@ int64_t Pass::acquire() {
 	ArrayView<int32_t> targets = rows_.target;
 	const ArrayView<const int32_t> stances = rows_.stance;
 	const ArrayView<const int32_t> exits = rows_.exit_left;
+	const ArrayView<const int32_t> stagger = rows_.stagger;
 	const ArrayView<const int32_t> type_speed = types_.speed;
 	const ArrayView<const int32_t> type_armour = types_.armour;
 	const ArrayView<const int32_t> type_acquire = types_.acquire;
@@ -180,7 +181,7 @@ int64_t Pass::acquire() {
 			targets.set(row, 0);
 			continue;
 		}
-		if ((tick + ids.get(row)) % period != 0) {
+		if ((tick + stagger.get(row)) % period != 0) {
 			continue;
 		}
 		const int64_t type = types.get(row);

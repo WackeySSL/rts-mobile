@@ -392,6 +392,9 @@ func _band_hashes(period: int, impl: int) -> PackedInt64Array:
 		world.retarget_period_ticks = period
 	world.add_unit(1, RIFLE, 12500, 5500)
 	world.add_unit(2, RIFLE, 17500, 5500)
+	# Both squads have stagger 0, which is due on tick 0 under any period, so a run of a huge period
+	# would still scan on its first tick; the turns on the ids (1 and 2) keep it silent.
+	Rig.align_line_turns(world)
 	var orders: Array[Command] = [
 		_stamped(Command.attack_move(1, _ids([1]), 22500, 5500), world),
 		_stamped(Command.attack_move(2, _ids([2]), 7500, 5500), world),

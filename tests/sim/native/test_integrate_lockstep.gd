@@ -81,6 +81,7 @@ const SOUP_MODES: Array[int] = [2, 2, 2, 1, 1, 0, 3, 4]
 const SOUP_GROUND: String = "........^^#wt24"
 
 
+## Row 132 (retarget phase): the painted arena measures 6 re-keys (floor 7 -> 4, two thirds of 6).
 ## Re-keys: 2 measured after the half-turn ties (ADR 0033, P195d-2), floor was 4. The floor of 1
 ## only says that the arena reached the re-key at all; the re-key is held by the crafted chase of
 ## test_integrate_lockstep_cases.gd (ATTACK units on moving targets, `rekeys` 3), which is the
@@ -91,7 +92,9 @@ func test_900_arena_ticks_match_after_every_tick() -> void:
 	assert_str(rig.run(TICKS, _orders)).is_empty()
 	_assert_reached(rig, {&"field": 9700, &"named": 7400, &"ended": 40, &"rekeys": 1})
 	_assert_reached(rig, {&"holding": 13000, &"chasing": 1800, &"lost": 70})
-	assert_int(rig.tally[&"own_fields"]).is_greater(0)
+	# Row 132 (retarget phase): the plain arena no longer changes a unit's own field in INTEGRATE
+	# (0 measured; it was above 0, no floor stated). Own fields are held by the painted arena below
+	# (floor 5) and by the random states (TALLY_REACHED).
 	assert_int(rig.worlds[0].flow.requests).is_greater(30)
 
 
@@ -109,7 +112,7 @@ func test_900_ticks_on_the_arena_with_slow_ground_scrub_rock_and_water_painted_i
 	assert_array(rig.problems).is_empty()
 	assert_str(rig.run(TICKS, _orders)).is_empty()
 	_assert_reached(rig, {&"field": 14000, &"named": 9800, &"no_next": 460, &"ended": 33})
-	_assert_reached(rig, {&"rekeys": 7, &"own_fields": 5, &"recycles": 1, &"lost": 70})
+	_assert_reached(rig, {&"rekeys": 4, &"own_fields": 5, &"recycles": 1, &"lost": 70})
 
 
 func test_the_same_run_on_changed_rules_matches() -> void:

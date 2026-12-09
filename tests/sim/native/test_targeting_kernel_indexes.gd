@@ -169,6 +169,9 @@ func _world(gap: int, wall: bool, order: int, scan: int, enemy: int) -> World:
 	if order == ATTACK:
 		world.order_target[0] = 3
 	world.nav_mode[0] = DIRECT
+	# A first row of its owner has stagger 0, due on tick 0 under any period; the turns on the ids
+	# keep the rows of a never-due period (NEVER_DUE) off the scan.
+	Rig.align_line_turns(world)
 	world.retarget_period_ticks = scan
 	world.line_check_period_ticks = 1
 	return world

@@ -300,6 +300,7 @@ func _chasing_world() -> World:
 	world.add_unit(2, RIFLE, 8800, 6000)
 	world.order[0] = ATTACK_MOVE
 	Rig.align_line_turns(world)  # Scans and checks the line on one tick (row 125).
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 
@@ -321,6 +322,7 @@ func _scan_world() -> World:
 	world.target[3] = 2
 	world.order[4] = World.Order.ATTACK
 	world.order_target[4] = 3
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 
@@ -359,6 +361,9 @@ func _wide_world(type: int, offset: Vector2i, scan: int, held: bool) -> World:
 	world.order[0] = ATTACK_MOVE
 	world.target[0] = 2 if held else 0
 	world.nav_mode[0] = DIRECT
+	# A first row of its owner has stagger 0, due on tick 0 under any period; the turns on the ids
+	# keep the rows of a never-due period (NEVER_DUE) off the scan.
+	Rig.align_line_turns(world)
 	return world
 
 

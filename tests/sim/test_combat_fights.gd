@@ -86,11 +86,13 @@ func test_two_equal_groups_that_meet_hold_and_fight_until_both_are_gone() -> voi
 
 
 ## The group that outnumbers the other wins and goes on (the attack-move row of HOW_TO_PLAY, "they
-## stop to fight, then continue"): three blue tanks meet two red ones. The red tanks are removed in
-## ticks 247 and 322, one DIED record each, and no blue tank is lost (84, 138 and 300 hp are left);
-## by tick 413 the last shell has landed and each of the three has gone on to its place at the red
-## start (x 18200, 16933 and 17030, far beyond the 12200 where the fight was; 17000, 17000 and
-## 16608 by tick 404 before ADR 0033, P195d2) and is idle with no navigation mode and no target.
+## stop to fight, then continue"): three blue tanks meet two red ones. Each red tank is removed with
+## one DIED record and no blue tank is lost (84, 138 and 300 hp are left); by tick 423 the last
+## shell has landed and each of the three has gone on to its place at the red start (x 18200, 17243
+## and 17011, far beyond the 12200 where the fight was; 17000, 17000 and 16608 by tick 404 before
+## ADR 0033, P195d2) and is idle with no navigation mode and no target. Re-pinned for row 132
+## (retarget phase): the scan turn is the owner's stagger, not the id, so the volleys of the
+## meeting fall on other ticks (413 and 16933, 17030 before).
 func test_the_larger_group_of_a_meeting_wins_and_goes_on_to_its_goal() -> void:
 	var world: World = _meeting(2)
 	var commands: Array[Command] = _meeting_orders(world, 2)
@@ -105,14 +107,14 @@ func test_the_larger_group_of_a_meeting_wins_and_goes_on_to_its_goal() -> void:
 		if world.owner.count(2) == 0 and world.order.count(IDLE) == world.unit_count():
 			settled_at = tick
 			break
-	assert_int(settled_at).is_equal(413)
+	assert_int(settled_at).is_equal(423)
 	assert_array([gone.values().count(1), gone.values().count(2)]).is_equal([0, 2])
 	assert_array(world.unit_id).is_equal([1, 2, 3])
 	assert_array(world.hp).is_equal([84, 138, 300])
 	assert_array(world.order).is_equal([IDLE, IDLE, IDLE])
 	assert_array(world.nav_mode).is_equal([NONE, NONE, NONE])
 	assert_array(world.target).is_equal([0, 0, 0])
-	assert_array(world.pos_x).is_equal([18200, 16933, 17030])
+	assert_array(world.pos_x).is_equal([18200, 17243, 17011])
 	assert_int(world.max_projectiles - world.proj_free_top).is_equal(0)
 
 
@@ -198,6 +200,7 @@ func test_a_ground_tap_is_followed_once_the_enemy_it_was_fighting_is_dead() -> v
 	var world: World = Rig.data_world()
 	world.add_unit(1, RIFLE, 6000, 6000)
 	world.add_unit(2, RIFLE, 9000, 6000)
+	Rig.align_line_turns(world)
 	world.hp[1] = 24
 	for _tick: int in 10:
 		Sim.step(world, [])

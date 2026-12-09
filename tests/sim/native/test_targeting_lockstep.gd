@@ -61,6 +61,8 @@ const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL
 ## Re-measured with the half-turn ties (ADR 0033, P195d-2): the arena run counts 3,051 locked (floor
 ## was 3,320) and 73 dropped (80); the changed-rules run 1,596 chasing (2,220), 667 line tests
 ## (759) and 59 re-tests (201); the floors are two thirds of those.
+## Row 132 (retarget phase: the scan turn is the stagger, not the id) re-measured the plain arena
+## run at 82 re-tests (floor 115 -> 54, two thirds of 82); no other floor of the run fell below.
 ## The floors of the plain arena run, in two groups: acquisition, then engagement.
 const ARENA_ACQUISITION: Dictionary[StringName, int] = {
 	&"looks": 173000,
@@ -83,7 +85,7 @@ const ARENA_ENGAGEMENT: Dictionary[StringName, int] = {
 	&"chase_starts": 303,
 	&"chase_ends": 298,
 	&"line_checks": 876,
-	&"retests": 115,
+	&"retests": 54,
 	&"clear": 646,
 	&"blocked": 229
 }

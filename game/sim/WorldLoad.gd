@@ -768,7 +768,9 @@ static func size_match_state(world: World) -> void:
 	world.reveal_site.resize(players)
 	world.reveal.resize(players)
 	world.upgrades.resize(players)
-	world.spawned.resize(players)  # Units spawned before prepare() keep their counts.
+	# Units spawned before prepare() keep their counts, also an owner at or above `players`: only grow.
+	if world.spawned.size() < players:
+		world.spawned.resize(players)
 	world.mission_allowed.resize(players * world.type_ids.size())  # MissionLoad forbids some.
 	world.mission_allowed.fill(1)
 	for column_name: StringName in World.PASSENGER_ARRAYS:  # The passenger table: all slots free.

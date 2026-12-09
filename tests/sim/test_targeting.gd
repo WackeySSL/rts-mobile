@@ -112,6 +112,7 @@ func test_a_unit_scans_only_on_the_ticks_its_id_makes_due(
 	world.add_unit(1, RIFLE, 1000, 9000)
 	world.add_unit(1, RIFLE, 5000, 3000)
 	world.add_unit(2, RIFLE, 8000, 3000)
+	Rig.align_line_turns(world)
 	var due: Dictionary[int, Array] = {3: [], 4: []}
 	for tick: int in 15:
 		world.target.fill(0)
@@ -135,6 +136,7 @@ func test_the_period_comes_from_the_rules(impl: int, _test_parameters := _both()
 	world.add_unit(1, RIFLE, 1000, 9000)
 	world.add_unit(1, RIFLE, 5000, 3000)
 	world.add_unit(2, RIFLE, 8000, 3000)
+	Rig.align_line_turns(world)
 	var cases: Dictionary[int, Array] = {3: [0, 3, 6, 9, 12], 1: range(13), 0: range(13)}
 	for period: int in cases:
 		world.retarget_period_ticks = period
@@ -159,6 +161,7 @@ func test_a_valid_target_in_reach_is_kept_over_a_nearer_or_better_new_one(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, ROCKET, 10000, 6000)
 	world.add_unit(2, RIFLE, 13000, 6000)
+	Rig.align_line_turns(world)
 	assert_int(Rig.target_of(world, 1)).is_equal(2)
 	assert_int(world.tick).is_equal(4)
 	world.add_unit(2, RIFLE, 11500, 6000)
@@ -271,6 +274,7 @@ func test_the_grid_is_rebuilt_in_grids_and_targeting_follows_it(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 5000, 3000)
 	world.add_unit(2, RIFLE, 8000, 3000)
+	Rig.align_line_turns(world)
 	world.tick = 4
 	var probe: ViewProbe = ViewProbe.new(world)
 	Sim.step(world, [], probe)
@@ -302,6 +306,7 @@ func test_the_scan_reads_the_grid_of_its_own_tick(impl: int, _test_parameters :=
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 5000, 3000)
 	world.add_unit(2, RIFLE, 15000, 3000)
+	Rig.align_line_turns(world)
 	world.tick = 3
 	Sim.step(world, [])
 	assert_int(world.target[0]).is_equal(0)
@@ -402,6 +407,9 @@ func test_every_target_of_the_arena_match_is_chosen_inside_its_acquirers_sight(
 ## the rules' own).
 func _arena_hashes(period: int, impl: int) -> PackedInt64Array:
 	var world: World = _in(MatchScript.world(42), impl)
+	# The first row of each owner has stagger 0, due on tick 0 under any period: with the turns on
+	# the ids no row scans on tick 0 in the run of a huge period, which is then silent.
+	Rig.align_line_turns(world)
 	if period > 0:
 		world.retarget_period_ticks = period
 	var match_loop: MatchLoop = MatchScript.loop(world, 42)

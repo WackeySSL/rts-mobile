@@ -44,7 +44,9 @@ const ATTACK_SIGHT: int = 30000
 ## tank has 300 hp, so one would die before the end. The hp is raised so that nothing dies here and
 ## the case stays about the pushes; the deaths are test_combat's.
 const ATTACK_HP: int = 1000000
-## A `retarget_period_ticks` that no tick of a test reaches: nobody scans.
+## A `retarget_period_ticks` that no tick of a test reaches, for the rows whose turn is above 0
+## (`GridWorld.align_turns` gives each row its id): a row of stagger 0 is due on tick 0 under any
+## period, so nobody scans only with the turns on the ids.
 const NEVER_DUE: int = 1000000
 ## Two groups of 15 whose paths cross: the north half of the block is sent south of the point, the
 ## south half north of it, 2000 apart, so the two destinations overlap and the groups drive through
@@ -231,6 +233,7 @@ func test_driving_into_the_red_group_shoves_it_aside_and_ends_with_nobody_overla
 ) -> void:
 	var world: World = _scenario_world(impl)
 	world.retarget_period_ticks = NEVER_DUE
+	GridWorld.align_turns(world)
 	var red_before: PackedInt32Array = world.pos_x.slice(30) + world.pos_y.slice(30)
 	var order: Command = Command.attack_move(1, _ids(1, 30), RED_POINT.x, RED_POINT.y)
 	order.tick = world.tick

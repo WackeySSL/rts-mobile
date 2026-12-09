@@ -263,7 +263,9 @@ func test_a_type_without_turret_art_has_hull_and_shadow_only_and_still_turns() -
 	)
 	# Rifle squad 2 (speed 67) drives 4 tiles south: its frames turn, with no turret to turn. A
 	# squad has 8 frames, the even ones, so south is d10 as for a tank.
-	CommandQueue.submit(Command.attack_move(2, PackedInt32Array([2]), 8500, 9500))
+	# A MOVE order, which never acquires: an attack-move would let the squad scan the tank 3 tiles
+	# away on its first tick (its scan turn, whatever it is) and turn towards it, not south.
+	CommandQueue.submit(Command.move(2, PackedInt32Array([2]), 8500, 9500))
 	_runner.run_ticks(1)
 	_render(0.5)
 	assert_float(_layer.heading(1)).is_equal_approx(SOUTH, 0.001)

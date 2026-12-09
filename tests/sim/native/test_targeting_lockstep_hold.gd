@@ -20,6 +20,7 @@ extends GdUnitTestSuite
 const Rig: GDScript = preload("res://tests/sim/support/targeting_lockstep_rig.gd")
 const Orders: GDScript = preload("res://tests/sim/support/targeting_orders.gd")
 const Layers: GDScript = preload("res://tests/sim/support/layer_worlds.gd")
+const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
 const STATES: int = 300
 const FIELDS: int = 12
 const FIELD_TICKS: int = 90
@@ -183,7 +184,7 @@ func test_fields_with_random_stances_match_under_random_waves() -> void:
 
 ## Whether `row` scans on this state's tick.
 func _due(world: World, row: int) -> bool:
-	return (world.tick + world.unit_id[row]) % maxi(world.retarget_period_ticks, 1) == 0
+	return (world.tick + world.stagger[row]) % maxi(world.retarget_period_ticks, 1) == 0
 
 
 ## 1 when the held attack-mover `row` has an enemy in its acquire range but beyond its weapon range
@@ -254,6 +255,8 @@ func _field(salt: int, count: int) -> World:
 func _late_chaser(stance: int) -> World:
 	var world: World = _mover(4500, stance)
 	world.retarget_period_ticks = 5
+	# Id 1 is not due at tick 0 of period 5: its turn is spelled by the id.
+	GridWorld.align_turns(world)
 	world.target[0] = 2
 	world.nav_mode[0] = CHASE
 	return world

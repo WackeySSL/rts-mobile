@@ -39,7 +39,7 @@
 // Range. The pass is exact in int64 while the positions stay within 10^9 milli-tiles of the origin in both axes (a million
 // tiles; a map is a few hundred), so that d2 = dx*dx + dy*dy of any two units stays below 2^63 (at most 8 * 10^18), and while
 // a reach, an acquire range or a minimum range is below 2^31 (an int32 element, whose square is below 2^62), and while
-// `tick + id` (and `tick + stagger`) stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that
+// `tick + id` and `tick + stagger` stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that
 // can overflow: a fog whose sides do not make its cells (`cols * rows == cells`, tested by division, as FogUpdate.run and
 // the FOG kernel test it) is no fog at all and every cell is seen, and a player's block is `(owner - 1) * cells` only for an
 // owner in 1..player_count, where the size of `visible` (`player_count * cells`, checked on entry) bounds it. Past the range the

@@ -276,7 +276,8 @@ order, each phase iterating rows in ascending id order unless noted:
 3. Flow fields: recount references, then advance pending integrations by at most
    `flow_cells_per_tick` cells (ADR 0008).
 4. Rebuild both spatial grids from the positions at the start of the tick (ADR 0008).
-5. Target acquisition, staggered by id (ADR 0009).
+5. Target acquisition, staggered by id (ADR 0009; by the owner's spawn ordinal `stagger` since
+   row 132, 2026-12-09).
 6. Movement intents: order, target, line check, flow field or straight steering (ADR 0008).
 7. Separation pushes, accumulated from start-of-tick positions (ADR 0008).
 8. Integrate: intent plus push, passability slide, clamp, arrival and stall (ADR 0008).

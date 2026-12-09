@@ -6,7 +6,8 @@ extends Resource
 ## a hand-built World's numbers alone. World copies the ints under these names at match start.
 ## Times are ticks and distances are milli-tiles.
 
-## Targeting: a unit scans for a target when (tick + id) % retarget_period_ticks == 0.
+## Targeting: a unit scans for a target when (tick + stagger) % retarget_period_ticks == 0
+## (its ordinal among its owner's spawns; the id until row 132).
 @export var retarget_period_ticks: int = 5
 ## Fog: each player's fog updates once per this many ticks.
 @export var fog_period_ticks: int = 3
