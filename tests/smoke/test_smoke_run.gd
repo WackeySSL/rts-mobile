@@ -737,10 +737,13 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) moved Row
 	# 125's [2, 2, 582], [7, 7, 585] and [0, 0, 487] to [2, 2, 441], [2, 2, 732] and [0, 0, 515].
 	# Every drop is expired.
+	# Row 143 (Hard's all_in_tick 7200 -> 8100, as Normal; Michael 2026-12-09) moved the two Hard
+	# seeds only: [2, 2, 441] -> [3, 2, 505] and [2, 2, 732] -> [8, 8, 564]; Normal seed 1 is
+	# unchanged. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
 	# Row 144 (the repair turn is the rank among the owner's repairers, `repair_rank`, not the index
-	# in the global `repair_rows`) moved Row 132's [2, 2, 441], [2, 2, 732] and [0, 0, 515] to
-	# [4, 4, 462], [0, 0, 734] and [0, 0, 437]. Every drop is expired.
-	var cases: Array = [[1, hard, [4, 4, 462]], [2, hard, [0, 0, 734]], [1, NORMAL, [0, 0, 437]]]
+	# in the global `repair_rows`) moved Row 143's [3, 2, 505], [8, 8, 564] and [0, 0, 515] to
+	# [2, 2, 498], [1, 1, 601] and [0, 0, 437]. Every drop is expired.
+	var cases: Array = [[1, hard, [2, 2, 498]], [2, hard, [1, 1, 601]], [1, NORMAL, [0, 0, 437]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
