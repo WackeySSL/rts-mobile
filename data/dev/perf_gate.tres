@@ -133,8 +133,13 @@ golden_hex = PackedStringArray("89d0cfaaed66512d", "1f8184257d211d40", "10e5856b
 ; Re-pinned for row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) on the base arena: every checkpoint moves
 ; (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
 ; Before: d526d15564dd3c6e 2fd864f713a62de1 11f413688d6ca50e 58ec562efc02182a 8f56ea308fad1f30 776e4884e716f5ca
+; Re-pinned for row 100 (a pushed DIRECT unit checks its line again before it gives up): in this arena the rule fires twice,
+; at tick 635 (unit 88 at (7820, 13017), its line to (8500, 11500) blocked) and at tick 714 (unit 177 at (46217, 13030), pushed
+; against a building, its line to (45500, 11500) blocked), so each unit takes a field instead of going IDLE; the checkpoints
+; from 750 move, the four before stay. Twin and kernel end on the same hashes.
+; Before: a383040abe3e2acb b1f2620a4d4a3e4c 71052d3775dfb858 5698c0575fc12eb5 b7a12494e48f4c01 d3b70672c6c2f471
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("a383040abe3e2acb", "b1f2620a4d4a3e4c", "71052d3775dfb858", "5698c0575fc12eb5", "b7a12494e48f4c01", "d3b70672c6c2f471")
+bases_golden_hex = PackedStringArray("a383040abe3e2acb", "b1f2620a4d4a3e4c", "71052d3775dfb858", "5698c0575fc12eb5", "7328350aae340f0f", "cafc488aedfa6b25")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: 5e5d511dd9da92da 7c795085524d61de d0bddb9c978a690b e8c88943bc1e27bc a44319a7ef6963a2 ca6afb2c52c7c148
