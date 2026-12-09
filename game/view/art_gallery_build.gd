@@ -64,6 +64,7 @@ class AnimPlay:
 	var frames: int = 1
 	var frame_ms: int = 1
 	var shown: int = 0
+	var trimmed: bool = false  ## Whether each frame has its own box (`IsoSheetDef.has_boxes`).
 
 	## The frame `ms` into the loop.
 	func frame_at(ms: float) -> int:
@@ -74,6 +75,8 @@ class AnimPlay:
 		if frame != shown:
 			shown = frame
 			sprite.region_rect = Rect2(atlas.frame_region(base, frame))
+			if trimmed:  # A pre-rendered loop's frames are each trimmed to their box (row 98).
+				sprite.offset = atlas.frame_offset(base, frame)
 
 
 func _init() -> void:
@@ -288,15 +291,17 @@ func _scene_rig(
 		if not sheet.has_part(part):
 			continue
 		var frame: int = hull_dir if part in [&"shadow", &"hull"] else dir
+		# A building's head shows `head_dmg2` at KRITISK (row 114): same canvas, anchor and mount.
+		var drawn: StringName = BuildingDamage.head_part(sheet, _stage) if part == &"head" else part
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.name = String(part).capitalize()
-		sprite.texture = atlas.texture_for(part)
+		sprite.texture = atlas.texture_for(drawn)
 		sprite.region_enabled = true
 		sprite.centered = false
-		sprite.region_rect = Rect2(atlas.region(sheet.art_id, part, frame, triad))
-		_size_sprite(sprite, sheet, part, zoom)
-		if sheet.has_boxes(part):  # A directional frame is trimmed: its own offset (P306).
-			sprite.offset = atlas.frame_offset(atlas.base(sheet.art_id, part, frame, triad), 0)
+		sprite.region_rect = Rect2(atlas.region(sheet.art_id, drawn, frame, triad))
+		_size_sprite(sprite, sheet, drawn, zoom)
+		if sheet.has_boxes(drawn):  # A directional frame is trimmed: its own offset (P306).
+			sprite.offset = atlas.frame_offset(atlas.base(sheet.art_id, drawn, frame, triad), 0)
 		if part == &"shadow":
 			sprite.z_index = SHADOW_Z
 		if part in [&"turret", &"head"]:
@@ -367,6 +372,9 @@ func _anim_sprite(sheet: IsoSheetDef, zoom: float, triad: int) -> Sprite2D:
 	sprite.centered = false
 	sprite.region_rect = Rect2(atlas.frame_region(play.base, 0))
 	_size_sprite(sprite, sheet, &"anim", zoom)
+	play.trimmed = sheet.has_boxes(&"anim")
+	if play.trimmed:
+		sprite.offset = atlas.frame_offset(play.base, 0)
 	play.sprite = sprite
 	_plays.append(play)
 	return sprite

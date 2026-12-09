@@ -176,12 +176,12 @@ func test_the_preview_follows_the_map_and_the_side() -> void:
 	assert_bool(_screen._preview_dim.visible).is_false()
 	_progression.rank_now = 99
 	_screen._refresh()
-	_screen._pick_map(&"map_2")
+	_pick(&"map_2", _screen.side)
 	assert_object(_screen._preview.texture).is_same(
 		MapPreview.texture_for_spec(HERON, _screen.map_spec())
 	)
-	_screen._pick_map(&"kestrel_flats")
-	_screen._pick_side(&"renew")
+	_pick(&"kestrel_flats", _screen.side)
+	_pick(_screen.map_id, &"renew")
 	assert_object(_screen._preview.texture).is_same(
 		MapPreview.texture_for_spec(KESTREL_MIRRORED, _screen.map_spec())
 	)
@@ -197,7 +197,8 @@ func test_a_locked_map_still_shows_its_picture_dimmed_with_its_lock() -> void:
 	)
 	assert_bool(_screen._preview_dim.visible).is_true()
 	assert_str(_screen._preview_dim.theme_type_variation).is_equal("MenuMapPreviewDim")
-	assert_bool(_screen._notes[&"map_2"].visible).is_true()
+	assert_bool(_screen._steppers[&"map"].is_locked()).is_true()
+	assert_str(_screen._steppers[&"map"].note_label.text).is_equal("RANK 2")
 
 
 func test_the_preview_fits_at_the_six_sizes() -> void:
@@ -210,14 +211,23 @@ func test_the_preview_fits_at_the_six_sizes() -> void:
 		assert_float(rect.position.x).override_failure_message(label).is_greater_equal(0.0)
 		assert_float(rect.end.x).override_failure_message(label).is_less_equal(window.end.x)
 		assert_float(rect.size.y).override_failure_message(label).is_greater(UiScale.dp(60.0))
-		# The picture sits above the map rows, and the rows keep their touch size.
-		var first_row: Rect2 = _screen._map_cards[&"kestrel_flats"].get_global_rect()
-		assert_float(rect.end.y).override_failure_message(label).is_less_equal(first_row.position.y)
-		assert_float(first_row.size.y).override_failure_message(label).is_greater_equal(
-			UiScale.dp(48.0) - 0.5
+		# The picture stands left of the steppers where the room holds two panes, else above them.
+		var rows: Rect2 = _screen._rows.get_global_rect()
+		if _screen._two:
+			assert_float(rect.end.x).override_failure_message(label).is_less_equal(rows.position.x)
+		else:
+			assert_float(rect.end.y).override_failure_message(label).is_less_equal(rows.position.y)
+		assert_float(rect.size.y).override_failure_message(label).is_less_equal(
+			UiScale.dp(MapSelect.PREVIEW_MAX_DP) + UiScale.dp(16.0)
 		)
 		assert_int(slot.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 		_close()
+
+
+func _pick(map: StringName, side: StringName) -> void:
+	_screen.map_id = map
+	_screen.side = side
+	_screen._refresh()
 
 
 func _centre(image: Image, cell: Vector2i) -> Color:
@@ -295,7 +305,7 @@ func test_each_opening_draws_a_fresh_map_seed_from_the_flows_source() -> void:
 	_close()
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	assert_int(_screen.map_spec().map_seed).is_equal(MapCode.SEED_MAX)  # Masked into range.
-	_screen._pick_side(&"renew")
+	_pick(_screen.map_id, &"renew")
 	assert_int(_screen.map_spec().map_seed).is_equal(MapCode.SEED_MAX)  # A pick keeps the map.
 
 

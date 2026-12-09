@@ -175,7 +175,7 @@ func test_vehicles_have_16_directions_squads_8_and_a_turret_or_head_16() -> void
 		for part: StringName in [&"turret", &"head"]:
 			if model.parts().has(part):
 				assert_array(model.directions(part)).is_equal(range(16))
-				for dir: int in 16:
+				for dir: int in 16 if svg else 0:
 					assert_bool(_fresh.has(ArtGen.frame_path(model, part, dir))).is_true()
 
 

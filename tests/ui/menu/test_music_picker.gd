@@ -1,13 +1,14 @@
 extends GdUnitTestSuite
 ## The Battle music playlist of plan row M4: the prefs round trip of the OFF list (all ON when
 ## nothing or junk is saved), the Settings entry only while an in-match track is in the build and
-## reading "n OF m ON", the rows (one per track, PLAY and ON/OFF, 48 dp), multi-select that saves
-## and reaches `MatchMusic`, the last-ON guard and its note, PLAY/STOP/switch in the menu (the menu
-## music returns on STOP and on close) and in a match. No orphan node and no running tween after
-## a case. The six sizes are in test_menu_six_sizes.gd.
+## reading "BATTLE MUSIC", the rows (one per track, PLAY and ON/OFF, 48 dp), multi-select that
+## saves and reaches `MatchMusic`, the last-ON guard and its note, PLAY/STOP/switch in the menu
+## (the menu music returns on STOP and on close) and in a match. No orphan node and no running
+## tween after a case. The six sizes are in test_menu_six_sizes.gd.
 
 const Fixtures: GDScript = preload("res://tests/view/audio/support/music_fixtures.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const TOUCH_DP: float = 48.0
 
 var _service: Node
@@ -19,9 +20,13 @@ var _orphans_before: int = 0
 ## The tweens already running before a case (another suite's may still be fading out): a case may
 ## start none that outlives it, whether or not those earlier ones finish during it.
 var _tweens_before: Array[Tween] = []
+## The window size before a case: the floor cases set a profile's size, and a later suite that
+## reads the orientation from the window (the pause menu's banner, upright only) must not see it.
+var _window_size_before: Vector2i
 
 
 func before_test() -> void:
+	_window_size_before = get_window().size
 	PrefsRig.begin()
 	_orphans_before = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	_tweens_before = get_tree().get_processed_tweens()
@@ -43,6 +48,8 @@ func after_test() -> void:
 	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).is_equal(
 		_orphans_before
 	)
+	UiScale.clear_override()
+	get_window().size = _window_size_before
 	PrefsRig.end()
 
 
@@ -110,11 +117,11 @@ func test_settings_shows_the_entry_only_while_a_track_is_in_the_build() -> void:
 	assert_object(bare.match_music_button).is_null()
 	_stack.free()
 	_service.free()
-	MenuPrefs.set_match_music_off([&"t99"])  # Unknown: ignored in the count.
+	MenuPrefs.set_match_music_off([&"t99"])  # Unknown ids are ignored.
 	_boot(3)
 	var screen: SettingsScreen = _settings()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 3 OF 3 ON")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC \u203a")
 	screen.match_music_button.pressed.emit()
 	await await_idle_frame()
 	var picker: MusicPickerScreen = _stack.current() as MusicPickerScreen
@@ -122,7 +129,7 @@ func test_settings_shows_the_entry_only_while_a_track_is_in_the_build() -> void:
 	_toggle(picker, &"t02")
 	_stack.back()
 	await await_idle_frame()
-	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC: 2 OF 3 ON")
+	assert_str(screen.match_music_button.text).is_equal("BATTLE MUSIC \u203a")
 
 
 func test_the_rows_show_play_and_on_off_at_48_dp_with_all_on_by_default() -> void:
@@ -209,3 +216,87 @@ func test_in_a_match_play_plays_now_and_stop_moves_on() -> void:
 	_stack.back()
 	await await_idle_frame()
 	assert_bool(_music.is_running()).is_true()
+
+
+# ---- The pages (NS12). ----
+
+
+## The picker of `count` tracks on the smallest phone `profile_name` names, settled.
+func _paged(count: int, profile_name: StringName) -> MusicPickerScreen:
+	var profile: UiMetrics = UiProfiles.smallest_phone()[profile_name]
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_boot(count)
+	_stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var picker: MusicPickerScreen = _picker()
+	for _frame: int in range(4):
+		await await_idle_frame()
+	return picker
+
+
+func _visible_ids(picker: MusicPickerScreen) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in picker.toggles:
+		if picker.toggles[id].is_visible_in_tree():
+			out.append(id)
+	return out
+
+
+func test_every_track_is_on_exactly_one_page_in_order_and_the_count_follows_the_room() -> void:
+	for profile_name: StringName in UiProfiles.smallest_phone():
+		var picker: MusicPickerScreen = await _paged(12, profile_name)
+		var seen: Array[StringName] = []
+		var guard: int = 0
+		while guard < 20:
+			guard += 1
+			seen.append_array(_visible_ids(picker))
+			if picker.pager_next.disabled:
+				break
+			picker.pager_next.pressed.emit()
+			await await_idle_frame()
+		var all: Array[StringName] = picker.toggles.keys()
+		assert_array(seen).override_failure_message(str(profile_name)).is_equal(all)
+		assert_int(picker.list.pages()).is_equal(
+			ceili(12.0 / float(picker.list.columns() * picker.list.rows()))
+		)
+		assert_bool(picker.list.pages() > 1).override_failure_message(str(profile_name)).is_true()
+		_stack.free()
+		_service.free()
+		UiScale.clear_override()
+
+
+func test_the_pager_shows_only_above_one_page() -> void:
+	var one: MusicPickerScreen = await _paged(2, &"smallest")
+	assert_int(one.list.pages()).is_equal(1)
+	assert_bool(one.pager.visible).is_false()
+	_stack.free()
+	_service.free()
+	var many: MusicPickerScreen = await _paged(12, &"smallest")
+	assert_bool(many.pager.visible).is_true()
+	assert_str(many.pager_label.text.strip_edges()).is_equal("1 / %d" % many.list.pages())
+	assert_bool(many.pager_prev.disabled).is_true()
+
+
+func test_a_toggle_on_page_two_saves() -> void:
+	var picker: MusicPickerScreen = await _paged(12, &"smallest")
+	picker.pager_next.pressed.emit()
+	await await_idle_frame()
+	var id: StringName = _visible_ids(picker)[0]
+	assert_bool(picker.list.page() > 0).is_true()
+	picker.toggles[id].button_pressed = false  # As a tap does.
+	assert_array(MenuPrefs.match_music_off()).contains_exactly([id])
+	assert_bool(_music.is_on(id)).is_false()
+
+
+func test_a_turn_keeps_the_pages_first_track_in_view() -> void:
+	var picker: MusicPickerScreen = await _paged(12, &"smallest")
+	picker.pager_next.pressed.emit()
+	await await_idle_frame()
+	var first: StringName = _visible_ids(picker)[0]
+	var profile: UiMetrics = UiProfiles.smallest_phone()[&"smallest_portrait"]
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	for _frame: int in range(4):
+		await await_idle_frame()
+	assert_bool(_visible_ids(picker).has(first)).is_true()

@@ -1,41 +1,50 @@
 class_name SettingsScreen
 extends MenuScreen
-## The Settings screen (plan P526, ADR 0043 section 5): Sound, Music, Voices and Commander steps
-## (saved, and put on `AudioService` at once; Voices is the unit voice lines' bus, ADR 0057 section
-## 9, Commander the commander event lines', its Amendment 1), Commander voice (ON or OFF),
-## Battle music (plan row M4: opens the `MusicPickerScreen` playlist; only while an in-match
-## track is in the build),
-## Vibration (`HudPrefs`), Reduced effects (saved in `MenuPrefs`; a match reads it at its start,
-## never during one), Privacy options (only when the consent service says
-## they are required; the tap awaits its form), the empty `PurchaseSlot` (Phase 6's Remove ads /
-## Restore; a VBoxContainer, not a plain Container, so it takes its child's size, and it is hidden
-## and 0 tall while no child shows),
-## Replay tutorial, How to play and Licences through `MenuRoutes` (a route nobody registered
-## leaves its button present and disabled) and Developer (debug and `dev_menu` builds), which
-## changes to the dev menu scene through `DevRoutes` and needs no route.
-## In battle (opened from the pause menu) no purchase slot and no privacy row (Michael, 2026-11-17).
-## The saved volume reaches `AudioService` from `MenuFlow._ready`; the reduced switch reaches the
-## intro, the menu stack and the next match's `LifeSettings` from `MenuFlow` (P526b). No Command,
-## no sim. The footer's back link leaves it (the web has no back event, P672a). The foot
-## banner slot stays empty and 0 tall until Phase 6's band.
+## The Settings screen (plan P526, ADR 0043 section 5; tabs from plan row NS11, ADR 0066 section 5).
+## Four tabs on a `MenuTabs` row (icon over word, row 112), each at most three rows so none scrolls:
+## - SOUND: Sound and Music steps (saved, and put on `AudioService` at once) and Battle music (plan
+##   row M4: opens the `MusicPickerScreen`; only while an in-match track is in the build);
+## - VOICES: Voices (the unit voice lines' bus, ADR 0057 section 9), Commander (the commander event
+##   lines', its Amendment 1) and Commander voice (ON or OFF);
+## - GAME: Vibration (`HudPrefs`) and Reduced effects (`MenuPrefs`; a match reads it at its start,
+##   never during one) as one row of two chips, Replay tutorial (a route; never in a battle) and
+##   Developer (debug and `dev_menu` builds), which changes to the dev menu scene through
+##   `DevRoutes` and needs no route;
+## - ACCOUNT: Privacy options (only when the consent service says they are required; the tap awaits
+##   its form) and the `PurchaseSlot` (Phase 6's Remove ads / Restore; a VBoxContainer, not a plain
+##   Container, so it takes its child's size, and it is hidden and 0 tall while no child shows).
+##   The tab is not built in battle (opened from the pause menu: no purchase slot and no privacy
+##   row, Michael, 2026-11-17), and it hides while it would be empty (the store is known to be out
+##   of reach and privacy is not required).
+## How to play and Licences are in MORE (NS10). A route nobody registered leaves its button present
+## and disabled. The saved volume reaches `AudioService` from `MenuFlow._ready`; the reduced switch
+## reaches the intro, the menu stack and the next match's `LifeSettings` from `MenuFlow` (P526b). No
+## Command, no sim. The footer's back link leaves it (the web has no back event, P672a).
 
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(88.0, 48.0)
+const CHIP_DP: Vector2 = Vector2(56.0, 48.0)
+const SLIDER_MIN_DP: float = 120.0  ## A slider stays a usable target however long a name is.
+const WIDE_DP: float = 540.0  ## From this measured width a slider row sizes its name to its word.
+const MAX_DP: float = 720.0  ## The widest the column grows (a tablet); the floor phone is 592.
+const CHIP_GAP_DP: float = 4.0  ## Inside a chip and between two of them: its word needs the room.
 const VALUE_DP: Vector2 = Vector2(32.0, 0.0)
 const LABEL_DP: Vector2 = Vector2(96.0, 0.0)
 const TITLE: String = "SETTINGS"
+## The tabs' art under assets/art/svg/icons, in the tabs' order (row 112).
+const TAB_ICONS: Array[String] = ["tab_sound", "tab_voices", "tab_game", "tab_account"]
 const SOUND: String = "SOUND"
 const MUSIC: String = "MUSIC"
 const VOICES: String = "VOICES"
+const GAME: String = "GAME"
+const ACCOUNT: String = "ACCOUNT"
 const COMMANDER: String = "COMMANDER"
 const COMMANDER_VOICE: String = "COMMANDER VOICE"
 const BATTLE_MUSIC: String = "BATTLE MUSIC"
 const VIBRATION: String = "VIBRATION"
 const REDUCED: String = "REDUCED EFFECTS"
 const PRIVACY: String = "PRIVACY OPTIONS"
-const HOW_TO_PLAY: String = "HOW TO PLAY"
 const REPLAY: String = "REPLAY TUTORIAL"
-const LICENCES_TEXT: String = "LICENCES"
 const DEVELOPER_TEXT: String = "DEVELOPER"
 const ON: String = "ON"
 const OFF: String = "OFF"
@@ -51,6 +60,9 @@ var open_dev: Callable = _open_dev
 ## Whether a match is running (opened from the pause menu); tests replace it.
 var in_match: Callable = _in_match
 
+## The tab row and its panes (one per tab, in the tabs' order; the rows of a tab stand in its pane).
+var tabs: MenuTabs
+var panes: Array[VBoxContainer] = []
 var purchase_slot: VBoxContainer
 var remove_rows: RemoveAdsRows
 var sound_slider: HSlider
@@ -63,21 +75,38 @@ var match_music_button: Button
 var vibration_toggle: Button
 var reduced_toggle: Button
 var privacy_button: Button
+var _pane: VBoxContainer
 var _routed: Dictionary[Button, StringName] = {}
 var _asking: bool = false
 var _built: bool = false
 
 
 func _ready() -> void:
+	top_left = true  # The title and the column stand at the top left, as a `MenuLevel` does.
 	super()
-	# The page is long (the match music list) and scrolls on smaller screens: the bar's width stays
-	# reserved, so buying Remove ads (the page then fits) does not shift the column sideways.
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	var tree: SceneTree = get_tree()
 	audio = audio if audio != null else tree.root.get_node_or_null("AudioService")
 	ad_service = ad_service if ad_service != null else tree.root.get_node_or_null("AdService")
 	_heading()
+	var battle: bool = in_match.call()  # In battle no ACCOUNT tab exists, so no widget lands there.
+	var words: PackedStringArray = [tr(SOUND), tr(VOICES), tr(GAME)]
+	if not battle:
+		words.append(tr(ACCOUNT))
+	tabs = MenuTabs.new()
+	tabs.name = &"Tabs"
+	column.add_child(tabs)
+	var icons: Array[Texture2D] = []
+	for art: String in TAB_ICONS.slice(0, words.size()):
+		icons.append(MenuTabs.icon(art))
+	tabs.set_tabs(words, icons)  # Icon over word, the NS8 tab form (row 112).
+	tabs.tab_changed.connect(_show_pane)
+	for _word: String in words:
+		var pane: VBoxContainer = VBoxContainer.new()
+		pane.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+		column.add_child(pane)
+		panes.append(pane)
 	var top: int = _top_step()
+	_pane = panes[0]
 	var sound: int = _initial(&"Sfx", MenuPrefs.sound_step)
 	var music: int = _initial(&"Music", MenuPrefs.music_step)
 	sound_slider = _slider(
@@ -86,6 +115,11 @@ func _ready() -> void:
 	music_slider = _slider(
 		MUSIC, top, music, _on_music, _chip_muted(&"Music", music, MenuPrefs.music_step)
 	)
+	var tracks: MusicCatalog = _match_catalog()
+	if tracks != null and not tracks.available().is_empty():
+		match_music_button = _into_pane(add_button("", _open_music))
+		match_music_button.alignment = HORIZONTAL_ALIGNMENT_LEFT  # A row that opens a level.
+	_pane = panes[1]
 	var voice: int = _initial(&"Voice", MenuPrefs.voice_step)
 	voice_slider = _slider(
 		VOICES, top, voice, _on_voice, _chip_muted(&"Voice", voice, MenuPrefs.voice_step)
@@ -99,32 +133,68 @@ func _ready() -> void:
 		_chip_muted(&"Commander", commander, MenuPrefs.commander_step)
 	)
 	commander_toggle = _toggle(COMMANDER_VOICE, _commander_on(), _on_commander_voice)
-	var tracks: MusicCatalog = _match_catalog()
-	if tracks != null and not tracks.available().is_empty():
-		match_music_button = add_button("", _open_music)
-	vibration_toggle = _toggle(VIBRATION, HudPrefs.haptics_enabled(), _on_vibration)
-	reduced_toggle = _toggle(REDUCED, MenuPrefs.reduced_effects(), _on_reduced)
-	if not in_match.call():  # In battle neither node exists, so no widget can land there.
-		privacy_button = add_button(tr(PRIVACY), _ask_privacy)
+	_pane = panes[2]
+	var chips: HBoxContainer = HBoxContainer.new()
+	chips.add_theme_constant_override("separation", roundi(UiScale.dp(2.0 * CHIP_GAP_DP)))
+	_pane.add_child(chips)
+	vibration_toggle = _toggle(VIBRATION, HudPrefs.haptics_enabled(), _on_vibration, chips)
+	reduced_toggle = _toggle(REDUCED, MenuPrefs.reduced_effects(), _on_reduced, chips)
+	if not battle:  # A lesson starts a new match: never over the one that is running.
+		_route_button(REPLAY, MenuRoutes.TUTORIAL)
+	if dev_enabled.call():
+		_into_pane(add_button(tr(DEVELOPER_TEXT), func() -> void: open_dev.call()))
+	if not battle:
+		_pane = panes[3]
+		privacy_button = _into_pane(add_button(tr(PRIVACY), _ask_privacy))
 		purchase_slot = VBoxContainer.new()
 		purchase_slot.name = &"PurchaseSlot"
 		purchase_slot.visible = false
 		purchase_slot.child_entered_tree.connect(_watch_slot_child)
 		purchase_slot.child_exiting_tree.connect(_sync_later)
-		column.add_child(purchase_slot)
+		_pane.add_child(purchase_slot)
 		remove_rows = RemoveAdsRows.new()
 		remove_rows.service = ad_service
 		purchase_slot.add_child(remove_rows)  # P434: hides itself with no store (or no AdService).
-	if not in_match.call():  # A lesson starts a new match: never over the one that is running.
-		_route_button(REPLAY, MenuRoutes.TUTORIAL)
-	_route_button(HOW_TO_PLAY, MenuRoutes.HOW_TO_PLAY)
-	_route_button(LICENCES_TEXT, MenuRoutes.LICENCES)
-	if dev_enabled.call():
-		add_button(tr(DEVELOPER_TEXT), func() -> void: open_dev.call())
+	_show_pane(0)
+	_fit_labels()
 	use_footer()  # The back link: the web has no back event (P672a).
 	_built = true
 	_listen()
 	_refresh()
+
+
+## The column takes the whole room inside the gaps and the safe area (the NS5 mockup), measured, in
+## either orientation; on a tablet it stops at `MAX_DP`, which the smallest phone never reaches.
+func _apply() -> void:
+	super()
+	if column != null:
+		column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(MAX_DP))
+		_fit_labels()
+
+
+## Where the room is wide (`WIDE_DP`, measured, never the orientation) the name of a slider row is
+## as wide as the widest name on its tab plus the gap, and the slider takes the rest of the row;
+## narrower, the name and the slider share the row as before. The words are measured as drawn.
+func _fit_labels() -> void:
+	var wide: bool = column.custom_minimum_size.x >= UiScale.dp(WIDE_DP)
+	for pane: VBoxContainer in panes:
+		var names: Array[Label] = []
+		for row: Node in pane.get_children():
+			var name_label: Label = row.get_child(1) as Label if row is HBoxContainer else null
+			if name_label != null and row.get_child(row.get_child_count() - 2) is TouchSlider:
+				names.append(name_label)
+		var widest: float = 0.0
+		for name_label: Label in names:
+			var font: Font = name_label.get_theme_font("font")
+			var size: int = name_label.get_theme_font_size("font_size")
+			widest = maxf(widest, font.get_string_size(name_label.text, 0, -1.0, size).x)
+		for name_label: Label in names:
+			var floor_dp: DpMinSize = name_label.get_child(0) as DpMinSize
+			var dp_now: float = UiScale.dp(1.0)
+			floor_dp.min_dp.x = (widest / dp_now + GAP_DP) if wide else LABEL_DP.x
+			name_label.size_flags_horizontal = (
+				Control.SIZE_FILL if wide else Control.SIZE_EXPAND_FILL
+			)
 
 
 func _notification(what: int) -> void:
@@ -152,15 +222,14 @@ func _listen() -> void:
 
 func _refresh() -> void:
 	if match_music_button != null:
-		match_music_button.text = (
-			"%s: %s" % [tr(BATTLE_MUSIC), MusicPickerScreen.summary(_match_catalog())]
-		)
+		match_music_button.text = tr(BATTLE_MUSIC) + " \u203a"
 	for button: Button in _routed:
 		button.disabled = not routes.has(_routed[button])
 	if privacy_button != null:
 		privacy_button.visible = (
 			ad_service != null and ad_service.call("is_privacy_options_required")
 		)
+		_sync_account()
 
 
 func _ask_privacy() -> void:
@@ -296,6 +365,26 @@ func _sync_slot() -> void:
 		if child is Control and (child as Control).visible:
 			any = true
 	purchase_slot.visible = any
+	_sync_account()
+
+
+## Opens tab `index`'s pane and closes the others.
+func _show_pane(index: int) -> void:
+	for at: int in panes.size():
+		panes[at].visible = at == index
+
+
+## The ACCOUNT tab shows while it has a row: a purchase row, or the privacy row. A store known to be
+## out of reach with no privacy form needed leaves it empty, so it hides (and the open tab moves to
+## the first when it was the open one).
+func _sync_account() -> void:
+	if tabs == null or panes.size() < 4 or purchase_slot == null:
+		return
+	var has_row: bool = purchase_slot.visible or (privacy_button != null and privacy_button.visible)
+	tabs.set_tab_visible(3, has_row)
+	if not has_row and tabs.selected == 3:
+		tabs.select(0)
+		_show_pane(0)
 
 
 func _in_match() -> bool:
@@ -307,14 +396,20 @@ func _open_dev() -> void:
 
 
 func _route_button(text: String, route: StringName) -> void:
-	_routed[add_button(tr(text), _open.bind(route))] = route
+	_routed[_into_pane(add_button(tr(text), _open.bind(route)))] = route
+
+
+## Moves a row `add_button` put at the column's end into the pane being built.
+func _into_pane(control: Button) -> Button:
+	control.reparent(_pane, false)
+	return control
 
 
 func _heading() -> void:
 	var label: Label = Label.new()
 	label.text = tr(TITLE)
 	label.theme_type_variation = &"CapsTitle"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(label)
 
 
@@ -329,7 +424,7 @@ func _slider(text: String, top: int, value: int, changed: Callable, muted: bool)
 	slider.value = float(value)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_floor(slider, ROW_DP)
+	_floor(slider, Vector2(SLIDER_MIN_DP, ROW_DP.y))
 	row.add_child(slider)
 	var number: Label = Label.new()
 	number.name = &"Value"
@@ -346,12 +441,12 @@ func _set_label(slider: HSlider, value: float) -> void:
 
 
 ## A row with a name and a button that reads ON or OFF (the words, never colour alone).
-func _toggle(text: String, on: bool, changed: Callable) -> Button:
-	var row: HBoxContainer = _row(text)
+func _toggle(text: String, on: bool, changed: Callable, into: Container = null) -> Button:
+	var row: HBoxContainer = _row(text, into)
 	var button: Button = Button.new()
 	button.toggle_mode = true
 	button.button_pressed = on
-	_floor(button, TOGGLE_DP)
+	_floor(button, TOGGLE_DP if into == null else CHIP_DP)
 	row.add_child(button)
 	_show_state(button)
 	button.toggled.connect(changed)
@@ -363,17 +458,20 @@ func _show_state(button: Button) -> void:
 	button.theme_type_variation = &"MenuToggle" if button.button_pressed else &"MenuToggleOff"
 
 
-func _row(text: String) -> HBoxContainer:
+## A name and its control; in a chip row (`into`) the row shares the line with its neighbour.
+func _row(text: String, into: Container = null) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	var gap: float = GAP_DP if into == null else CHIP_GAP_DP
+	row.add_theme_constant_override("separation", roundi(UiScale.dp(gap)))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_floor(row, ROW_DP)
-	column.add_child(row)
+	(into if into != null else _pane).add_child(row)
 	var label: Label = Label.new()
 	label.text = tr(text)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_floor(label, LABEL_DP)
+	_floor(label, LABEL_DP if into == null else Vector2.ZERO)
 	row.add_child(label)
 	return row
 

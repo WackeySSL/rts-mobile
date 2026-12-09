@@ -90,7 +90,7 @@ Details: skill `touch-ui-rules`.
 ## Monetization rules
 No ad on the battle screen, except one banner at the foot of the open pause menu (Michael,
 2026-11-05), at least 16 dp from any button; no rewarded or interstitial ad on the pause menu.
-Rewarded ads only on explicit player choice. Interstitials only between matches, capped. Banners
+No banner on the pause menu during a tutorial lesson (Michael, 2026-12-08). Rewarded ads only on explicit player choice. Interstitials only between matches, capped. Banners
 only in menus and at that foot. Debug builds use Google test ad IDs; the internal-testing build
 carries the real AdMob App ID with Google's test ad units; real ad unit IDs are injected only by the
 release workflow (Michael, 2026-11-17). UMP consent before any ad request. Details: skill
