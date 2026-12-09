@@ -629,6 +629,7 @@ static func _collect_blobs(
 			continue
 		var slot: StringName = StringName("blob:%d" % foot)
 		plan.images[slot] = blob
+		plan.blob_feet[slot] = foot
 		plan.sizes[slot] = blob.get_size()
 		var used: Rect2i = blob.get_used_rect()
 		plan.boxes[slot] = used.grow(1).intersection(Rect2i(Vector2i.ZERO, blob.get_size()))
@@ -882,8 +883,8 @@ func _bake(
 	for page: int in PAGES:
 		_page_textures[page] = texture(page)
 	var offsets: Dictionary[StringName, Vector2] = _slot_offsets(plan, scale)
-	for slot: StringName in plan.images:
-		blob_canvases[int(String(slot).trim_prefix("blob:"))] = plan.sizes[slot]
+	for slot: StringName in plan.blob_feet:
+		blob_canvases[plan.blob_feet[slot]] = plan.sizes[slot]
 	var at: int = 0
 	for group: int in plan.keys.size():
 		var span: int = plan.spans[group]
@@ -954,6 +955,7 @@ class Plan:
 	var texts: Dictionary[StringName, String] = {}
 	var pngs: Dictionary[StringName, String] = {}  ## A PNG slot -> its file.
 	var images: Dictionary[StringName, Image] = {}  ## A slot made in memory (a blob) -> its image.
+	var blob_feet: Dictionary[StringName, int] = {}  ## A blob's slot -> its footprint (P687e).
 	var owners: Dictionary[StringName, int] = {}  ## A PNG slot -> its player, -1 when shared.
 	var sizes: Dictionary[StringName, Vector2i] = {}
 	var parts: Dictionary[StringName, StringName] = {}  ## Slot -> the part it is a frame of.
