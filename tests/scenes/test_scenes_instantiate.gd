@@ -8,19 +8,18 @@ extends GdUnitTestSuite
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const SCENES_DIR: String = "res://scenes"
+const AdConsentSnapshot: GDScript = preload("res://tests/support/ad_consent_snapshot.gd")
 
 ## The main scene's menu asks the AdService autoload for consent; put the answer back after.
-var _ads_before: Dictionary = {}
+var _consent: Dictionary[StringName, Variant] = {}
 
 
 func before_test() -> void:
-	for key: String in ["_consent_known", "_can_request_ads", "_initialised"]:
-		_ads_before[key] = AdService.get(key)
+	_consent = AdConsentSnapshot.take()
 
 
 func after_test() -> void:
-	for key: String in _ads_before:
-		AdService.set(key, _ads_before[key])
+	AdConsentSnapshot.restore(_consent)
 
 
 func test_every_scene_instantiates_and_survives_a_frame() -> void:

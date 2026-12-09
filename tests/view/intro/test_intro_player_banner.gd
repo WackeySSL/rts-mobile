@@ -8,12 +8,13 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
 const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
+const AdConsentSnapshot: GDScript = preload("res://tests/support/ad_consent_snapshot.gd")
 
 var _rig: IntroRig = IntroRig.new()
 var _window_size_before: Vector2i
 var _set_up: bool = false
 ## The real main menu asks the AdService autoload for consent; put its answer back after.
-var _ads_before: Dictionary = {}
+var _consent: Dictionary[StringName, Variant] = {}
 
 
 func before() -> void:
@@ -24,8 +25,7 @@ func before_test() -> void:
 	# A save with some play history: no first-launch lesson starts from the menu (as in the exit
 	# suite).
 	PrefsRig.begin()
-	for key: String in ["_consent_known", "_can_request_ads", "_initialised"]:
-		_ads_before[key] = AdService.get(key)
+	_consent = AdConsentSnapshot.take()
 	SaveService.set_section(&"progress", {"xp": 10})
 
 
@@ -34,8 +34,7 @@ func after_test() -> void:
 		_rig.teardown(self)
 		_set_up = false
 	PrefsRig.end()
-	for key: String in _ads_before:
-		AdService.set(key, _ads_before[key])
+	AdConsentSnapshot.restore(_consent)
 	UiStateGuard.restore(get_window(), _window_size_before)
 
 

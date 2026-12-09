@@ -8,12 +8,13 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
 const UiStateGuard: GDScript = preload("res://tests/support/ui_state_guard.gd")
+const AdConsentSnapshot: GDScript = preload("res://tests/support/ad_consent_snapshot.gd")
 
 var _rig: IntroRig = IntroRig.new()
 var _size: Vector2 = Vector2(ScreenSizes.ALL[0])
 var _window_size_before: Vector2i
 ## The hand-over's real menu asks the AdService autoload for consent; put its answer back after.
-var _ads_before: Dictionary = {}
+var _consent: Dictionary[StringName, Variant] = {}
 
 
 func before() -> void:
@@ -25,8 +26,7 @@ func before_test() -> void:
 	# The hand-over opens the real main menu, whose first-launch offer would start Basics on a save
 	# with no play history (P544): this save has some, so no lesson and no match scene starts.
 	PrefsRig.begin()
-	for key: String in ["_consent_known", "_can_request_ads", "_initialised"]:
-		_ads_before[key] = AdService.get(key)
+	_consent = AdConsentSnapshot.take()
 	SaveService.set_section(&"progress", {"xp": 10})
 	var profile: UiMetrics = _profile_with_window(Vector2i(_size))
 	UiScale.set_override(profile)
@@ -37,8 +37,7 @@ func before_test() -> void:
 func after_test() -> void:
 	_rig.teardown(self)
 	PrefsRig.end()
-	for key: String in _ads_before:
-		AdService.set(key, _ads_before[key])
+	AdConsentSnapshot.restore(_consent)
 	UiStateGuard.restore(get_window(), _window_size_before)  # Per test, not only at the end.
 
 
