@@ -141,10 +141,11 @@ func test_with_no_own_cell_explored_the_aim_is_taken_at_the_first_later_place_th
 		_place_again(world, fresh, entry[0], entry[1])
 		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
 		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
-		# Once set it is kept: a nearer own cell seen later does not move it.
+		# The live levels rank the aim again at each refinery (row 104, `ore_stage_aware`): a nearer
+		# own cell seen later takes it, with the turn still as latched.
 		AiRig.explore_all(world)
 		_place_again(world, fresh, entry[0], entry[1])
-		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(far))
+		assert_object(fresh._ore).override_failure_message(note).is_equal(_tile(near))
 		assert_int(fresh._turns).override_failure_message(note).is_equal(turns)
 
 
