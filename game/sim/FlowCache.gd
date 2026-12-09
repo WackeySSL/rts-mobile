@@ -59,7 +59,8 @@ var key_version: PackedInt32Array = PackedInt32Array()
 var last_used: PackedInt32Array = PackedInt32Array()
 ## Rows pointing at the slot at the last recount(), plus one per acquire() of the slot since.
 var ref_count: PackedInt32Array = PackedInt32Array()
-## The number of the slot's request; advance() serves the lowest first.
+## The number of the slot's request. Only a record of the order of the requests: advance() serves
+## every working slot alike (row 99).
 var requested: PackedInt32Array = PackedInt32Array()
 var status: PackedInt32Array = PackedInt32Array()
 ## 1 while the slot's integration in progress began under a map older than its key's version: when
@@ -162,29 +163,56 @@ static func run(world: World, budget: int) -> void:
 	world.stats[World.Stat.FLOW_CELLS] += world.flow.advance(world.move_cost, budget, world)
 
 
-## Settles at most `budget_cells` cells and returns how many it settled. The field with the
-## lowest request number keeps the whole budget until it completes; a field that completes at
-## once (a key `costs` cannot integrate) settles nothing, so the next one is served in the same
-## call. `costs` is the World's `move_cost`. With `world` (run() passes it), a field that completes
-## swaps in costs its units have not measured their progress on: every row on that slot starts the
-## field yield's record again (P697f-3, ADR 0008 section 2's note), as on a new field.
+## Settles at most `budget_cells` cells and returns how many it settled. Every working slot
+## (WAITING, or ACTIVE with cells left) gets an equal share of what is left in each round, and
+## rounds repeat until the budget is spent; the cells that do not divide go one each to the lowest
+## slots. The order of the requests decides nothing, so two seats that request a field in the same
+## tick get it in the same tick (row 99). A field that completes at once (a key `costs` cannot
+## integrate) settles nothing and the round goes on. `costs` is the World's `move_cost`. With
+## `world` (run() passes it), a field that completes swaps in costs its units have not measured
+## their progress on: every row on that slot starts the field yield's record again (P697f-3, ADR
+## 0008 section 2's note), as on a new field.
+@warning_ignore("integer_division")
 func advance(costs: PackedByteArray, budget_cells: int, world: World = null) -> int:
 	var settled: int = 0
 	while settled < budget_cells:
-		var slot: int = _oldest_request()
-		if slot == -1:
+		var working: int = 0
+		for slot: int in status.size():
+			if _has_work(slot):
+				working += 1
+		if working == 0:
 			break
-		if status[slot] == Status.WAITING:
-			fields[slot].begin(key_goal[slot], key_class[slot], costs, cols, rows)
-			status[slot] = Status.ACTIVE
-		settled += fields[slot].advance(budget_cells - settled)
-		# A pick is a WAITING slot (begun here) or an ACTIVE one with cells left, so a field with
-		# none left after the pick has just swapped its buffers.
-		if fields[slot].pending == 0 and world != null:
-			_restart_yield(world, slot)
-		if fields[slot].pending == 0 and again[slot] != 0:
-			_request(slot)
+		# Every working slot gets an equal share of what is left; a slot's place in the order
+		# decides nothing but who gets the remainder (row 99).
+		var share: int = maxi((budget_cells - settled) / working, 1)
+		var round_settled: int = 0
+		var began: bool = false
+		for slot: int in status.size():
+			if round_settled >= budget_cells - settled:
+				break
+			if not _has_work(slot):
+				continue
+			if status[slot] == Status.WAITING:
+				fields[slot].begin(key_goal[slot], key_class[slot], costs, cols, rows)
+				status[slot] = Status.ACTIVE
+				began = true
+			round_settled += fields[slot].advance(
+				mini(share, budget_cells - settled - round_settled)
+			)
+			if fields[slot].pending == 0 and world != null:
+				_restart_yield(world, slot)
+			if fields[slot].pending == 0 and again[slot] != 0:
+				_request(slot)
+		settled += round_settled
+		if round_settled == 0 and not began:
+			break
 	return settled
+
+
+func _has_work(slot: int) -> bool:
+	if status[slot] == Status.WAITING:
+		return true
+	return status[slot] == Status.ACTIVE and fields[slot].pending > 0
 
 
 ## The field yield's record of every row on `slot` starts again (`Movement.reset_nav`'s values):
@@ -230,15 +258,3 @@ func _request(slot: int) -> void:
 	requested[slot] = requests
 	status[slot] = Status.WAITING
 	again[slot] = 0
-
-
-## The slot with an integration to start or finish and the lowest request number, or -1.
-func _oldest_request() -> int:
-	var best: int = -1
-	for slot: int in status.size():
-		var work: bool = status[slot] == Status.WAITING
-		if status[slot] == Status.ACTIVE:
-			work = fields[slot].pending > 0
-		if work and (best == -1 or requested[slot] < requested[best]):
-			best = slot
-	return best

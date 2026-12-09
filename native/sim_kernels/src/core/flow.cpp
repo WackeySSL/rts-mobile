@@ -131,40 +131,68 @@ Run run(Call &call, int64_t budget, Turns &turns) {
 	recount(call.ref_count, call.field, call.units);
 	ArrayView<int32_t> status = call.status;
 	const auto pending_of = [&turns](int64_t slot) { return turns.pending_of(slot); };
+	// FlowCache._has_work: a WAITING slot, or an ACTIVE one with cells left.
+	const auto has_work = [&status, &pending_of](int64_t slot) {
+		if (status.get(slot) == WAITING) {
+			return true;
+		}
+		return status.get(slot) == ACTIVE && pending_of(slot) > 0;
+	};
 	Run result;
 	while (result.settled < budget) {
-		const int64_t pick = oldest_request(status, call.requested, pending_of);
-		if (pick == -1 || !turns.load(pick)) {
-			break;
-		}
-		Slot &slot = turns.slot();
-		const bool starts = status.get(pick) == WAITING;
-		if (starts) {
-			begin(slot, call.key_goal.get(pick), call.key_class.get(pick), call.costs, call.cols, call.rows);
-			status.set(pick, ACTIVE);
-		}
-		const int64_t advanced = advance(slot, budget - result.settled);
-		result.settled += advanced;
-		// FlowCache._restart_yield: a pick is a WAITING slot or an ACTIVE one with cells left, so a field with none left
-		// has just swapped its buffers, and the rows on its slot start the field yield's record again.
-		if (slot.pending == 0) {
-			for (int64_t row = 0; row < call.units; row++) {
-				if (call.field.get(row) == pick) {
-					call.field_best.set(row, UNREACHED);
-					call.field_near.set(row, UNREACHED);
-					call.field_stall.set(row, 0);
-				}
+		int64_t working = 0;
+		for (int64_t slot = 0; slot < status.size(); slot++) {
+			if (has_work(slot)) {
+				working++;
 			}
 		}
-		// FlowCache.advance: an integration that finished under a map since changed is requested again, at the back.
-		if (slot.pending == 0 && call.again.get(pick) != 0) {
-			call.requests += 1;
-			call.requested.set(pick, call.requests);
-			status.set(pick, WAITING);
-			call.again.set(pick, 0);
+		if (working == 0) {
+			break;
 		}
-		turns.store();
-		if (!starts && advanced == 0) {
+		// FlowCache.advance: every working slot gets an equal share of what is left, the remainder going to the lowest slots.
+		int64_t share = (budget - result.settled) / working;
+		if (share < 1) {
+			share = 1;
+		}
+		int64_t round_settled = 0;
+		bool began = false;
+		for (int64_t pick = 0; pick < status.size(); pick++) {
+			if (round_settled >= budget - result.settled) {
+				break;
+			}
+			if (!has_work(pick)) {
+				continue;
+			}
+			if (!turns.load(pick)) {
+				return result;
+			}
+			Slot &slot = turns.slot();
+			if (status.get(pick) == WAITING) {
+				begin(slot, call.key_goal.get(pick), call.key_class.get(pick), call.costs, call.cols, call.rows);
+				status.set(pick, ACTIVE);
+				began = true;
+			}
+			const int64_t left = budget - result.settled - round_settled;
+			round_settled += advance(slot, share < left ? share : left);
+			if (slot.pending == 0) {
+				for (int64_t row = 0; row < call.units; row++) {
+					if (call.field.get(row) == pick) {
+						call.field_best.set(row, UNREACHED);
+						call.field_near.set(row, UNREACHED);
+						call.field_stall.set(row, 0);
+					}
+				}
+			}
+			if (slot.pending == 0 && call.again.get(pick) != 0) {
+				call.requests += 1;
+				call.requested.set(pick, call.requests);
+				status.set(pick, WAITING);
+				call.again.set(pick, 0);
+			}
+			turns.store();
+		}
+		result.settled += round_settled;
+		if (round_settled == 0 && !began) {
 			result.stuck = true;
 			break;
 		}
