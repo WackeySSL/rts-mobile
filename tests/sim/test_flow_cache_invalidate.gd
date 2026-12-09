@@ -101,8 +101,9 @@ func test_the_fields_catch_up_when_the_changes_stop(impl: int, _test_parameters 
 
 
 ## An integration in progress is not restarted by a change: it finishes under the costs it began
-## with, then goes to the back of the queue and integrates again under the new ones.
-func test_an_integration_in_progress_finishes_and_then_repeats(
+## with, then is requested again and integrates again under the new ones. The two slots share the
+## budget (4 cells each), so they finish together, 2 * FIELD_TICKS ticks in, and repeat together.
+func test_integrations_in_progress_finish_together_and_then_repeat_together(
 	impl: int, _test_parameters := _both()
 ) -> void:
 	var rig: RefCounted = FlowRig.new().setup(impl, COLS, COLS, 2)
@@ -111,15 +112,21 @@ func test_an_integration_in_progress_finishes_and_then_repeats(
 	rig.recount(PackedInt32Array([0, 1]), 2)
 	rig.advance(_costs(0), BUDGET)
 	assert_int(rig.field(0).pending).is_greater(0)
+	assert_int(rig.field(1).pending).is_greater(0)
 	rig.invalidate(1)
-	assert_int(rig.status[0]).is_equal(FlowCache.Status.ACTIVE)
-	assert_int(rig.requested[0]).is_equal(1)
-	for _tick: int in FIELD_TICKS - 1:
+	assert_array([rig.status[0], rig.status[1]]).is_equal(
+		[FlowCache.Status.ACTIVE, FlowCache.Status.ACTIVE]
+	)
+	assert_array(rig.requested).is_equal([1, 2])
+	for _tick: int in 2 * FIELD_TICKS - 1:
 		rig.advance(_costs(1), BUDGET)
-	# Slot 0 finished with the version-0 costs it began with; slot 1 waits behind its repeat.
-	assert_int(_stamp(rig, 0)).is_equal(0)
-	assert_array([rig.status[0], rig.requested[0]]).is_equal([FlowCache.Status.WAITING, 3])
-	assert_int(rig.requested[1]).is_equal(2)
+	# Both finished with the version-0 costs they began with, in the same call, and wait for their
+	# repeat; the request numbers follow the slot order of that call.
+	assert_array([_stamp(rig, 0), _stamp(rig, 1)]).is_equal([0, 0])
+	assert_array([rig.status[0], rig.status[1]]).is_equal(
+		[FlowCache.Status.WAITING, FlowCache.Status.WAITING]
+	)
+	assert_array(rig.requested).is_equal([3, 4])
 	for _tick: int in 2 * FIELD_TICKS:
 		rig.advance(_costs(1), BUDGET)
 	assert_array([_stamp(rig, 0), _stamp(rig, 1)]).is_equal([1, 1])

@@ -68,8 +68,12 @@ ref_burst_ms = 400
 ; (Re-pin history) Re-pinned for P195d-2 (ADR 0033: half-turn equivariant tie-breaks and tile borders). The comment sits above
 ; the ticks line because the golden-hash test wants the ticks and hex lines adjacent. Twin and kernel end on the same hashes.
 ; Before: 2baccf2e02ff4fe9 ef55b512f8edda8a 577336276303caec fb50cf870d8180eb 9028a733228b6091 7bcb20994df10b28
+; Re-pinned for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's note), on top
+; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
+; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
+; Before: f0ec6b31e3de5a70 644a7c85cf6488f5 cb03f4910c9fce01 23ea4bb4f23d67d9 51f4093497d10678 42272c901262cb5b
 golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-golden_hex = PackedStringArray("f0ec6b31e3de5a70", "644a7c85cf6488f5", "cb03f4910c9fce01", "23ea4bb4f23d67d9", "51f4093497d10678", "42272c901262cb5b")
+golden_hex = PackedStringArray("2203e96851aea5cd", "d42804250488cbe7", "1a2a495f66ad4ab4", "36f1470fcbd0368c", "df99e2c571947a8a", "82497466f85855ba")
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: fb48cb9a13fca4f8 fc62cbe375f1dab0 adf827a73119f982 63f55e3c760264bf 2650d0609f7488e4 e1a2f9af8cb18926
 ; (Re-pin history) Re-pinned for P852 (plan exceptions 10 and 34: STATE_FORMAT 11, ADR 0063 section 12), the same reason as the arena's above.
@@ -111,8 +115,12 @@ golden_hex = PackedStringArray("f0ec6b31e3de5a70", "644a7c85cf6488f5", "cb03f491
 ; side, on the south edge, clear of test_life_budget's assault route), so the map section moves, and the fog section
 ; with it (low ground does not see onto the plateaus); every row and the run are unchanged. Twin and kernel end on the same hashes.
 ; Before: 3bc7ad41f1a4a455 903c4232857fc87d 819b7a7dd297a209 49c2b621b3bad847 10fdf102af7f3956 48e70afbd9038584
+; Re-pinned for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's note), on top
+; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
+; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
+; Before: 759980f56e9a3635 4a8fc0f43abcfad2 4a4dd6015e9cbe69 d8d3344369a3d799 0f1996624b911f50 82bb0bc38798b782
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("759980f56e9a3635", "4a8fc0f43abcfad2", "4a4dd6015e9cbe69", "d8d3344369a3d799", "0f1996624b911f50", "82bb0bc38798b782")
+bases_golden_hex = PackedStringArray("03c176cc7291ea46", "4267aa8e0548fe11", "398fd80e4540fee4", "c895af9295bcc451", "0685d55d5f4fc947", "ecd7d167ee522312")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: 5e5d511dd9da92da 7c795085524d61de d0bddb9c978a690b e8c88943bc1e27bc a44319a7ef6963a2 ca6afb2c52c7c148
@@ -128,5 +136,9 @@ bases_golden_hex = PackedStringArray("759980f56e9a3635", "4a8fc0f43abcfad2", "4a
 ; Before: 09307d3fd891ff2a bd53cd84f0cda28c 9d4d424f7168fb56 599077ae85e4ecba 9e78aaa8b812d5ed f4dffe12c08cb96e
 ; Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note: a unit at a convex corner keeps the axis crossed first, a tie stays; twin and kernel alike). Ticks 150 and 300 are unchanged, 450 on moved.
 ; Before: 23369902bdd153ad a83bdc14614a9171 4996e3be3725ebca e237eeb780378724 2378427ba8a42b33 dfef36d57e0157fe
+; Re-pinned for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's note), on top
+; of the wall slide order: units get their fields at other ticks, so every checkpoint of this arena moves; no layout, definition
+; or other rule changes (STATE_FORMAT stays 12). Twin and kernel end on the same hashes.
+; Before: 23369902bdd153ad a83bdc14614a9171 9ec003be6230d9d3 a88f022b3ca7eace 02351f36c7a60290 3227584802579b03
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("23369902bdd153ad", "a83bdc14614a9171", "9ec003be6230d9d3", "a88f022b3ca7eace", "02351f36c7a60290", "3227584802579b03")
+air_golden_hex = PackedStringArray("02f9c546ba8fed59", "aebca5472f67ea1e", "456f9712b4cd72ce", "a16cc5014b4a9bfc", "c1dfa7ab9ad17130", "cf99348dc4b240cc")

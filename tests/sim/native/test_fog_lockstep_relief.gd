@@ -22,8 +22,10 @@ const TICKS: int = 900
 ## cells, 3,010 flips on, 2,041 off), the random waves (5,233, 1,342,210, 205,477, 3,702, 2,500),
 ## the changed rules (2,488, 647,032, 111,657, 1,902, 1,379) and the walkers (12,820, 2,401,523,
 ## 258,684, 314,827 flips on).
+## Row 99 (FlowCache serves every working field an equal share): the plain run measures 1,818
+## flips on and 1,362 off now, so those two floors are 1,200 and 900.
 const ARENA_FLOORS: Dictionary[StringName, int] = {
-	&"restamps": 1900, &"covered": 500000, &"hidden": 70000, &"flips_on": 2000, &"flips_off": 1350
+	&"restamps": 1900, &"covered": 500000, &"hidden": 70000, &"flips_on": 1200, &"flips_off": 900
 }
 const WAVES_FLOORS: Dictionary[StringName, int] = {
 	&"restamps": 3400, &"covered": 890000, &"hidden": 135000, &"flips_on": 2400, &"flips_off": 1650

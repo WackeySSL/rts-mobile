@@ -133,7 +133,7 @@ script = ExtResource("97_edge")
 runner = NodePath("../MatchRunner")
 ground = NodePath("../GroundLayer")
 
-[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort")]
+[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "fog")]
 y_sort_enabled = true
 z_index = 12
 z_as_relative = false
@@ -141,6 +141,7 @@ script = ExtResource("32_ghosts")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 reveal_enemies = true
+fog = NodePath("../FogLayer")
 
 ; The raised rock walls and the unit silhouettes, as in main.tscn, so the card measures them.
 [node name="WallLayer" type="Node" parent="." node_paths=PackedStringArray("runner", "world_sort", "fog")]

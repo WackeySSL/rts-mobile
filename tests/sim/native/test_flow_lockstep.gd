@@ -108,6 +108,35 @@ func test_a_served_slot_re_keyed_by_hand_matches() -> void:
 			assert_str(StateDiff.first(worlds[0], worlds[1])).is_empty()
 
 
+## Row 99: three fields requested in one tick are served at once, an equal share of each call's
+## budget apiece, the cells that do not divide going to the lowest slots one each. On an 8 x 8 map
+## (64 cells a field) calls of 40, 50 and 100 cells leave the slots at 14/13/13, then 31/30/29
+## cells, so the third call completes slots 0 and 1 and leaves slot 2 two cells short, in the
+## GDScript twin and in the kernel alike, with the full state equal after every call.
+func test_three_fields_requested_at_once_share_each_call_and_the_remainder_goes_to_the_low_slots(
+) -> void:
+	var rigs: Array[RefCounted] = []
+	for impl: int in SimImpls.IMPLS:
+		var rig: RefCounted = FlowRig.new().setup(impl, 8, 8, 3)
+		assert_array(rig.problems).is_empty()
+		for goal: int in [0, 63, 7]:
+			rig.acquire(goal, FOOT, rig.world.map_version, 1)
+		rigs.append(rig)
+	var done: Array[Array] = []
+	for budget: int in [40, 50, 100]:
+		for rig: RefCounted in rigs:
+			assert_int(rig.run(budget)).is_equal(budget)
+		assert_str(StateDiff.first(rigs[0].world, rigs[1].world)).is_empty()
+		var complete: Array = []
+		for slot: int in 3:
+			complete.append(rigs[1].field(slot).complete)
+		done.append(complete)
+	assert_array(done).is_equal([[false, false, false], [false, false, false], [true, true, false]])
+	for rig: RefCounted in rigs:
+		assert_int(rig.run(100000)).is_equal(2)
+	assert_str(StateDiff.first(rigs[0].world, rigs[1].world)).is_empty()
+
+
 ## The goal in the middle of a 3x3 map, the four orthogonal neighbours costing 14 and the four
 ## corners 10: settling the goal queues all eight at distance 14, in the scan order of FlowField.DX
 ## and DY (north-west, north, north-east, west, east, south-west, south, south-east). A bucket pops

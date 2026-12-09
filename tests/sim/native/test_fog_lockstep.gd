@@ -68,6 +68,10 @@ const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL
 ## With the half-turn border rule (ADR 0033, P195d-2) the rows are stamped in other cells: 65
 ## clipped, 22 clip_w, 43 clip_n (floors were 68 and 58); the controls run counts 1 death_on_turn
 ## (floor 2).
+## Row 99 (FlowCache serves every working field an equal share, so the arena's units get their
+## fields at other ticks): the plain arena run now clips 80 times, all clip_w, and no more clip_n
+## (the floor of 9 is dropped; the waves and controls runs below still clip north 325 and 142
+## times).
 const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"turns": 17000,
 	&"stays": 14000,
@@ -87,8 +91,7 @@ const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"deaths_stamped": 65,
 	&"death_on_turn": 19,
 	&"clipped": 44,
-	&"clip_w": 14,
-	&"clip_n": 9
+	&"clip_w": 14
 }
 ## The arena under random waves, measured on 5984880: 34,588 turns, 28,429 stays, 6,159 restamps,
 ## 6,159 unstamps, 1,610,454 covered, 799,407 overlap_stamps, 800,486 overlap_unstamps, 5,820
@@ -163,7 +166,7 @@ const CONTROLS_FLOORS: Dictionary[StringName, int] = {
 ## version_flips, 6,982 quiet_stamps, 96 deaths, 96 deaths_stamped, 26 death_on_turn, 88 clipped, 88
 ## clip_w.
 ## With the half-turn border rule (P195d-2) the run clips 12 times, all clip_n (clip_w was 80 and
-## is 0, so the floor moves to clip_n).
+## is 0, so the floor moves to clip_n). Row 99: 6 clip_n now, so the floor moves to 4.
 const CHANGED_FLOORS: Dictionary[StringName, int] = {
 	&"turns": 12000,
 	&"stays": 10000,
@@ -183,7 +186,7 @@ const CHANGED_FLOORS: Dictionary[StringName, int] = {
 	&"deaths_stamped": 64,
 	&"death_on_turn": 16,
 	&"clipped": 8,
-	&"clip_n": 8
+	&"clip_n": 4
 }
 ## The arena under random walkers, measured on 5984880: 16,032 turns, 3,596 stays, 12,236 restamps,
 ## 12,236 unstamps, 2,303,958 covered, 821,005 overlap_stamps, 821,667 overlap_unstamps, 335,165
