@@ -345,7 +345,7 @@ func test_the_main_scene_draws_the_fog_at_z_4_under_every_object_and_covers_the_
 	var order: Array[String] = []
 	for child: Node in main.get_children():
 		order.append(String(child.name))
-	assert_array(order.slice(0, 15)).is_equal(
+	assert_array(order.slice(0, 14)).is_equal(
 		[
 			"MatchRunner",
 			"MapView",
@@ -360,7 +360,6 @@ func test_the_main_scene_draws_the_fog_at_z_4_under_every_object_and_covers_the_
 			"ProjectileLayer",
 			"EffectsLayer",
 			"FogLayer",
-			"MapEdge",
 			"MarkerLayer"
 		]
 	)

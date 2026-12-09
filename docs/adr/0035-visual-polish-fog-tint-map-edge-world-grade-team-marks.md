@@ -66,6 +66,11 @@ mock over a real Kestrel Flats capture):
 - **Not built:** the `WorldGrade` and its `CanvasModulate` (superseded by ADR 0053), so §7's figures
   gain one call, not two: `PerfBases` is 21 / 22 / 28 (20 / 21 / 27 plus `MapEdge`), not 18 / 19 / 25.
 
+Status note (2026-12-09, row 147; the P216 note above is kept as history): reverted, Michael: the sharp
+edge is less distracting. `MapEdge.gd`, its node in `scenes/main.tscn` and `scenes/dev/perf_arena.tscn`,
+`GroundLayer.used_kit()` and its test are removed; the ground ends in the sharp cut on the off-map
+colour again, as before P216, and the camera clamp is unchanged. `PerfBases` is back to 20 / 21 / 27.
+
 ## Context
 - **The board** (art-director, Figma "Polish proposals", 2026-11-09): 1 contact shadows and ambient
   occlusion, 2 selection ring and health bar, 3 team-colour pad, 4 build cards, 5 ground variety,

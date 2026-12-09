@@ -492,6 +492,13 @@ both on `stagger` and equal periods (5), the scan and the chase line check share
 the acquire-to-first-check delay is equal for both seats. Still on `id`: Harvest, Mend and the
 `nav_next` refresh turn.
 
+Note (2026-12-09, row 136 "Harvest and Mend on the stagger"; follows rows 125 and 132, no new
+STATE_FORMAT): the staggered turns of `Harvest.run` (the look with no cell or no refinery, MINE,
+UNLOAD, the IDLE resume) and `Mend.run` move from `(tick + id)` to `(tick + stagger[row])`, GDScript
+only (no kernel exists for either). Buildings take a `stagger` like units, from the same per-owner
+counter. Still on `id`: the `nav_next` refresh turn; `Repair` keys on the index in `repair_rows`
+(a load-spreading scheme, left as it is).
+
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
 producer (`exit_left > 0`) steps through the producer's own footprint without the destination
 test, the push, arrival or field upkeep; only its last step, onto the open exit tile, is tested as

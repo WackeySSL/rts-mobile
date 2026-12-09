@@ -97,10 +97,12 @@ static func walk_to(world: World, id: int, x: int, y: int) -> void:
 	Movement.reset_nav(world, PackedInt32Array([row]), World.NavMode.DIRECT)
 
 
-## The first tick at or after `from` on which a row of `id` takes its turn at `period`: the ticks
-## with `(tick + id) % period == 0` that the loop staggers its looks, mining and unloading on.
-static func turn(from: int, id: int, period: int) -> int:
-	return from + (period - (from + id) % period) % period
+## The first tick at or after `from` on which the row of `id` takes its turn at `period`: the ticks
+## with `(tick + stagger) % period == 0` that the loop staggers its looks, mining and unloading on
+## (`stagger` is its ordinal among its owner's spawns, row 136).
+static func turn(world: World, from: int, id: int, period: int) -> int:
+	var stagger: int = world.stagger[world.index_of(id)]
+	return from + (period - (from + stagger) % period) % period
 
 
 ## The harvest mode of unit `id`.

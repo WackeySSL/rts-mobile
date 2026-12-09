@@ -2,9 +2,10 @@ class_name Mend
 extends RefCounted
 ## Building repair (ADR 0037 section 4). The switch is the building row's `cargo` (0 or 1; buildings
 ## never carry cargo, so this is a documented reuse). `run` is ECONOMY after `Harvest.run`: each
-## mending building acts on ticks with `(tick + id) % mend_period_ticks == 0`, so the work is
-## staggered by id. A step gains `mend_hp` (not above the maximum) and costs the owner `ceil(price *
-## gained * mend_cost_percent / (100 * max_hp))`; with too few credits nothing happens that period.
+## mending building acts on ticks with `(tick + stagger) % mend_period_ticks == 0`, so the work is
+## staggered by `stagger`, the building's ordinal among its owner's spawns (row 136). A step gains
+## `mend_hp` (not above the maximum) and costs the owner `ceil(price * gained * mend_cost_percent /
+## (100 * max_hp))`; with too few credits nothing happens that period.
 ## At full health the switch goes back to 0. A defeated player's buildings do not mend, as its
 ## queues do not advance (`Production.run`; ADR 0037 is silent on it). It mends while blacked out,
 ## on low power and under fire, and a Headquarters (price 0) mends free. The rule ints are the
@@ -37,7 +38,7 @@ static func run(world: World) -> void:
 		return
 	var percent: int = world.mend_cost_percent
 	var tick: int = world.tick
-	var ids: PackedInt32Array = world.unit_id
+	var stagger: PackedInt32Array = world.stagger
 	var owners: PackedInt32Array = world.owner
 	var types: PackedInt32Array = world.type_index
 	var life: PackedInt32Array = world.hp
@@ -48,7 +49,7 @@ static func run(world: World) -> void:
 	var credits: PackedInt32Array = world.credits
 	var defeated: PackedInt32Array = world.defeated_tick
 	for row: int in world.building_rows:
-		if switches[row] != 1 or pending[row] != 0 or (tick + ids[row]) % period != 0:
+		if switches[row] != 1 or pending[row] != 0 or (tick + stagger[row]) % period != 0:
 			continue
 		var player: int = owners[row]
 		if player < defeated.size() and defeated[player] != 0:

@@ -739,11 +739,15 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Every drop is expired.
 	# Row 143 (Hard's all_in_tick 7200 -> 8100, as Normal; Michael 2026-12-09) moved the two Hard
 	# seeds only: [2, 2, 441] -> [3, 2, 505] and [2, 2, 732] -> [8, 8, 564]; Normal seed 1 is
-	# unchanged. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
+	# unchanged. Row 136 (Harvest and Mend turns on the stagger, not the id; it moved the row 132
+	# pins to [1, 0, 591], [4, 3, 710] and [0, 0, 435] on its own) on top of row 143: Hard seed 1
+	# [3, 2, 505] -> [3, 3, 697], Hard seed 2 [8, 8, 564] -> [11, 11, 544], Normal seed 1 [0, 0,
+	# 515] -> [0, 0, 435]. Every stale drop is expired, inside the limit.
 	# Row 144 (the repair turn is the rank among the owner's repairers, `repair_rank`, not the index
-	# in the global `repair_rows`) moved Row 143's [3, 2, 505], [8, 8, 564] and [0, 0, 515] to
-	# [2, 2, 498], [1, 1, 601] and [0, 0, 437]. Every drop is expired.
-	var cases: Array = [[1, hard, [2, 2, 498]], [2, hard, [1, 1, 601]], [1, NORMAL, [0, 0, 437]]]
+	# in the global `repair_rows`) moved row 136's [3, 3, 697], [11, 11, 544] and [0, 0, 435] to
+	# [8, 7, 737], [4, 4, 521] and [0, 0, 349]. Hard seed 1 has 1 stale drop that is not expired,
+	# inside the limit.
+	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

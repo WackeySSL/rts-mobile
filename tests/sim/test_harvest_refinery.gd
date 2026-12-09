@@ -47,7 +47,7 @@ func test_without_a_home_it_takes_the_nearest_own_refinery_on_its_turn_not_an_en
 	# 7 280 from A, 3 606 from B, and the enemy's C is nearer than both (3 162).
 	var id: int = _full(world, 1, 10500, 5500)
 	var row: int = world.index_of(id)
-	var turn: int = Worlds.turn(0, id, world.harvest_retry_ticks)
+	var turn: int = Worlds.turn(world, 0, id, world.harvest_retry_ticks)
 	Worlds.step(world, turn)  # The ticks before its turn: it waits, with no order.
 	assert_array([world.home[row], world.order[row]]).is_equal([0, World.Order.IDLE])
 	Worlds.step(world)
@@ -60,7 +60,7 @@ func test_without_a_home_it_takes_the_nearest_own_refinery_on_its_turn_not_an_en
 func test_equally_near_refineries_go_to_the_lowest_id() -> void:
 	var world: World = _world()
 	var id: int = _full(world, 1, 8500, 8500)  # 5 000 and 5 000 from the centres of A and B.
-	Worlds.step(world, Worlds.turn(0, id, world.harvest_retry_ticks) + 1)
+	Worlds.step(world, Worlds.turn(world, 0, id, world.harvest_retry_ticks) + 1)
 	assert_array([world.home[world.index_of(id)]]).is_equal([1])
 	assert_that(_goal(world, id)).is_equal(DOCK_A)
 
@@ -69,7 +69,7 @@ func test_a_building_without_a_dock_is_not_a_refinery() -> void:
 	var world: World = _world(false, false)
 	var plant: int = world.add_building(1, Worlds.type_of(world, "power_plant"), 7, 5)
 	var id: int = _full(world, 1, 6500, 6500)  # 1 581 from the plant, 4 243 from A.
-	Worlds.step(world, Worlds.turn(0, id, world.harvest_retry_ticks) + 1)
+	Worlds.step(world, Worlds.turn(world, 0, id, world.harvest_retry_ticks) + 1)
 	assert_bool(plant > 0).is_true()
 	assert_array([world.home[world.index_of(id)]]).is_equal([1])
 	assert_that(_goal(world, id)).is_equal(DOCK_A)
@@ -137,7 +137,7 @@ func test_with_no_refinery_left_the_harvester_waits_and_looks_every_retry_period
 	Worlds.step(world, 40)
 	assert_array([world.home[row], world.credits[1]]).is_equal([0, 2000])
 	var made: int = Worlds.add_refinery(world, 1, 12, 2)
-	var turn: int = Worlds.turn(world.tick, id, world.harvest_retry_ticks)
+	var turn: int = Worlds.turn(world, world.tick, id, world.harvest_retry_ticks)
 	Worlds.step(world, turn - world.tick)  # Up to the tick before its turn: it has not looked.
 	assert_int(world.home[row]).is_equal(0)
 	Worlds.step(world)
