@@ -4,6 +4,12 @@ Date: 2026-12-08. Author: architect, on branch `claude/row114-kritisk-head` (bas
 b5dbf77b, row 98's atlas trim merging). Sub-rows 114a-114c are new; the lead may renumber them.
 Decisions marked **Michael** need his yes on the before/after sheet.
 
+## Status (2026-12-09)
+- 114a and 114b merged. **114c landed 2026-12-09** with D2' (Michael, 2026-12-08) and path A: the rule,
+  the Ironward `head_dmg2` and the pins; the Facet towers got theirs with P647b (PNG, not SVG), so no
+  SVG `head_dmg2` was ever shipped. ADR 0029's section 5 amendment and ADR 0053's row 114c note hold
+  the numbers. HOW_TO_PLAY's wording waits for Michael.
+
 ## Goal
 Michael's rule (relayed by the lead): a turning head counts in the KRITISK rule of ADR 0029 §5
 ("the KRITISK picture keeps 20-50 % of the intact picture's team colour"):

@@ -143,7 +143,9 @@ func test_the_key_share_of_each_stage_is_in_its_band() -> void:
 	var support: GDScript = load(SUPPORT) as GDScript
 	for id: StringName in IDS:
 		var model: ArtModel = load(MODELS % id) as ArtModel
-		var problems: PackedStringArray = support.share_problems(model)
+		var problems: PackedStringArray = support.share_problems(
+			model, (load(IsoIndex.PATH) as IsoIndex).sheet(id)
+		)
 		(
 			assert_array(Array(problems))
 			. override_failure_message("%s: %s" % [id, "; ".join(problems)])

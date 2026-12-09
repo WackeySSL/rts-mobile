@@ -667,14 +667,10 @@ func _rest_problems(model: ArtModel) -> Array[String]:
 ## (`SHARE_BANDS[1]`). SKADET has no picture of its own here (ADR 0034), so only stage 2 is read.
 func test_the_kritisk_picture_keeps_its_team_colour_in_the_band() -> void:
 	var support: GDScript = load(SUPPORT) as GDScript
-	var band: Vector2 = support.SHARE_BANDS[1]
+	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
 	for id: StringName in IDS:
-		var share: float = support.key_share(_model(id), 2)
-		(
-			assert_float(share)
-			. override_failure_message("%s stage 2 key share %.2f, not in %s" % [id, share, band])
-			. is_between(band.x, band.y)
-		)
+		var problems: PackedStringArray = support.share_problems(_model(id), index.sheet(id))
+		assert_array(Array(problems)).override_failure_message("%s: %s" % [id, problems]).is_empty()
 
 
 func _model(id: StringName) -> ArtModel:
