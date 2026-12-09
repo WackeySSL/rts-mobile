@@ -395,12 +395,16 @@ static func _end_order(world: World, row: int) -> void:
 
 
 ## The INTEGRATE phase: every unit moves by its intent plus its push, clamped to the map. When the
-## new point is on a tile its class cannot enter (cost 0), the x move alone is tried, then the y
-## move alone, else the unit stays: a unit that steers into rock slides along it, and its centre
-## never enters a blocked tile. Only the destination is tested (ADR 0008 section 4), so a unit that
-## started on a blocked tile (a changed map) may still move to a passable one, and a diagonal step
-## may pass between two blocked orthogonal neighbours, which the flow field and `line_clear` forbid
-## (no corner cutting). A test pins that approximation, as ADR 0008 asks. Arrival is Phase 1's: a
+## new point is on a tile its class cannot enter (cost 0), the x move alone and the y move alone
+## are tried: if only one is open it is taken, if neither the unit stays, and if both are open (a
+## diagonal step into a convex corner) the axis whose tile border the step crosses first is kept
+## (distance to the border times the other axis' step, cross-multiplied; an exact tie stays for the
+## tick), so a transpose of map and unit slides alike. A unit that steers into rock slides along it,
+## and its centre never enters a blocked tile. Only the destination is tested (ADR 0008 section 4),
+## so a unit that started on a blocked tile (a changed map) may still move to a passable one, and a
+## diagonal step may pass between two blocked orthogonal neighbours, which the flow field and
+## `line_clear` forbid (no corner cutting). A test pins that approximation, as ADR 0008 asks.
+## Arrival is Phase 1's: a
 ## unit that steered at its goal (not in HOLD or CHASE) with an order other than ATTACK arrives on
 ## the tick its goal is within one step at the start of the tick (d2 <= speed^2, the snap of
 ## `run`), so its order goes IDLE and its navigation state is cleared, also when a push or the slide
@@ -622,9 +626,34 @@ static func integrate(world: World) -> void:
 					own_line -= 1
 				own_column /= tile
 				own_line /= tile
-				if cost[base + own_line * cols + new_column] != 0:
+				var x_open: bool = cost[base + own_line * cols + new_column] != 0
+				var y_open: bool = cost[base + new_line * cols + own_column] != 0
+				if x_open and y_open:
+					# Both single-axis moves are open (a diagonal step into a convex corner): the
+					# axis whose tile border the step crosses first is kept, by cross-multiplying
+					# the two border distances with the other axis' step (no division). The
+					# border crossed is the near edge of the new tile on that axis. An exact tie
+					# stays this tick (wall slide order, ADR 0008 section 4; transpose symmetry).
+					var move_x: int = new_x - x
+					var move_y: int = new_y - y
+					var dist_x: int = (
+						new_column * tile - x if move_x > 0 else x - (new_column + 1) * tile
+					)
+					var dist_y: int = (
+						new_line * tile - y if move_y > 0 else y - (new_line + 1) * tile
+					)
+					var along_x: int = dist_x * absi(move_y)
+					var along_y: int = dist_y * absi(move_x)
+					if along_x < along_y:
+						new_y = y
+					elif along_x > along_y:
+						new_x = x
+					else:
+						new_x = x
+						new_y = y
+				elif x_open:
 					new_y = y
-				elif cost[base + new_line * cols + own_column] != 0:
+				elif y_open:
 					new_x = x
 				else:
 					new_x = x

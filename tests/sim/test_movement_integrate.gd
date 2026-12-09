@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
 ## Movement.integrate on its own (P37a2; ADR 0008 section 4, "Integrate and slide"): the intents and
 ## pushes are written by hand, then one `integrate` call. The new point is intent plus push, clamped
-## to the map; on a tile the unit's class cannot enter, the x move alone is tried, then the y move
-## alone, else the unit stays. Maps are built in code (GridWorld).
+## to the map; on a tile the unit's class cannot enter, the x move alone and the y move alone are
+## tried: the open one is taken, none stays, and with both open the axis whose tile border the step
+## crosses first is kept (an exact tie stays; "wall slide order", ADR 0008 section 4).
+## Maps are built in code (GridWorld).
 ## Every case runs under both implementations of the INTEGRATE phase (P37n), the GDScript twin and
 ## the C++ kernel, through SimImpls: gdUnit4 runs it once for each.
 
@@ -22,7 +24,9 @@ const ROWS: int = 8
 
 
 ## A unit at (4950, 4950) on a 12 x 8 map steps (+100, +100) into tile (5, 5). With only that tile
-## blocked the x move alone is taken (5050, 4950) though the y move alone is open too; with (5, 4)
+## blocked both single-axis moves are open and both borders are 50 away: an exact tie, the unit
+## stays (the order of the two borders is test_a_both_open_corner_keeps_the_axis_crossed_first);
+## with (5, 4)
 ## blocked as well the y move alone; with both blocked it stays; with the destination open it
 ## takes the whole step. The unit starts off a tile border: a border point past the middle of the
 ## map belongs to the tile before it (FixedMath.centre_side), which these cases would then have to
@@ -32,12 +36,10 @@ const ROWS: int = 8
 ## open destination blocked the unit still takes the diagonal step between them: the flow field and
 ## `line_clear` call that corner cutting and forbid it. The last case pins the approximation (ADR
 ## 0008, Consequences), so a later change to the slide shows.
-func test_the_slide_tries_the_x_move_then_the_y_move_then_stays(
-	impl: int, _test_parameters := _both()
-) -> void:
+func test_the_slide_takes_the_open_axis_else_stays(impl: int, _test_parameters := _both()) -> void:
 	var cases: Array[Array] = [
 		[[], Vector2i(5050, 5050)],
-		[[[5, 5]], Vector2i(5050, 4950)],
+		[[[5, 5]], Vector2i(4950, 4950)],
 		[[[5, 5], [5, 4]], Vector2i(4950, 5050)],
 		[[[5, 5], [4, 5]], Vector2i(5050, 4950)],
 		[[[5, 5], [5, 4], [4, 5]], Vector2i(4950, 4950)],
@@ -58,6 +60,105 @@ func test_the_slide_tries_the_x_move_then_the_y_move_then_stays(
 			. override_failure_message(str(case))
 			. is_equal(case[1])
 		)
+
+
+## Both single-axis moves open (a diagonal step into a convex corner tile): the axis whose tile
+## border the step crosses first is kept. Each case is [rock tile (column, line), start, step,
+## result]; the borders are the near edges of the new tile. A positive step measures to the new
+## tile's low edge, a negative one from the high edge of the tile it leaves. Ties
+## (dx * |step y| == dy * |step x|) stay, also with unequal steps. The map is 12 x 8; the transposed
+## twin is the next test.
+func _both_open_cases() -> Array[Array]:
+	return [
+		# x border 50 away, y border 100: x first, keep x.
+		[Vector2i(5, 5), Vector2i(4950, 4900), Vector2i(100, 150), Vector2i(5050, 4900)],
+		# x border 100, y border 50: y first, keep y.
+		[Vector2i(5, 5), Vector2i(4900, 4950), Vector2i(150, 100), Vector2i(4900, 5050)],
+		# Exact ties: equal steps, and unequal steps (dx 100 * |step y| 100 == dy 50 * |step x| 200).
+		[Vector2i(5, 5), Vector2i(4950, 4950), Vector2i(100, 100), Vector2i(4950, 4950)],
+		[Vector2i(5, 5), Vector2i(4900, 4950), Vector2i(200, 100), Vector2i(4900, 4950)],
+		# Negative steps into tile (4, 4) from (5, 5): x border 50 away, y border 100: keep x.
+		[Vector2i(4, 4), Vector2i(5050, 5100), Vector2i(-100, -150), Vector2i(4950, 5100)],
+		[Vector2i(4, 4), Vector2i(5100, 5050), Vector2i(-150, -100), Vector2i(5100, 4950)],
+		[Vector2i(4, 4), Vector2i(5050, 5050), Vector2i(-100, -100), Vector2i(5050, 5050)],
+		# Mixed signs: into tile (5, 4) from (4, 5): x border (positive) 50, y border (negative) 100.
+		[Vector2i(5, 4), Vector2i(4950, 5100), Vector2i(100, -150), Vector2i(5050, 5100)],
+		[Vector2i(5, 4), Vector2i(4900, 5050), Vector2i(150, -100), Vector2i(4900, 4950)],
+		# A unit on the border it crosses: distance 0 crosses first. Past the middle of the map a
+		# border point belongs to the tile before: y = 5000 on this 8-line map is in line 4, so a
+		# step down crosses at once (keep y); x = 7000 on the 12-column map is in column 6 (keep x).
+		# x = 5000 is in column 5 (not past the middle): a step east does not cross a border.
+		[Vector2i(5, 5), Vector2i(4950, 5000), Vector2i(100, 100), Vector2i(4950, 5100)],
+		[Vector2i(5, 5), Vector2i(5000, 4950), Vector2i(100, 100), Vector2i(5100, 4950)],
+		# Negative step from a border not past the middle: x = 5000 is in column 5, the step west
+		# crosses at once (dx 0, keep x) though the y border is 100 away.
+		[Vector2i(4, 4), Vector2i(5000, 5100), Vector2i(-100, -100), Vector2i(4900, 5100)],
+		[Vector2i(7, 5), Vector2i(7000, 4950), Vector2i(100, 100), Vector2i(7100, 4950)],
+	]
+
+
+func test_a_both_open_corner_keeps_the_axis_crossed_first(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for case: Array in _both_open_cases():
+		var rock: Vector2i = case[0]
+		var world: World = _in(GridWorld.from_rows(GridWorld.grass(COLS, ROWS, [rock])), impl)
+		var start: Vector2i = case[1]
+		var step: Vector2i = case[2]
+		world.add_unit(1, 0, start.x, start.y)
+		world.intent_x[0] = step.x
+		world.intent_y[0] = step.y
+		Movement.integrate(world)
+		(
+			assert_that(Vector2i(world.pos_x[0], world.pos_y[0]))
+			. override_failure_message(str(case))
+			. is_equal(case[3])
+		)
+
+
+## The transposed twin of every case: map 8 x 12, rock, start, step and result with x and y swapped
+## gives the mirrored result.
+func test_a_both_open_corner_is_the_same_when_the_map_is_transposed(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for case: Array in _both_open_cases():
+		var rock: Vector2i = case[0]
+		var world: World = _in(
+			GridWorld.from_rows(GridWorld.grass(ROWS, COLS, [Vector2i(rock.y, rock.x)])), impl
+		)
+		var start: Vector2i = case[1]
+		var step: Vector2i = case[2]
+		var want: Vector2i = case[3]
+		world.add_unit(1, 0, start.y, start.x)
+		world.intent_x[0] = step.y
+		world.intent_y[0] = step.x
+		Movement.integrate(world)
+		(
+			assert_that(Vector2i(world.pos_y[0], world.pos_x[0]))
+			. override_failure_message(str(case))
+			. is_equal(want)
+		)
+
+
+## An exact tie stays for the tick, and a DIRECT unit asks again: its checked line (nav_cell) is
+## reset to -1, as for any stay; a unit that does not stay keeps its mark. Run on both orientations.
+func test_a_tied_corner_resets_the_line_check_of_a_direct_unit(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _in(GridWorld.from_rows(GridWorld.grass(COLS, ROWS, [Vector2i(5, 5)])), impl)
+	world.add_unit(1, 0, 4950, 4950)
+	world.add_unit(1, 0, 4950, 4900)
+	for row: int in 2:
+		world.order[row] = World.Order.MOVE
+		world.nav_mode[row] = World.NavMode.DIRECT
+		world.nav_cell[row] = 17
+		world.goal_x[row] = 9000
+		world.goal_y[row] = 9000 if row == 0 else 6000
+		world.intent_x[row] = 100
+		world.intent_y[row] = 100 if row == 0 else 150
+	Movement.integrate(world)
+	assert_array([world.pos_x[0], world.pos_y[0], world.nav_cell[0]]).is_equal([4950, 4950, -1])
+	assert_array([world.pos_x[1], world.pos_y[1], world.nav_cell[1]]).is_equal([5050, 4900, 17])
 
 
 ## The push counts like the intent: it moves an idle unit, adds to the intent of a moving one, and
