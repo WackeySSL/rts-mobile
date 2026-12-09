@@ -111,6 +111,10 @@ unchanged: rocket squads beat a light tank.
 ### 2. Targeting
 - Acquisition runs for a unit on the ticks where `(tick + id) % retarget_period == 0` (rules, 5).
   A fifth of the units scan each tick, so no tick holds all the scans.
+  Note (2026-12-09, row 132; the text above stays as accepted): the turn is `(tick + stagger) %
+  retarget_period_ticks == 0`, `stagger` being the unit's ordinal among its owner's spawns (ADR
+  0008's row 125 and row 132 notes), so the scan and the chase line check share a tick and the
+  two seats of a mirrored setup have the same phases.
 - A unit scans only when it has a weapon and either has no valid target or its target is out of
   its current reach. Valid means the row exists, it is an enemy (owner is neither its own nor 0),
   and, from the fog-rules PR on, its cell is visible to the unit's owner (ADR 0010). Reach is the

@@ -734,7 +734,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Row 125 (the line checks of every unit moved to `(tick + stagger) % period`; STATE_FORMAT 13,
 	# line-check phase) moved Row 99's [4, 3, 473], [5, 5, 480] and [0, 0, 431] to [2, 2, 582],
 	# [7, 7, 585] and [0, 0, 487]. Every drop is expired.
-	var cases: Array = [[1, hard, [2, 2, 582]], [2, hard, [7, 7, 585]], [1, NORMAL, [0, 0, 487]]]
+	# Row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) moved Row
+	# 125's [2, 2, 582], [7, 7, 585] and [0, 0, 487] to [2, 2, 441], [2, 2, 732] and [0, 0, 515].
+	# Every drop is expired.
+	var cases: Array = [[1, hard, [2, 2, 441]], [2, hard, [2, 2, 732]], [1, NORMAL, [0, 0, 515]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

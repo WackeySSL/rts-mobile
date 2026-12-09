@@ -101,13 +101,16 @@ const SCOUT_FLOORS: Dictionary[StringName, int] = {
 ## in reach and out of sight that the rule refused (`unseen`), 5,998 scans, 580 found, 173 locked,
 ## 22 fallbacks (13 of them for a target out of sight), 44 held targets let go because they left
 ## sight, 3,302 holding, 497 chasing and 154 line tests.
+## Row 132 (retarget phase: the scan turn is the stagger, not the id) re-measured the floors that
+## fell below: 6 held targets let go because they left sight (floor 8 -> 4) and 36 locked (115 ->
+## 24); the floors are two thirds of those.
 const SHORT_FLOORS: Dictionary[StringName, int] = {
 	&"unseen": 1940,
-	&"sight_lost": 8,
+	&"sight_lost": 4,
 	&"sight_drops": 29,
 	&"cands": 520,
 	&"found": 380,
-	&"locked": 115,
+	&"locked": 24,
 	&"fallbacks": 14,
 	&"scans": 3990,
 	&"holding": 2200,

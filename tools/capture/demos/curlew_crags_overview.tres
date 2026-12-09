@@ -47,4 +47,5 @@ camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"
 ; P697f (STATE_FORMAT 12: the field yield's three row columns joined the hash; a layout re-pin: every old section equal to main's at 942d6ed85 at the end). Before: -1053982031558845044
 ; Row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's note). Before: -6757725664293139706
 ; Row 125 (neutral line-check stagger: STATE_FORMAT 13 and the line-check phase of every unit). Before: -92978677230799134
-golden_hash = 7927709037304806899
+; Row 132 (retarget phase: the scan turn is the stagger, not the id). Before: 7927709037304806899
+golden_hash = -4197972481701435128

@@ -207,6 +207,7 @@ func test_the_work_count_is_the_rows_looked_at_and_a_kept_target_costs_none(
 	world.add_unit(1, RIFLE, 7000, 3000)
 	world.add_unit(0, RIFLE, 13000, 8000)
 	world.add_unit(2, RIFLE, 18000, 6000)
+	Rig.align_line_turns(world)
 	world.stats.fill(0)
 	assert_int(Rig.target_of(world, 1)).is_equal(2)
 	assert_int(world.stats[World.Stat.TARGET_CANDIDATES]).is_equal(3)
@@ -227,6 +228,7 @@ func test_the_work_count_is_added_to_what_the_stat_holds(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 10000, 6000)
 	world.add_unit(2, RIFLE, 12000, 6000)
+	Rig.align_line_turns(world)
 	world.prepare()
 	world.stats[World.Stat.TARGET_CANDIDATES] = 7
 	assert_int(Rig.target_of(world, 1)).is_equal(2)
@@ -353,6 +355,7 @@ func test_a_corner_subject_looks_only_at_the_covering_cells(
 	world.add_unit(0, RIFLE, 19500, 11500)
 	world.add_unit(0, RIFLE, 17000, 1000)
 	world.add_unit(0, RIFLE, 500, 9000)
+	Rig.align_line_turns(world)
 	world.stats.fill(0)
 	assert_int(Rig.target_of(world, 1)).is_equal(2)
 	assert_int(world.stats[World.Stat.TARGET_CANDIDATES]).is_equal(1)
@@ -368,6 +371,7 @@ func test_run_reads_the_grid_as_it_stands_and_never_rebuilds_it(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 10000, 6000)
 	world.add_unit(2, RIFLE, 18000, 6000)
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	world.prepare()
 	world.target_grid.rebuild(world.pos_x, world.pos_y, world.unit_count())
@@ -411,6 +415,7 @@ func test_run_writes_only_the_target_and_engagement_columns_and_the_work_count(
 	world.order_target[6] = 99
 	world.goal_x[0] = 7000
 	world.cooldown[0] = 5
+	Rig.align_line_turns(world)
 	world.tick = Rig.due_tick_for(world, 1)
 	var before: Dictionary[StringName, PackedInt32Array] = {}
 	for column: StringName in World.ROW_ARRAYS:
@@ -468,6 +473,7 @@ func test_the_cell_of_an_enemy_on_a_far_half_border_is_the_one_before_it(
 				var world: World = _in(Rig.data_world(30, 12), impl)
 				world.add_unit(1, RIFLE, subject_at.x, subject_at.y)
 				world.add_unit(2, RIFLE, enemy_at.x, enemy_at.y)
+				Rig.align_line_turns(world)
 				world.prepare()
 				world.fog.visible.fill(0)
 				world.fog.visible[seen_cell] = 1

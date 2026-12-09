@@ -13,7 +13,8 @@ extends GdUnitTestSuite
 ## acquire 5000, sight 6000, speed 67), rocket squad 1, light tank 2 (range 4500, acquire 5500,
 ## sight 7000, speed 120) on an open 20 x 12 tile map. Every `ATTACK` target stands inside its
 ## attacker's sight, the authoring rule of the fog PR (P46b). A unit scans on the ticks where
-## `(tick + id) % 5 == 0`, and checks its lines on the same ticks.
+## `(tick + stagger) % 5 == 0`, and checks its lines on the same ticks (these cases spell the turns
+## by the id: `Rig.align_line_turns` gives each row the stagger of its id, row 132).
 ##
 ## Every case runs under both implementations (ADR 0013 section 3, P41n): the GDScript phase and the
 ## C++ kernel, through `_both()` and `_in()`. The kernel-only cases are in
@@ -129,6 +130,7 @@ func test_the_fallback_row_scans_on_its_next_due_tick(
 		world.goal_x[0] = 12000
 		world.hp[1] = 0
 		world.remove_dead()
+		Rig.align_line_turns(world)
 		world.tick = start
 		var label: String = "fallback at tick %d" % start
 		for tick: int in range(start, 5):
@@ -259,6 +261,7 @@ func test_an_attack_moving_unit_chases_a_target_out_of_range_then_holds(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 6000, 6000)
 	world.add_unit(2, RIFLE, 10800, 6000)
+	Rig.align_line_turns(world)
 	Sim.step(world, [_order(Command.attack_move(1, PackedInt32Array([1]), 14000, 6000), world)])
 	var goal: Vector2i = Vector2i(world.goal_x[0], world.goal_y[0])
 	var chased_ticks: int = 0
@@ -415,6 +418,7 @@ func test_the_weapon_range_is_inclusive_at_both_ends(
 		world.order[0] = ATTACK_MOVE
 		world.goal_x[0] = 14000
 		world.target[0] = 2
+		Rig.align_line_turns(world)
 		Sim.step(world, [])
 		var label: String = "enemy %d away" % case[0]
 		assert_bool(world.nav_mode[0] == HOLD).override_failure_message(label).is_equal(case[1])

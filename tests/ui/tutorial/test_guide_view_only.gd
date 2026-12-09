@@ -96,9 +96,12 @@ const GOLDEN_TICKS: int = 1194
 ## every unit): the lesson takes 1 tick more landscape and 2 more portrait, the command words did
 ## not move. Before: 1193 ticks and 6972233278649758614 landscape, 1195 ticks and
 ## 4772164611252919885 portrait.
-const GOLDEN_HASH: int = 7667063491279215341
-const GOLDEN_TICKS_PORTRAIT: int = 1197
-const GOLDEN_HASH_PORTRAIT: int = -7040584349349456428
+## Re-pinned for row 132 (retarget phase: the scan turn is the stagger, not the id): landscape keeps
+## its 1194 ticks, portrait takes 2 fewer (1195); both hashes moved, the command words did not.
+## Before: 7667063491279215341 landscape, 1197 ticks and -7040584349349456428 portrait.
+const GOLDEN_HASH: int = 4334505647109168223
+const GOLDEN_TICKS_PORTRAIT: int = 1195
+const GOLDEN_HASH_PORTRAIT: int = -5663669409096148228
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

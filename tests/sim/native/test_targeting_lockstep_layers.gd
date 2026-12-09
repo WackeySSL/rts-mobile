@@ -56,7 +56,7 @@ func test_states_with_aircraft_and_every_mask_match_after_one_phase() -> void:
 			var at: int = world.index_of(world.target[row]) if world.target[row] != 0 else -1
 			var weapon: int = world.type_weapon[world.type_index[row]]
 			var due: bool = (
-				(world.tick + world.unit_id[row]) % maxi(world.retarget_period_ticks, 1) == 0
+				(world.tick + world.stagger[row]) % maxi(world.retarget_period_ticks, 1) == 0
 			)
 			# A row that is not due keeps the target it was given, hittable or not: the rule is
 			# tested on its turn, and on every tick for an ATTACK lock.

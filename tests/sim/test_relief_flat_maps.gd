@@ -76,6 +76,13 @@ extends GdUnitTestSuite
 ## 8f1520a5d1f3923a, perf_bases 5bcd1ebc4b0df2a9, perf_air 895e668ce11afa77, kestrel
 ## 84d9427ef6d8f261, curlew 0ba24b0c62ea9653, heron 141440aa993009b9, tutorial_basics
 ## 45dde4bd227b86e1.
+## Re-pinned for row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id):
+## perf_arena, perf_bases, perf_air, Kestrel Flats and Basics moved in both tables (REST and ROWS:
+## the runs moved); Curlew Crags and Heron Fords did not. Before, REST: perf_arena 6fc90c4a6830e7b6,
+## perf_bases b770d3872fcea155, perf_air b390dff634e24f4f (main's, after row 131), kestrel
+## 1afd6287a0c05441, tutorial_basics e705c103a5f13be5; ROWS: perf_arena a7bf710a23c81c49, perf_bases
+## 1d44fda566c4ce72, perf_air 6502847b7c00ef6c (main's, after row 131), kestrel ae5a91e2d0504f82,
+## tutorial_basics d8bb5173686dec90.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -85,13 +92,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "6fc90c4a6830e7b6",
-	"res://data/scenarios/perf_bases.tres": "b770d3872fcea155",
-	"res://data/scenarios/perf_air.tres": "b390dff634e24f4f",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "1afd6287a0c05441",
+	"res://data/scenarios/perf_arena.tres": "763a9306196a6707",
+	"res://data/scenarios/perf_bases.tres": "5ba7700016aa3f5d",
+	"res://data/scenarios/perf_air.tres": "bf11d5ce4d3124ca",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "5f00a9da33966a05",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5fdcf0c32bdb2c46",
-	"res://data/scenarios/tutorial_basics.tres": "e705c103a5f13be5",
+	"res://data/scenarios/tutorial_basics.tres": "2edd1d4de32422cf",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -105,13 +112,13 @@ const REST: Dictionary[String, String] = {
 ## 3dc2439d267fe84a -> b390dff634e24f4f and ROWS 3730927a089b5639 -> 6502847b7c00ef6c (the rows
 ## of the two stacks and everything the run does after them); the other six did not move.
 const ROWS: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "a7bf710a23c81c49",
-	"res://data/scenarios/perf_bases.tres": "1d44fda566c4ce72",
-	"res://data/scenarios/perf_air.tres": "6502847b7c00ef6c",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "ae5a91e2d0504f82",
+	"res://data/scenarios/perf_arena.tres": "5d0e080ee948755d",
+	"res://data/scenarios/perf_bases.tres": "9637212abd1ba5f0",
+	"res://data/scenarios/perf_air.tres": "c8d25b9ccf152ee9",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "977c3bad19a1b897",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
 	"res://data/scenarios/skirmish_heron_fords.tres": "3b7bce440d6ae6fc",
-	"res://data/scenarios/tutorial_basics.tres": "d8bb5173686dec90",
+	"res://data/scenarios/tutorial_basics.tres": "b923636e0ad21341",
 }
 
 

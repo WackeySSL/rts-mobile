@@ -72,6 +72,9 @@ const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL
 ## fields at other ticks): the plain arena run now clips 80 times, all clip_w, and no more clip_n
 ## (the floor of 9 is dropped; the waves and controls runs below still clip north 325 and 142
 ## times).
+## Row 132 (retarget phase): the plain arena run clips twice, both clip_n (clipped 44 -> 1 and
+## clip_w 14 -> clip_n 1, two thirds of 2 rounded down); the waves, controls and changed-rules
+## runs keep their floors, so the west edge stays held there.
 const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"turns": 17000,
 	&"stays": 14000,
@@ -90,8 +93,8 @@ const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"deaths": 65,
 	&"deaths_stamped": 65,
 	&"death_on_turn": 19,
-	&"clipped": 44,
-	&"clip_w": 14
+	&"clipped": 1,
+	&"clip_n": 1
 }
 ## The arena under random waves, measured on 5984880: 34,588 turns, 28,429 stays, 6,159 restamps,
 ## 6,159 unstamps, 1,610,454 covered, 799,407 overlap_stamps, 800,486 overlap_unstamps, 5,820
