@@ -46,7 +46,14 @@ func test_the_deploy_runs_by_dispatch_on_main_and_never_cancels_a_running_deploy
 	# Row 118: one artifact per attempt, and the deploy takes that one, so a re-run can deploy.
 	var artifact: String = "github-pages-${{ github.run_attempt }}"
 	assert_bool(text.contains("          name: %s\n" % artifact)).is_true()
-	assert_bool(text.contains("          artifact_name: %s\n" % artifact)).is_true()
+	# Row 137: the deploy takes the name from build's output, so a re-run of the deploy job alone
+	# (a new attempt) still asks for the artifact build uploaded, not one named after its own attempt.
+	assert_bool(text.contains("    outputs:\n      artifact: %s\n" % artifact)).is_true()
+	(
+		assert_bool(text.contains("          artifact_name: ${{ needs.build.outputs.artifact }}\n"))
+		. is_true()
+	)
+	assert_bool(text.contains("artifact_name: github-pages")).is_false()
 
 
 ## Row 137: the upload and the deploy are two jobs, build then deploy (`needs: build`), each on
