@@ -725,7 +725,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# AI2d on P825 (Hard opens like Normal, its spend priority, its first wave at 7000 from tick
 	# 4500) moved Hard's [6, 5, 721] and [3, 3, 550]. Hard seed 1 has 1 stale drop that is not
 	# expired, inside the limit.
-	var cases: Array = [[1, hard, [12, 11, 551]], [2, hard, [4, 4, 519]], [1, NORMAL, [0, 0, 416]]]
+	# The wall slide order (2026-12-09: a unit at a convex corner keeps the axis crossed first, an
+	# exact tie stays) moved Hard seed 1 from [12, 11, 551] to [6, 5, 456] and Normal seed 1's last
+	# column from 416 to 419; Hard seed 2 is unchanged.
+	var cases: Array = [[1, hard, [6, 5, 456]], [2, hard, [4, 4, 519]], [1, NORMAL, [0, 0, 419]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

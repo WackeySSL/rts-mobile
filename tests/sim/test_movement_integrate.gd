@@ -161,6 +161,35 @@ func test_a_tied_corner_resets_the_line_check_of_a_direct_unit(
 	assert_array([world.pos_x[1], world.pos_y[1], world.nav_cell[1]]).is_equal([5050, 4900, 17])
 
 
+## A unit that is pushed into an exact tie on every tick still gets out. A MOVE unit at (4950, 4950)
+## with rock (5, 5) between it and its goal, a push of (84, 84) added after each tick's intents
+## (the phases are run by hand, the flow field with its budget): its first ticks tie and stay, the
+## tie resets its line check (DIRECT), the check finds the line blocked, the unit takes the flow
+## field and steers round the rock, and with the field's intent the sum is no tie any more. It
+## leaves within 12 ticks and ends on the far side of the rock.
+func test_a_unit_pushed_into_a_tie_every_tick_still_gets_out(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _in(GridWorld.from_rows(GridWorld.grass(12, 12, [Vector2i(5, 5)])), impl)
+	world.add_unit(1, 0, 4950, 4950)
+	var order: Command = Command.move(1, PackedInt32Array([1]), 7500, 7500)
+	order.tick = 0
+	var commands: Array[Command] = [order]
+	Sim.step(world, commands)
+	var left_at: int = -1
+	for tick: int in 60:
+		FlowCache.run(world, world.flow_cells_per_tick)
+		Movement.run(world)
+		world.push_x[0] = 84
+		world.push_y[0] = 84
+		Movement.integrate(world)
+		world.tick += 1
+		if left_at < 0 and (world.pos_x[0] != 4950 or world.pos_y[0] != 4950):
+			left_at = tick
+	assert_int(left_at).is_between(0, 12)
+	assert_int(world.pos_x[0]).is_greater(5500)
+
+
 ## The push counts like the intent: it moves an idle unit, adds to the intent of a moving one, and
 ## the sum slides at rock. A unit with neither stays where it is.
 func test_the_push_is_added_to_the_intent_and_slides_at_rock_too(
