@@ -116,13 +116,13 @@ func test_a_section_and_a_licence_text_name_their_list_and_go_back_to_it() -> vo
 	_close()
 	await _open(&"licences", _profile_with_window(ScreenSizes.PORTRAIT[0]))
 	var licences: LicencesScreen = _screen as LicencesScreen
-	for child: Node in licences.column.get_children():
-		if child is Button:
-			(child as Button).pressed.emit()
+	for node: Node in licences.column.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and node.get_parent() != licences.tabs:
+			(node as Button).pressed.emit()
 			break
 	await await_idle_frame()
 	assert_object(licences.open_entry).is_not_null()
-	assert_str(licences.back_link.text).is_equal("‹ LICENCES")
+	assert_str(licences.back_link.text).is_equal("‹ CREDITS")  # The first tab is CREDITS.
 	licences.back_link.pressed.emit()
 	await await_idle_frame()
 	assert_object(licences.open_entry).is_null()

@@ -121,8 +121,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	&"tutorial": &"NS19",
-	&"licences_list": &"NS18",
-	&"licence_text": &"NS18",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
 	&"confirm": &"NS20b",
 	&"result_skirmish_offer": &"NS21",
@@ -131,8 +129,8 @@ const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 }
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a
-## visible bar. NS18 adds `licence_text` here and takes it off STILL_SCROLLS. It never holds more.
-const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {}
+## visible bar (NS18 added `licence_text`). It never holds more.
+const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {&"licence_text": &"5b"}
 const ALLOWED_KEYS: Array[StringName] = [&"licence_text"]
 
 
