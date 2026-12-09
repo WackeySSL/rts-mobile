@@ -5,8 +5,9 @@ extends GdUnitTestSuite
 ## it is wide), its top face is open (less than a quarter of it has anything resting on it) and
 ## either it covers at least 30 % of the top of the primitive it rests on (a cab roof, a turret
 ## disc, a helmet cap) or its top face is larger than 0.2 square tiles (a slab). A band is covered
-## by the wall segment above it, a stripe on a deck covers a small part of it, a lintel or a wall
-## stripe is upright, and a ring lying along a barrel or a drum has no flat top.
+## by the wall segment (or the other half of a two-piece team ring, P647b) above it, a stripe on
+## a deck covers a small part of it, a lintel or a wall stripe is upright, and a ring lying along
+## a barrel or a drum has no flat top.
 ## The one exception is the team marker of ADR 0050 section 3: a small plate (at most `MARKER`
 ## square tiles) with a light line round it (a `lamp` plate under it, larger on every side) and a
 ## dark rim round that (an `iron` plate under the lamp, larger again). Facet has no `lamp` or
@@ -124,10 +125,12 @@ func _plates(prims: Array[ArtPrim]) -> Array[String]:
 		var covered: float = 0.0
 		var cap: float = 0.0
 		for other: ArtPrim in prims:
-			if other == prim or other.material == ArtPalette.TEAM:
+			if other == prim:
 				continue
 			if absf(other.z0 - lid) < REST:
 				covered += top.intersection(_footprint(other)).get_area()
+			if other.material == ArtPalette.TEAM:
+				continue  # Team on team covers a face (a ring in two stacked halves), never caps one.
 			if absf(other.z0 + other.size.z - prim.z0) < REST:
 				var base: Rect2 = _footprint(other)
 				cap = maxf(cap, top.intersection(base).get_area() / base.get_area())
