@@ -125,7 +125,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		7000,  # AI2d (was 5000).
 		30,
 		150,
-		7200,  # AI1: the all-in 3 min earlier (was 9900).
+		8100,  # Row 143: as Normal; at 7200 Hard spent its army first (AI1 had 9900 -> 7200).
 		50,
 		300,
 		30,

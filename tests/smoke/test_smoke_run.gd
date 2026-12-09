@@ -737,7 +737,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) moved Row
 	# 125's [2, 2, 582], [7, 7, 585] and [0, 0, 487] to [2, 2, 441], [2, 2, 732] and [0, 0, 515].
 	# Every drop is expired.
-	var cases: Array = [[1, hard, [2, 2, 441]], [2, hard, [2, 2, 732]], [1, NORMAL, [0, 0, 515]]]
+	# Row 143 (Hard's all_in_tick 7200 -> 8100, as Normal; Michael 2026-12-09) moved the two Hard
+	# seeds only: [2, 2, 441] -> [3, 2, 505] and [2, 2, 732] -> [8, 8, 564]; Normal seed 1 is
+	# unchanged. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [3, 2, 505]], [2, hard, [8, 8, 564]], [1, NORMAL, [0, 0, 515]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
