@@ -55,7 +55,8 @@ const AIR_END_PIN: int = 8
 ## squads at aircraft, eight aircraft left, the last bomb at tick 818 and the last aircraft-gun
 ## shot at 476 (before: 24, 255, 39 and 22, seven left, tick 776 and 900); the lower bounds are the
 ## measured counts less P49a's margin (`PerfBounds.margin`, 25 %, rounded up) and the two ticks
-## stand between bounds of about the same width as before.
+## stand between bounds of about the same width as before. The air fight no longer lasts to the
+## run's end; row 131 re-premises the arena.
 const BOMBS_MIN: int = 21
 const AIR_SHOTS_MIN: int = 126
 const AA_SHOTS_MIN: int = 24

@@ -257,7 +257,7 @@ State regridded(const State &base, int64_t side) {
 	return state;
 }
 
-// Each dump gets the pass as dumped, at every residue of the ticks (the turn of a row is `(tick + id) % period`), with the
+// Each dump gets the pass as dumped, at every residue of the ticks (a row's scan turn is `(tick + id) % period`, its engage line-check turn `(tick + stagger) % period`), with the
 // periods across their guards, with every row in each order and each navigation mode and a checked line or not, with
 // every row unarmed in each of the ways a type can be (no weapon, a weapon past the tables), and on grids of other cells.
 void on_dump(const Dump &dump, Tally &tally) {

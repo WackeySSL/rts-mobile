@@ -37,7 +37,8 @@ static func add_unit(world: World, owner: int, type_index: int, x: int, y: int) 
 ## row at once), when `owner` is not a player 1..player_count, when `type_index` is not a type, when
 ## `id` is below 1 (0 means "none") or not below `next_id` (an id never issued, which add_unit would
 ## issue again) or when a row already has `id`. It bumps `rows_version`, writes no event and does
-## not touch `next_id`, `spawn_refused` or `player_count`.
+## not touch `next_id`, `spawn_refused` or `player_count`; the squad takes a fresh `stagger`, the
+## next of its owner's ordinals, so `spawned[owner]` counts up (row 125).
 ## Rows at and above the returned row move up by one, so a caller holding row indexes must re-read
 ## them. The derived lists `building_rows` and `harvester_rows` stay stale until
 ## `Buildings.rebuild_lists`: a caller after `Power.run` (which rebuilds them at the start of
