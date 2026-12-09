@@ -1,30 +1,31 @@
 class_name ResultScreen
 extends ModalFrame
 ## The result screen (ADR 0019 section 6, plan P90): on `match_ended` it covers the HUD with the
-## outcome as an emblem and a word, the match time and each player's units built and lost,
-## buildings lost and credits harvested, from the published snapshot. Started from the menu
-## (`MenuFlow` owns the match, ADR 0043 section 6) the buttons are the flow's: "Back" awaits
-## `leave_match()` (counts the match, then the menu; the Tutorial screen after a lesson) and
-## "Play again" awaits `restart()`; a second tap while one runs does nothing. Started from the
-## dev menu, "Play again" opens a new main scene for the same scenario, opponents and level, and
-## "Back" the dev menu. The screen also shows the XP the match paid and the rank bar filling from
-## the old XP to the new (a rank-up restarts the bar in the new rank, ADR 0045), and plays the
-## victory or defeat sting once. Sideways the banner and the table stand side by side, upright one
-## above the other.
-## The `OfferSlot` under the table (game/ui/menu/OfferSlot.gd) is hidden and 0 tall while it holds
-## no visible child; its one child is the `DoubleXpOffer` (game/ui/ads/, plan P432), which owns
-## every ad call and shows only for a scored award. This script calls no ad; it hands the offer
-## the award and follows `Progression.xp_changed`, so a Double XP bonus moves the bar.
+## outcome as an emblem and a word, the match time and each player's units built and lost, buildings
+## lost and credits harvested, from the published snapshot. Started from the menu (`MenuFlow` owns
+## the match, ADR 0043 section 6) the buttons are the flow's: "Back" awaits `leave_match()` (counts
+## the match, then the menu; the Tutorial screen after a lesson) and "Play again" awaits
+## `restart()`; a second tap while one runs does nothing. Started from the dev menu, "Play again"
+## opens a new main scene for the same scenario, opponents and level, and "Back" the dev menu. The
+## screen also shows the XP the match paid and the rank bar filling from the old XP to the new (a
+## rank-up restarts the bar in the new rank, ADR 0045), and plays the victory or defeat sting once.
+## Sideways the banner and the table stand side by side, upright one above the other; it fits one
+## screen at the floor (plan row NS21, ADR 0066, the NS5 mockup): the buttons are one row of 48 dp,
+## NEXT MISSION in it too, "RANK UP" leads the gain's line and the XP numbers end the rank's line.
+## The `OfferSlot` under the XP in the banner's pane (game/ui/menu/OfferSlot.gd) is hidden and 0
+## tall while it holds no visible child; its one child is the `DoubleXpOffer` (game/ui/ads/, plan
+## P432), which owns every ad call and shows only for a scored award. This script calls no ad; it
+## hands the offer the award and follows `Progression.xp_changed`, so a Double XP bonus moves the
+## bar.
 ## A mission (P712, ADR 0056 section 14; MenuFlow's setup names it) shows `MissionResult` in place
 ## of the units table: the objectives as the match ended, the stars once scored (NEW on each first
-## earned) and the rescued and delivered counts. Its buttons are NEXT MISSION (its own row, only
-## while `MenuFlow.next_mission()` names one; `start_mission`), RETRY (`restart`, the mission's own
-## seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
-## A lost mission (P733) puts the `MissionRetryOffer` in the slot in place of the Double XP offer
-## (a loss pays no XP, and the screen keeps one offer): "RETRY WITH +500 CREDITS", only while the
-## ad is ready. Its grant runs in the reward callback (the ads layer saves it); the screen then
-## starts the mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons
-## wait.
+## earned) and the rescued and delivered counts. Its buttons are NEXT MISSION (first in the row,
+## only while `MenuFlow.next_mission()` names one; `start_mission`), RETRY (`restart`, the mission's
+## own seed) and MISSIONS (`leave_match` to the Missions screen). The banner rule is the skirmish's.
+## A lost mission (P733) puts the `MissionRetryOffer` in the slot in place of the Double XP offer (a
+## loss pays no XP, and the screen keeps one offer): "RETRY WITH +500 CREDITS", only while the ad is
+## ready. Its grant runs in the reward callback (the ads layer saves it); the screen then starts the
+## mission through `MenuFlow.start_mission`, which takes the grant, as RETRY's buttons wait.
 
 ## The phone's Back button was used on the shown result (UiSounds plays the back cue).
 signal back_requested
@@ -39,6 +40,10 @@ const EMBLEM_DP: float = 64.0
 ## Sideways a mission's objectives get a column of their own width (at most half the safe width),
 ## so their lines never take the width of the star row or wrap into a tall, narrow panel.
 const MISSION_COLUMN_DP: float = 460.0
+## The buttons' floor (plan row NS21, ADR 0066): 48 dp each way, the touch floor, so the worst
+## case (a mission won with a rank-up, the offer and NEXT MISSION) fits the floor with its three
+## buttons in one row; each is as wide as its word, and the row shares what is left.
+const ROW_BUTTON_DP: Vector2 = Vector2(48.0, 48.0)
 
 @export var runner: MatchRunner
 ## Tests inject these before the match ends; null means the autoloads. `rank_xp` is the XP each
@@ -63,6 +68,7 @@ var _rank_label: Label
 var _rank_up: Label
 var _xp_bar: ProgressBar
 var _xp_text: Label
+var _rank_row: HBoxContainer
 var _xp_view: Dictionary = {}
 var _xp_shown: bool = false
 var _fill: Tween
@@ -105,29 +111,43 @@ func _ready() -> void:
 	_xp_box.name = &"XpBox"
 	_xp_box.visible = false
 	banner.add_child(_xp_box)
-	_gained = add_label(_xp_box, "", &"CapsTitle")
-	_rank_label = add_label(_xp_box, "", &"Label")
+	# "RANK UP" stands at the start of the gained line (the NS5 mockup), not on a line of its own.
+	var gained_row: HBoxContainer = HBoxContainer.new()
+	_xp_box.add_child(gained_row)
+	_rank_up = add_label(gained_row, tr(ResultText.RANK_UP), &"CapsTitle")
+	_rank_up.name = &"RankUp"
+	_rank_up.visible = false
+	_gained = add_label(gained_row, "", &"CapsTitle")
+	# Upright the rank and the XP numbers share one line (NS21), the numbers at its end; sideways
+	# the pane is narrow and has the height, so the numbers keep their own line under the bar.
+	var rank_row: HBoxContainer = HBoxContainer.new()
+	_rank_row = rank_row
+	_xp_box.add_child(rank_row)
+	_rank_label = add_label(rank_row, "", &"Label")
+	_rank_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rank_label.clip_text = true  # It never sets the pane's width (a long rank name trims).
+	_rank_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_xp_bar.name = &"XpBar"
 	_xp_bar.show_percentage = false
 	_xp_box.add_child(_xp_bar)
-	_xp_text = add_label(_xp_box, "", &"NumberLabel")
-	_rank_up = add_label(_xp_box, tr(ResultText.RANK_UP), &"CapsTitle")
-	_rank_up.name = &"RankUp"
-	_rank_up.visible = false
+	_xp_text = add_label(rank_row, "", &"NumberLabel")
+	_xp_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_body.add_child(_grid)
 	_mission = MissionResult.new()
 	_body.add_child(_mission)
-	_offer_slot = OfferSlot.add_to(column, self)
+	# The offer stands under the XP in the banner's pane, beside the table sideways and above it
+	# upright (the NS5 mockup).
+	_offer_slot = OfferSlot.add_to(banner, self)
 	offer = DoubleXpOffer.new()
 	_offer_slot.add_child(offer)
-	_next = add_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
+	_next = _row_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
 	_next.name = &"NextMissionButton"
 	_next.visible = false
 	var row: HBoxContainer = HBoxContainer.new()
 	column.add_child(row)
 	_buttons = row
 	MapSelectText.register()
-	_again = add_button(row, _again_text(), _play_again)
+	_again = _row_button(row, _again_text(), _play_again)
 	_again.name = &"PlayAgainButton"
 	var floors: Array[Node] = _again.find_children("*", "DpMinSize", false, false)
 	if floors.size() == 1:  # Exactly one: a change to `add_button` must not drop the re-pin.
@@ -135,7 +155,7 @@ func _ready() -> void:
 		(floors[0] as DpMinSize).applied.connect(_pin_again)
 	else:
 		push_warning("ResultScreen: PLAY AGAIN has %d DpMinSize nodes, not 1" % floors.size())
-	_back_button = add_button(row, tr(ResultText.BACK), _back)
+	_back_button = _row_button(row, tr(ResultText.BACK), _back)
 	_back_button.name = &"BackButton"
 	_back_button.set_meta(&"ui_cue", &"ui_back")
 	var node: Node = panel
@@ -152,10 +172,24 @@ func _ready() -> void:
 	_apply_dp()
 
 
+## A button of the screen's rows: `add_button`'s, with the `ROW_BUTTON_DP` floor.
+func _row_button(parent: Node, text: String, action: Callable) -> Button:
+	var button: Button = add_button(parent, text, action)
+	for node: Node in button.find_children("*", "DpMinSize", false, false):
+		(node as DpMinSize).min_dp = ROW_BUTTON_DP
+	return button
+
+
 func _apply_dp() -> void:
 	super()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
 	_body.vertical = HudLayout.is_portrait()
+	if _gained != null:  # RANK UP and the gain, a gap apart.
+		(_gained.get_parent() as Control).add_theme_constant_override("separation", gap)
+	if _rank_row != null:
+		var home: Container = _rank_row if _body.vertical else _xp_box
+		if _xp_text.get_parent() != home:
+			_xp_text.reparent(home, false)
 	_body.add_theme_constant_override("separation", gap * 2)
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
@@ -168,13 +202,10 @@ func _apply_dp() -> void:
 		)
 		var column_px: float = minf(UiScale.dp(MISSION_COLUMN_DP), safe.size.x * 0.5)
 		_mission.custom_minimum_size.x = 0.0 if _body.vertical else column_px
-		# Sideways height is short: NEXT MISSION joins RETRY and MISSIONS in their row.
-		var home: Container = column if _body.vertical else _buttons
-		if _next.get_parent() != home:
-			_next.reparent(home, false)
-		if home == column:
-			column.move_child(_next, _buttons.get_index())
-		else:
+		# NEXT MISSION joins RETRY and MISSIONS in their row in both orientations (NS21): its own
+		# row upright left the worst case 71 dp over the floor.
+		if _next.get_parent() != _buttons:
+			_next.reparent(_buttons, false)
 			_buttons.move_child(_next, 0)
 
 
@@ -516,18 +547,18 @@ func _again_text() -> String:
 ## plate, the vertical scrollbar while it shows (its `visibility_changed` re-pins, since the flag
 ## is stale inside one emission), BACK's minimum and the gap. A longer text is
 ## trimmed with "…" instead of overflowing. BACK's floor is set here (its own `DpMinSize`'s
-## `min_dp.x`, or `BUTTON_DP` without one, at the same dp as what it sets next), because PLAY
+## `min_dp.x`, or `ROW_BUTTON_DP` without one, at the same dp as what it sets next), because PLAY
 ## AGAIN's `applied` fires before BACK's reset on a dp change; that is synchronous, so it needs no
 ## deferred call and nothing shows a frame late.
-## Without a `DpMinSize` (the error state) the floor is `BUTTON_DP` itself and nothing re-pins on a
-## turn; with one, it resets the minimum on a turn and emits `applied`, which re-pins it.
+## Without a `DpMinSize` (the error state) the floor is `ROW_BUTTON_DP` itself and nothing re-pins
+## on a turn; with one, it resets the minimum on a turn and emits `applied`, which re-pins it.
 func _pin_again() -> void:
 	# On a normal exit the bar's emission arrives while the screen is still in the tree; this only
 	# catches one during teardown, after it has left.
 	if not is_inside_tree():
 		return
 	var shown: String = _again.text
-	var floor_px: float = UiScale.dp(BUTTON_DP.x)
+	var floor_px: float = UiScale.dp(ROW_BUTTON_DP.x)
 	var wide: float = floor_px
 	_again.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING  # Trimmed text has no minimum.
 	_again.custom_minimum_size.x = floor_px
@@ -546,7 +577,7 @@ func _pin_again() -> void:
 		room -= bar.get_combined_minimum_size().x
 	var back_floor: Array[Node] = _back_button.find_children("*", "DpMinSize", false, false)
 	var back_dp: float = (
-		(back_floor[0] as DpMinSize).min_dp.x if back_floor.size() == 1 else BUTTON_DP.x
+		(back_floor[0] as DpMinSize).min_dp.x if back_floor.size() == 1 else ROW_BUTTON_DP.x
 	)
 	_back_button.custom_minimum_size.x = UiScale.dp(back_dp)
 	room -= _back_button.get_combined_minimum_size().x + row.get_theme_constant("separation")

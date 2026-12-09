@@ -77,12 +77,9 @@ func test_the_loop_has_eight_frames_and_each_is_a_picture_of_its_own() -> void:
 func test_the_kritisk_picture_keeps_its_team_colour_in_the_band() -> void:
 	for id: StringName in IDS:
 		var model: ArtModel = load(MODEL % [FACTION[id], id]) as ArtModel
-		assert_array(Array(DamageSupport.share_problems(model))).is_empty()
-		var share: float = DamageSupport.key_share(model, 2)
-		var band: Vector2 = DamageSupport.SHARE_BANDS[1]
-		assert_float(share).override_failure_message("%s: %.2f" % [id, share]).is_between(
-			band.x, band.y
-		)
+		# Row 114c: measured on the published PNGs, a head counted in every direction (D1, D4).
+		var problems: PackedStringArray = DamageSupport.share_problems(model, _index.sheet(id))
+		assert_array(Array(problems)).override_failure_message(String(id)).is_empty()
 
 
 func test_the_cast_shadow_is_one_connected_mark() -> void:

@@ -10,6 +10,8 @@ extends VBoxContainer
 ## with "2/3" beside them, so the count never rests on colour; and the rescued and delivered counts
 ## when they are above 0. The objectives come from the end snapshot (`show_objectives`), the stars
 ## and counts from the score (`show_score`), which may land a moment later. Words: `ResultText`.
+## Each objective is one line, a `TickerLabel` that runs when it is longer than the column (plan row
+## NS21, ADR 0066, Michael's running line of 2026-12-08): five wrapped lines do not fit the floor.
 
 const GLYPHS: String = "res://assets/art/svg/icons/%s.svg"
 const STAR_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_star.svg")
@@ -75,10 +77,12 @@ func show_objectives(
 		var text: String = words.call(defs[objective].text_key) if objective < defs.size() else ""
 		var line: PackedStringArray = _line(snap, objective, text, words, player)
 		_glyph(row, load(GLYPHS % line[0]) as Texture2D, GLYPH_DP)
-		var label: Label = _label(row, "", &"Label")
+		var label: TickerLabel = TickerLabel.new()
+		label.label_variation = &"Label"
 		label.text = line[1]
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(label)
 	_stars_row.visible = false
 	_rescued.visible = false
 	_delivered.visible = false
@@ -156,7 +160,7 @@ func star_count_text() -> String:
 func objective_lines() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for row: Node in _lines.get_children():
-		out.append((row.get_child(1) as Label).text)
+		out.append((row.get_child(1) as TickerLabel).text)
 	return out
 
 
