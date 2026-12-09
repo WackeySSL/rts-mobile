@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## Actions"), and main's CI keeps one full run per burst on purpose. Pins what a review can only
 ## see by eye:
 ##  - the deploy workflow runs by dispatch on main only, in the github-pages environment, in group
-##    pages-deploy that never cancels a running deploy, with the Pages actions pinned by SHA;
+##    pages-deploy that never cancels a running deploy, with the Pages actions pinned by SHA, and
+##    uploads and deploys an artifact named per attempt, so a re-run can deploy (row 118);
 ##  - no other workflow may deploy Pages (no `pages: write`), and each one that pushes to gh-pages
 ##    may dispatch the deploy (`actions: write`);
 ##  - pages-publish.sh and pages-squash.sh dispatch the deploy and never ask for a Pages build;
@@ -41,6 +42,10 @@ func test_the_deploy_runs_by_dispatch_on_main_and_never_cancels_a_running_deploy
 	assert_bool(text.contains("          ref: gh-pages\n")).is_true()
 	assert_bool(text.contains("          path: site\n")).is_true()
 	assert_bool(text.contains("          persist-credentials: false\n")).is_true()
+	# Row 118: one artifact per attempt, and the deploy takes that one, so a re-run can deploy.
+	var artifact: String = "github-pages-${{ github.run_attempt }}"
+	assert_bool(text.contains("          name: %s\n" % artifact)).is_true()
+	assert_bool(text.contains("          artifact_name: %s\n" % artifact)).is_true()
 
 
 func test_the_pages_actions_are_pinned_by_sha() -> void:

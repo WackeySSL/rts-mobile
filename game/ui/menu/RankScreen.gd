@@ -7,8 +7,8 @@ extends MenuScreen
 ##   next map or computer opponent and the rank that opens it, from `Progression.next_unlock()`, or
 ##   "Everything is open.");
 ## - TROPHIES: the earned count and every trophy as a cell of a paged grid (`RankTrophySection`);
-## - RECORD: the wins grid and the stat lines (`RankProgressSection`; paged by plan row NS16b, until
-##   then the page scrolls where it is longer than the screen).
+## - RECORD: the wins grid and the stat lines, side by side where the width holds both, else paged
+##   (`RankProgressSection`).
 ## The footer bar has the back link (P672a: the web has no back event) and, on a tab whose body
 ## needs more than one page, the pager. It hosts no banner.
 ## Open it with `stack.push(RankScreen.new())`; `progression` and `catalog` are for tests.
@@ -70,7 +70,8 @@ func _ready() -> void:
 	_plate(TAB_TROPHIES).add_child(trophies)
 	record = RankProgressSection.new()
 	_plate(TAB_RECORD).add_child(record)
-	trophies.list.page_changed.connect(_on_page_changed.bind(trophies.list))
+	for view: PagedView in [trophies.list, record]:
+		view.page_changed.connect(_on_page_changed.bind(view))
 	use_footer()
 	tabs.tab_changed.connect(_show_tab)
 	_progression.xp_changed.connect(_refresh)
@@ -84,10 +85,14 @@ func screen_name() -> String:
 	return tr(MainMenuText.RANK_ITEM)
 
 
-## The paged body of tab `index`: the trophy grid, or null (RANK needs no pager; RECORD pages
-## from NS16b).
+## The paged body of tab `index`: the trophy grid, the record, or null (RANK needs no pager).
 func paged_view(index: int) -> PagedView:
-	return trophies.list if index == TAB_TROPHIES else null
+	match index:
+		TAB_TROPHIES:
+			return trophies.list
+		TAB_RECORD:
+			return record
+	return null
 
 
 ## The room a paged body may fill: the screen's, less its plate's margins and border.

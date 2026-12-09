@@ -48,7 +48,7 @@
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
 ; PauseBadge, PauseBadgeFossil, PauseCheck, PauseMuted, PauseButton, PausePrimary,
-; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
+; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), RankCell (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
 ; theme_type_variation on the node, in main.tscn or at build in the script (the power bar's two
 ; pairs switch with the low-power state, the cost of an item tile with its money).
 ; The tabs of the build sidebar get their tints from the icon colours of SidebarTab; the glyphs of
@@ -940,6 +940,54 @@ corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_on"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.23921569, 0.20392157, 0.14117647, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_locked"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_card_locked"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -1217,6 +1265,42 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.97647059, 0.8, 0.52156863, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_box"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 8.0
+content_margin_bottom = 12.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_bar"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(1, 1, 1, 0.07)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_grab"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+content_margin_top = 40.0
+content_margin_bottom = 40.0
+bg_color = Color(0.96078431, 0.70588235, 0.30588235, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 ; The menu footer bar (P672a, Michael's Figma of 2026-11-27): a thin top rule over the ground, the
 ; back link (text, no plate; the touch target is the button's 48 dp floor) and the hint.
@@ -1869,6 +1953,12 @@ MissionRowOn/base_type = &"MissionRow"
 MissionRowOn/styles/panel = SubResource("StyleBoxFlat_mission_row_on")
 MissionRowLocked/base_type = &"MissionRow"
 MissionRowLocked/styles/panel = SubResource("StyleBoxFlat_mission_row_locked")
+RankCell/base_type = &"MenuMapCard"
+RankCell/styles/panel = SubResource("StyleBoxFlat_rank_cell")
+RankCellOn/base_type = &"RankCell"
+RankCellOn/styles/panel = SubResource("StyleBoxFlat_rank_cell_on")
+RankCellLocked/base_type = &"RankCell"
+RankCellLocked/styles/panel = SubResource("StyleBoxFlat_rank_cell_locked")
 MenuRankBadge/base_type = &"PanelContainer"
 MenuRankBadge/styles/panel = SubResource("StyleBoxFlat_menu_badge")
 MenuRankLabel/base_type = &"CapsTitle"
@@ -1893,6 +1983,18 @@ MenuItem/styles/pressed = SubResource("StyleBoxFlat_menu_item_down")
 MenuScrollCue/base_type = &"Control"
 MenuScrollCue/colors/fade_clear = Color(0.04, 0.05, 0.07, 0)
 MenuScrollCue/colors/fade_full = Color(0.04, 0.05, 0.07, 0.9)
+; LicenceBox and LicenceBar (plan row NS18, ADR 0066 section 5b): the outlined box of a licence text and its
+; always-shown scroll bar, an amber grabber 10 dp wide.
+; The bar is a visible indicator only (touch does not emulate the mouse, so a finger on it is a content
+; drag); the text scrolls by dragging it.
+LicenceBox/base_type = &"PanelContainer"
+LicenceBox/styles/panel = SubResource("StyleBoxFlat_licence_box")
+LicenceBar/base_type = &"VScrollBar"
+LicenceBar/styles/grabber = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_highlight = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_pressed = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/scroll = SubResource("StyleBoxFlat_licence_bar")
+LicenceBar/styles/scroll_focus = SubResource("StyleBoxFlat_licence_bar")
 MenuFooter/base_type = &"PanelContainer"
 MenuFooter/styles/panel = SubResource("StyleBoxFlat_menu_footer")
 MenuFooterLink/base_type = &"CapsButton"

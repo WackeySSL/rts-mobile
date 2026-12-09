@@ -378,12 +378,51 @@ func test_fill_mode_shares_the_room_height_and_never_has_more_columns_than_items
 	list.set_room(room + Vector2.ONE)
 	await await_idle_frame()
 	assert_float(items[0].size.y).is_equal_approx(room.y - UiScale.dp(60.0) + 1.0, 1.0)
+	await _assert_fill_rows_are_the_page_rows()
+
+
+## A new least column width after the items are set (`set_min_column_dp`, as LicencesScreen measures
+## its rows once they are in the tree) plans the pages again in `fill` mode, row by row and down the
+## columns alike: fewer columns, the same shared row height, and the items paged.
+func test_a_new_min_column_width_plans_a_fill_list_again() -> void:
+	for down: bool in [false, true]:
+		var label: String = "column_major" if down else "row_major"
+		var list: PagedList = auto_free(PagedList.new()) as PagedList
+		list.fill = true
+		list.column_major = down
+		list.row_dp = 120.0
+		list.max_columns = 3
+		list.min_column_dp = 168.0
+		add_child(list)
+		var items: Array[Control] = []
+		for _i: int in 4:
+			items.append(Control.new())
+		list.set_items(items)
+		var room: Vector2 = Vector2(UiScale.dp(552.0), UiScale.dp(300.0))
+		list.set_room(room)
+		var row: float = (room.y - UiScale.dp(list.gap_dp)) / 2.0  # Two rows share the room.
+		assert_int(list.columns()).override_failure_message(label).is_equal(3)
+		assert_int(list.pages()).override_failure_message(label).is_equal(1)
+		list.set_min_column_dp(400.0)  # Only one column of 400 dp fits 552 dp.
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		assert_int(list.columns()).override_failure_message(label).is_equal(1)
+		assert_int(list.rows()).override_failure_message(label).is_equal(2)
+		assert_int(list.pages()).override_failure_message(label).is_equal(2)
+		assert_float(items[0].size.y).override_failure_message(label).is_equal_approx(
+			floorf(row), 1.0
+		)
+		assert_float(items[0].size.x).override_failure_message(label).is_equal_approx(room.x, 1.0)
+		list.set_min_column_dp(168.0)  # Back to three columns: one page again.
+		assert_int(list.columns()).override_failure_message(label).is_equal(3)
+		assert_int(list.pages()).override_failure_message(label).is_equal(1)
+		remove_child(list)
 
 
 ## Fill mode and `page_rows` share one row count (NS13b on NS19): three tiles in two columns use
 ## two rows in either order, the tiles share the room's height over those two rows, and the
 ## minimum height is those rows, so the tiles fill the room without overrunning it.
-func test_fill_mode_rows_are_the_page_rows_in_either_order() -> void:
+func _assert_fill_rows_are_the_page_rows() -> void:
 	for major: bool in [false, true]:
 		var list: PagedList = auto_free(PagedList.new()) as PagedList
 		list.fill = true
