@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## `GuideFreeRect.find` after its faster band scan gives the very rect the row 113 scan gave
 ## (`support/guide_free_rect_oracle.gd`, the pre-refactor oracle): fixed layouts only, both
-## mirrors, base px.
+## mirrors, base px. A rect starting past the region's right end is the one difference: the run
+## now stops at the region's end, which the oracle gives for that rect moved to start there.
 
 const Oracle: GDScript = preload("res://tests/ui/tutorial/support/guide_free_rect_oracle.gd")
 const GAP: float = 8.0
@@ -87,23 +88,53 @@ func test_the_degenerate_layouts_give_the_oracles_rect() -> void:
 	_same(REGION, left_of)  # A rect wholly left of the region.
 
 
-## A rect starting right of the region joins a lower band and widens its run (the sweep's last gap
-## ends at that rect): the scan of a top goes on, as the old one did.
-func test_a_rect_right_of_the_region_gives_the_oracles_rect() -> void:
+## A rect starting right of the region (a control in the inset beside the safe rect): the run
+## stops at the region's end. The result is the oracle's for the same rects with each such one
+## moved to start (grown) at the region's end, so it never pokes out; where the oracle's rect poked
+## out, there is no room now or a smaller rect inside.
+func test_a_rect_right_of_the_region_leaves_no_room_past_it() -> void:
 	var small: Rect2 = Rect2(0.0, 0.0, 100.0, 100.0)
 	var taken: Array[Rect2] = [Rect2(30.0, 0.0, 40.0, 100.0), Rect2(150.0, 80.0, 10.0, 10.0)]
-	for mirror: bool in [false, true]:
-		var want: Rect2 = Oracle.find(
-			small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(50.0, 10.0), mirror
-		)
-		var got: Rect2 = GuideFreeRect.find(
-			small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(50.0, 10.0), mirror
-		)
-		assert_that(got).is_equal(want)
-	# The coach card sideways: the safe rect of a 640 x 360 view, a button in the right inset.
+	_clipped(small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(50.0, 10.0))
+	_clipped(small, taken, 0.0, Vector2(1000.0, 1000.0), Vector2(20.0, 10.0))
+	# The coach card sideways: the safe rect of a 640 x 360 view, a button in the right inset. The
+	# oracle's card spanned x 478..600 past the safe end 596; 118 is under the least width now.
 	var safe: Rect2 = Rect2(44.0, 12.0, 552.0, 336.0)
 	var inset: Array[Rect2] = [Rect2(160.0, 0.0, 310.0, 360.0), Rect2(608.0, 250.0, 28.0, 28.0)]
-	_same(safe, inset, Vector2(280.0, 216.0), Vector2(120.0, 48.0))
+	_clipped(safe, inset, GAP, Vector2(280.0, 216.0), Vector2(120.0, 48.0))
+	_clipped(safe, inset, GAP, Vector2(280.0, 216.0), Vector2(100.0, 48.0))
+	for mirror: bool in [false, true]:
+		var card: Rect2 = GuideFreeRect.find(
+			safe, inset, GAP, Vector2(280.0, 216.0), Vector2(100.0, 48.0), mirror
+		)
+		assert_bool(card.has_area()).is_true()
+		assert_float(card.end.x).is_less_equal(596.0)
+	var cut: Array[Rect2] = PAUSE.duplicate()  # The pause menu with a control in the inset.
+	cut.append(Rect2(370.0, 300.0, 40.0, 40.0))
+	_clipped(REGION, cut, GAP, CAP, LEAST)
+
+
+## Asserts `find` on `taken` gives the oracle's rect for `taken` with every rect that starts past
+## `region` moved to start, grown by `gap`, at its right end; and that it lies inside `region`.
+func _clipped(region: Rect2, taken: Array[Rect2], gap: float, cap: Vector2, least: Vector2) -> void:
+	var moved: Array[Rect2] = []
+	for part: Rect2 in taken:
+		if part.position.x - gap > region.end.x:
+			var left: float = region.end.x + gap
+			part = Rect2(left, part.position.y, part.end.x - left, part.size.y)
+		moved.append(part)
+	for mirror: bool in [false, true]:
+		var want: Rect2 = Oracle.find(region, moved, gap, cap, least, mirror)
+		var got: Rect2 = GuideFreeRect.find(region, taken, gap, cap, least, mirror)
+		(
+			assert_that(got)
+			. override_failure_message(
+				"%s (mirror %s): %s, the oracle on moved rects %s" % [taken, mirror, got, want]
+			)
+			. is_equal(want)
+		)
+		if got.has_area():
+			assert_bool(region.encloses(got)).is_true()
 
 
 ## Two edges half a pixel apart, the lower one freeing the whole width: each distinct edge counts.
