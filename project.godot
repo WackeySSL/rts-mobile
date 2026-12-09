@@ -48,6 +48,9 @@ window/handheld/orientation=6
 
 [gdunit4]
 
+hooks/session_hooks=Dictionary[String, bool]({
+"res://tests/support/window_guard_hook.gd": true
+})
 report/godot/push_error=true
 
 [input_devices]
