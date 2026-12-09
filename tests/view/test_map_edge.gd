@@ -48,22 +48,27 @@ func test_the_picture_spans_the_map_and_the_skirt() -> void:
 	assert_that(_edge.image().get_size()).is_equal(Vector2i(size, size))
 
 
-func test_inside_the_veil_is_35_percent_at_the_edge_and_nothing_two_tiles_in() -> void:
-	assert_float(_edge.mist_share(-0.0)).is_equal_approx(0.35, 0.001)
-	assert_float(_edge.mist_share(-2.0)).is_equal(0.0)
-	assert_float(_at(0.5, 20.5).a).is_equal_approx(_edge.mist_share(-0.5), 0.01)
+func test_inside_the_veil_is_the_edge_colour_whose_alpha_falls_from_1_to_0_in_two_tiles() -> void:
+	# Same RGB on both sides of the edge, so linear filtering cannot dip darker than either side;
+	# only the alpha falls, so the mist share is 35 % at the edge and 0 two tiles in.
+	var edge: Color = _at(0.0, 20.5)
+	assert_float(edge.a).is_equal(1.0)
+	var last: float = 1.0
+	for depth: float in [0.5, 1.0, 1.5]:
+		var veil: Color = _at(depth, 20.5)
+		assert_int(absi(veil.r8 - edge.r8)).is_less_equal(CLOSE)
+		assert_int(absi(veil.g8 - edge.g8)).is_less_equal(CLOSE)
+		assert_int(absi(veil.b8 - edge.b8)).is_less_equal(CLOSE)
+		assert_float(veil.a).is_less(last)
+		last = veil.a
+	assert_float(_at(0.5, 20.5).a).is_equal_approx(1.0 - smoothstep(0.0, 2.0, 0.5), 0.01)
 	assert_float(_at(2.0, 20.5).a).is_equal(0.0)
 	assert_float(_at(20.5, 20.5).a).is_equal(0.0)
 	assert_float(_at(20.5, Rig.ROWS - 2.0).a).is_equal(0.0)
-	assert_float(_at(Rig.COLS - 0.5, 20.5).a).is_equal_approx(_edge.mist_share(-0.5), 0.01)
-
-
-func test_the_veil_is_the_mist_colour() -> void:
-	var veil: Color = _at(0.5, 20.5)
-	var mist: Color = _edge.mist_color
-	assert_int(veil.r8).is_equal(mist.r8)
-	assert_int(veil.g8).is_equal(mist.g8)
-	assert_int(veil.b8).is_equal(mist.b8)
+	var far_edge: Color = _at(Rig.COLS, 20.5)
+	var far_veil: Color = _at(Rig.COLS - 0.5, 20.5)
+	assert_int(absi(far_veil.r8 - far_edge.r8)).is_less_equal(CLOSE)
+	assert_float(_edge.mist_share(-0.0)).is_equal_approx(0.35, 0.001)
 
 
 func test_outside_the_mist_share_rises_to_85_percent_at_two_tiles() -> void:

@@ -9,9 +9,10 @@ extends Sprite2D
 ## diamond. Texel centres lie on the tile lines, the edge's included, so the filter never blends
 ## the translucent veil into the skirt across the edge (that would let the clear colour show as a
 ## dark seam). Two parts, both from the distance to the nearest edge (`d`, in tiles):
-## - Inside, the inner veil: `mist_color` at `edge_mist` (35 %) at the edge, fading to nothing over
-##   `inner_tiles` (2). It lies on the ground at z 4, under every unit, building and bar, so
-##   what stands at the edge stays crisp.
+## - Inside, the inner veil: the edge's colour (the cell's ground at `edge_mist`, 35 %, toward
+##   `mist_color`) with an alpha falling from 1 at the edge to 0 over `inner_tiles` (2), so the
+##   mist share is 35 % at the edge and nothing two tiles in. It lies on the ground at z 4, under
+##   every unit, building and bar, so what stands at the edge stays crisp.
 ## - Outside, the skirt, opaque: the ground goes on as the colour of the
 ##   nearest edge cell's terrain (the kit's base piece, else `TerrainPalette`; the ground layer
 ##   draws nothing outside the map), mixed toward `mist_color` by `edge_mist` at the edge, rising
@@ -153,18 +154,20 @@ static func _ground_color(kit: TerrainKitDef, id: StringName) -> Color:
 
 ## One texel at tile coordinates (`c`, `r`), cell 0 spanning [0, 1). A texel's centre lies on a
 ## multiple of 1/`TEXELS_PER_TILE`, so some centres are on the edge itself: they take the skirt's
-## value (opaque, the ground mixed 35 % toward the mist), which is what the veil is there.
+## value (opaque, the ground mixed 35 % toward the mist). The veil has that same colour and only its
+## alpha falls (1 at the edge, 0 at `inner_tiles`), so the filter never blends two colours and
+## cannot dip darker than either side, and the opaque edge hides the ground's own soft rim.
 func _texel(snap: MatchSnapshot, colors: Array[Color], c: float, r: float) -> Color:
 	var cols: float = float(snap.map_cols)
 	var rows: float = float(snap.map_rows)
-	var out_c: float = maxf(maxf(-c, c - cols), 0.0)
-	var out_r: float = maxf(maxf(-r, r - rows), 0.0)
+	var cell_c: int = clampi(floori(c), 0, snap.map_cols - 1)
+	var cell_r: int = clampi(floori(r), 0, snap.map_rows - 1)
+	var base: Color = colors[snap.terrain[cell_r * snap.map_cols + cell_c]]
 	if c <= 0.0 or c >= cols or r <= 0.0 or r >= rows:
-		var cell_c: int = clampi(floori(c), 0, snap.map_cols - 1)
-		var cell_r: int = clampi(floori(r), 0, snap.map_rows - 1)
-		var base: Color = colors[snap.terrain[cell_r * snap.map_cols + cell_c]]
+		var out_c: float = maxf(maxf(-c, c - cols), 0.0)
+		var out_r: float = maxf(maxf(-r, r - rows), 0.0)
 		return skirt_color(base, Vector2(out_c, out_r).length())
 	var depth: float = minf(minf(c, cols - c), minf(r, rows - r))
-	var veil: Color = mist_color
-	veil.a = mist_share(-depth)
+	var veil: Color = skirt_color(base, 0.0)
+	veil.a = 1.0 - smoothstep(0.0, inner_tiles, depth)
 	return veil
