@@ -120,7 +120,6 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"rank": &"NS16",
 	&"tutorial": &"NS19",
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
 	&"confirm": &"NS20b",
