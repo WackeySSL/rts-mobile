@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
 ## The pass rules of the AI on generated maps (plan row P697, `support/generated_ai_rules.gd`) on
 ## crafted match records, with no match played: a match where both players reached two refineries,
-## a wave and a kill by the bar (tick 7500; a generated map's first wave by the all-in, t8115, row
-## 93) and harvested passes; each rule broken alone (never, or after the bar) is one problem naming
-## the player; a refused map is no problem; whether a match
+## a wave and a kill by the bar (tick 7500; on a generated map the first wave by the all-in, t8115,
+## and the first kill by the match end, row 93) and harvested passes; each rule broken alone (never,
+## or after the bar) is one problem naming the player; a refused map is no problem; whether a match
 ## ended never matters; the pass tick is the latest first tick, -1 when one never came. And the
 ## refinery count on a real World: complete docked buildings of the player only.
 
@@ -42,6 +42,7 @@ func test_each_rule_broken_alone_is_one_problem() -> void:
 func test_a_generated_maps_first_wave_is_judged_at_the_all_in() -> void:
 	var record: Dictionary = _record()
 	record["type"] = "map_3"
+	record["ticks"] = 9000
 	record["players"][1]["first_wave_tick"] = 8115
 	assert_array(Array(Rules.problems(record))).is_empty()
 	record["players"][1]["first_wave_tick"] = 8130
@@ -49,15 +50,37 @@ func test_a_generated_maps_first_wave_is_judged_at_the_all_in() -> void:
 		["player 2 (renew) sent no wave by tick 8115"]
 	)
 	record["players"][1]["first_wave_tick"] = 4050
-	record["players"][1]["first_kill_tick"] = 7515
+	record["players"][1]["first_refineries_tick"] = 7515
 	assert_array(Array(Rules.problems(record))).is_equal(
-		["player 2 (renew) killed nothing by tick 7500"]
+		["player 2 (renew) had fewer than 2 refineries by tick 7500"]
 	)
 	var control: Dictionary = _record()
 	control["type"] = Rules.CONTROL
 	control["players"][1]["first_wave_tick"] = 7515
 	assert_array(Array(Rules.problems(control))).is_equal(
 		["player 2 (renew) sent no wave by tick 7500"]
+	)
+
+
+## Row 93 (lead, 2026-12-09): on a generated map the first kill is judged at the match end (the
+## record's `ticks`); "never" still fails, and the authored control keeps t7500.
+func test_a_generated_maps_first_kill_is_judged_at_the_match_end() -> void:
+	var record: Dictionary = _record()
+	record["type"] = "map_3"
+	record["ticks"] = 9000
+	record["players"][1]["first_wave_tick"] = 8115
+	record["players"][1]["first_kill_tick"] = 8655
+	assert_array(Array(Rules.problems(record))).is_empty()
+	record["players"][1]["first_kill_tick"] = -1
+	assert_array(Array(Rules.problems(record))).is_equal(
+		["player 2 (renew) killed nothing by tick 9000"]
+	)
+	var control: Dictionary = _record()
+	control["type"] = Rules.CONTROL
+	control["ticks"] = 13500
+	control["players"][1]["first_kill_tick"] = 7515
+	assert_array(Array(Rules.problems(control))).is_equal(
+		["player 2 (renew) killed nothing by tick 7500"]
 	)
 
 

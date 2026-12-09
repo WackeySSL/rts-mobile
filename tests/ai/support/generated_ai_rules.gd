@@ -12,7 +12,8 @@ extends RefCounted
 ##   (Normal's `refineries_max` is 2), and harvested above 0.
 ## - No stall: each player sent a wave by the bar, and killed a row of another player by the bar, so
 ##   the waves met instead of freezing at a choke or a ramp. On a generated map the wave is judged
-##   at `WAVE_BAR_GENERATED` instead (row 93): the all-in.
+##   at `WAVE_BAR_GENERATED` instead (row 93): the all-in; and its first kill by the match end (the
+##   record's `ticks`), since a wave sent at the all-in kills nothing before 7500.
 ## - Whether the match ended, and when, is information only (`end`, `match_end_tick`).
 ## Not a GdUnitTestSuite.
 
@@ -53,11 +54,17 @@ static func problems(record: Dictionary) -> PackedStringArray:
 	return out
 
 
-## The bar of first-tick rule `key` in `record`: `WAVE_BAR_GENERATED` for the first wave on a
-## generated map, `BAR_TICK` otherwise.
+## The bar of first-tick rule `key` in `record`. On a generated map: `WAVE_BAR_GENERATED` for the
+## first wave, and the match end (the record's `ticks`, the run's length on a timeout; lead
+## 2026-12-09, following Michael's row 93 answer) for the first kill. `BAR_TICK` otherwise, and on
+## the authored control always.
 static func bar_of(record: Dictionary, key: String) -> int:
-	if key == "first_wave_tick" and String(record.get("type", CONTROL)) != CONTROL:
+	if String(record.get("type", CONTROL)) == CONTROL:
+		return BAR_TICK
+	if key == "first_wave_tick":
 		return WAVE_BAR_GENERATED
+	if key == "first_kill_tick":
+		return maxi(BAR_TICK, int(record.get("ticks", BAR_TICK)))
 	return BAR_TICK
 
 

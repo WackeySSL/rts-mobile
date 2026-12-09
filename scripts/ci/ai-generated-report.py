@@ -24,7 +24,8 @@ STRICT_SIZE = 56
 # median 6180-6390, latest 6375-6585), lead 2026-12-03.
 BAR_TICK = 7500
 # Its WAVE_BAR_GENERATED: a generated map's first wave is judged at the all-in (row 93, Michael
-# 2026-12-09, option 1); the authored control keeps BAR_TICK.
+# 2026-12-09, option 1), and its first kill by the match end (the lead, the same day); the authored
+# control keeps BAR_TICK for both.
 WAVE_BAR_GENERATED = 8115
 
 
@@ -72,8 +73,9 @@ def verdict(report):
             row["never"], row["ended"], row["stall_attacks"], row["stall_scouts"], walk))
     lines.append("")
     lines.append("Commit `%s`, %s sim, %d ticks a match (Normal against Normal); the rules are"
-                 " judged at tick %d, a generated map's first wave at tick %d (the all-in)."
-                 % (report["commit"], report["impl"], report["ticks"], BAR_TICK, WAVE_BAR_GENERATED))
+                 " judged at tick %d, a generated map's first wave at tick %d (the all-in) and its"
+                 " first kill by the match end." % (report["commit"], report["impl"], report["ticks"],
+                                                    BAR_TICK, WAVE_BAR_GENERATED))
     lines.append("")
     if problems:
         lines.append("**Problems:**")
