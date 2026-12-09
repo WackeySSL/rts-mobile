@@ -26,7 +26,7 @@ body = "The map is drawn at an angle, so every tile is a diamond. Drag, pinch an
 script = ExtResource("3_ent")
 id = &"camera-map-edge"
 title = "The edge of the map"
-body = "The camera stops at the edge of the map. You can scroll the edge up to the middle of the screen, so nothing stays hidden under a button or a panel. Past the edge the screen is dark grey."
+body = "The camera stops at the edge of the map. You can scroll the edge up to the middle of the screen, so nothing stays hidden under a button or a panel. Past the edge a band of mist fades into dark grey."
 
 [sub_resource type="Resource" id="e5"]
 script = ExtResource("3_ent")
