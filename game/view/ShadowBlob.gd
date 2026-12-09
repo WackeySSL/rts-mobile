@@ -2,7 +2,9 @@ class_name ShadowBlob
 extends RefCounted
 ## The soft shadow of a lifted building (P687e, ADR 0055): one blob per footprint, the mean of the
 ## build's building shadows of that footprint, placed on `IsoAtlas.PAGE_SORTED` so a lifted
-## building's shadow keeps the sorted batch. Made at the bake; view code only, no state.
+## building's shadow keeps the sorted batch. Made at the bake; view code only, no state. It names
+## no WorldSort or MatchRunner, so `IsoAtlas` still compiles without the autoloads (the render
+## tests); the sprite is dressed by `BuildingLayer._dress_blob`.
 
 const BLOB_STEP: int = 4  ## A blob is averaged at 1 / 4 of its size (`image`).
 
@@ -81,21 +83,3 @@ static func _peak(shadows: Array[Image]) -> float:
 		for i: int in range(3, data.size(), 4):
 			peak = maxf(peak, data[i] / 255.0)
 	return peak
-
-
-## Shows on `sprite` the blob of footprint `foot` from `sort`'s atlas, sized for it (the sprite's
-## position stays). False, and the sprite unchanged, when the bake has no blob for `foot` (a flat
-## map's): the caller keeps the building's own shadow.
-static func dress(sort: WorldSort, sprite: Sprite2D, foot: int, owner_id: int) -> bool:
-	var atlas: IsoAtlas = sort.atlas
-	var base: int = atlas.base(
-		IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, foot, sort.slot_of(owner_id)
-	)
-	if base < 0:
-		return false
-	var texels: Vector2 = IsoAtlas.texels_per_px(
-		atlas.blob_canvases.get(foot, Vector2i.ZERO), atlas.part_scale(IsoAtlas.SORTED_SHADOW)
-	)
-	sprite.scale = Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
-	sort.show_base(sprite, base, 0)
-	return true

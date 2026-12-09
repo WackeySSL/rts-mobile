@@ -979,7 +979,7 @@ The lifted buildings' shadows on `PAGE_SORTED`, as one soft blob per footprint (
   A blob depends only on its shadow files, so it is made once per process and kept
   (`IsoAtlas._blobs`): a page plan or a later bake reuses it.
 - **The view.** A lifted building's shadow (its node's child, `BuildingLayer._lift_entry`) shows
-  its footprint's blob (`ShadowBlob.dress`), so it keeps the sorted batch. A building on low ground
+  its footprint's blob (`BuildingLayer._dress_blob`), so it keeps the sorted batch. A building on low ground
   keeps its own unsorted shadow, and a build without blobs leaves a lifted building's own shadow.
   A building drawn as a Marker (its owner's art lacks the sheet) gets no blob.
   The long cast tails of tall parts (windmills, gun barrels, chimneys) go with the blob: accepted.

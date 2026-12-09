@@ -122,7 +122,7 @@ static var _blobs: Dictionary[String, Image] = {}
 static var _blob_origins: Dictionary[String, Vector2i] = {}  ## Each blob's origin (`_blobs`).
 
 ## Footprint -> the canvas (2x art px) of its blob (P687e), set at the bake; empty without blobs.
-## What a sprite showing a blob is sized by (`ShadowBlob.dress`). Read it, never write it.
+## What a sprite showing a blob is sized by (`BuildingLayer._dress_blob`). Read it, never write it.
 var blob_canvases: Dictionary[int, Vector2i] = {}
 var _pages: Array[RuntimeAtlas] = []  ## By page; filled in `_init`.
 var _page_textures: Array[ImageTexture] = []  ## By page, set at the bake: one lookup per frame.
