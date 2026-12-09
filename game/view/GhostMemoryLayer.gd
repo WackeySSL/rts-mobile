@@ -5,8 +5,8 @@ extends Node2D
 ## world (10, which holds the raised walls), so a wall behind a remembered building never covers its
 ## roof; a remembered building exists only where no own unit sees, so no live unit stands at it.
 ## A ghost is the building's body, the same atlas region as the live one, in the colour of its
-## owner's side, and the whole layer carries one dim colour (`modulate`, the
-## black of the explored fog over the sprite: `1 - explored_alpha / 255` on each channel), so the
+## owner's side, and the whole layer carries one dim colour (`modulate`, the explored fog over the
+## sprite: `IsoAtlas.state_colour` toward `FogLayer.fog_rgb`, as a dimmed wall is, P215), so the
 ## ghosts are one draw call however many there are and no sprite is tinted of its own. A ghost has
 ## no health bar, no ring and no pick shape: it is a sprite and nothing else, not a row, so the
 ## bars (`HealthBarLayer`) and the pickers, which walk the snapshot's rows, never meet it.
@@ -55,8 +55,12 @@ const ALPHA_MAX: int = 255
 @export var world_sort: WorldSort
 ## The alpha of the black that covers a tile the player saw and does not see now: keep it equal to
 ## `FogLayer.explored_alpha`, so a remembered building is as dark as the ground it stands on.
-## Read when the layer enters the tree.
+## Read when the layer enters the tree. A wired `fog` overrides it with its own.
 @export var explored_alpha: int = 140
+## The fog the ghosts lie under: its `explored_alpha` and `fog_rgb` (P215) set the dim colour, so a
+## remembered building takes the veil's tint as a dimmed wall does. Unwired: `explored_alpha` here
+## and black, the dim before P215.
+@export var fog: FogLayer
 ## The layer of the live buildings, whose remembered stages (`remembered_stage`, P159) the ghosts
 ## are drawn at: the trimmed body and a `Damage` child before the `Anim`. Without one every ghost is
 ## intact.
@@ -88,8 +92,6 @@ func _process(_delta: float) -> void:
 	_sync()
 
 
-## The one colour the layer is multiplied by: black at `explored_alpha` over a pixel is the pixel
-## times `1 - explored_alpha / 255`.
 ## Player `player`'s live last-seen record of building `id` in `snap` (its entry), or -1.
 @warning_ignore("integer_division")
 static func record_of(snap: MatchSnapshot, player: int, id: int) -> int:
@@ -116,9 +118,13 @@ static func record_point(snap: MatchSnapshot, entry: int) -> Vector2i:
 	)
 
 
+## The one colour the layer is multiplied by: the dim of a wall under the same fog
+## (`IsoAtlas.state_colour`), toward `fog.fog_rgb` at `fog.explored_alpha`. Without a fog it is
+## black at `explored_alpha`: each channel times `1 - explored_alpha / 255`.
 func dim_colour() -> Color:
-	var keep: float = 1.0 - float(clampi(explored_alpha, 0, ALPHA_MAX)) / float(ALPHA_MAX)
-	return Color(keep, keep, keep, 1.0)
+	if fog != null:
+		return IsoAtlas.state_colour(true, fog.explored_alpha, fog.fog_rgb)
+	return IsoAtlas.state_colour(true, clampi(explored_alpha, 0, ALPHA_MAX))
 
 
 ## How many ghosts are drawn now. No sync.

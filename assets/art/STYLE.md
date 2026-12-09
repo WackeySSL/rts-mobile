@@ -2065,8 +2065,11 @@ of its own: a glyph without one has the hatch's fill and the hatch's edge. The g
 the remembered building's whole body, roof included, the same atlas region as the live building
 and in the colour of its owner's side, drawn in one layer at **z 5**, over the fog on the ground
 (z 4) and under every live object, so a unit that walks over a remembered building is drawn in
-front of it. The whole layer carries **one dim colour** (`modulate`, the black of the explored fog
-over the sprite: `1 - explored_alpha / 255` on each channel, 0.45 at the explored alpha of 140), so
+front of it. The whole layer carries **one dim colour** (`modulate`, the explored fog over the
+sprite: since v1.138 the dim of a wall under the same fog, `IsoAtlas.state_colour(true,
+explored_alpha, fog_rgb)` with the wired `FogLayer`'s values, so a ghost leans toward the veil's
+#1B2430 like the ground and the walls; before it, black: `1 - explored_alpha / 255` on each channel,
+0.45 at the explored alpha of 140), so
 a remembered building is as dark as the ground it stands on, every ghost is one draw call and no
 sprite is tinted of its own. It has no dots, no pattern, no wash, no frame, no health bar, no ring
 and no pick shape: a sprite and nothing else. It is drawn only where no cell of its footprint is
@@ -4684,3 +4687,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.134 (row 114c, lane s7; Michael, 2026-12-08, D2' and "worst direction"): a turning head counts in the KRITISK rule. The Ironward gun turret and flak tower split their head's team ring into `ring_lo` and `ring_hi` (the upper half the last line of `prims`, `dmg2 0 ring_hi char 100`) and ship `head_dmg2`, 16 frames with the upper ring charred and the barrels as they are; their heads gain a thin seam, the hull, `dmg2` and shadow frames are byte for byte as before. "Key share" under "Generator v5" and the KRITISK share now read `(body at KRITISK + head_dmg2) / (intact hull + head)` in each of 16 directions, 20 to 50 %, on the published PNGs; `SHARE_BANDS[1]` is 0.20 to 0.50 again. The sorted page's cross 2733 to 2784, the Derrick mirror 2671 to 2757, the mission cross room 698 to 637 with P687e (floor 532). HOW_TO_PLAY `buildings-badly-damaged` gains the scorched-ring sentence (Michael ja 2026-12-09). |
 | 2026-12-09 | v1.135 (P207, lane s7; v1.134 is row 114c's; Michael, 2026-12-09, row 101 "1 ja"): "Health bars" gains the damage-stage ticks: one 1 dp tick per line of `building_stage_percent` (67 and 34) on every bar, #12161A inside the fill and #5B6773 on the empty track, as extra rects of the bar's own plan (no extra draw call). No art file changes. |
 | 2026-12-09 | v1.136 (P215, lane s7, v1.134 is row 114c's, v1.135 is P207's; Michael, 2026-12-09, row 101 "2 ja"): the fog's colour. Every fog texel is the dark blue-grey #1B2430 (`FogLayer.fog_rgb`, luminance about 33) instead of black, with the same alphas; a dimmed wall is tinted toward it. New "Fog" paragraph, and the black fog text in "Fog and terrain" amended. |
+| 2026-12-09 | v1.138 (ghost fog tint, lane s7, the P215 follow-up; v1.137 is P216's): "Last seen": the ghosts' one dim colour is the dim of a wall under the same fog (`IsoAtlas.state_colour` toward `FogLayer.fog_rgb`, read from the wired `FogLayer`), so a remembered building lies under the veil's blue-grey like the ground and the walls, not under black. Unwired (tests), it is the old black dim. No art file changes. |

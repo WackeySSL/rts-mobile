@@ -215,7 +215,7 @@ script = ExtResource("71_mission_objects")
 runner = NodePath("../MatchRunner")
 unit_layer = NodePath("../UnitLayer")
 
-[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "building_layer")]
+[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "building_layer", "fog")]
 y_sort_enabled = true
 z_index = 12
 z_as_relative = false
@@ -223,6 +223,7 @@ script = ExtResource("32_ghosts")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 building_layer = NodePath("../BuildingLayer")
+fog = NodePath("../FogLayer")
 
 [node name="DeployMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "ghost_layer", "cover_clock")]
 z_index = 58
