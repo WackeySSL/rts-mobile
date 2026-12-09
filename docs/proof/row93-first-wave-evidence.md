@@ -90,3 +90,55 @@ On the authored control maps (60 sides) every first wave came by 7500, on main a
 | kestrel_flats | 15 | 11 | 4 | 15 (7515-8115) | 0 |
 | map_2 | 10 | 10 | 0 | 10 (7590-8115) | 0 |
 | map_3 | 22 | 19 | 3 | 22 (7605-8115) | 0 |
+
+## The 32 all-in sides: why no regular wave before t8100 (probe run 48299780659, branch claude/row93-wave-probe 85e58d505)
+
+Probe columns, per side, read-only (no behaviour change; same seeds, the same results as run 48280753039 where checked below): ready-army value and army value at 7500, harvest at 7500, the most ready value before the all-in, and the thinks from `wave_first_tick` to t8100 a base threat held the launch (and how many of those with the ready value at 4000 or more), plus thinks with no staging point or no base estimate.
+
+Buckets: (a) the ready army never reached `wave_first_strength` 4000 before t8100; (b) it did, and a threat held the launch at a think where it stood at 4000 or more; (c) other.
+
+| Type | Seed | Side | Harvest @7500 | Army @7500 | Ready @7500 | Max ready < 8100 | Threat thinks (at ≥ 4000) | No staging / no base | Bucket |
+|---|---|---|---|---|---|---|---|---|---|
+| kestrel_flats | 2 | P1 | 12600 | 1600 | 1600 | 3000 | 0 (0) | 0 / 0 | a |
+| kestrel_flats | 2 | P2 | 9000 | 1000 | 1000 | 1400 | 6 (0) | 0 / 0 | a |
+| kestrel_flats | 3 | P1 | 14875 | 2100 | 2100 | 3800 | 23 (0) | 0 / 0 | a |
+| kestrel_flats | 7 | P1 | 17000 | 3700 | 3700 | 5900 | 53 (33) | 0 / 0 | b |
+| kestrel_flats | 13 | P1 | 14000 | 2040 | 2040 | 2085 | 60 (0) | 0 / 0 | a |
+| kestrel_flats | 16 | P2 | 15500 | 3100 | 3100 | 4340 | 54 (10) | 0 / 0 | b |
+| kestrel_flats | 24 | P1 | 1800 | 200 | 200 | 200 | 0 (0) | 0 / 0 | a |
+| kestrel_flats | 24 | P2 | 2000 | 200 | 200 | 200 | 0 (0) | 0 / 0 | a |
+| kestrel_flats | 25 | P1 | 8000 | 300 | 300 | 400 | 0 (0) | 0 / 0 | a |
+| kestrel_flats | 25 | P2 | 9525 | 600 | 600 | 1200 | 0 (0) | 0 / 0 | a |
+| kestrel_flats | 28 | P2 | 22000 | 1800 | 1800 | 3270 | 129 (0) | 0 / 0 | a |
+| map_2 | 1 | P1 | 17500 | 3900 | 3900 | 4000 | 39 (5) | 0 / 0 | b |
+| map_2 | 9 | P1 | 15000 | 2300 | 2300 | 3700 | 16 (0) | 0 / 0 | a |
+| map_2 | 18 | P2 | 14000 | 2500 | 2500 | 2785 | 36 (0) | 0 / 0 | a |
+| map_2 | 21 | P1 | 15500 | 2500 | 2500 | 4265 | 55 (2) | 0 / 0 | b |
+| map_2 | 22 | P2 | 19000 | 1800 | 1800 | 4210 | 86 (2) | 0 / 0 | b |
+| map_2 | 23 | P1 | 13000 | 1700 | 1700 | 2500 | 0 (0) | 0 / 0 | a |
+| map_3 | 4 | P1 | 10350 | 1300 | 1300 | 1600 | 0 (0) | 0 / 0 | a |
+| map_3 | 4 | P2 | 8000 | 600 | 600 | 800 | 0 (0) | 0 / 0 | a |
+| map_3 | 6 | P2 | 14500 | 3300 | 3300 | 3500 | 34 (0) | 0 / 0 | a |
+| map_3 | 10 | P2 | 10500 | 1000 | 1000 | 1500 | 9 (0) | 0 / 0 | a |
+| map_3 | 12 | P2 | 20650 | 2000 | 2000 | 4600 | 87 (10) | 0 / 0 | b |
+| map_3 | 13 | P1 | 15500 | 2800 | 2800 | 3216 | 64 (0) | 0 / 0 | a |
+| map_3 | 19 | P2 | 15025 | 3300 | 3300 | 3600 | 4 (0) | 0 / 0 | a |
+| map_3 | 21 | P1 | 19000 | 2104 | 2104 | 4900 | 80 (7) | 0 / 0 | b |
+| map_3 | 24 | P2 | 15000 | 3500 | 3500 | 3800 | 7 (0) | 0 / 0 | a |
+| map_3 | 27 | P1 | 2500 | 200 | 200 | 200 | 0 (0) | 0 / 0 | a |
+| map_3 | 27 | P2 | 3150 | 200 | 200 | 200 | 0 (0) | 0 / 0 | a |
+| map_3 | 28 | P1 | 11250 | 1400 | 1400 | 2000 | 0 (0) | 0 / 0 | a |
+| map_3 | 28 | P2 | 10000 | 1000 | 1000 | 1200 | 0 (0) | 0 / 0 | a |
+| map_3 | 29 | P1 | 10500 | 1000 | 1000 | 1400 | 0 (0) | 0 / 0 | a |
+| map_3 | 29 | P2 | 12150 | 1600 | 1600 | 2400 | 0 (0) | 0 / 0 | a |
+
+| Type | (a) never 4000 | (b) threat at ≥ 4000 | (c) other |
+|---|---|---|---|
+| kestrel_flats | 9 | 2 | 0 |
+| map_2 | 3 | 3 | 0 |
+| map_3 | 13 | 2 | 0 |
+| all | 25 | 7 | 0 |
+
+Probe run vs #1111 run 48280753039, per side (first wave, harvest at 9000): 180 identical, 0 different.
+
+Reading: in 25 of the 32 all-in sides the ready army never stood at 4000 before t8100: the most it reached was 200 to 3800 (12 of them under 2400). In the other 7 it did reach 4000 (most 4000 to 5900), but each time a threat stood at the base, so the launch waited; their thinks with a threat were 39 to 87 of the thinks from `wave_first_tick` to t8100. No side lost thinks to a missing staging point or base estimate (bucket c is empty).
