@@ -59,3 +59,4 @@ mine_layers = 0
 mine_scout_ahead = 0
 commands_per_think_max = 3
 income_percent = 100
+walk_after_refinery = 1

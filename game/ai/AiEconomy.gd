@@ -140,6 +140,10 @@ var _repair_wanted: bool = false
 ## rebuild); the threat value the army keeps; whether this run's wish keeps its price on hold.
 var _rebuild_percent: int = 0
 var _hold_order_only: bool = false
+## `AiDifficultyDef.walk_after_refinery` (row 106): the plain fallback's walk order once a refinery
+## stands complete; `_refineries_done` counts the complete ones each run.
+var _walk_after_refinery: bool = false
+var _refineries_done: int = 0
 var _peak: PackedInt32Array = PackedInt32Array()
 var _threat_value: int = 0
 var _keeps_hold: bool = true
@@ -175,6 +179,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._repair_wanted = level.repair_retreat_percent > 0
 	economy._rebuild_percent = maxi(level.rebuild_army_percent, 0)
 	economy._hold_order_only = level.hold_order_only > 0
+	economy._walk_after_refinery = level.walk_after_refinery > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
 	for value: int in economy._spiral:
@@ -286,6 +291,7 @@ func _take_census(view: PlayerView) -> bool:
 	_added = PackedInt32Array()
 	_added.resize(tabs)
 	_refineries = 0
+	_refineries_done = 0
 	_buildings = 0
 	_units = 0
 	_anchor = Vector2i(-1, -1)
@@ -324,6 +330,8 @@ func _take_census(view: PlayerView) -> bool:
 			producing += 1
 		if view.is_refinery(type):
 			_refineries += 1
+			if left_col[row] == 0:
+				_refineries_done += 1
 	passes = 1
 	if _rebuild_percent > 0:
 		if _peak.size() != types:
@@ -408,12 +416,15 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 ## slot is), so mirrored and transposed bases try mirrored tiles in the same order. The first OK
 ## wins; a think that finds none moves the resume index on by the calls made. A refinery head whose
 ## spiral slot had no walk comes here before a full cycle of misses (`_dense_now`, P697i) and tries
-## the tiles in `_dense_by_walk`'s order; every other search goes ring by ring, as before.
+## the tiles in `_dense_by_walk`'s order, as does any refinery head once a refinery stands complete
+## where the level asks for it (`_walk_after_refinery`, row 106); every other search goes ring by
+## ring, as before.
 func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Command]) -> void:
 	var count: int = _dense.size() / 2
 	var start: int = posmod(_dense_resume, count)
 	var tries: int = mini(_tries_max, count)
-	var order: PackedInt32Array = _dense_by_walk(view, head) if _dense_now else PackedInt32Array()
+	var walk: bool = _dense_now or (_walk_after_refinery and _refineries_done > 0)
+	var order: PackedInt32Array = _dense_by_walk(view, head) if walk else PackedInt32Array()
 	for step: int in tries:
 		var at: int = (start + step) % count
 		if not order.is_empty():
