@@ -386,6 +386,18 @@ today, every building after P202). Its open point, no cut rule for the points, n
 building; ADR 0034 does not decide it. The SKADET key share of 55-85 % ("Team faces" above) goes
 with its test (ADR 0034, Consequences).
 
+**Amendment (row 114c, 2026-12-09; Michael, 2026-12-08, D2' and "worst direction"):** the old sentence
+about the KRITISK picture keeping 20-50 % of the intact picture's team colour stands, and it now
+counts a turning head. For a building with a head the share is `(team of the KRITISK body + team of
+the head's KRITISK frame) / (team of the intact hull + team of the intact head)`, and it must lie in
+20-50 % in each of the head's 16 directions, so the worst direction counts. A PNG sheet is measured
+on its published PNGs (`TeamRecolour.coverage`), an SVG sheet or a crafted model on key-band pixels.
+The four head towers (`defence_turret`, `fossil_aa`, `renew_defence`, `renew_aa`) ship a part
+`head_dmg2`, 16 head frames in which the upper of two stacked team-ring prims (`ring_hi`, a `char`
+of 100 at `dmg2`) is charred and the barrels stay; the view shows it at KRITISK (row 114b). The
+SKADET picture and the approved `dmg2` bodies are unchanged. Detail: `docs/plans/row114-head-dmg2.md`,
+ADR 0053's row 114c note.
+
 ### 6. Particles per stage (P148, reworked again)
 - **Looks** (sprites of `fx/life_atlas.svg`; new frames in §13):
 
