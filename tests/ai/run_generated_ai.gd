@@ -29,6 +29,7 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 const Rules: GDScript = preload("res://tests/ai/support/generated_ai_rules.gd")
 const DockWalk: GDScript = preload("res://tests/ai/support/dock_walk.gd")
+const DockWall: GDScript = preload("res://tests/ai/support/dock_wall.gd")  # Row 134 probe.
 const PREFIX: String = "ai-generated: "
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 ## The control (P697): the authored skirmish maps the AI is tuned on (Kestrel Flats, Heron Fords,
@@ -156,14 +157,17 @@ func _play(type: String, size: int, match_seed: int, ticks: int) -> Dictionary:
 				}
 			)
 		)
+	var placed: Dictionary = {}
 	var watch: Callable = func(at: World) -> void:
 		if at.tick % Sim.TICK_RATE != 0:
 			return
+		DockWall.note(at, placed)
 		for index: int in controllers.size():
 			var first: Dictionary = firsts[index]
 			if at.tick == Rules.BAR_TICK:
 				first["dock_walk"] = DockWalk.median_of(at, index + 1)
 				first["dock_walked"] = true
+				first["dock_wall"] = DockWall.probe(at, index + 1, placed)
 			if (
 				int(first["first_refineries_tick"]) < 0
 				and Rules.refineries(at, index + 1) >= Rules.REFINERIES
