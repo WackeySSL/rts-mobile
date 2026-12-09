@@ -285,13 +285,17 @@ func test_a_ghost_draws_the_moving_element_at_frame_0_over_the_body() -> void:
 	var ground: Vector2i = _placement.centre_ground()
 	var centre: Vector2 = IsoProjection.ground_to_px(ground.x, ground.y)
 	var per_px: float = WorldSort.ART_SCALE / sort.atlas.bake_scale()
+	# Frame 0 is trimmed to its box on a pre-rendered sheet (row 98): its corner moves the picture.
+	var top_left: Vector2 = Vector2(
+		sheet.frame_box(&"anim", -1, 0).position - sheet.origin(&"anim")
+	)
 	assert_vector(_layer.last_anim.position).is_equal_approx(
-		centre - Vector2(sheet.origin(&"anim")) * WorldSort.ART_SCALE, Vector2.ONE * 0.01
+		centre + top_left * WorldSort.ART_SCALE, Vector2.ONE * 0.01
 	)
 	assert_vector(_layer.last_anim.size).is_equal_approx(
 		Vector2(frame0.size) * per_px, Vector2.ONE * 0.01
 	)
-	assert_float(_layer.rise_px()).is_greater_equal(float(sheet.origin(&"anim").y) * 0.5 - 0.01)
+	assert_float(_layer.rise_px()).is_greater_equal(-top_left.y * WorldSort.ART_SCALE - 0.01)
 	# The element is as faded as the body, whatever the verdict: a fit and a refusal.
 	var fade: Color = Color(1.0, 1.0, 1.0, GhostLayer.SPRITE_ALPHA)
 	assert_that(_layer.last_anim_tint).is_equal(fade)

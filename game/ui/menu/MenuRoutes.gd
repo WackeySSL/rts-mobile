@@ -16,6 +16,8 @@ const SETTINGS: StringName = &"settings"  # P526
 const RANK: StringName = &"rank"  # P664 (RankScreen)
 const CONTINUE: StringName = &"continue"  # P515 (resume)
 const LICENCES: StringName = &"licences"  # P529 (LicencesScreen)
+const PLAY: StringName = &"play"  # NS10 (PlayLevel: Missions, Skirmish, Tutorial)
+const MORE: StringName = &"more"  # NS10 (MoreLevel: Rank, How to play, Settings, Credits)
 
 ## The table the app uses; tests make their own with `MenuRoutes.new()`.
 static var shared: MenuRoutes = MenuRoutes.new()
@@ -47,3 +49,15 @@ func has(route: StringName) -> bool:
 ## A new screen for `route`, or null when none is registered.
 func make(route: StringName) -> MenuScreen:
 	return (_factories[route].call() as MenuScreen) if has(route) else null
+
+
+## Pushes the screen of `route` on the stack `from` stands in (a menu button's action); nothing
+## happens for a route nobody registered or a `from` outside a stack. A level gets this table, so
+## its own rows lead through the same routes as the menu that opened it.
+func open_from(from: Node, route: StringName) -> void:
+	var stack: MenuStack = from.get_parent() as MenuStack
+	if stack != null and has(route):
+		var screen: MenuScreen = make(route)
+		if screen is MenuLevel:
+			(screen as MenuLevel).routes = self
+		stack.push(screen)

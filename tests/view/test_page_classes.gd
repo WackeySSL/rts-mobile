@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The sorted page per match class (plan 2026-11-29-atlas-budget, P743), headless: frames by
-## `IsoAtlas.planned_page`, the relief band by `IsoAtlas.band_rows`, nothing rasterised. A class's
+## `IsoAtlas.planned_page`, the relief band by `IsoAtlas.band_rows`; nothing is rasterised but the
+## sorted shadows' boxes and, on relief pages, the blobs' building shadows (P687e). A class's
 ## frames are what `WorldSort.bake` bakes for it: the sheets of `WorldSort.art_ids` (the spawns, the
 ## roster and the factions' rosters), the neutral damage sheet and the select sheet, for
 ## `WorldSort.player_arts`. Each class is pinned for the cross pair and both mirrors (Kestrel
@@ -17,6 +18,10 @@ extends GdUnitTestSuite
 ## layout (P744: `RuntimeAtlas.joint_layout`), so a page is less than its frames plus its band.
 ## Each room is held at least 64 rows over today's real band, so the day a class comes within 64
 ## rows of the budget the test says so.
+## A relief class also bakes the ground rigs' sorted shadows (P687d, ADR 0055: part factor 0.375,
+## 8 directions, trimmed), so its page is pinned with them and fails with its row count when a
+## later row eats the margin. Only the hypothetical every-sheet mission class takes a lower kit-room
+## floor (`ROOM_MISSION_CROSS`, see there); every shipped mission still clears the P744 floor.
 
 const CROSS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const MIRROR_DERRICK: String = "res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres"
@@ -29,15 +34,35 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## layout): cross + 57, Derrick mirror + 20, Lumen mirror + 11; P809a's Heavy Yard east door:
 ## cross + 2, Derrick mirror + 14; P809b's Motor Hall east door: cross + 6, Lumen mirror + 4;
 ## P645a's Assembly Hall (the PNG renew_factory, its six door frames): Lumen mirror + 44.
-const FLAT_CROSS: int = 2978  ## 2981 before P645b's grounded Dusk Array and Zenith (-3).
+## Row 98: the pre-rendered loops and doors trimmed frame by frame; 2974 before it.
+## P647a: the Facet 2x2 buildings as PNG frames, 2710 before it.
+## P647b: the Facet 1x1 head buildings as PNG frames with `head_dmg2`, 2632 before it.
+const FLAT_CROSS: int = 2732  ## 2978 before P646b; 2981 before P645b's grounded buildings.
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
-const FLAT_MIRROR_DERRICK: int = 3016  ## 3007 before P646a; 2953 before P805.
-const FLAT_MIRROR_LUMEN: int = 2855  ## 2784 before P645b (+71); 2740 before P645a's renew_factory.
+const FLAT_MIRROR_DERRICK: int = 2671  ## 3015 before row 98; 3016 before P646b; 3007 before P646a.
+## 2855 before row 98; 2784 before P645b (+71); 2740 before P645a's renew_factory.
+## 2705 before P647a's Facet 2x2 buildings.
+## 2514 before P647b's Facet 1x1 head buildings.
+const FLAT_MIRROR_LUMEN: int = 2710
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
 ## Curlew Crags' ridge look: its own raised rock and props, no relief piece (ADR 0053 §7, P656c2b).
 const BAND_CRAGS: int = 464
+## The relief pages of the cross pair and both mirrors on the standard kit, the sorted shadows
+## (P687d) with them: 3314, 3385 and 3323 before P687d; at factor 0.5 they were 3499, 3476 and 3421,
+## and the crags look's cross 3534, too near the budget (the class table in P687d's PR).
+## With P687e's blobs (three, one per footprint) on the sorted page. Cross: 3226 before P687e,
+## 3084 before P647b, 3199 before P647a, 3425 before row 98, 3422 before P646b. Derrick mirror:
+## 3117 before P687e, 3437 before row 98, 3448 before P646b. Lumen mirror: 3189 before P687e,
+## 2994 before P647b, 3191 before P647a, 3367 before row 98.
+const RELIEF_CROSS: int = 3239
+const RELIEF_MIRROR_DERRICK: int = 3126
+const RELIEF_MIRROR_LUMEN: int = 3194
+## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
+## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look); with
+## P687e's blobs 39 (cross, standard look).
+const SORTED_SHADOWS_OVER_BOUND: int = 48
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
 ## Hubcar, + 93 for P857's Spudder, + 2 for P798's Motor Hall door, + 6 for P818's Salt Hall, + 7
 ## for P799b's door.
@@ -48,15 +73,26 @@ const MISSION_CROSS: int = 3026
 ## 702 before P809b's east door, 709 before P809a's; 705 before P864's brace frames; 695 before
 ## B21's band.
 ## 687 before P645a's renew_factory; 695 before P805.
-const ROOM_RELIEF_CROSS: int = 698  ## 653 before P645b.
+## 587 before row 98; 590 before P646b; 698 before P687d's sorted shadows.
+## 813 before P647a's Facet 2x2 buildings.
+## 928 before P647b's Facet 1x1 head buildings; 786 before P687e's blobs.
+const ROOM_RELIEF_CROSS: int = 773
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
-const ROOM_RELIEF_MIRROR_DERRICK: int = 627  ## 631 before P646a.
+## 575 before row 98; 564 before P646b; 627 before P687d.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 886  ## 895 before P687e.
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 689  ## 845 before P645b.
+## 821 before P647a; 645 before row 98; 689 before P687d; 845 before P645b.
+## 1018 before P647b's Facet 1x1 head buildings; 823 before P687e's blobs.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 818
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
-const ROOM_MISSION_CROSS: int = 587  ## 586 before P646a; 570 before P645b.
+## P687d to P646b held this class to its measured room, under P744's floor (sorted shadows, then the
+## Ironward heads' keyed PNG frames: 475); row 98's trim brings it back over the floor, so P744's
+## floor holds for it again like every other class (lead, 2026-12-08).
+## 733 before P647a; 475 before row 98; 505 before P646b; 587 before P687d.
+## 828 before P647b's Facet 1x1 head buildings; 704 before P687e's blobs.
+const ROOM_MISSION_CROSS: int = 698
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
@@ -82,13 +118,14 @@ func test_the_relief_skirmish_pages_hold_the_band_of_every_kit_inside_the_budget
 		for case: Array in _skirmishes():
 			var page: int = _frames(load(case[0]) as ScenarioDef, false, _band(look))
 			# One layout (P744): the band fills the last shelf, so the page is at most frames + band.
-			assert_int(page).is_less_equal(case[1] + band)
-			_assert_class("relief %s, look '%s'" % [case[2], look], page, -1)
+			assert_int(page).is_less_equal(case[1] + band + SORTED_SHADOWS_OVER_BOUND)
+			var pinned: int = case[3] if look == &"" else -1
+			_assert_class("relief %s, look '%s'" % [case[2], look], page, pinned)
 
 
 func test_the_mission_page_holds_every_sheet_and_the_band_inside_the_budget() -> void:
 	var page: int = _frames(load(CROSS) as ScenarioDef, true, _band(&""))
-	assert_int(page).is_less_equal(MISSION_CROSS + BAND_STANDARD)
+	assert_int(page).is_less_equal(MISSION_CROSS + BAND_STANDARD + SORTED_SHADOWS_OVER_BOUND)
 	_assert_class("mission cross", page, -1)
 
 
@@ -118,6 +155,14 @@ func test_every_mission_page_with_its_neutral_vehicles_fits_the_budget() -> void
 			sheets, players, 1.0, Callable(), IsoAtlas.PAGE_SORTED, include, _band(&""), cross
 		)
 		_assert_class("mission %s %s" % [file.get_basename(), cross.keys()], page.y, -1)
+		var room: int = _room(page.y)  # P744's floor holds for every shipped mission (P687d).
+		(
+			assert_int(room)
+			. override_failure_message(
+				"%s: a kit may grow to %d rows, under %d" % [file, room, _p744_floor()]
+			)
+			. is_greater_equal(_p744_floor())
+		)
 
 
 func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trigger() -> void:
@@ -127,8 +172,8 @@ func test_every_relief_class_leaves_a_kit_room_of_todays_band_plus_the_p744_trig
 		["relief Lumen mirror", _joint(MIRROR_LUMEN, false), ROOM_RELIEF_MIRROR_LUMEN],
 		["mission cross", _joint(CROSS, true), ROOM_MISSION_CROSS],
 	]
-	var floor_rows: int = BAND_STANDARD + P744_TRIGGER_ROWS
 	for case: Array in rooms:
+		var floor_rows: int = _p744_floor()  # Every class again since row 98 (P687d had an exception).
 		var room: int = _room(case[1])
 		print("P743 kit room %s: %d rows (today's band %d)" % [case[0], room, BAND_STANDARD])
 		assert_int(room).override_failure_message("%s: room %d" % [case[0], room]).is_equal(case[2])
@@ -166,12 +211,12 @@ func test_only_a_mission_only_sheet_stands_outside_every_faction_roster() -> voi
 		)
 
 
-## [scenario path, pinned frames, name] of the cross pair and both mirrors.
+## [scenario path, pinned frames, name, pinned relief page] of the cross pair and both mirrors.
 func _skirmishes() -> Array[Array]:
 	return [
-		[CROSS, FLAT_CROSS, "cross"],
-		[MIRROR_DERRICK, FLAT_MIRROR_DERRICK, "Derrick mirror"],
-		[MIRROR_LUMEN, FLAT_MIRROR_LUMEN, "Lumen mirror"],
+		[CROSS, FLAT_CROSS, "cross", RELIEF_CROSS],
+		[MIRROR_DERRICK, FLAT_MIRROR_DERRICK, "Derrick mirror", RELIEF_MIRROR_DERRICK],
+		[MIRROR_LUMEN, FLAT_MIRROR_LUMEN, "Lumen mirror", RELIEF_MIRROR_LUMEN],
 	]
 
 
@@ -244,3 +289,8 @@ func _joint(path: String, mission: bool) -> int:
 ## layout) before the class needs the reserve: the rows left over, plus today's band.
 func _room(joint: int) -> int:
 	return PageBudget.ROWS - PageBudget.OTHER_TRIADS_ROWS - joint + BAND_STANDARD
+
+
+## P744's kit-room floor: today's standard band plus its trigger.
+func _p744_floor() -> int:
+	return BAND_STANDARD + P744_TRIGGER_ROWS

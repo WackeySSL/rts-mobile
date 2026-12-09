@@ -2,10 +2,11 @@ extends GdUnitTestSuite
 ## The ids the pre-render owns (ADR 0053 section 5, plan P644a2): for such an id `ArtGen.build`
 ## writes only the sheet, with `png` set and `.png` frame and card paths, and no SVG frame or card;
 ## every other id is written as before. The pre-render owns the six Ironward 3x3 buildings (P644d)
-## and the Facet 3x3 buildings (P645a, P645b), and the five Ironward 2x2 buildings (P646a).
+## and the Facet 3x3 buildings (P645a, P645b), the five Ironward 2x2 buildings (P646a) and the five
+## Facet 2x2 buildings (P647a), and the four 1x1 head buildings (P646b, P647b): every building.
 
 const MODEL: String = "res://assets/art/models/fossil/headquarters.tres"
-const NOT_OWNED: String = "res://assets/art/models/renew/renew_barracks.tres"  ## Still SVG.
+const NOT_OWNED: String = "res://assets/art/models/fossil/light_tank.tres"  ## A unit, still SVG.
 
 
 func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquarters() -> void:
@@ -28,7 +29,16 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 			"power_plant",
 			"fossil_engineering",
 			"fossil_radar",
-			"fossil_weld_shed"
+			"fossil_weld_shed",
+			"defence_turret",
+			"fossil_aa",
+			"renew_barracks",
+			"renew_power",
+			"renew_engineering",
+			"renew_radar",
+			"renew_drone_dock",
+			"renew_defence",
+			"renew_aa"
 		]
 	)
 	assert_bool(ArtGen.owned(&"headquarters")).is_true()
@@ -40,7 +50,13 @@ func test_the_pre_render_owns_the_ironward_3x3_buildings_and_the_facet_headquart
 	for id: StringName in [&"barracks", &"power_plant", &"fossil_engineering", &"fossil_radar"]:
 		assert_bool(ArtGen.owned(id)).is_true()
 	assert_bool(ArtGen.owned(&"fossil_weld_shed")).is_true()
-	assert_bool(ArtGen.owned(&"renew_barracks")).is_false()
+	for id: StringName in [
+		&"renew_barracks", &"renew_power", &"renew_engineering", &"renew_radar", &"renew_drone_dock"
+	]:
+		assert_bool(ArtGen.owned(id)).is_true()
+	for id: StringName in [&"renew_defence", &"renew_aa"]:
+		assert_bool(ArtGen.owned(id)).is_true()
+	assert_bool(ArtGen.owned(&"light_tank")).is_false()
 
 
 func test_an_owned_id_gets_only_its_sheet_with_png_paths() -> void:
@@ -62,7 +78,7 @@ func test_an_owned_id_gets_only_its_sheet_with_png_paths() -> void:
 func test_an_id_that_is_not_owned_is_written_as_before() -> void:
 	var model: ArtModel = load(NOT_OWNED) as ArtModel
 	var files: Dictionary[String, String] = ArtGen.build(model, PackedStringArray())
-	assert_bool(files.has(ArtGen.frame_path(model, &"hull", -1))).is_true()
+	assert_bool(files.has(ArtGen.frame_path(model, &"hull", 0))).is_true()
 	assert_bool(files.has(ArtGen.icon_path(model))).is_true()
 	assert_str(files[ArtGen.sheet_path(model)]).not_contains("png = ")
 	assert_str(ArtGen.icon_path(model)).ends_with(".svg")

@@ -150,7 +150,9 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	# The ticks fill gaps of the last shelves when there are any, or open at most one shelf of
 	# their own (the tick sheet's own page).
 	assert_int(page - without).is_between(0, one)
-	# The worst case: a page-wide piece of the cap's 640 rows, planned as the runtime plans it.
+	# With the standard kit's band, planned as the runtime plans it. A band at the cap (640 rows,
+	# one page-wide piece) fitted here until P687d; with the sorted shadows this page and the cap
+	# take 3635 rows. How far a kit may grow is now `test_page_classes`' kit room per class.
 	var joint: int = (
 		IsoAtlas
 		. planned_page(
@@ -160,11 +162,11 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 			Callable(),
 			IsoAtlas.PAGE_SORTED,
 			[] as Array[StringName],
-			_cap_band()
+			_standard_band()
 		)
 		. y
 	)
-	print("select sheet: page + the cap band in one layout %d of %d" % [joint, BUDGET_PX])
+	print("select sheet: page + the standard band in one layout %d of %d" % [joint, BUDGET_PX])
 	assert_int(joint).is_less_equal(BUDGET_PX)
 	# The ticks are on the sorted page, and none of them waits for a page of its own.
 	for part: String in mark.parts:
@@ -173,19 +175,10 @@ func test_the_cross_faction_page_with_the_select_sheet_and_the_band_fits_the_bud
 	assert_int(IsoAtlas.planned_page([mark], players, 1.0).y).is_equal(one)
 
 
-## The cap band: one piece as wide as the page and `BAND_ROWS` tall with its gutters, which no frame
-## can share a shelf with.
-func _cap_band() -> Dictionary[StringName, Image]:
-	var cap: Dictionary[StringName, Image] = {
-		&"cap":
-		Image.create(
-			IsoAtlas.PAGE_MAX_PX - 2 * RuntimeAtlas.GUTTER_PX,
-			BAND_ROWS - 2 * RuntimeAtlas.GUTTER_PX,
-			false,
-			Image.FORMAT_RGBA8
-		)
-	}
-	return IsoAtlas.wall_band(cap)
+## The standard kit's lit band (`WallLayer.load_pieces`), what a relief skirmish bakes.
+func _standard_band() -> Dictionary[StringName, Image]:
+	var layer: WallLayer = auto_free(WallLayer.new())
+	return IsoAtlas.wall_band(layer.load_pieces(&""))
 
 
 func _open(spawns: Array[SpawnDef]) -> void:

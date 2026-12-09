@@ -17,8 +17,9 @@ const UNIT: String = "barracks"
 const ANIM_FRAMES: int = 4
 
 
-## The crafted sheet. `extras` may hold `anim`, `head` (true), `anim_kritisk` (a bool, the sheet's
-## field), `cuts` (PackedInt32Array), `sizes` (part -> Vector2i).
+## The crafted sheet. `extras` may hold `anim`, `head` (true), `head_dmg2` (true, with `head`),
+## `anim_kritisk` (a bool, the sheet's field), `cuts` (PackedInt32Array),
+## `sizes` (part -> Vector2i).
 static func sheet(extras: Dictionary = {}) -> IsoSheetDef:
 	var made: IsoSheetDef = IsoSheetDef.new()
 	made.anim_kritisk = extras.get("anim_kritisk", false)
@@ -33,6 +34,7 @@ static func sheet(extras: Dictionary = {}) -> IsoSheetDef:
 		&"dmg2": Vector2i(BODY_PX, CUTS[1] + OVERLAP_PX),
 		&"anim": Vector2i(20, 20),
 		&"head": Vector2i(20, 20),
+		&"head_dmg2": Vector2i(20, 20),
 		&"shadow": Vector2i(BODY_PX, BODY_PX),
 	}
 	var given: Dictionary = extras.get("sizes", {})
@@ -42,12 +44,14 @@ static func sheet(extras: Dictionary = {}) -> IsoSheetDef:
 		names.append(&"anim")
 	if extras.get("head", false):
 		names.append(&"head")
+		if extras.get("head_dmg2", false):  # Row 114: the head's KRITISK picture.
+			names.append(&"head_dmg2")
 	names.append(&"shadow")
 	for part: StringName in names:
 		made.parts.append(String(part))
 		made.sizes.append_array([sizes[part].x, sizes[part].y])
 		made.anchors.append_array([40, 60])
-		made.counts.append(16 if part == &"head" else 1)
+		made.counts.append(16 if part in [&"head", &"head_dmg2"] else 1)
 		made.frames.append(ANIM_FRAMES if part == &"anim" else 1)
 	if extras.get("head", false):
 		made.mounts = PackedVector2Array([Vector2(0.0, -20.0)])

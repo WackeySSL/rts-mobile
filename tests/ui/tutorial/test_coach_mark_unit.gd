@@ -232,7 +232,7 @@ func test_an_explicit_none_on_the_final_unit_step_suppresses_the_drag() -> void:
 
 func test_a_unit_under_a_dock_rect_is_not_in_the_field_and_gets_the_drag() -> void:
 	await _open(_beat(), 7)
-	var part: Rect2 = _mark._dock_rects[HudCorners.PILL]
+	var part: Rect2 = _mark.dock_state().dock_rects[HudCorners.PILL]
 	assert_bool(part.has_area()).is_true()
 	await _put_unit_at(part.get_center())
 	assert_bool(_safe().has_point(_mark.unit_anchor().point)).is_true()  # On the screen.

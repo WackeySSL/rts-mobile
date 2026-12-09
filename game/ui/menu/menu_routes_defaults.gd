@@ -19,6 +19,8 @@ const LicencesScript: GDScript = preload("res://game/ui/menu/LicencesScreen.gd")
 const RankScript: GDScript = preload("res://game/ui/menu/RankScreen.gd")
 const RestoreScript: GDScript = preload("res://game/ui/menu/RestoreScreen.gd")
 const MissionsScript: GDScript = preload("res://game/ui/menu/MissionsScreen.gd")
+const PlayScript: GDScript = preload("res://game/ui/menu/PlayLevel.gd")
+const MoreScript: GDScript = preload("res://game/ui/menu/MoreLevel.gd")
 
 
 ## Registers every route that has a screen today into `routes`.
@@ -32,3 +34,5 @@ static func register(routes: MenuRoutes) -> void:
 	routes.register(MenuRoutes.LICENCES, LicencesScript.new)
 	routes.register(MenuRoutes.CONTINUE, RestoreScript.new)
 	routes.register(MenuRoutes.MISSIONS, MissionsScript.new)
+	routes.register(MenuRoutes.PLAY, PlayScript.new)
+	routes.register(MenuRoutes.MORE, MoreScript.new)

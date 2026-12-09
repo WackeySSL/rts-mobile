@@ -1320,6 +1320,294 @@ rest of the Facet 3x3 batch.**
   page grows from 3007 to 3016 rows. Its relief kit room goes from 631 to 627, and the mission
   cross room from 586 to 587. Every room is at least the 532 floor.
 
+**Implementation note (row 111, 2026-12-08): Zenith and Dusk Array re-baked with the rod fix.**
+- P646a's bake fix (posed rods and spheres go through `ArtPrim.place`) is applied to the two Facet
+  buildings that carried the fault. The re-bake changes these frames:
+  - `renew_space`'s KRITISK frame: the upper mast now bends over in one piece; before, its rods
+    stood apart from the bent top.
+  - `renew_space`'s dish frames 1 to 11: the feed-horn boom now turns with the dish. Frame 0, at
+    rest, is unchanged.
+  - `renew_strike`'s KRITISK frame: the gantry's legs now bend with its platforms.
+- The intact hulls, the shadows and the cards are unchanged; the proof is on `claude/p645a-shots`,
+  `proof/r111/`.
+- The gates on the re-baked frames:
+  - KRITISK: `renew_space` 40.8 % (unchanged), `renew_strike` 41.2 % (was 40.7 %).
+  - `dmg2` bytes: 65,921 and 53,455.
+  - Recolour: within ADR 0053's bounds, with the numbers in the PR.
+**Implementation note (P646b, 2026-12-08): the Ironward gun turret and flak tower, the first
+pre-rendered heads.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("P646b, ironward bygningen er ok"); the
+  shots are on `claude/p645a-shots`, in `proof/p646b/`. The radio aerial at the back corner (the
+  ArtModel's own, group `aerial`) stays. In game the head is drawn at every damage stage and covers
+  most of it.
+- `defence_turret` and `fossil_aa` are pre-rendered on their ArtModels' silhouettes and canvases:
+  - each has its `<id>_detail.tres`, with `hull` and `head` parts;
+  - `tools/artgen/owned.tres` lists them, and their sheets are `png`;
+  - their hull, `dmg2`, shadow and 16 head frames and their cards are published with the manifest,
+    and their SVG frames, cards and imports are deleted.
+- **Three tool changes**, each with its test:
+  - **Heads in the bake.** `bake_model._parts` gave a building only `hull` and `dmg2`, and
+    `BakeBuilding.build` built the hull alone. A building's `head` or `turret` is now baked from its
+    own ArtModel primitives with the detail parts of that part, in every direction its sheet has,
+    as a unit's head is (`test_bake_building`).
+  - **Head boxes from alpha.** `ArtSheet.of` drew every directional box from the SVG polygons. A
+    baked head can reach past that outline: the flak tower's d08 head starts 2 rows above its SVG
+    box, so the atlas would have cut its top. A png sheet's one-frame directional boxes now come
+    from the published PNG's alpha, plus `BOX_CLEAR_PX`. `test_prerender_head_boxes` holds every
+    pre-rendered head box to its frame's alpha, fails on the SVG boxes, and checks that no box is
+    the whole canvas. These are the tight boxes the P646b and P647b rows ask for.
+  - **The head on the card.** `BakeCard` drew the shadow, hull and anim frame 0, so the turret's
+    card showed no gun. It now seats the head's direction-6 frame at the mount, as `ArtIcon.card`
+    does for SVG cards (`test_bake_card`).
+- **Palette.** Both heads take a greyer `olive` (0.518, 0.533, 0.482). With the house olive the
+  head's Signal recolour read a mean of 4.19 and 9.5 % over 12. No team part is deepened.
+- **KRITISK** is measured as the shipped rule does (`DamageSupport.key_share`, the hull and its
+  `dmg2` pose, never the head): turret 28.1 %, flak tower 30.5 %. With the head's ring counted
+  they would read 47.5 % and 64.0 %. Whether a head counts at KRITISK is its own row (114),
+  for every head building.
+- **The gates:**
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow / largest head bytes | Pair d06 / d10 | 32 px |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `defence_turret` | 15.37 % | 14.35 % (17.37) | 28.1 % | 18,088 / 9,021 / 823 / 7,225 | 0.796 / 0.771 | 1 piece, spread 112 to 116 |
+  | `fossil_aa` | 15.97 % | 15.06 % (17.97) | 30.5 % | 15,197 / 7,200 / 884 / 10,683 | 0.649 / 0.628 | 1 piece, spread 115 to 123 |
+
+  - Coverage is the hull with the head seated at d06.
+  - The byte bound is 49,152 a frame for a 1x1.
+  - The pairs are against `renew_defence` and `renew_aa`, still SVG.
+  - At 32 px every one of the 16 head directions is one piece, and the barrels hold together.
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; fringe at most 1, no
+  clipped sentinel):
+
+  | Id | Signal hull | Signal `dmg2` | Signal heads (worst) | Kobolt heads (worst) |
+  | --- | --- | --- | --- | --- |
+  | `defence_turret` | 2.75 / 11 / 0 | 2.95 / 8 / 0 | 3.35 / 11 / 0.63 % | 2.15 / 9 / 0.63 % |
+  | `fossil_aa` | 2.36 / 7 / 0 | 2.45 / 6 / 0 | 3.16 / 12 / 0.79 % | 1.75 / 7 / 0.82 % |
+
+  - The Kobolt hull and `dmg2` read at most 1.36 / 4 / 0.
+  - The real-bake suite holds a hull crop and a direction-6 head crop of each building. Their
+    `dmg2` patches hold under the suite's 300 team pixels, so their numbers are the full frames
+    above.
+- **The pages.** The PNG heads' tight boxes take rows off the pages they share:
+  - the flat cross page goes from 2978 to 2974 rows, and the Derrick League's mirror page from 3016
+    to 3015;
+  - the mission default cross page goes from 2967 to 2965;
+  - on P687d's sorted shadows, the relief pages are 3425 (cross, from 3422), 3437 (Derrick, from
+    3448) and 3367 (Lumen); the worst look is the crags cross at 3464, under 3544;
+  - the kit rooms are 587 (relief cross, from 590), 575 (relief Derrick, from 564) and 645 (relief
+    Lumen), all at least the 532 floor;
+  - the every-sheet mission class's room goes from 505 to 475, its measured floor since P687d (lead,
+    2026-12-08). The head frames are keyed per player, and their boxes are already tight from alpha,
+    so nothing in this row wins the rows back. The class is no shipped mission: the shipped missions
+    stay held to P744's floor (`test_every_mission_page_with_its_neutral_...`). 475 is 7 rows over
+    today's band, which triggers row 98's atlas trim (anim and door frames into tight boxes, a team
+    copy only where there is team colour).
+
+**Implementation note (row 98, 2026-12-08): the atlas trims the pre-rendered loops and doors frame
+by frame.** This is a page lever only; no px changes, so it has no Michael gate.
+- **What.** On a pre-rendered sheet, a one-view part with several frames (an `anim`, `door` or
+  `door_e`) gets a box per frame, like a head (`IsoSheetDef.has_boxes`). `ArtSheet._png_boxes`
+  writes it as the frame PNG's alpha bounds plus `BOX_CLEAR_PX`. The atlas crops it out of the
+  untrimmed raster, as ADR 0036 §15 does for directional frames.
+- **Unchanged.** The PNGs, canvases and origins are untouched; SVG sheets are unchanged and write no
+  such boxes.
+- **Callers.** Every live frame write already goes through `WorldSort.show_base`, which sets the
+  frame's own offset. Three callers that read the offset another way now use it:
+  - the gallery's `AnimPlay`;
+  - the ghost's anim (`GhostLayer`);
+  - a building's `rise`, which takes the highest frame of the loop.
+- **Proof.** `test_prerender_head_boxes.gd` cuts every trimmed frame out at its box, as the atlas
+  cuts it at bake 1.0, and puts it back at the box's corner. Each result equals its PNG byte for
+  byte, and each box is smaller than its canvas. Eleven sheets get loop boxes: fossil_radar,
+  fossil_space, fossil_strike, fossil_weld_shed, power_plant, refinery, vehicle_factory,
+  renew_factory, renew_hq, renew_space and renew_strike.
+- **Dropped.** The other lever, one copy of a part with no team colour, was measured and dropped
+  (lead, 2026-12-08). Only five anims qualify, and it moved the rooms by −3 to +22 rows.
+- **Pages.** The flat pages fall to 2710 (cross, from 2974), 2671 (Derrick, from 3015) and 2705
+  (Lumen, from 2855). The relief pages fall to 3199, 3117 and 3191.
+- **Kit rooms.** They grow to 813 (relief cross), 895 (relief Derrick) and 821 (relief Lumen). The
+  every-sheet mission class grows from 475 to 733, so P744's 532 floor holds for it again, as for
+  every other class.
+- **Mission page.** The mission page with the captives and the main band is 3274 (from 3503).
+
+**Implementation note (P647a, 2026-12-08): the five Facet 2x2 buildings.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("P647a ja"), the dark graphite pads, the
+  radar's matte team material and the drone dock's lamp housing included; the shots are on
+  `claude/p645a-shots`, in `proof/p647a/`.
+- **After the proof, `renew_power` gained a light titanium strip along its front edge and a titanium
+  pad under each turbine.** The same-scene check had read it at value 0.447, against a 0.45 bound.
+  The before/after is `proof/p647a/renew_power/before_after.png`, sent to Michael with this PR.
+- `renew_barracks`, `renew_power`, `renew_engineering`, `renew_radar` and `renew_drone_dock` are pre-rendered on their `ArtModel`
+  silhouettes, each with a `_detail.tres` in Facet's white ceramic, titanium, graphite and glass
+  at the density of its Ironward counterpart from P646a (88 to 181 parts). `tools/artgen/owned.tres`
+  lists them; their sheets are `png`, the frames (with the barracks' 2, the power plant's 6, the
+  radar's 16 and the drone dock's 8 anim frames) and item cards are published with the manifest,
+  and their SVG frames, cards and imports are deleted. The cards are baked with
+  `prerender.sh --card`.
+  - Barracks: panel joints, hex wall vents, glass mullions with ledges, a framed door with a
+    canopy, roof coping, skylight and vents, rails and cell lines on the solar panels, a rotunda
+    with lantern posts and a signal pole.
+  - Power: bolt rings, service doors, collars, ladders and anemometer on both turbines; louvres,
+    a framed door and three ceramic bushings on the transformer house; louvres and vents on the
+    battery cabinets; conduits, bollards and light paving.
+  - Engineering: facet joints, a roll door and ribbon posts on the 16-sided drum, a lid with
+    coping, units and a lantern; rails, a carriage and a console on the bench; ring bolts and
+    clamps on the lens stand; vents, coolant lines and a bottle bank.
+  - Radar: facet joints, a hatch, glass posts and rails and lid coping on the hex relay house, a
+    mast base with a bolt circle and a laddered lower pole, a generator, a conduit and hex
+    battery pods.
+  - Drone dock: a pylon with a hatch and ribs, rim ties and struts, deck rails, radial joints,
+    docking pins on the seven cradles, arms and rotors on the parked drones, a charging bench with
+    a console, a mast with a dish.
+- **Judgement calls** (all shown in the proofs and approved):
+  - Dark graphite pads (`hole`) pave the yards of the radar and the drone dock: the radar's 32 px
+    spread was 75.6 to 77.8 without them and is 81.7 with them. The power plant's first bake read
+    value 0.447 in the same-scene audit (bound 0.45), so it has a light titanium strip along its
+    front edge and a titanium pad under each turbine (proof 0.629 pair, spread 110.8).
+  - The radar's `team` material is metallic 0.35 and roughness 0.8 (the house value is 0.12 and
+    0.5): its turning arrays clipped the sentinel on 1 to 192 pixels of six frames at 0.12 and 0.5,
+    and on 12 at roughness 0.95 without metal; 0.35 and 0.8 leave none. The other four keep the
+    house material.
+  - The radar's KRITISK read 68 to 81 % because the team band survives in `dmg2` while the hull
+    team is small. Its hull has an overlay in the same team material (`tbx`, two faces of the
+    band, 0.004 proud) that `kritisk_char` chars at `dmg2`: the intact picture is unchanged and the
+    patch loses the two faces (option A of P646a: the model's own team parts, no new panel).
+    KRITISK is 43.9 %.
+  - The drone dock's bench lamp (`ArtModel`) sat on the team band's edge, and its `dmg2` recolour
+    error was 6 % over 12; a graphite housing over it, with the lamp on top, brings it to 0.
+  - Mint is the plain lit colour (`kind` GLASS), not an emissive LAMP, as for the airfield.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK 20-50 %; at most 81,920
+  bytes a frame for a 2x2; the pair at 32 px in d06 and d10, bound 0.85; the 32 px spread, bound
+  80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK | Hull / `dmg2` / shadow bytes | Pair | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_barracks` | 11.35 % | 7.06 % (13.35) | 48.3 % | 70,725 / 31,249 / 1,366 | 0.544 | 156.7 |
+  | `renew_power` | 12.00 % | 9.29 % (14.00) | 46.7 % | 54,387 / 29,710 / 2,363 | 0.629 | 110.8 |
+  | `renew_engineering` | 15.19 % | 13.27 % (17.19) | 49.1 % | 44,275 / 22,286 / 1,280 | 0.818 | 110.7 |
+  | `renew_radar` | 15.20 % | 7.61 % (17.20) | 43.9 % | 40,368 / 18,707 / 1,254 | 0.497 | 81.7 |
+  | `renew_drone_dock` | 16.99 % | 15.41 % (18.99) | 22.4 % | 49,785 / 17,607 / 1,177 | 0.782 | 147.4 |
+
+  The pairs are against `barracks`, `power_plant`, `fossil_engineering`, `fossil_radar` and
+  `fossil_weld_shed`. Every default view is 1 piece at 32 px (the drone dock's worst anim frame 3);
+  the anim frames of every loop differ by hash. The thin margins are the engineering centre's KRITISK
+  (49.1 % of 50) and pair (0.818 of 0.85), and the radar's spread (81.7 of 80).
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; no clipped sentinel
+  and fringe at most 1 on every frame):
+
+  | Id | Signal hull | Signal `dmg2` | Kobolt hull | Kobolt `dmg2` |
+  | --- | --- | --- | --- | --- |
+  | `renew_barracks` | 2.30 / 7 / 0 | 2.19 / 6 / 0 | 1.93 / 11 / 0.42 % | 2.04 / 8 / 0 |
+  | `renew_power` | 2.62 / 9 / 0.20 % | 3.28 / 12 / 0.83 % | 2.15 / 9 / 0.20 % | 3.03 / 11 / 0.69 % |
+  | `renew_engineering` | 2.50 / 8 / 0.06 % | 2.43 / 7 / 0 | 2.20 / 9 / 0.37 % | 2.13 / 8 / 0 |
+  | `renew_radar` | 2.22 / 10 / 0 | 2.21 / 7 / 0 | 2.18 / 10 / 0.17 % | 1.93 / 7 / 0 |
+  | `renew_drone_dock` | 2.71 / 10 / 0.02 % | 2.56 / 10 / 0 | 2.23 / 9 / 0 | 2.10 / 7 / 0 |
+
+  The real-bake suite holds a hull and a `dmg2` crop of each building but the drone dock's `dmg2`,
+  whose whole patch has 138 team pixels, under the 300 the suite asks for: its numbers are the
+  table's. The power plant's `dmg2` crop is 96 x 96 and the engineering centre's hull crop 128 x 128, the
+  windows that keep the suite's "the truth moves only the team paint" rule.
+- **The pages.** The Facet 2x2 buildings move from SVG to PNG frames, which the trimmed loops and
+  the per-player keying make shorter on the pages that carry the Lumen Accord. Before to after:
+
+  | Pin | Before | After |
+  | --- | --- | --- |
+  | `FLAT_CROSS`, `TODAY_CROSS` | 2710 | 2632 |
+  | `FLAT_MIRROR_LUMEN`, `TODAY_MIRROR_LUMEN` | 2705 | 2514 |
+  | Derrick mirror (flat, relief, today) | 2671, 3117 | unchanged |
+  | `RELIEF_CROSS` | 3199 | 3084 |
+  | `RELIEF_MIRROR_LUMEN` | 3191 | 2994 |
+  | `ROOM_RELIEF_CROSS` | 813 | 928 |
+  | `ROOM_RELIEF_MIRROR_LUMEN` | 821 | 1018 |
+  | `ROOM_MISSION_CROSS` | 733 | 828 |
+  | `CROSS_FRAMES` | 2700 | 2623 |
+  | `MISSION_PAGE_ROWS` | 3274 | 3196 |
+
+  Every room stays at least the 532 floor, the mission cross with 828. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+
+**Implementation note (P647b, 2026-12-09): the Facet rail cannon and flak needle, the last two
+pre-rendered buildings.**
+- **Approved.** Michael approved the proofs on 2026-12-08 ("Tårne ok"), the slim rail barrel
+  included; the shots are in `proof/p647b/`. Nothing changed after the proofs.
+- `renew_defence` (the Rail Battery) and `renew_aa` (the Sky Needle) are pre-rendered on their
+  ArtModels' silhouettes and canvases, each with a `_detail.tres` in Facet's white ceramic,
+  titanium, graphite and glass. `tools/artgen/owned.tres` lists them; their sheets are `png`; their
+  hull, `dmg2`, shadow, 16 head frames and 16 `head_dmg2` frames and their cards are published with
+  the manifest; their SVG frames, cards and imports are deleted. Every one of the 26 buildings is
+  pre-rendered now.
+  - Rail Battery: titanium pilasters, a service hatch, louvres and a junction box on the plinth, a
+    battery cabinet on the slab's corner, solar tiles and coping on the roof; a larger faceted head
+    with a glass sensor cap, yoke cheeks and a trunnion pin, a rear battery pack, and a hex-jacketed
+    rail barrel with two mint-lit glass capacitor cells, titanium rings and a vented muzzle nose.
+  - Sky Needle: the same plinth family on a slimmer column; a larger head with a yoke and a rear
+    pack, and the leaning needle in a titanium jacket with ringed collars and mint lamps.
+- **The team ring is two stacked prims (row 114, D2').** `ring_lo` and `ring_hi` are the last two
+  lines of each ArtModel's `prims`, so no `broken` or `rod` seed moves, and only
+  `dmg2 0 ring_hi char 100` chars at KRITISK (Michael, 2026-12-08: D2', the thin seam on the intact
+  head accepted). The ring's ribs are team-coloured prims of the same groups.
+  `test_artgen_plates` counts a team prim covered by the other half of a two-piece ring as covered.
+- **ArtModel changes** (every edit in place, so no line index moves):
+  - both heads are larger (the cannon's hexes 0.60 to 0.68, the needle's 0.50 to 0.56, with their
+    ring and upper hex), and the cannon's sleeve is thicker (0.15 to 0.17);
+  - the old ring line is a hidden graphite core, under the two ring prims;
+  - the flak tower's `k2` team shard is a `box` (0.28 x 0.06 x 0.10), not a `broken` piece, and
+    its KRITISK had read 70 % with the old shard.
+- **Judgement calls:**
+  - Non-team details on a team ring (posts, lips) broke the recolour (mean 4 to 5, fringe up to 9).
+    The ribs are team too, and a ceramic eave covers the ring's lit top face, which was the other
+    source of error pixels. The needle's ring has its ribs on the upper half only, no lower lip.
+  - The head crops of the real-bake suite are direction 4, whose ring holds the fewest edge pixels:
+    direction 6 left 0.5 to 0.6 % of the opaque pixels unkeyed but moved, over the suite's 0.5 %.
+  - Mint is the plain lit colour (`kind` GLASS), as for the airfield.
+- **The gates** (TEAM_SHARE against the SVG key-band share + 2; KRITISK 20-50 % with the head
+  counted over 16 directions, the share being `(dmg2 team + head_dmg2 team) / (hull team + head
+  team)`; at most 49,152 bytes a frame for a 1x1; the pair at 32 px in d06 and d10, bound 0.85;
+  the 32 px spread, bound 80):
+
+  | Id | SVG share | Coverage (gate) | KRITISK, worst of 16 (best) | Hull / `dmg2` / shadow / largest head | Pair d06 / d10 | Spread |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_defence` | 16.97 % | 11.55 % (18.97) | 37.8 % (33.4 %) | 15,635 / 10,486 / 1,297 / 13,193 | 0.763 / 0.791 | 123 |
+  | `renew_aa` | 19.63 % | 10.14 % (21.63) | 43.7 % (39.5 %) | 14,139 / 8,531 / 870 / 10,842 | 0.659 / 0.641 | 100 |
+
+  The pairs are against `defence_turret` and `fossil_aa`. At 32 px every head direction of the
+  cannon is 1 piece; the needle's is 1 to 3 (d00, d01 and d15 show it apart from its head). Both
+  heads' PNG alpha boxes are larger than the old SVG boxes in all 16 directions, by at most 11 x 2
+  px and 10 x 1 px, and the published boxes are the PNG alpha plus `BOX_CLEAR_PX`. With the whole
+  ring charred (D2) the cannon would read 9 to 11 % on an earlier geometry.
+- **The twin on the real bakes** (full frames; mean / p99 / share over 12; fringe; no clipped
+  sentinel on any frame):
+
+  | Id | Signal hull | Signal `dmg2` | Signal heads (worst) | Kobolt hull | Kobolt `dmg2` | Kobolt heads (worst) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `renew_defence` | 2.44 / 8 / 0 | 2.19 / 9 / 0 | 3.27 / 13 / 1.02 %, fringe 1 | 1.99 / 9 / 0 | 3.41 / 11 / 0 | 2.84 / 12 / 0.47 % |
+  | `renew_aa` | 2.45 / 8 / 0 | 3.40 / 11 / 0 | 3.15 / 12 / 0.35 % | 2.13 / 10 / 0 | 2.70 / 12 / 0 | 2.71 / 12 / 0.46 % |
+
+  The heads include the 16 `head_dmg2` frames. The real-bake suite holds the hull and the
+  direction-4 head of each tower: their `dmg2` patches (82 and 118 team pixels) are under the 300
+  the suite asks for, so their numbers are the table's.
+- **The pages.** The Facet towers move from SVG to PNG frames, each with a keyed `head_dmg2`, so
+  the pages that carry the Lumen Accord grow. Before to after:
+
+  | Pin | Before | After |
+  | --- | --- | --- |
+  | `FLAT_CROSS` | 2632 | 2732 |
+  | `TODAY_CROSS` | 2632 | 2733 |
+  | `FLAT_MIRROR_LUMEN`, `TODAY_MIRROR_LUMEN` | 2514 | 2710 |
+  | Derrick mirror (flat, relief, today) | 2671, 3117 | unchanged |
+  | `RELIEF_CROSS` | 3084 | 3226 |
+  | `RELIEF_MIRROR_LUMEN` | 2994 | 3189 |
+  | `ROOM_RELIEF_CROSS` | 928 | 786 |
+  | `ROOM_RELIEF_MIRROR_LUMEN` | 1018 | 823 |
+  | `ROOM_MISSION_CROSS` | 828 | 704 |
+  | `CROSS_FRAMES` | 2623 | 2724 |
+  | `MISSION_PAGE_ROWS` | 3196 | 3287 |
+
+  Every room stays at least the 532 floor, the mission cross with 704. Same scene green
+  (`bash scripts/same-scene.sh`: 0 bands missed).
+- **Still to land:** the 20-50 % KRITISK rule for all 26 buildings, with the other buildings' rule
+  support, comes with row 114c.
+
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**
   - The manifest and budgets (§5, §7).

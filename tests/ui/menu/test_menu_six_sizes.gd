@@ -2,8 +2,8 @@ extends GdUnitTestSuite
 ## Every menu screen at the six sizes of ADR 0015 section 6 and at every profile's portrait twin
 ## (plan P534, P562): the main menu, the map select, Settings and its Battle music picker (with 12
 ## fixture tracks, plan row M4), How to play (the list, a real
-## section and a long one), Licences (the list and a long text) and the Tutorial screen (pushed
-## over the main menu, as MenuRoutes.TUTORIAL does). On each one at each size:
+## section and a long one), Licences (the list; its texts are in `test_licences_level.gd`) and the
+## Tutorial screen (pushed over the main menu, as MenuRoutes.TUTORIAL does). At each size:
 ## - every button and slider is 48 dp or more in both directions;
 ## - the column and the scroll are inside the safe rect, and no control of the column runs past its
 ##   left or right edge (no horizontal overflow);
@@ -33,9 +33,7 @@ const MAP_SELECT: StringName = &"map_select"
 const SETTINGS: StringName = &"settings"
 const HOW_LIST: StringName = &"how_to_play_list"
 const HOW_REAL_SECTION: StringName = &"how_to_play_real_section"
-const HOW_LONG_SECTION: StringName = &"how_to_play_long_section"
 const LICENCES_LIST: StringName = &"licences_list"
-const LICENCES_TEXT: StringName = &"licences_text"
 const TUTORIAL: StringName = &"tutorial"
 ## Plan row M4: the Battle music picker with 12 fixture tracks (the M3 count).
 const MUSIC_PICKER: StringName = &"music_picker"
@@ -47,7 +45,6 @@ const WRAPPING_PROFILE: StringName = &""
 ## Profiles whose row is wider than the asked column but fits the safe width: the column grows.
 ## P607 re-pin: empty, for the same reason (it was web_phone, web_phone_small, notch_design).
 const GROWN_PROFILES: Array[StringName] = []
-const LONG_TEXT_ROW: String = "GODOT COPYRIGHT"
 
 var _window_size_before: Vector2i
 var _quit_on_go_back_before: bool = true
@@ -157,16 +154,8 @@ func test_a_real_how_to_play_section_fits_at_every_size() -> void:
 	await _check_every_size(HOW_REAL_SECTION, false)
 
 
-func test_a_long_how_to_play_section_scrolls_at_every_size() -> void:
-	await _check_every_size(HOW_LONG_SECTION, true)
-
-
 func test_the_licences_list_fits_at_every_size() -> void:
 	await _check_every_size(LICENCES_LIST, false)
-
-
-func test_a_long_licence_text_scrolls_at_every_size() -> void:
-	await _check_every_size(LICENCES_TEXT, true)
 
 
 func test_the_side_names_wrap_only_where_the_row_does_not_fit_and_stay_centred_otherwise() -> void:
@@ -244,6 +233,7 @@ func _late_answer(profile: UiMetrics, price: String) -> void:
 	_store.answer("")
 	_store.state = Purchases.StoreState.UNKNOWN  # The store has not answered yet.
 	await _open(SETTINGS, profile)
+	await _open_account_tab()
 	var rows: RemoveAdsRows = _store_rows()
 	var answering: Array[Rect2] = _rects_from(rows)
 	var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
@@ -269,36 +259,38 @@ func _late_answer(profile: UiMetrics, price: String) -> void:
 	_store = null
 
 
-func test_a_store_unavailable_at_open_collapses_the_rows_at_every_size() -> void:
+func test_a_store_unavailable_at_open_collapses_the_rows_and_the_tab_at_every_size() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		_store = auto_free(CountingPurchaseService.new())
 		_store.answer("kr 19,00")
 		await _open(SETTINGS, _profile_with_window(size))
+		await _open_account_tab()
 		var rows: RemoveAdsRows = _store_rows()
 		var slot: Control = rows.get_parent() as Control
-		var shown: Array[Rect2] = _rects_from(rows)
-		var reserved_h: float = slot.size.y
+		var label: String = str(size)
+		assert_bool(slot.visible).override_failure_message(label).is_true()
+		assert_float(slot.size.y).override_failure_message(label).is_greater_equal(
+			2.0 * (UiScale.dp(TOUCH_DP) - TOLERANCE_PX)
+		)
 		_close()
 		_store.answer("")
 		await _open(SETTINGS, _profile_with_window(size))
 		rows = _store_rows()
 		slot = rows.get_parent() as Control
-		var label: String = str(size)
 		assert_bool(slot.visible).override_failure_message(label).is_false()
 		assert_bool(rows.visible).override_failure_message(label).is_false()
-		var collapsed: Array[Rect2] = _rects_from(rows)
-		assert_int(collapsed.size()).override_failure_message(label).is_equal(shown.size() - 2)
-		var rise: float = reserved_h + roundf(UiScale.dp(MenuScreen.GAP_DP))
-		for index: int in collapsed.size():
-			var before: Rect2 = shown[index + 2]
-			(
-				assert_float(before.position.y - collapsed[index].position.y)
-				. override_failure_message(label)
-				. is_equal_approx(rise, TOLERANCE_PX)
-			)
+		# Nothing to show on ACCOUNT (no store, no privacy form): its tab is gone, not empty.
+		var tab: Button = (_screen as SettingsScreen).tabs.get_child(3) as Button
+		assert_bool(tab.visible).override_failure_message(label).is_false()
 		_close()
 		UiScale.clear_override()
 		_store = null
+
+
+## Settings opens on SOUND; the store rows stand on ACCOUNT, the last tab.
+func _open_account_tab() -> void:
+	(_screen as SettingsScreen).tabs.select(3)
+	await _settle()
 
 
 func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
@@ -316,61 +308,27 @@ func test_turning_the_device_keeps_the_stack_on_every_short_screen() -> void:
 		await _check_turns(kind, false)
 
 
-func test_turning_the_device_on_a_long_how_to_play_section_keeps_the_scroll() -> void:
-	await _check_turns(HOW_LONG_SECTION, true)
-
-
-func test_turning_the_device_on_a_long_licence_text_keeps_the_scroll() -> void:
-	await _check_turns(LICENCES_TEXT, true)
-
-
 ## Tutorial scrolls where its column is taller than the window; at least one covered size must
 ## scroll, or the turn test above would never hold a position.
-func test_the_tutorial_screen_fits_at_every_size_and_keeps_its_scroll_through_a_turn() -> void:
+## The tutorial never scrolls (plan row NS19): at every profile it fits, and on notch_design (the
+## one that scrolled last) the scroll has no range, before and after a turn upright and back; the
+## stack is still main menu -> Tutorial.
+func test_the_tutorial_screen_fits_at_every_size_and_never_scrolls() -> void:
 	await _check_every_size(TUTORIAL, false)
-	# It scrolls only where the window is short: the small landscape phones. A short portrait
-	# window (the phone's safe area cut down) gives a second scrolling size for the other way.
-	# P605 re-pin: Inter wraps the lesson text into fewer lines than Chakra Petch did, so the column
-	# is a little shorter and android_6in (719 dp page) no longer scrolls; notch_design (the same
-	# window with the design's insets) still does (73 px), so the turn starts from that one.
 	var landscape: UiMetrics = UiProfiles.by_name(&"notch_design")
 	var upright: UiMetrics = _profile_with_window(
 		Vector2i(landscape.window_size.y, landscape.window_size.x)
 	)
-	var short: UiMetrics = UiProfiles.with_safe_area(
-		upright, Rect2i(0, 0, upright.window_size.x, 460)
-	)
-	var kept_same: int = await _scroll_through_turn(landscape, short, "landscape -> short")
-	var clamped: int = await _scroll_through_turn(short, landscape, "short -> landscape")
-	# A scroll that fits both is kept as it was; one that no longer fits is cut to the new range.
-	assert_int(kept_same).override_failure_message("landscape -> short").is_greater(0)
-	assert_int(clamped).override_failure_message("short -> landscape").is_greater(0)
-
-
-## Tutorial over the main menu at `from`, scrolled to its foot, turned to `to`: the stack is still
-## main menu -> Tutorial and the scroll is the same, or the new maximum when that shrank.
-## Returns the position it ended at (the test demands it is not 0: a held one).
-func _scroll_through_turn(from: UiMetrics, to: UiMetrics, label: String) -> int:
-	await _open(TUTORIAL, from)
-	var screen: MenuScreen = _screen
-	var scroll: ScrollContainer = _screen.scroll
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	scroll.scroll_vertical = maxi(floori(bar.max_value - bar.page), 0)
-	await await_idle_frame()
-	var kept: int = scroll.scroll_vertical
-	assert_int(kept).override_failure_message(label + " scrolled").is_greater(0)
-	await _turn(to)
-	_assert_same_stack(label + " turned", screen, 2, TUTORIAL)
-	var expected: int = mini(kept, maxi(floori(bar.max_value - bar.page), 0))
-	(
-		assert_int(scroll.scroll_vertical)
-		. override_failure_message("%s: kept %d, expected %d" % [label, kept, expected])
-		. is_equal(expected)
-	)
-	var ended: int = scroll.scroll_vertical
-	_close()
-	UiScale.clear_override()
-	return ended
+	for pair: Array in [[landscape, upright, "landscape ->"], [upright, landscape, "upright ->"]]:
+		await _open(TUTORIAL, pair[0])
+		var screen: MenuScreen = _screen
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(pair[2]).is_less_equal(0.5)
+		await _turn(pair[1])
+		_assert_same_stack(pair[2] + " turned", screen, 2, TUTORIAL)
+		assert_float(bar.max_value - bar.page).override_failure_message(pair[2]).is_less_equal(0.5)
+		_close()
+		UiScale.clear_override()
 
 
 ## The kind at every profile: the layout checks; `must_scroll` also demands a scroll range.
@@ -427,9 +385,7 @@ func _check_turns(kind: StringName, must_hold: bool) -> void:
 			_assert_same_stack(label + " turned", screen, depth, kind)
 			var range_to: int = maxi(floori(bar.max_value - bar.page), 0)
 			var expected: int = mini(kept, range_to)
-			# The map select's `_hold_scroll` keeps the position through a size where the whole page fits
-			# (no range), and puts it back on the turn back; the other screens come back at the clamp.
-			var back: int = kept if kind == MAP_SELECT and range_to == 0 else expected
+			var back: int = expected  # Every screen comes back at the clamp.
 			(
 				assert_int(scroll.scroll_vertical)
 				. override_failure_message("%s scroll %d, range %d" % [label, kept, range_to])
@@ -465,7 +421,7 @@ func _assert_same_stack(label: String, screen: MenuScreen, depth: int, kind: Str
 		. is_true()
 	)
 	if screen is HowToPlayScreen:
-		var open: bool = kind == HOW_REAL_SECTION or kind == HOW_LONG_SECTION
+		var open: bool = kind == HOW_REAL_SECTION
 		(
 			assert_bool((screen as HowToPlayScreen).open_section != null)
 			. override_failure_message(label + " section")
@@ -479,12 +435,6 @@ func _assert_same_stack(label: String, screen: MenuScreen, depth: int, kind: Str
 		)
 		assert_bool(_root is MainMenu).override_failure_message(label + " root").is_true()
 		assert_bool(screen is TutorialScreen).override_failure_message(label + " top").is_true()
-	if screen is LicencesScreen:
-		(
-			assert_bool((screen as LicencesScreen).open_entry != null)
-			. override_failure_message(label + " text")
-			. is_equal(kind == LICENCES_TEXT)
-		)
 
 
 ## The layout checks on the open screen. Returns whether its content scrolls.
@@ -546,6 +496,9 @@ func _assert_layout(label: String) -> bool:
 ## that is wider (the column grows to a row that fits the safe width, never past it).
 func _asked_column_px() -> float:
 	var asked: float = _screen.column.custom_minimum_size.x
+	for node: Node in _screen.column.get_children():
+		if node is PagedView:  # A paged body's room, which the layout rounds up to a whole pixel.
+			asked = maxf(asked, ceilf((node as Control).get_combined_minimum_size().x))
 	if _screen is MainMenu:
 		for child: Node in _screen.column.get_children():
 			if child is HBoxContainer:
@@ -678,10 +631,10 @@ func _open(kind: StringName, profile: UiMetrics) -> void:
 	_screen = _make_screen(kind)
 	_stack.push(_screen)
 	await _settle()
-	if kind == HOW_REAL_SECTION or kind == HOW_LONG_SECTION:
-		_press_first_button()
-	elif kind == LICENCES_TEXT:
-		_press(LONG_TEXT_ROW)
+	if kind == HOW_REAL_SECTION:
+		_press_first_button()  # The first group,
+		await _settle()
+		_press_first_button()  # its first section.
 	await _settle()
 
 
@@ -689,7 +642,6 @@ func _make_screen(kind: StringName) -> MenuScreen:
 	match kind:
 		MAIN:
 			var main: MainMenu = MainMenu.new()
-			main.progression = _progression
 			main.ad_service = _ads
 			main.resume_check = func() -> bool: return true  # Continue shows: the tallest column.
 			return main
@@ -711,11 +663,8 @@ func _make_screen(kind: StringName) -> MenuScreen:
 			picker.catalog = MusicFixtures.catalog(12)
 			picker.in_match = func() -> bool: return false
 			return picker
-		HOW_LIST, HOW_REAL_SECTION, HOW_LONG_SECTION:
-			var how: HowToPlayScreen = HowToPlayScreen.new()  # No help: the real data.
-			if kind == HOW_LONG_SECTION:
-				how.help = _long_help(60)
-			return how
+		HOW_LIST, HOW_REAL_SECTION:
+			return HowToPlayScreen.new()  # No help: the real data.
 	return _make_other(kind)
 
 
@@ -742,23 +691,11 @@ func _portrait_twin(profile: UiMetrics) -> UiMetrics:
 
 
 func _press_first_button() -> void:
-	for child: Node in _screen.column.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			(child as Button).pressed.emit()
+	for node: Node in _screen.column.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and not node.is_queued_for_deletion():
+			(node as Button).pressed.emit()
 			return
 	fail("no button on the screen")
-
-
-func _press(text: String) -> void:
-	for child: Node in _screen.column.get_children():
-		if (
-			child is Button
-			and (child as Button).text == text
-			and not child.is_queued_for_deletion()
-		):
-			(child as Button).pressed.emit()
-			return
-	fail("no button " + text)
 
 
 func _turn(to: UiMetrics) -> void:
@@ -777,22 +714,6 @@ func _close() -> void:
 		remove_child(_menu)
 		_menu.free()
 		_menu = null
-
-
-## One section with `count` entries of a long body.
-func _long_help(count: int) -> HelpDef:
-	var section: HelpSectionDef = HelpSectionDef.new()
-	section.id = &"long"
-	section.title = "Long"
-	for i: int in count:
-		var entry: HelpEntryDef = HelpEntryDef.new()
-		entry.id = StringName("long-%d" % i)
-		entry.title = "Entry %d" % i
-		entry.body = "A line of help text that has to wrap on a narrow screen. ".repeat(8)
-		section.entries.append(entry)
-	var help: HelpDef = HelpDef.new()
-	help.sections.append(section)
-	return help
 
 
 func _label(kind: StringName, profile_name: StringName) -> String:

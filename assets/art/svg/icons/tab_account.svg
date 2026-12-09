@@ -1,0 +1,11 @@
+<!-- Account tab glyph: white and grey only, tinted at run time (the Settings screen's ACCOUNT tab). -->
+<!-- Shape: a person's head and shoulders in white, with a small grey shield carrying a white tick at the lower right, overlapping the shoulders. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- shoulders -->
+  <path d="M8,118 V104 Q8,76 40,70 H52 Q84,76 84,104 V118 Z" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- head -->
+  <circle cx="46" cy="38" r="26" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- shield -->
+  <path d="M96,54 L122,62 V84 Q122,106 96,118 Q70,106 70,84 V62 Z" fill="#BFBFBF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M84,86 L93,95 L108,76" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

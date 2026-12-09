@@ -182,6 +182,70 @@ func test_a_rig_that_walks_off_the_plateau_comes_back_to_the_ground() -> void:
 	)
 
 
+## P687d: on a map with a band, a lifted rig's shadow is the sorted copy, so it batches with the
+## hulls; it turns in 8 directions, and back on low ground it is the unsorted 16-direction shadow.
+func test_a_lifted_rig_on_a_band_map_draws_its_sorted_shadow_and_lands_on_the_unsorted() -> void:
+	_rebake_with_a_band()
+	_lift_on()
+	var row: int = _tank(TANK_HIGH)
+	var rig: UnitLayer.Rig = _units.rig(row) as UnitLayer.Rig
+	var atlas: IsoAtlas = _sort.atlas
+	var sorted: Texture2D = atlas.texture(IsoAtlas.PAGE_SORTED)
+	var shadow: Sprite2D = rig.sprites[UnitLayer.SHADOW]
+	assert_object(shadow.texture).is_same(sorted)
+	assert_object(shadow.texture).is_same(rig.sprites[UnitLayer.HULL].texture)
+	var sheet: IsoSheetDef = _sort.sheet(&"light_tank")
+	var owner: int = _runner.snapshot.owner[row]
+	var texels: Vector2 = _sort.texels(sheet, IsoAtlas.SORTED_SHADOW)
+	assert_vector(shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+	for step: int in 16:  # Every heading shows the nearest of the 8 sorted directions.
+		_units._heading[row] = step * TAU / 16.0 + 0.01
+		_units._frames[row * 2] = UnitLayer.NO_FRAME
+		_units._show_hull(row, owner)
+		var near: int = UnitLayer.frame_of(_units._heading[row], 8)
+		assert_int(near % 2).is_equal(0)
+		var base: int = _sort.base_of(sheet, IsoAtlas.SORTED_SHADOW, near, owner)
+		assert_that(shadow.region_rect).is_equal(Rect2(atlas.frame_region(base, 0)))
+		assert_object(shadow.texture).is_same(sorted)
+	var snap: MatchSnapshot = _runner.snapshot
+	for x: int in [8300, 7900, 7500]:  # Off the plateau's west edge.
+		snap.pos_x[row] = x
+		snap.prev_pos_x[row] = x
+		_frame()
+	assert_int(rig.lift).is_equal(0)
+	assert_object(shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var dir: int = UnitLayer.frame_of(_units._heading[row], 16)
+	var low: Rect2i = atlas.region(&"light_tank", IsoAtlas.SHADOW, dir, _sort.slot_of(owner))
+	assert_that(shadow.region_rect).is_equal(Rect2(low))
+	texels = _sort.texels(sheet, IsoAtlas.SHADOW)
+	assert_vector(shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+
+
+## A band (one wall piece) makes the bake a relief map's, with the sorted shadows (P687d); the rigs
+## are made again on that atlas.
+func _rebake_with_a_band() -> void:
+	_sort.wall_loader = func(_look: StringName) -> Dictionary[StringName, Image]:
+		var piece: Image = Image.create_empty(64, 48, false, Image.FORMAT_RGBA8)
+		piece.fill(Color.GRAY)
+		var walls: Dictionary[StringName, Image] = {&"piece": piece}
+		return walls
+	_sort.bake(_runner.scenario)
+	assert_int(_sort.atlas.wall_band_rows()).is_greater(0)
+	_units.free()  # Its rigs hold the old atlas.
+	_units = auto_free(UnitLayer.new())
+	_units.runner = _runner
+	_units.camera = _camera
+	_units.world_sort = _sort
+	add_child(_units)
+	_units.set_process(false)
+	_bars.unit_layer = _units
+	_frame()
+
+
 func test_a_tap_and_a_pick_read_the_lifted_picture_of_the_rig() -> void:
 	var row: int = _tank(TANK_HIGH)
 	var id: int = _runner.snapshot.unit_id[row]
@@ -241,6 +305,141 @@ func test_a_building_on_a_plateau_sorts_at_its_pad_and_draws_lifted_with_its_sha
 	var low: Node2D = _buildings.building(4)
 	assert_vector(low.get_node("Body").position).is_equal(Vector2.ZERO)
 	assert_object(Rig.shadow(_buildings, 4)).is_not_null()
+
+
+## P687e: on a map with a band, a lifted building's shadow is its footprint's blob on the sorted
+## page, so it batches with the bodies; a building on low ground keeps its own unsorted shadow.
+func test_a_lifted_building_on_a_band_map_shows_its_footprints_blob_and_a_low_one_its_own() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	var atlas: IsoAtlas = _sort.atlas
+	assert_bool(atlas.blob_canvases.is_empty()).is_false()
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	var shadow: Sprite2D = entry.node.get_node_or_null("Shadow3") as Sprite2D
+	assert_object(shadow).is_not_null()
+	var sorted: Texture2D = atlas.texture(IsoAtlas.PAGE_SORTED)
+	assert_object(shadow.texture).is_same(sorted)
+	var slot: int = _sort.slot_of(entry.owner_id)
+	var base: int = atlas.base(IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, entry.foot, slot)
+	assert_int(base).is_greater_equal(0)
+	assert_bool(atlas.frame_region(base, 0).has_area()).is_true()
+	assert_bool(shadow.visible).is_true()
+	assert_that(shadow.region_rect).is_equal(Rect2(atlas.frame_region(base, 0)))
+	var texels: Vector2 = IsoAtlas.texels_per_px(
+		atlas.blob_canvases[entry.foot], atlas.part_scale(IsoAtlas.SORTED_SHADOW)
+	)
+	assert_vector(shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+	assert_vector(shadow.position).is_equal(Vector2(0.0, SHIFT))
+	# The turret on low ground keeps its own shadow, from the unsorted page, in the decal layer.
+	var low: Sprite2D = Rig.shadow(_buildings, 4)
+	assert_object(low).is_not_null()
+	assert_object(low.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var turret: BuildingLayer.Entry = _buildings._entries[4]
+	var own: Rect2i = atlas.region(
+		turret.sheet.art_id, IsoAtlas.SHADOW, -1, _sort.slot_of(turret.owner_id)
+	)
+	assert_that(low.region_rect).is_equal(Rect2(own))
+
+
+## P687e NIT1: a lifted building that comes back down to lift 0 (the relief gone flat under it)
+## shows its own shadow again: back in the decal layer at the node's ground point, dressed from its
+## sheet on the unsorted page, not its footprint's blob on the sorted page.
+func test_a_lifted_building_that_comes_down_shows_its_own_shadow_again() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	var atlas: IsoAtlas = _sort.atlas
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	assert_object(entry.shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))  # The blob.
+	_flatten()
+	assert_int(entry.lift).is_equal(0)
+	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)  # In the decal layer again.
+	assert_vector(entry.shadow.position).is_equal(entry.node.position)
+	assert_object(entry.shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var own: Rect2i = atlas.region(
+		entry.sheet.art_id, IsoAtlas.SHADOW, -1, _sort.slot_of(entry.owner_id)
+	)
+	assert_that(entry.shadow.region_rect).is_equal(Rect2(own))
+	var texels: Vector2 = _sort.texels(entry.sheet, IsoAtlas.SHADOW)
+	assert_vector(entry.shadow.scale).is_equal(
+		Vector2(WorldSort.ART_SCALE / texels.x, WorldSort.ART_SCALE / texels.y)
+	)
+	assert_bool(entry.shadow.visible).is_true()
+
+
+## NIT1's fog rule: a lifted building the player does not see (its node hidden, as the fog leaves
+## it) whose relief goes flat keeps its shadow hidden in the decal layer, so it gives no place away.
+func test_an_unseen_building_that_comes_down_keeps_its_shadow_hidden() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	entry.shown = false  # As `_refresh_shown` leaves a building in the fog.
+	entry.node.visible = false
+	entry.shadow.visible = false
+	_flatten()
+	assert_int(entry.lift).is_equal(0)
+	assert_object(Rig.shadow(_buildings, 3)).is_same(entry.shadow)
+	assert_bool(entry.shadow.visible).is_false()
+
+
+## The relief gone flat under every cell, so a lifted object comes back down.
+func _flatten() -> void:
+	var flat: PackedByteArray = PackedByteArray()
+	flat.resize(COLS * ROWS)
+	flat.fill(MapRelief.LOW)
+	_sort.set_relief(ReliefField.make(flat, COLS, ROWS))
+	_frame()
+
+
+## P687e: a building drawn as a Marker (its owner's art lacks the sheet: no body, no shadow) gets
+## no blob when it is lifted.
+func test_a_lifted_marker_building_gets_no_blob() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	entry.body.visible = false  # As `_make` leaves a building with no body frame.
+	entry.shadow.visible = false
+	var own: Texture2D = entry.shadow.texture
+	var region: Rect2 = entry.shadow.region_rect
+	_lift_on()
+	assert_bool(entry.shadow.visible).is_false()
+	assert_object(entry.shadow.texture).is_same(own)
+	assert_that(entry.shadow.region_rect).is_equal(region)
+
+
+## The building layer made again on the atlas of a new bake (its entries hold the old one).
+func _rebuild_buildings() -> void:
+	_buildings.free()
+	_buildings = auto_free(BuildingLayer.new())
+	_buildings.runner = _runner
+	_buildings.world_sort = _sort
+	_buildings.reveal_enemies = true
+	add_child(_buildings)
+	_buildings.set_process(false)
+	_bars.building_layer = _buildings
+	_ghosts.building_layer = _buildings
+	_frame()
+
+
+## Without a band (a flat map's bake) there is no blob: a lifted building keeps its own shadow.
+func test_without_a_band_a_lifted_building_keeps_its_own_shadow() -> void:
+	var atlas: IsoAtlas = _sort.atlas
+	assert_int(atlas.wall_band_rows()).is_equal(0)
+	assert_bool(atlas.blob_canvases.is_empty()).is_true()
+	assert_int(atlas.base(IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, 3, 0)).is_less(0)
+	_lift_on()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	var shadow: Sprite2D = entry.node.get_node_or_null("Shadow3") as Sprite2D
+	assert_object(shadow).is_not_null()
+	assert_object(shadow.texture).is_same(atlas.texture(IsoAtlas.PAGE_UNSORTED))
+	var own: Rect2i = atlas.region(
+		entry.sheet.art_id, IsoAtlas.SHADOW, -1, _sort.slot_of(entry.owner_id)
+	)
+	assert_that(shadow.region_rect).is_equal(Rect2(own))
 
 
 func test_a_building_is_lifted_once_the_relief_arrives_and_a_lifted_one_can_go() -> void:
