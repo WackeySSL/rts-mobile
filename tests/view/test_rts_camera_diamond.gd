@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const MAPS: Array[Vector2i] = [Vector2i(48, 48), Vector2i(64, 20)]  ## Columns and rows.
-const LEVELS: Array[float] = [0.75, 1.0, 1.5]
+const LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0]
 const OVERSCROLL: float = 20000.0
 ## Eight pushes of a pan, in screen directions: the camera moves by minus the delta.
 const PUSHES: Array[Vector2] = [

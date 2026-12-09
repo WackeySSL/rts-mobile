@@ -8,17 +8,18 @@ extends GdUnitTestSuite
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Rig: GDScript = preload("res://tests/view/support/fog_rig.gd")
 const Lifts: GDScript = preload("res://tests/view/support/lifts.gd")
-## Hit radius of tank 1 in base px at zoom [0.75, 1.0, 1.5]: the larger of dp(24) and the horizontal
-## semi-axis of its ground ellipse (500 milli: 22.63 px at zoom 1, ADR 0023 section 3), so only a
-## desktop or a tablet at zoom 1.5 reaches past the 48 dp across (33.94 px).
+## Hit radius of tank 1 in base px at zoom [0.75, 1.0, 1.5, 2.0]: the larger of dp(24) and the
+## horizontal semi-axis of its ground ellipse (500 milli: 22.63 px at zoom 1, ADR 0023 section 3),
+## so a desktop or a tablet at zoom 1.5 reaches past the 48 dp across (33.94 px), and at 2.0
+## (45.25 px) the 6-inch phone too.
 const RADIUS: Dictionary[StringName, Array] = {
-	&"android_6in": [42.0, 42.0, 42.0],
-	&"web_phone": [48.67, 48.67, 48.67],
-	&"web_phone_small": [56.84, 56.84, 56.84],
-	&"web_tablet": [30.0, 30.0, 33.94],
-	&"desktop": [24.0, 24.0, 33.94],
+	&"android_6in": [42.0, 42.0, 42.0, 45.25],
+	&"web_phone": [48.67, 48.67, 48.67, 48.67],
+	&"web_phone_small": [56.84, 56.84, 56.84, 56.84],
+	&"web_tablet": [30.0, 30.0, 33.94, 45.25],
+	&"desktop": [24.0, 24.0, 33.94, 45.25],
 }
-const ZOOMS: Array[float] = [0.75, 1.0, 1.5]
+const ZOOMS: Array[float] = [0.75, 1.0, 1.5, 2.0]
 
 var _settings: InputSettings = load("res://data/input_settings.tres")
 var _camera: RtsCamera

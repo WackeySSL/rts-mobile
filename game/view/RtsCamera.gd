@@ -1,7 +1,8 @@
 class_name RtsCamera
 extends Camera2D
-## The RTS camera (ADR 0004 section 6, ADR 0023 section 4): pan, pinch about a point, three zoom
-## levels and a clamp to the map's diamond. It reads no input: TouchInput calls these methods in
+## The RTS camera (ADR 0004 section 6, ADR 0023 section 4, ADR 0050 section 6): pan, pinch about a
+## point, the zoom levels of `InputSettings` (four: 0.75, 1, 1.5, 2) and a clamp to the map's
+## diamond. It reads no input: TouchInput calls these methods in
 ## base px (viewport coords). For a PINCH gesture call `pan_by_screen(delta)` first, then
 ## `pinch(centre, scale)`.
 ##
