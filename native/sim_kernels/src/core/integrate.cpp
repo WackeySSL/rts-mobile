@@ -11,6 +11,7 @@ constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE
 constexpr int64_t TILE_CENTRE = 500; // World.TILE_CENTRE
 constexpr int64_t NO_BOUND = 0x7FFFFFFF; // Movement.NO_BOUND
 constexpr int64_t NO_NEXT = -2; // Movement.NO_NEXT
+constexpr int64_t CHECK_NOW = -2; // Movement.CHECK_NOW
 constexpr int64_t YIELD_SPREAD = 2; // Movement.YIELD_SPREAD
 constexpr int64_t YIELD_END = 3; // Movement.YIELD_END
 constexpr int64_t MOVE_CLASSES = 4; // World.MoveClass.size()
@@ -318,16 +319,39 @@ void Pass::run() {
 			if (move_cost_.get(base + new_cell) == 0) {
 				const int64_t own_column = cell_of(clamp(x, 0, max_x), 0) % cols;
 				const int64_t own_line = cell_of(0, clamp(y, 0, max_y)) / cols;
-				if (move_cost_.get(base + own_line * cols + new_cell % cols) != 0) {
+				const int64_t new_column = new_cell % cols;
+				const int64_t new_line = new_cell / cols;
+				bool tied = false;
+				const bool x_open = move_cost_.get(base + own_line * cols + new_column) != 0;
+				const bool y_open = move_cost_.get(base + new_line * cols + own_column) != 0;
+				if (x_open && y_open) {
+					// Both single-axis moves are open: keep the axis whose tile border the step crosses first
+					// (cross-multiplied, no division); an exact tie stays this tick. Twin: Movement.integrate.
+					const int64_t move_x = new_x - x;
+					const int64_t move_y = new_y - y;
+					const int64_t dist_x = move_x > 0 ? new_column * MILLI_PER_TILE - x : x - (new_column + 1) * MILLI_PER_TILE;
+					const int64_t dist_y = move_y > 0 ? new_line * MILLI_PER_TILE - y : y - (new_line + 1) * MILLI_PER_TILE;
+					const int64_t along_x = dist_x * (move_y < 0 ? -move_y : move_y);
+					const int64_t along_y = dist_y * (move_x < 0 ? -move_x : move_x);
+					if (along_x < along_y) {
+						new_y = y;
+					} else if (along_x > along_y) {
+						new_x = x;
+					} else {
+						new_x = x;
+						new_y = y;
+						tied = true;
+					}
+				} else if (x_open) {
 					new_y = y;
-				} else if (move_cost_.get(base + new_cell / cols * cols + own_column) != 0) {
+				} else if (y_open) {
 					new_x = x;
 				} else {
 					new_x = x;
 					new_y = y;
 				}
 				if (new_x == x && new_y == y && mode == NAV_DIRECT) {
-					rows_.nav_cell.set(row, -1);
+					rows_.nav_cell.set(row, tied ? CHECK_NOW : -1);
 				}
 			}
 		}

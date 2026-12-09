@@ -69,7 +69,7 @@ const TICKS: int = 600
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "7b73d34edcce6145",
 	"res://data/scenarios/perf_bases.tres": "d28002a269a3a938",
-	"res://data/scenarios/perf_air.tres": "0d2cb2fc820d7e47",
+	"res://data/scenarios/perf_air.tres": "4d360f51ba7c8d9a",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
 	"res://data/scenarios/skirmish_heron_fords.tres": "3bc1100e14f7d2fa",
@@ -79,10 +79,13 @@ const REST: Dictionary[String, String] = {
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
 ## no run moved. ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) re-took both
 ## digests of the three skirmish maps and Basics, where Facet units fight; the perf arenas held.
+## Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note): only `perf_air` moved,
+## REST 0d2cb2fc820d7e47 -> 4d360f51ba7c8d9a and ROWS 14b8f2cca9de0d62 -> 2afd004fd6f06d73 (a unit
+## at a convex corner keeps the axis crossed first, a tie stays); the other six did not move.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
 	"res://data/scenarios/perf_bases.tres": "75767fbd51b0e729",
-	"res://data/scenarios/perf_air.tres": "14b8f2cca9de0d62",
+	"res://data/scenarios/perf_air.tres": "2afd004fd6f06d73",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "84d9427ef6d8f261",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "0ba24b0c62ea9653",
 	"res://data/scenarios/skirmish_heron_fords.tres": "6245bd2b42bc4131",
