@@ -420,7 +420,7 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 		var walk: PackedInt32Array = _dense_by_walk(view, head)
 		if placed != _probe_placed:
 			_probe_placed = placed
-			print("RDENSE p%d t%d placed%d known%d reaches%s" % [view.player, view.tick, placed, _dense_for.z, _dense_reaches])
+			print("ai-generated: RDENSE p%d t%d placed%d known%d reaches%s" % [view.player, view.tick, placed, _dense_for.z, _dense_reaches])
 		if probe_n >= 0 and _dense_for.z >= probe_n and _dense_reaches:
 			order = walk
 	for step: int in tries:
@@ -431,7 +431,7 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 		placement_tries += 1
 		if view.placement(head, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK:
 			if view.is_refinery(head):
-				print("RPLACED p%d t%d tile%s dense%s walkorder%s" % [view.player, view.tick, tile, not _dense_now, not order.is_empty()])
+				print("ai-generated: RPLACED p%d t%d tile%s dense%s walkorder%s" % [view.player, view.tick, tile, not _dense_now, not order.is_empty()])
 			memory.spiral_resume = 0
 			_placed_at(memory, tile.x, tile.y, out)
 			return
