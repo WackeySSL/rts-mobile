@@ -383,9 +383,10 @@ static func sees(world: World, player: int, x: int, y: int) -> bool:
 ##   a blocked line, or a target beyond reach, it keeps the path of its order (`DIRECT` or `FIELD`
 ##   to its goal) and holds when the target comes into range, so it uses the gaps in the rock and
 ##   never presses into it. The line is checked on the unit's line-check turn ((tick + stagger) %
-##   `line_check_period_ticks`, so a crowd spreads its checks), which is the tick it acquires a
-##   target when the two periods are equal (5); the first clear line starts the chase and the first
-##   blocked one ends it (up to `line_check_period_ticks` ticks of `CHASE` with a blocked line).
+##   `line_check_period_ticks`, so a crowd spreads its checks; `stagger` is its ordinal among its
+##   owner's spawns, row 125, while the scan above stays on the id, so the two turns no longer
+##   fall on one tick); the first clear line starts the chase and the first blocked one ends it
+##   (up to `line_check_period_ticks` ticks of `CHASE` with a blocked line).
 ## - An `ATTACK` unit never chases: its goal is its target's position (a building's approach
 ##   point, P71b), and the navigation of the order takes it to weapon range (`DIRECT` while the line
 ##   is clear, else a field keyed on the goal's tile, `Movement._rekey`). `Movement` checks a
