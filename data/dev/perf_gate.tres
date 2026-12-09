@@ -152,5 +152,9 @@ bases_golden_hex = PackedStringArray("d526d15564dd3c6e", "2fd864f713a62de1", "11
 ; `spawned` joined the hash, and the DIRECT and engage line checks of every unit moved to `(tick + stagger) % period`, so every
 ; checkpoint moves (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
 ; Before: 02f9c546ba8fed59 aebca5472f67ea1e 456f9712b4cd72ce a16cc5014b4a9bfc c1dfa7ab9ad17130 cf99348dc4b240cc
+; Re-pinned for row 131 (the air arena's premise: its two Burst Stacks moved from (28, 30) and (35, 30) to (28, 33) and (35, 33) in
+; data/scenarios/perf_air.tres, so the air fight lasts to about tick 850-890 again instead of ending at about tick 476; scenario data only,
+; no rule or definition changes, STATE_FORMAT stays 13). Every checkpoint moves. Twin and kernel end on the same hashes.
+; Before: 21ea5737fac9bb54 74077b75d40ab1b6 4d49eb8065f159cc c515fa4db570b1ed 3b30749b0256d9af a653215f141a3264
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("21ea5737fac9bb54", "74077b75d40ab1b6", "4d49eb8065f159cc", "c515fa4db570b1ed", "3b30749b0256d9af", "a653215f141a3264")
+air_golden_hex = PackedStringArray("89eaae9901670bcf", "40eadb8cf1771d7e", "9d0eac1a864e04dc", "095ee7030a2364d0", "84dcce14a80411c5", "de1cdfe5abd5f082")
