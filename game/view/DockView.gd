@@ -256,13 +256,14 @@ static func _dock_cell(snap: MatchSnapshot, row: int, facing: int) -> int:
 
 
 ## Whether bay `bay`'s dock tile is open for `move_class` now, as `World.is_passable` reads it: no
-## map or no cell counts as open, so a hand-built snapshot docks as before.
+## map or no costs count as open, so a hand-built snapshot docks as before; a dock tile off the map
+## is closed, as the sim's `Harvest.dock_point` takes it (row 127).
 func _dock_open(snap: MatchSnapshot, bay: int, move_class: int) -> bool:
 	var cell: int = _bay_cell[bay]
 	var cells: int = snap.map_cols * snap.map_rows
-	if cell < 0 or cells == 0 or move_class < 0 or snap.move_cost.size() < (move_class + 1) * cells:
+	if cells == 0 or move_class < 0 or snap.move_cost.size() < (move_class + 1) * cells:
 		return true
-	return snap.move_cost[move_class * cells + cell] > 0
+	return cell >= 0 and snap.move_cost[move_class * cells + cell] > 0
 
 
 ## The world px of a ground offset `milli` in milli-tiles (fractions kept).

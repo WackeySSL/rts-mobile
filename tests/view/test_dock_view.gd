@@ -139,6 +139,32 @@ func test_an_own_tanker_unloading_on_a_ring_tile_by_a_blocked_dock_gets_no_snap_
 	)
 
 
+## Row 127: a refinery whose dock tile falls off the map (its cell is -1) counts as blocked, as the
+## sim's `Harvest.dock_point` takes it: the own tanker unloading by it gets no snap and no arm. With
+## no map at all the bay still docks as before.
+func test_a_dock_tile_off_the_map_counts_as_blocked() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	var tanker: int = Rig.row_of(snap, &"harvester")
+	var refinery: int = Rig.row_of(snap, &"refinery")
+	_docks_after(snap, 0.0)
+	var bay: Vector2i = _docks.bay_point(0)
+	_stand(snap, tanker, bay)
+	snap.harvest_mode[tanker] = World.HarvestMode.UNLOAD
+	snap.home[tanker] = snap.unit_id[refinery]
+	var settle: float = float(_life.dock_settle_ms)
+	_docks.begin(snap, _sort, 1, settle * 3.0, _life, true)
+	assert_bool(_docks.is_docked(tanker)).is_true()  # On the map and open: it docks.
+	_docks._bay_cell[0] = -1  # As `_dock_cell` gives a dock tile off the map.
+	_docks.begin(snap, _sort, 1, settle * 6.0, _life, true)
+	assert_bool(_docks.is_docked(tanker)).is_false()
+	assert_bool(_docks.bay_busy(snap.unit_id[refinery])).is_false()
+	var cols: int = snap.map_cols
+	snap.map_cols = 0  # No map: every dock counts as open, as before.
+	_docks.begin(snap, _sort, 1, settle * 9.0, _life, true)
+	snap.map_cols = cols
+	assert_bool(_docks.is_docked(tanker)).is_true()
+
+
 func test_the_snap_is_bounded_and_blends_in_and_out_over_the_settle_time() -> void:
 	var snap: MatchSnapshot = _runner.snapshot
 	var tanker: int = Rig.row_of(snap, &"harvester")
