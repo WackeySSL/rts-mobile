@@ -39,16 +39,20 @@ var _avoid_seen: Array[Rect2] = []  ## What the last layout was made for.
 ## resize or turn clears `dock_key`), the unfolds of `HudState` (drawer,
 ## full map, the command bar's slot, width and height: what its `changed` signal reports, read
 ## here as the key so a change the signal does not name is seen too), the group column's count,
-## the strike button, the aim, the Ready chip, the pill's width and an ad band. A pure function of
-## `GuideDock`, so nothing is searched. Returns whether it stood them again; then `roomy_flipped`
-## says whether the dock's having room changed. `ad_band` is a Callable returning the band's Rect2.
+## the strike button, the aim, the Ready chip, the pill's width, the safe rect's size and an ad
+## band. A pure function of `GuideDock`, so nothing is searched. Returns whether it stood them
+## again; then `roomy_flipped` says whether the dock's having room changed. `hud` and `aim` may be
+## null (no HUD state, no strike); the card's size caps are `max_width_dp` and `max_height_pct`.
+## `ad_band` is a Callable returning the band's Rect2. The guide card and the mission card share it.
 func refresh(
 	hud_root: Node,
-	director: TutorialDirector,
+	hud: HudState,
+	aim: StrikeAim,
 	safe_rect: Rect2,
 	dp: float,
 	mirror: bool,
-	settings: GuideSettingsDef,
+	max_width_dp: float,
+	max_height_pct: float,
 	ad_band: Callable
 ) -> bool:
 	_find_hud(hud_root)
@@ -59,12 +63,10 @@ func refresh(
 	shown.bar = false
 	shown.bar_width = 0.0
 	shown.bar_tall = true
-	var hud: HudState = director.hud if director != null else null
 	if hud != null:
 		hud.fill(shown)
 		hud.fill_bar(shown)
 	var portrait: bool = HudLayout.is_portrait()
-	var aim: StrikeAim = director.strike_aim if director != null else null
 	var groups: int = group_column.item_count() if is_instance_valid(group_column) else 1
 	var ready: bool = is_instance_valid(build_button) and build_button.ready_type >= 0
 	var pill: int = (
@@ -84,6 +86,7 @@ func refresh(
 	var key: int = (
 		flags | groups << 8 | roundi(shown.bar_width) << 16 | int(mirror) << 30 | pill << 32
 	)
+	key |= (roundi(safe_rect.size.x) & 0xFFF) << 40 | (roundi(safe_rect.size.y) & 0xFFF) << 52
 	if key == dock_key and band == dock_band:
 		return false
 	dock_key = key
@@ -108,8 +111,8 @@ func refresh(
 		rects[GuideDock.AD_BAND] = band
 	dock_rects = rects
 	var values: Dictionary[StringName, float] = {
-		GuideDock.MAX_WIDTH_KEY: settings.card_max_width_dp,
-		GuideDock.MAX_HEIGHT_KEY: float(settings.card_max_height_pct),
+		GuideDock.MAX_WIDTH_KEY: max_width_dp,
+		GuideDock.MAX_HEIGHT_KEY: max_height_pct,
 	}
 	dock = GuideDock.place(safe_rect, portrait, dp, mirror, rects, values)
 	tab_slot = GuideDock.tab_slot(safe_rect, dp, mirror, rects)
