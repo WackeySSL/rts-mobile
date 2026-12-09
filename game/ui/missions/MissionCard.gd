@@ -123,8 +123,7 @@ func refresh() -> void:
 	visible = true
 	if _texts.is_empty():
 		_build_lines(snap)
-	var portrait: bool = HudLayout.is_portrait()
-	var moved: bool = dock.refresh(_safe, _dp, portrait)
+	var moved: bool = dock.refresh(_safe, _dp)
 	if snap.tick != _tick:
 		_tick = snap.tick
 		_read(snap)

@@ -13,8 +13,14 @@ func _ad_band() -> Rect2:
 	return _band
 
 
-func _refresh(dock: GuideHudDock, director: TutorialDirector, mirror: bool = false) -> bool:
-	return dock.refresh(null, director, SAFE, DP, mirror, _settings, _ad_band)
+func _refresh(
+	dock: GuideHudDock, director: TutorialDirector, mirror: bool = false, safe: Rect2 = SAFE
+) -> bool:
+	var wide: float = _settings.card_max_width_dp
+	var tall: float = float(_settings.card_max_height_pct)
+	return dock.refresh(
+		null, director.hud, director.strike_aim, safe, DP, mirror, wide, tall, _ad_band
+	)
 
 
 func _director() -> TutorialDirector:
@@ -64,6 +70,17 @@ func test_a_cleared_key_forces_the_next_refresh() -> void:
 	dock.dock_key = -1
 	assert_bool(_refresh(dock, director)).is_true()
 	assert_int(dock.dock_key).is_not_equal(-1)
+
+
+func test_a_changed_safe_size_stands_the_dock_again_without_a_cleared_key() -> void:
+	var dock: GuideHudDock = GuideHudDock.new()
+	var director: TutorialDirector = _director()
+	_refresh(dock, director)
+	var turned: Rect2 = Rect2(20.0, 20.0, 680.0, 1240.0)  # A turn the caller did not report.
+	assert_bool(_refresh(dock, director, false, turned)).is_true()
+	assert_bool(_refresh(dock, director, false, turned)).is_false()
+	var shorter: Rect2 = Rect2(SAFE.position, SAFE.size - Vector2(0.0, 40.0))  # A band of 40 px.
+	assert_bool(_refresh(dock, director, false, shorter)).is_true()
 
 
 ## A stand-in for `GhostControls`: one button rect that a test may move.

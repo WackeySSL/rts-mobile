@@ -349,7 +349,11 @@ func dock_state() -> GuideHudDock:
 ## The dock and the folded tab's slot, stood again when what they are built from changed
 ## (`GuideHudDock.refresh`). Returns whether it stood them again.
 func _refresh_dock() -> bool:
-	if not _hud.refresh(hud_root, director, _safe_rect, _dp, mirror, settings, _ad_band):
+	var hud: HudState = director.hud if director != null else null
+	var aim: StrikeAim = director.strike_aim if director != null else null
+	var tall: float = float(settings.card_max_height_pct)
+	var wide: float = settings.card_max_width_dp
+	if not _hud.refresh(hud_root, hud, aim, _safe_rect, _dp, mirror, wide, tall, _ad_band):
 		return false
 	_field.stale()
 	if _hud.roomy_flipped:
