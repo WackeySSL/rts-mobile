@@ -5,13 +5,16 @@ extends RefCounted
 ## go through `tr()` where they are shown. Headings and column heads are upper case because the
 ## theme's eyebrow has no case property.
 
+# Tabs (NS16).
+const TAB_RANK: StringName = &"RANK_TAB_RANK"
+const TAB_TROPHIES: StringName = &"RANK_TAB_TROPHIES"
+const TAB_RECORD: StringName = &"RANK_TAB_RECORD"
 # Trophies (P673d).
 const TROPHIES: StringName = &"RANK_TROPHIES"
 const TROPHIES_COUNT: StringName = &"RANK_TROPHIES_COUNT"
 const EARNED: StringName = &"RANK_EARNED"
 const PROGRESS: StringName = &"RANK_PROGRESS"
 # Progress (P673e).
-const PROGRESS_HEAD: StringName = &"RANK_PROGRESS_HEAD"
 const WINS_GRID: StringName = &"RANK_WINS_GRID"
 const CELL_LOCKED: StringName = &"RANK_CELL_LOCKED"
 const LESSONS: StringName = &"RANK_LESSONS"
@@ -26,11 +29,13 @@ const FASTEST: StringName = &"RANK_FASTEST"
 const NO_WIN: StringName = &"RANK_NO_WIN"
 
 const ENGLISH: Dictionary[StringName, String] = {
+	TAB_RANK: "RANK",
+	TAB_TROPHIES: "TROPHIES",
+	TAB_RECORD: "RECORD",
 	TROPHIES: "TROPHIES",
 	TROPHIES_COUNT: "TROPHIES  %d / %d",
 	EARNED: "EARNED",
 	PROGRESS: "%d/%d",
-	PROGRESS_HEAD: "PROGRESS",
 	WINS_GRID: "WINS BY MAP AND LEVEL",
 	CELL_LOCKED: "RANK\n%d",  # Two lines: the cell is narrow.
 	LESSONS: "Lessons done",
