@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## What FogLayer draws and when (plan P47, P117, ADR 0010 section 2, ADR 0023 section 2,
-## assets/art/STYLE.md "Fog and terrain"): one RGBA8 texel of black per tile, drawn as that tile's
+## assets/art/STYLE.md "Fog and terrain"): one RGBA8 texel per tile, drawn as that tile's
 ## diamond on the ground at z 4, with the alpha 255 (never seen), 140 (seen before) or 0 (seen
 ## now), read from `FogLayer.image()`, never from the ImageTexture, which reads back
 ## stale after `update()`; an upload only when the local player's fog version changed; a patch of
@@ -55,7 +55,7 @@ func after_test() -> void:
 	CommandQueue.clear()
 
 
-func test_the_image_is_cols_by_rows_in_black_with_the_alpha_of_each_tile_state() -> void:
+func test_the_image_is_cols_by_rows_in_the_veil_colour_with_the_alpha_of_each_tile_state() -> void:
 	var image: Image = _fog.image()
 	assert_that(image.get_size()).is_equal(Vector2i(48, 48))
 	assert_int(image.get_format()).is_equal(Image.FORMAT_RGBA8)
@@ -115,7 +115,7 @@ func test_explored_alpha_is_the_export_and_a_change_repaints_at_the_next_frame()
 	_fog._process(0.0)
 	assert_int(_fog.rebuild_count()).is_equal(rebuilds + 1)
 	assert_int(_fog.image().get_pixel(2, 20).a8).is_equal(90)
-	assert_int(_fog.image().get_pixel(47, 47).a8).is_equal(255)  # Never seen stays black.
+	assert_int(_fog.image().get_pixel(47, 47).a8).is_equal(255)  # Never seen stays covered.
 	assert_array(Rig.mismatches(_fog.image(), _runner.snapshot.fog, 1, 90)).is_empty()
 	_fog._process(0.0)  # Nothing else changed: no second rebuild.
 	assert_int(_fog.rebuild_count()).is_equal(rebuilds + 1)
@@ -125,7 +125,7 @@ func test_explored_alpha_is_the_export_and_a_change_repaints_at_the_next_frame()
 	_fog.explored_alpha = -5
 	_fog._process(0.0)
 	assert_int(_fog.image().get_pixel(2, 20).a8).is_equal(0)
-	assert_int(_fog.image().get_pixel(47, 47).a8).is_equal(255)  # Never seen stays black.
+	assert_int(_fog.image().get_pixel(47, 47).a8).is_equal(255)  # Never seen stays covered.
 
 
 func test_uploads_rise_only_when_the_local_players_version_changes() -> void:

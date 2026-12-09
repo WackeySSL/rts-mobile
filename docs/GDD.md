@@ -146,7 +146,7 @@ Three 2-player maps of 56x56 to 64x64 tiles. Each base has 2 safe fields of its 
 2 contested fields and chokepoints. Each field is the nearer base's (Economy); a map gives both seats
 equal own cells, no field as near one base as the other, and the gap between kinds (the generator
 and `MapCheck`, ADR 0055 section 12). Fog of war: unexplored is a very dark blue-grey (Michael,
-2026-11-09; ADR 0035), explored but not visible shows the last known buildings, and the map's edge
+2026-11-09; ADR 0035; the colour #1B2430 shipped with P215, 2026-12-09), explored but not visible shows the last known buildings, and the map's edge
 fades into a mist.
 - Kestrel Flats (64x64) is map 1. Map 2 is a river valley of 60x60 (sand and scrub, two crossings as
   the chokepoints); map 3 a rocky highland of 56x56 (cliffs and narrow passes, smaller for shorter

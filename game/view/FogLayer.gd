@@ -39,12 +39,16 @@ signal painted(cells: PackedInt32Array)
 
 const UNEXPLORED_ALPHA: int = 255
 const VISIBLE_ALPHA: int = 0
-const BYTES_PER_TEXEL: int = 4  ## RGBA8: the colour bytes stay 0 (black) and the alpha is the last.
+const BYTES_PER_TEXEL: int = 4  ## RGBA8: the colour bytes are `fog_rgb` and the alpha is the last.
 const ALPHA_BYTE: int = 3
 
 @export var runner: MatchRunner
 ## The alpha of a tile that was seen and is not now (STYLE.md). One value to change by eye.
 @export var explored_alpha: int = 140
+## The colour of the veil, the same for all three states (ADR 0035 section 1, P215): a dark cool
+## blue-grey, luminance about 33. The one home of the value; `WallLayer` tints a dimmed wall toward
+## it. Written into the colour bytes of every texel at a rebuild; the alpha alone carries the state.
+@export var fog_rgb: Color = Color("1B2430")
 @export var life: LifeSettings  ## `reveal_fade_ms`; the data file when unset.
 
 ## The microsecond clock that times an update. Tests replace it.
@@ -216,7 +220,14 @@ func _rebuild(fog: FogGrid, player: int, shade: int) -> void:
 		_cols = fog.cols
 		_rows = fog.rows
 		_all_cells = PackedInt32Array(range(fog.cells))
-		_bytes.resize(fog.cells * BYTES_PER_TEXEL)  # New bytes are 0: black, alpha set below.
+		_bytes.resize(fog.cells * BYTES_PER_TEXEL)  # New bytes are 0; the colour is set below.
+	var red: int = fog_rgb.r8
+	var green: int = fog_rgb.g8
+	var blue: int = fog_rgb.b8
+	for at: int in range(0, _bytes.size(), BYTES_PER_TEXEL):  # The colour bytes: once a rebuild.
+		_bytes[at] = red
+		_bytes[at + 1] = green
+		_bytes[at + 2] = blue
 	_paint(fog, player, shade, _all_cells)
 
 
@@ -251,7 +262,7 @@ func _begin_fade() -> void:
 
 
 ## Writes the image between `_fade_from` and `_goal` for the time that has passed, uploads it, and
-## ends the fade on the goal. The texels' alpha bytes only: the colour bytes stay 0.
+## ends the fade on the goal. The texels' alpha bytes only: the colour bytes stay `fog_rgb`.
 func _blend() -> void:
 	var ms: int = maxi(life.reveal_fade_ms, 1)
 	var frame: int = int(frame_clock.call())

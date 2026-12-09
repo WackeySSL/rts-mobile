@@ -40,6 +40,18 @@ func test_the_dim_colour_is_the_fogs_factor_on_red_green_and_blue_and_white_when
 	assert_that(IsoAtlas.state_colour(true, 255)).is_equal(Color(0, 0, 0, 1))
 
 
+func test_a_dim_wall_goes_toward_fog_rgb_and_a_lit_wall_does_not() -> void:
+	var fog: Color = Color("1B2430")
+	for shade: int in [70, 140, 255]:
+		var a: float = shade / 255.0
+		var dim: Color = IsoAtlas.state_colour(true, shade, fog)
+		var plain: Color = IsoAtlas.state_colour(true, shade)
+		assert_float(dim.r).is_equal_approx(1.0 - a + a * fog.r / 0.5, 0.0001)
+		assert_float(dim.b).is_equal_approx(1.0 - a + a * fog.b / 0.5, 0.0001)
+		assert_bool(dim.b > dim.r and dim.r > plain.r).is_true()  # Bluer, and lighter than black.
+		assert_that(IsoAtlas.state_colour(false, shade, fog)).is_equal(Color.WHITE)
+
+
 func test_the_band_shares_the_page_and_adds_no_more_than_its_own_rows() -> void:
 	var sources: Dictionary[StringName, Image] = {}
 	for name: String in ["a", "b", "c"]:

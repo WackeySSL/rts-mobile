@@ -79,6 +79,14 @@ text changed.
   the map's edge only (§2).
 - If Michael keeps black (Q2 option A), `fog_rgb` is #000000 and §2's mist still applies.
 
+Status note (2026-12-09, row 101 "2 ja", P215, Michael approved the look as shown on the proof sheet):
+`fog_rgb` is #1B2430 (luminance about 33, inside the limit above) and lives as `@export var fog_rgb:
+Color` on `FogLayer` (`game/view/FogLayer.gd`), not in `data/look_settings.tres`, because P214
+(`LookSettings`) is superseded by ADR 0053. It is a look value like the colours `HealthBarLayer`
+exports; `FogLayer` writes it into the colour bytes of every texel at a rebuild, and `WallLayer`
+reads the same field to tint a dimmed wall (ADR 0053 A6), so there is one source. §5's file stays
+unbuilt. No accepted text changed.
+
 ### 2. The map's edge (new; amends ADR 0023 §2's z table)
 - `MapEdge` (a `Sprite2D` or one textured polygon, `game/view/MapEdge.gd`) at z 4, after `FogLayer`
   in the tree, under the iso transform of the fog: one low-resolution mask texture of

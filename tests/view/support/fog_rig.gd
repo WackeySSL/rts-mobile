@@ -9,6 +9,8 @@ const CONTROLS: String = "res://data/scenarios/controls_test.tres"
 const COLS: int = 48
 const ROWS: int = 48
 const EXPLORED: int = 140
+## The veil's colour, P215 (ADR 0035 section 1): written again here, so a wrong layer fails.
+const FOG_RGB: Color = Color("1B2430")
 const BLUE_TANK_6: PackedInt32Array = [6]  ## The east end of the block's first row, (16.5, 18.5).
 const RED_TANK_31: int = 31  ## Row 30, at (34.5, 10.5).
 
@@ -29,8 +31,8 @@ static func alpha_of(fog: FogGrid, player: int, cell: int, shade: int = EXPLORED
 	return shade if fog.is_explored(player, cell) else 255
 
 
-## The cells whose alpha in `image` is not the one `fog` gives them for `player`; empty when the
-## image is the fog, the size of the map included.
+## The cells whose colour is not `FOG_RGB` or whose alpha in `image` is not the one `fog` gives them
+## for `player`; empty when the image is the fog, the size of the map included.
 static func mismatches(
 	image: Image, fog: FogGrid, player: int, shade: int = EXPLORED
 ) -> Array[int]:
@@ -40,13 +42,15 @@ static func mismatches(
 		return wrong
 	for cell: int in fog.cells:
 		var pixel: Color = image.get_pixel(cell % fog.cols, cell / fog.cols)
-		var black: bool = pixel.r8 == 0 and pixel.g8 == 0 and pixel.b8 == 0
-		if not black or pixel.a8 != alpha_of(fog, player, cell, shade):
+		var veil: bool = (
+			pixel.r8 == FOG_RGB.r8 and pixel.g8 == FOG_RGB.g8 and pixel.b8 == FOG_RGB.b8
+		)
+		if not veil or pixel.a8 != alpha_of(fog, player, cell, shade):
 			wrong.append(cell)
 	return wrong
 
 
-## Counts of the three alphas of `image`: how many tiles are black, dimmed and clear.
+## Counts of the three alphas of `image`: how many tiles are covered, dimmed and clear.
 static func tally(image: Image) -> Vector3i:
 	var counts: Vector3i = Vector3i.ZERO
 	for y: int in image.get_height():
