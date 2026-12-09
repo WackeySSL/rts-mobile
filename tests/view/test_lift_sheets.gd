@@ -165,7 +165,7 @@ func test_a_units_pick_centre_is_its_ground_point_lifted_by_the_sheet_at_every_z
 	var units: UnitLayer = _units()
 	var snap: MatchSnapshot = _runner.snapshot
 	var pick: PickSnapshot = PickSnapshot.new()
-	for zoom: float in [0.75, 1.0, 1.5]:
+	for zoom: float in [0.75, 1.0, 1.5, 2.0]:
 		_camera.zoom = Vector2(zoom, zoom)
 		units.fill_pick_snapshot(pick, UiScale.dp(24.0))
 		for type_id: StringName in [&"light_tank", &"rifle_squad"]:

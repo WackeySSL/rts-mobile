@@ -36,7 +36,7 @@ const ARMED: Array[String] = [
 const SIGNAL: Array[String] = ["#FF9446", "#E8681F", "#B04B12"]
 const KOBOLT: Array[String] = ["#7AA2F7", "#3F6FE0", "#27479E"]
 const TOLERANCE: float = 0.05  ## Summed difference of the three channels in 0 to 1.
-const LEVELS: Array[float] = [0.75, 1.0, 1.5]
+const LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0]
 ## The squads that play poses, with the faction folder of their model.
 const SQUADS: Array[Array] = [
 	["rifle_squad", "fossil"],
@@ -317,9 +317,10 @@ func test_the_roster_fits_each_half_and_keeps_clear_of_the_buttons_atlas_patch_a
 					seen["ZoomRow " + node.name] = _box((node as Node2D).get_node("Hull"))
 				elif node is Label:
 					names["ZoomRow " + (node as Label).text] = (node as Label).get_global_rect()
-			assert_int(seen.size()).is_equal(2 * (IDS.size() + ACCORD_IDS.size()) + 3)
-			# The zoom row's three labels are on the grass half only.
-			var labels: int = IDS.size() + ACCORD_IDS.size() + (3 if ground_name == "Grass" else 0)
+			assert_int(seen.size()).is_equal(2 * (IDS.size() + ACCORD_IDS.size()) + LEVELS.size())
+			# The zoom row's labels, one a level, are on the grass half only.
+			var zoom_labels: int = LEVELS.size() if ground_name == "Grass" else 0
+			var labels: int = IDS.size() + ACCORD_IDS.size() + zoom_labels
 			assert_int(names.size()).is_equal(labels)
 			for unit: String in seen:
 				var box: Rect2 = seen[unit]

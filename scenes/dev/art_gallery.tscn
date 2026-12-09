@@ -38,43 +38,58 @@ anchor_bottom = 0.8
 mouse_filter = 2
 
 [node name="Zoom075" type="Node2D" parent="Grass/ZoomRow" groups=["gallery_team_a"]]
-position = Vector2(-208, 0)
+position = Vector2(-240, 8)
 scale = Vector2(0.75, 0.75)
 
 [node name="Label075" type="Label" parent="Grass/ZoomRow"]
 layout_mode = 0
-offset_left = -258.0
+offset_left = -290.0
 offset_top = 60.0
-offset_right = -158.0
+offset_right = -190.0
 offset_bottom = 110.0
 label_settings = SubResource("LabelSettings_zoom")
 text = "0.75"
 horizontal_alignment = 1
 
 [node name="Zoom100" type="Node2D" parent="Grass/ZoomRow" groups=["gallery_team_a"]]
+position = Vector2(-80, 8)
 
 [node name="Label100" type="Label" parent="Grass/ZoomRow"]
 layout_mode = 0
-offset_left = -50.0
+offset_left = -130.0
 offset_top = 60.0
-offset_right = 50.0
+offset_right = -30.0
 offset_bottom = 110.0
 label_settings = SubResource("LabelSettings_zoom")
 text = "1.0"
 horizontal_alignment = 1
 
 [node name="Zoom150" type="Node2D" parent="Grass/ZoomRow" groups=["gallery_team_a"]]
-position = Vector2(208, 0)
+position = Vector2(80, 8)
 scale = Vector2(1.5, 1.5)
 
 [node name="Label150" type="Label" parent="Grass/ZoomRow"]
 layout_mode = 0
-offset_left = 158.0
+offset_left = 30.0
 offset_top = 60.0
-offset_right = 258.0
+offset_right = 130.0
 offset_bottom = 110.0
 label_settings = SubResource("LabelSettings_zoom")
 text = "1.5"
+horizontal_alignment = 1
+
+[node name="Zoom200" type="Node2D" parent="Grass/ZoomRow" groups=["gallery_team_a"]]
+position = Vector2(240, 8)
+scale = Vector2(2, 2)
+
+[node name="Label200" type="Label" parent="Grass/ZoomRow"]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 60.0
+offset_right = 290.0
+offset_bottom = 110.0
+label_settings = SubResource("LabelSettings_zoom")
+text = "2.0"
 horizontal_alignment = 1
 
 [node name="Sand" type="ColorRect" parent="."]
@@ -98,14 +113,19 @@ anchor_bottom = 0.8
 mouse_filter = 2
 
 [node name="Zoom075" type="Node2D" parent="Sand/ZoomRow" groups=["gallery_team_b"]]
-position = Vector2(-208, 0)
+position = Vector2(-240, 8)
 scale = Vector2(0.75, 0.75)
 
 [node name="Zoom100" type="Node2D" parent="Sand/ZoomRow" groups=["gallery_team_b"]]
+position = Vector2(-80, 8)
 
 [node name="Zoom150" type="Node2D" parent="Sand/ZoomRow" groups=["gallery_team_b"]]
-position = Vector2(208, 0)
+position = Vector2(80, 8)
 scale = Vector2(1.5, 1.5)
+
+[node name="Zoom200" type="Node2D" parent="Sand/ZoomRow" groups=["gallery_team_b"]]
+position = Vector2(240, 8)
+scale = Vector2(2, 2)
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true

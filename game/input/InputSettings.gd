@@ -10,7 +10,7 @@ extends Resource
 @export var double_tap_slop_dp: float = 32.0  ## Maximum distance between the two taps.
 @export var hit_radius_dp: float = 24.0  ## Minimum hit radius around a unit (48 dp diameter).
 @export var group_assign_ms: int = 500  ## Hold on a group button to assign it.
-@export var zoom_levels: PackedFloat32Array = PackedFloat32Array([0.75, 1.0, 1.5])
+@export var zoom_levels: PackedFloat32Array = PackedFloat32Array([0.75, 1.0, 1.5, 2.0])
 @export var zoom_start_index: int = 1  ## Index into `zoom_levels`.
 @export var pinch_overshoot: float = 0.15  ## Fraction a pinch may pass the outer levels.
 @export var zoom_snap_ms: int = 150  ## Snap animation. 0 is immediate (tests).
