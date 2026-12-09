@@ -105,16 +105,17 @@ static func acquire(world: World) -> void:
 	Targeting.run(world)
 
 
-## Sets the World's tick so that unit `id` is due (`(tick + id) % period == 0`), at or after the
-## current tick.
+## Sets the World's tick so that unit `id` is due (`(tick + stagger) % period == 0`, its row's
+## stagger: the scan turn is on the stagger since row 132), at or after the current tick.
 static func due_tick_for(world: World, id: int) -> int:
 	var period: int = world.retarget_period_ticks
-	return world.tick + (period - (world.tick + id) % period) % period
+	var turn: int = world.stagger[world.index_of(id)]
+	return world.tick + (period - (world.tick + turn) % period) % period
 
 
-## The line-check turn of a hand-built fixture on the id of its unit, so that a unit that is due to
-## scan (`due_tick_for`, on the id) is on its line-check turn at the same tick, as it was before row
-## 125 keyed that turn on the owner's spawn ordinal (`GridWorld.align_turns`).
+## The line-check and scan turns of a hand-built fixture on the id of its unit, for cases written
+## in "unit N is due where (tick + N) % period == 0" (`GridWorld.align_turns`; row 125 keyed the
+## turns on the owner's spawn ordinal, row 132 the scan too).
 static func align_line_turns(world: World) -> void:
 	GridWorld.align_turns(world)
 
@@ -132,9 +133,9 @@ static func retarget(world: World, id: int) -> int:
 	return target_of(world, id)
 
 
-## Whether the unit in `row` scans at the World's tick: `(tick + id) % period == 0`.
+## Whether the unit in `row` scans at the World's tick: `(tick + stagger) % period == 0` (row 132).
 static func is_due(world: World, row: int) -> bool:
-	return (world.tick + world.unit_id[row]) % maxi(world.retarget_period_ticks, 1) == 0
+	return (world.tick + world.stagger[row]) % maxi(world.retarget_period_ticks, 1) == 0
 
 
 ## The ids of the units that hold a target farther away than their own sight, in ascending order

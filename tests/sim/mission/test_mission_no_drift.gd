@@ -62,16 +62,21 @@ const TICKS: int = 600
 ## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
 ## fog sections moved and no row did (test_relief_flat_maps' ROWS). Before: perf_bases
 ## 94ea80cbc61e1d8f.
+## Re-pinned for row 132 (retarget phase: the scan turn is the stagger, not the id): perf_arena,
+## perf_bases, perf_air, Kestrel Flats and Basics moved (the runs: test_relief_flat_maps' ROWS moved
+## with them); Curlew Crags and Heron Fords did not. Before: perf_arena 015d1e9b2b9aa6a0, perf_bases
+## 6d841d4f23cfbaf0, perf_air 7d6a8eed378dd295, kestrel 7495fadfb98d3164, tutorial_basics
+## 22c3a46a2f50bb99.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "015d1e9b2b9aa6a0",
-	"res://data/scenarios/perf_bases.tres": "6d841d4f23cfbaf0",
-	"res://data/scenarios/perf_air.tres": "7d6a8eed378dd295",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "7495fadfb98d3164",
+	"res://data/scenarios/perf_arena.tres": "f28168c64e96feb9",
+	"res://data/scenarios/perf_bases.tres": "0f31f9bfa95f10fa",
+	"res://data/scenarios/perf_air.tres": "356ed9cf63ad5dcc",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "0fef7c8c24a3955f",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
 	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",
-	"res://data/scenarios/tutorial_basics.tres": "22c3a46a2f50bb99",
+	"res://data/scenarios/tutorial_basics.tres": "c767a901218a926d",
 }
 
 

@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const Worlds: GDScript = preload("res://tests/sim/support/air_worlds.gd")
 const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
+const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
 const FLIGHT: int = World.Tab.FLIGHT
 const SHOT: int = Combat.SHOT
 
@@ -28,6 +29,7 @@ func _aircraft(world: World) -> Array[int]:
 
 ## ATTACK_MOVE with the goal where the row stands, so that it does not fly away.
 func _hold(world: World, row: int) -> void:
+	GridWorld.align_turns(world)  # The cases below spell a jet's scan turn by its id.
 	world.order[row] = World.Order.ATTACK_MOVE
 	world.goal_x[row] = world.pos_x[row]
 	world.goal_y[row] = world.pos_y[row]

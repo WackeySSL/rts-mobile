@@ -21,12 +21,16 @@ extends GdUnitTestSuite
 ## temporary switch) the four hashes are -7249646391381707800, 7569952884304689389,
 ## 237621770657108760 and -4303242717345192170, which differ from the ones below: the runs moved.
 ## Before: -6563198393201562020, -5340506452915374988, -4177142749026109532, 8256751848213021544.
+## Re-taken for row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id):
+## the Kestrel Flats pair and Curlew Crags moved; Heron Fords did not. With the scan on the id again
+## (a temporary switch) the hashes are the ones above this note. Before: 2171975177263492274,
+## -1792307905139580236, 4230932538160256221 (Heron Fords unchanged, -768654070236800232).
 const SEED: int = 42
 const TICKS: int = 900
 const BEFORE: Dictionary[String, int] = {
-	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": 2171975177263492274,
-	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": -1792307905139580236,
-	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": 4230932538160256221,
+	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": 8702994353448575258,
+	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": -7970970925829924188,
+	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": -674343118199740451,
 	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": -768654070236800232,
 }
 

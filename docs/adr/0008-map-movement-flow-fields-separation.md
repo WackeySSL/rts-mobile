@@ -482,6 +482,16 @@ consecutive ordinals cover every residue. Not changed here, still on `id`: the r
 (`(tick + id) % retarget_period_ticks`), Harvest, Mend, and the `nav_next` refresh turn in
 `Movement.integrate` and `core/integrate.cpp`; they are follow-up rows.
 
+Note (2026-12-09, row 132 "retarget scan on the stagger"; follows the row 125 note above, no new
+STATE_FORMAT): the retarget scan turn moves from `(tick + id) % retarget_period_ticks` to `(tick +
+stagger[row]) % retarget_period_ticks`, in `Targeting.run` and in `core/targeting.cpp` together
+(the kernel already had the `stagger` view). Row 125 left the scan on `id` and the line checks on
+`stagger`, so a unit that acquired a target waited `(stagger - id) mod period` ticks for its first
+chase line check, and that wait differed between mirrored seats: CHASE was not seat-neutral. With
+both on `stagger` and equal periods (5), the scan and the chase line check share a tick again, and
+the acquire-to-first-check delay is equal for both seats. Still on `id`: Harvest, Mend and the
+`nav_next` refresh turn.
+
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
 producer (`exit_left > 0`) steps through the producer's own footprint without the destination
 test, the push, arrival or field upkeep; only its last step, onto the open exit tile, is tested as

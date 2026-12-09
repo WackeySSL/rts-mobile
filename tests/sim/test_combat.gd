@@ -505,6 +505,7 @@ func _duel(
 	var world: World = Rig.world_of(defs)
 	world.add_unit(1, 0, 4000, 6000)
 	world.add_unit(2, 1, 4000 + gap, 6000 + side)
+	Rig.align_line_turns(world)
 	return world
 
 
@@ -520,6 +521,7 @@ func _duel_second(decoy: WeaponDef, weapon: WeaponDef, armour: int) -> World:
 	var world: World = Rig.world_of(defs)
 	world.add_unit(1, 1, 4000, 6000)
 	world.add_unit(2, 2, 8000, 6000)
+	Rig.align_line_turns(world)
 	return world
 
 

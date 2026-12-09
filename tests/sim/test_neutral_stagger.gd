@@ -184,3 +184,69 @@ func test_the_direct_and_the_engage_line_checks_share_the_stagger_turn(
 			if checked_at < 0 and done:
 				checked_at = world.tick - 1
 		assert_int(checked_at).override_failure_message("order %d" % order).is_equal(4)
+
+
+## Row 132: a rifle squad pair of each seat faces its mirror image 4800 apart (out of weapon range
+## 4000, inside acquire range 5000), three per seat, so the ids of seat 2 (4 to 6) are another
+## residue of the period than those of seat 1 (1 to 3). Every row is attack-moving. The scan turn
+## and the chase line-check turn are both `(tick + stagger) % 5`, so a unit takes its target and
+## starts to chase in the same tick (a delay of 0), and the delay is the same for both seats; the
+## scan on the id and the line check on the stagger gave seat 1 a delay of 4 and seat 2 one of 1
+## (stagger minus id, modulo the period).
+func _seat_world(impl: int) -> World:
+	var world: World = Rig.data_world()
+	for seat: int in [1, 2]:
+		for lane: int in 3:
+			var x: int = 6000 if seat == 1 else 10800
+			world.add_unit(seat, Rig.RIFLE, x, 3000 + lane * 3000)
+	for row: int in world.unit_count():
+		world.order[row] = World.Order.ATTACK_MOVE
+		world.goal_x[row] = 14000 if world.owner[row] == 1 else 2000
+		world.goal_y[row] = world.pos_y[row]
+	assert_array(world.stagger).is_equal([0, 1, 2, 0, 1, 2])
+	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.TARGETING)).is_empty()
+	return world
+
+
+func test_the_delay_from_acquiring_to_the_first_chase_line_check_is_the_same_for_both_seats(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _seat_world(impl)
+	var acquired: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1, -1, -1])
+	var chased: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1, -1, -1])
+	for _step: int in 12:
+		Sim.step(world, [] as Array[Command])
+		for row: int in 6:
+			if acquired[row] < 0 and world.target[row] != 0:
+				acquired[row] = world.tick - 1
+			if chased[row] < 0 and world.nav_mode[row] == World.NavMode.CHASE:
+				chased[row] = world.tick - 1
+	for lane: int in 3:
+		var one: int = lane
+		var two: int = lane + 3
+		assert_int(acquired[one]).is_greater(-1)
+		assert_int(acquired[two]).is_equal(acquired[one])
+		assert_int(chased[one]).is_greater(-1)
+		assert_int(chased[two]).is_equal(chased[one])
+		# Equal periods: the scan and the chase check share the tick.
+		assert_int(chased[one]).is_equal(acquired[one])
+		assert_int((acquired[one] + lane) % PERIOD).is_equal(0)
+
+
+## Row 132: `size_match_state` (run by prepare) only grows the counter of spawns: a unit of an owner
+## above `player_count` that spawned before prepare() keeps its count, and the next one gets the
+## next ordinal (it used to cut the array to player_count + 1 and drop that count). A spawn raises
+## `player_count` to its owner, so the setup lowers it again afterwards (a scenario with fewer
+## players than the owners a hand-built World named).
+func test_prepare_keeps_the_spawn_count_of_an_owner_above_the_player_count() -> void:
+	var world: World = World.new()
+	for _spawn: int in 3:
+		world.add_unit(5, 0, 1000, 1000)
+	world.player_count = 2
+	assert_int(world.spawned[5]).is_equal(3)
+	WorldLoad.size_match_state(world)
+	assert_int(world.spawned.size()).is_greater(5)
+	assert_int(world.spawned[5]).is_equal(3)
+	world.add_unit(5, 0, 2000, 1000)
+	assert_int(world.stagger[3]).is_equal(3)
+	assert_array(world.spawned.slice(0, 3)).is_equal([0, 0, 0])
