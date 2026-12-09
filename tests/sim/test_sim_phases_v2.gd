@@ -151,7 +151,11 @@ func test_a_defeated_players_harvest_is_dropped_and_counted_though_the_module_ac
 	var worlds: Array[World] = []
 	for _case: int in 3:
 		var world: World = _ore_world()
-		Worlds.add_harvester(world, 1, 3500, 4500, MINE, -1, 0, 100)
+		var id: int = Worlds.add_harvester(world, 1, 3500, 4500, MINE, -1, 0, 100)
+		# The MINE turn is (tick + stagger) % period: the first step of these worlds is tick 0, so
+		# stagger 0 would turn a cell-less miner to SEEK in the drop tick (row 136; id 1 did not).
+		world.stagger[world.index_of(id)] = 1
+		assert_int((world.tick + 1) % world.harvest_ticks_per_ore).is_not_equal(0)
 		worlds.append(world)
 	var command: Command = Command.harvest(1, PackedInt32Array([1]), 3500, 2500)
 	var gated: World = worlds[0]

@@ -99,9 +99,12 @@ const GOLDEN_TICKS: int = 1194
 ## Re-pinned for row 132 (retarget phase: the scan turn is the stagger, not the id): landscape keeps
 ## its 1194 ticks, portrait takes 2 fewer (1195); both hashes moved, the command words did not.
 ## Before: 7667063491279215341 landscape, 1197 ticks and -7040584349349456428 portrait.
+## Re-pinned for row 136 (Harvest and Mend turns on the stagger, not the id): landscape did not
+## move; portrait keeps its 1195 ticks and its command words, its hash moved. Before:
+## -5663669409096148228 portrait.
 const GOLDEN_HASH: int = 4334505647109168223
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -5663669409096148228
+const GOLDEN_HASH_PORTRAIT: int = -718452511981050037
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

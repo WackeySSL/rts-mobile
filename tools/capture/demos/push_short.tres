@@ -66,4 +66,5 @@ cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")
 ; P697f (STATE_FORMAT 12: the field yield's three row columns joined the hash; a layout re-pin: every old section equal to main's at 942d6ed85 at the end). Before: -4046034206000007438
 ; Row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's note). Before: -733275607137400926
 ; Row 125 (neutral line-check stagger: STATE_FORMAT 13 and the line-check phase of every unit). Before: 591431285135996041
-golden_hash = -8001859855041887524
+; Row 136 (Harvest and Mend turns on the stagger, not the id). Before: -8001859855041887524
+golden_hash = -2085246692256809193

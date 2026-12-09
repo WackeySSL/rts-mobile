@@ -74,7 +74,7 @@ func test_a_full_load_and_a_new_refinery_choice_aim_at_the_ring_tile_too() -> vo
 	var homeless: int = Worlds.add_harvester(world, 1, 5500, 12500, RETURN, -1, 0, FULL)
 	Worlds.step(world)
 	assert_that(_goal(world, full)).is_equal(_point(Vector2i(2, 5)))
-	Worlds.step(world, Worlds.turn(world.tick, homeless, world.harvest_retry_ticks) + 1)
+	Worlds.step(world, Worlds.turn(world, world.tick, homeless, world.harvest_retry_ticks) + 1)
 	assert_int(world.home[world.index_of(homeless)]).is_equal(1)
 	assert_that(_goal(world, homeless)).is_equal(_point(Vector2i(2, 5)))
 

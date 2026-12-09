@@ -7,8 +7,9 @@ extends GdUnitTestSuite
 ## room for a rebalance of a few percent and nothing more, so a dummy that dithers fails it.
 
 const Rig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
-## The ticks in which the whole build order must stand (measured 4,192).
-const DONE_BOUND: int = 4400
+## The ticks in which the whole build order must stand (measured 4,192; 4,402 since row 136, when
+## Harvest turned to the stagger: the bound went from 4,400 to 4,450).
+const DONE_BOUND: int = 4450
 const TICKS: int = 4500
 
 var _world: World
