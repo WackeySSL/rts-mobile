@@ -35,11 +35,10 @@ var _layer: EffectsLayer
 
 
 func before() -> void:
+	var leaks: Array[String] = UiStateGuard.leaks(get_tree())
 	(
-		assert_array(UiStateGuard.leaks(get_tree()))
-		. override_failure_message(
-			"an earlier suite leaked UI state (likely a tests/view/intro suite, window or UiScale)"
-		)
+		assert_array(leaks)
+		. override_failure_message("an earlier suite leaked UI state: %s" % [leaks])
 		. is_empty()
 	)
 	_window_size_before = get_window().size
