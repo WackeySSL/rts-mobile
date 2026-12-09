@@ -99,3 +99,17 @@ func _tank(world: World, player: int, at: Vector2i) -> int:
 func _step(world: World, ticks: int = 1) -> void:
 	for _tick: int in ticks:
 		Worlds.step(world)
+
+
+## The ranks are rebuilt with the rows, not added to: when a repairer joins, `repair_rank` stays
+## one entry per entry of `repair_rows`, each the rank among its owner's repairers.
+func test_the_ranks_follow_the_rows_when_a_repairer_joins() -> void:
+	var world: World = _world()
+	_shed(world, 1, SHED_1)
+	_shed(world, 2, SHED_2)
+	_step(world)
+	assert_array(world.repair_rank).is_equal([0, 0])
+	_shed(world, 1, Vector2i(2, 8))
+	_step(world)
+	assert_int(world.repair_rank.size()).is_equal(world.repair_rows.size())
+	assert_array(world.repair_rank).is_equal([0, 0, 1])
