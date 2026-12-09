@@ -323,6 +323,8 @@ func test_a_lifted_building_on_a_band_map_shows_its_footprints_blob_and_a_low_on
 	var slot: int = _sort.slot_of(entry.owner_id)
 	var base: int = atlas.base(IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, entry.foot, slot)
 	assert_int(base).is_greater_equal(0)
+	assert_bool(atlas.frame_region(base, 0).has_area()).is_true()
+	assert_bool(shadow.visible).is_true()
 	assert_that(shadow.region_rect).is_equal(Rect2(atlas.frame_region(base, 0)))
 	var texels: Vector2 = IsoAtlas.texels_per_px(
 		atlas.blob_canvases[entry.foot], atlas.part_scale(IsoAtlas.SORTED_SHADOW)
@@ -340,6 +342,22 @@ func test_a_lifted_building_on_a_band_map_shows_its_footprints_blob_and_a_low_on
 		turret.sheet.art_id, IsoAtlas.SHADOW, -1, _sort.slot_of(turret.owner_id)
 	)
 	assert_that(low.region_rect).is_equal(Rect2(own))
+
+
+## P687e: a building drawn as a Marker (its owner's art lacks the sheet: no body, no shadow) gets
+## no blob when it is lifted.
+func test_a_lifted_marker_building_gets_no_blob() -> void:
+	_rebake_with_a_band()
+	_rebuild_buildings()
+	var entry: BuildingLayer.Entry = _buildings._entries[3]
+	entry.body.visible = false  # As `_make` leaves a building with no body frame.
+	entry.shadow.visible = false
+	var own: Texture2D = entry.shadow.texture
+	var region: Rect2 = entry.shadow.region_rect
+	_lift_on()
+	assert_bool(entry.shadow.visible).is_false()
+	assert_object(entry.shadow.texture).is_same(own)
+	assert_that(entry.shadow.region_rect).is_equal(region)
 
 
 ## The building layer made again on the atlas of a new bake (its entries hold the old one).

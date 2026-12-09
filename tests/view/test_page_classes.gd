@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The sorted page per match class (plan 2026-11-29-atlas-budget, P743), headless: frames by
-## `IsoAtlas.planned_page`, the relief band by `IsoAtlas.band_rows`, nothing rasterised. A class's
+## `IsoAtlas.planned_page`, the relief band by `IsoAtlas.band_rows`; nothing is rasterised but the
+## sorted shadows' boxes and, on relief pages, the blobs' building shadows (P687e). A class's
 ## frames are what `WorldSort.bake` bakes for it: the sheets of `WorldSort.art_ids` (the spawns, the
 ## roster and the factions' rosters), the neutral damage sheet and the select sheet, for
 ## `WorldSort.player_arts`. Each class is pinned for the cross pair and both mirrors (Kestrel

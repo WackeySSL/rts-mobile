@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 
 
 ## Two unlike shadows: the blob's origin is the larger origin, its canvas holds both shadows placed
-## at their origins, and its peak alpha is the shadows' own (the mean alone would be fainter).
+## at their origins, and where they overlap it is as dark as they are.
 func test_the_blob_holds_every_shadow_at_its_origin_and_keeps_their_peak() -> void:
 	var wide: Image = _shadow(Vector2i(40, 16), Rect2i(4, 4, 32, 8), 0.35)
 	var tall: Image = _shadow(Vector2i(16, 40), Rect2i(4, 4, 8, 32), 0.35)
@@ -22,6 +22,24 @@ func test_the_blob_holds_every_shadow_at_its_origin_and_keeps_their_peak() -> vo
 	# Where both shadows lie (the cross's middle) is dark, a corner neither reaches is clear.
 	assert_float(blob.get_pixel(20, 20).a).is_greater(0.2)
 	assert_float(blob.get_pixel(1, 1).a).is_less(0.02)
+
+
+## Two shadows that share no pixel: the mean alone peaks at half their alpha (about 0.175); the
+## blob lifts its peak back to theirs (0.35), and each shadow's place stays dark.
+func test_the_blob_of_two_apart_shadows_keeps_their_peak() -> void:
+	var left: Image = _shadow(Vector2i(48, 48), Rect2i(2, 2, 16, 16), 0.35)
+	var right: Image = _shadow(Vector2i(48, 48), Rect2i(30, 30, 16, 16), 0.35)
+	var shadows: Array[Image] = [left, right]
+	var origins: Array[Vector2i] = [Vector2i(24, 24), Vector2i(24, 24)]
+	var blob: Image = ShadowBlob.image(shadows, origins)
+	var peak: float = 0.0
+	for y: int in blob.get_height():
+		for x: int in blob.get_width():
+			peak = maxf(peak, blob.get_pixel(x, y).a)
+	assert_float(peak).is_equal_approx(0.35, 0.03)
+	assert_float(blob.get_pixel(10, 10).a).is_greater(0.25)
+	assert_float(blob.get_pixel(38, 38).a).is_greater(0.25)
+	assert_float(blob.get_pixel(38, 10).a).is_less(0.02)
 
 
 ## One shadow alone: the blob is soft but keeps its place and darkness.

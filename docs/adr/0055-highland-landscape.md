@@ -976,9 +976,12 @@ The lifted buildings' shadows on `PAGE_SORTED`, as one soft blob per footprint (
   of that footprint, aligned at their origins, with its peak lifted to theirs (`ShadowBlob.image`).
   So it has the class's size, place and darkness, but no one building's shape. A blob is made in
   memory at the bake, shared by every player's slot. A flat map's bake has no band, so no blob.
+  A blob depends only on its shadow files, so it is made once per process and kept
+  (`IsoAtlas._blobs`): a page plan or a later bake reuses it.
 - **The view.** A lifted building's shadow (its node's child, `BuildingLayer._lift_entry`) shows
   its footprint's blob (`ShadowBlob.dress`), so it keeps the sorted batch. A building on low ground
   keeps its own unsorted shadow, and a build without blobs leaves a lifted building's own shadow.
+  A building drawn as a Marker (its owner's art lacks the sheet) gets no blob.
   The long cast tails of tall parts (windmills, gun barrels, chimneys) go with the blob: accepted.
 - **Draw calls (the proof's frame on the Highland showcase, six lifted buildings; no timing).** 37
   before, 25 with the blobs: about 2 calls per lifted building, as for the rigs.

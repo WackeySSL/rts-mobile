@@ -116,6 +116,10 @@ const WALL_LIT: String = "lit:"
 
 static var _keys_built: int = 0
 static var _shadow_boxes: Dictionary[String, Rect2i] = {}  ## `shadow_box` per frame file.
+## The blobs made so far (P687e), by the shadow files they are made of: a blob is a function of
+## those files alone, so a page plan or a second bake reuses it. Never written after it is made.
+static var _blobs: Dictionary[String, Image] = {}
+static var _blob_origins: Dictionary[String, Vector2i] = {}  ## Each blob's origin (`_blobs`).
 
 ## Footprint -> the canvas (2x art px) of its blob (P687e), set at the bake; empty without blobs.
 ## What a sprite showing a blob is sized by (`ShadowBlob.dress`). Read it, never write it.
@@ -211,9 +215,10 @@ static func build(
 
 
 ## Page `page` (`PAGE_SORTED` unless given) of a bake of `sheets` for `players` at `scale` itself
-## (no scale is lowered), found from the frame files alone: nothing is rasterised but the sorted
-## shadows' boxes (`shadow_box`), with a `band` only. Damage patches and sorted shadows count at
-## `part_factor`. (0, 0) for a page past the first that has no frame.
+## (no scale is lowered), found from the frame files alone: nothing is rasterised but, with a
+## `band` only, the sorted shadows' boxes (`shadow_box`) and the blobs (P687e: their building
+## shadows are decoded or rasterised once per process, `_blobs`). Damage patches and sorted shadows
+## count at `part_factor`. (0, 0) for a page past the first that has no frame.
 ## `tests/view/test_iso_atlas_budget.gd` pins the page budget of ADR 0027 section 4 with it.
 static func planned_page(
 	sheets: Array[IsoSheetDef],
@@ -613,28 +618,43 @@ static func _collect_blobs(
 	var feet: Array[int] = by_foot.keys()
 	feet.sort()
 	for foot: int in feet:
-		var shadows: Array[Image] = []
-		var origins: Array[Vector2i] = []
+		var paths: PackedStringArray = PackedStringArray()
 		for sheet: IsoSheetDef in by_foot[foot]:
-			var image: Image = ShadowBlob.shadow_image(sheet, read)
-			if image != null:
-				shadows.append(image)
-				origins.append(sheet.origin(SHADOW))
-		if shadows.is_empty():
+			paths.append(sheet.path(SHADOW, -1))
+		var made: String = "|".join(paths)
+		if not _blobs.has(made):
+			_blobs[made] = _blob_of(by_foot[foot], read, made)
+		var blob: Image = _blobs[made]
+		if blob == null:
 			continue
-		var blob: Image = ShadowBlob.image(shadows, origins)
 		var slot: StringName = StringName("blob:%d" % foot)
 		plan.images[slot] = blob
 		plan.sizes[slot] = blob.get_size()
 		var used: Rect2i = blob.get_used_rect()
 		plan.boxes[slot] = used.grow(1).intersection(Rect2i(Vector2i.ZERO, blob.get_size()))
-		plan.origins[slot] = ShadowBlob.origin(shadows, origins)
+		plan.origins[slot] = _blob_origins[made]
 		plan.parts[slot] = SORTED_SHADOW
 		plan.pages[slot] = PAGE_SORTED
 		for player: int in players:
 			plan.keys.append(_key(player, BLOB_ART, SORTED_SHADOW, foot))
 			plan.spans.append(1)
 			plan.slots.append(slot)
+
+
+## The blob of `sheets` (one footprint's buildings): the mean of the shadows that read, each at
+## its sheet's shadow origin; null when none reads. Keeps its origin under `made`.
+static func _blob_of(sheets: Array, read: Callable, made: String) -> Image:
+	var shadows: Array[Image] = []
+	var origins: Array[Vector2i] = []
+	for sheet: IsoSheetDef in sheets:
+		var image: Image = ShadowBlob.shadow_image(sheet, read)
+		if image != null:
+			shadows.append(image)
+			origins.append(sheet.origin(SHADOW))
+	if shadows.is_empty():
+		return null
+	_blob_origins[made] = ShadowBlob.origin(shadows, origins)
+	return ShadowBlob.image(shadows, origins)
 
 
 ## Whether a build with sorted shadows bakes a `SORTED_SHADOW` copy for `sheet`: a ground rig (no

@@ -572,7 +572,8 @@ func _lift_entry(entry: Entry, x: int, y: int) -> void:
 			entry.node.add_child(entry.shadow)
 			entry.node.move_child(entry.shadow, 0)
 		entry.shadow.position = shift
-		ShadowBlob.dress(world_sort, entry.shadow, entry.foot, entry.owner_id)  # P687e.
+		if entry.body != null and entry.body.visible:  # A Marker's building has no blob (P687e).
+			ShadowBlob.dress(world_sort, entry.shadow, entry.foot, entry.owner_id)
 
 
 ## Gives the entry its `Damage` sibling, hidden, when the sheet has a patch (after the body, before
