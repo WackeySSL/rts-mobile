@@ -6,10 +6,16 @@ extends GdUnitTestSuite
 
 const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
 const Transpose: GDScript = preload("res://tests/sim/support/transpose_world.gd")
+const Rig: GDScript = preload("res://tests/sim/support/targeting_rig.gd")
+const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 
 const PERIOD: int = 5
 ## The seats' goals, transposed tiles (29, 34) and (34, 29) in milli-tiles, on the central plateau.
 const GOALS: Array[Vector2i] = [Vector2i(29500, 34500), Vector2i(34500, 29500)]
+
+
+func _both() -> Array[Array]:
+	return SimImpls.CASES.duplicate(true)
 
 
 func _fixture() -> World:
@@ -141,3 +147,40 @@ func test_a_state_of_format_12_hashes_to_another_header() -> void:
 	old.update(PackedInt64Array([0, bytes.size()]).to_byte_array())
 	old.update(bytes)
 	assert_int(world.hash_parts()[0]).is_not_equal(old.finish().decode_s64(0))
+
+
+## A fixture whose subject (id 2, a rifle squad) has stagger 1 after a filler of the same owner (id
+## 1, stagger 0): its turn is `(tick + 1) % 5`, so ticks 4 and 9, not the id's 3 and 8. The enemy is
+## 4800 away, inside the acquire range of 5000 (the scan is off: `retarget_period_ticks` is huge).
+func _subject_world(order: int) -> World:
+	var world: World = Rig.data_world()
+	world.retarget_period_ticks = 1000000
+	world.add_unit(1, Rig.RIFLE, 1000, 1000)
+	world.add_unit(1, Rig.RIFLE, 6000, 6000)
+	world.add_unit(2, Rig.RIFLE, 10800, 6000)
+	world.order[1] = order
+	world.goal_x[1] = 14000
+	world.goal_y[1] = 6000
+	world.target[1] = 3
+	assert_int(world.stagger[1]).is_equal(1)
+	return world
+
+
+## The DIRECT line check (Movement) and the engage line check (Targeting, twin and kernel) are on
+## the same turn, the stagger's: a MOVE unit writes its cell on tick 4, an attack-moving unit with a
+## target in reach starts to chase on tick 4, where the id would have had ticks 3 and 8 and 3.
+func test_the_direct_and_the_engage_line_checks_share_the_stagger_turn(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for order: int in [World.Order.MOVE, World.Order.ATTACK_MOVE]:
+		var world: World = _subject_world(order)
+		assert_array(SimImpls.attach(world, impl, SimProbe.Phase.TARGETING)).is_empty()
+		var checked_at: int = -1
+		for _step: int in 10:
+			Sim.step(world, [] as Array[Command])
+			var done: bool = world.nav_cell[1] >= 0
+			if order == World.Order.ATTACK_MOVE:
+				done = world.nav_mode[1] == World.NavMode.CHASE
+			if checked_at < 0 and done:
+				checked_at = world.tick - 1
+		assert_int(checked_at).override_failure_message("order %d" % order).is_equal(4)
