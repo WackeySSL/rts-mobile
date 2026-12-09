@@ -148,6 +148,9 @@ var _walk_after_refinery: bool = false
 var _refineries_done: int = 0
 ## No lane cut (row 134, `AiDifficultyDef.dock_cut_max`): the lane and its cache, `AiDockLane`.
 var _lane: AiDockLane = AiDockLane.new()
+## The known own-kind ore for the lane, read once per `_place` call (`_cuts_lane`); empty: not yet.
+var _lane_ore: PackedInt32Array = PackedInt32Array()
+var _lane_ore_read: bool = false
 var _peak: PackedInt32Array = PackedInt32Array()
 var _threat_value: int = 0
 var _keeps_hold: bool = true
@@ -371,6 +374,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		_dense_now = false
 		_lane.skips = 0
 	_orient(view, memory, view.is_refinery(head))
+	_lane_ore_read = false
 	if (_misses >= slots or _dense_now) and not _dense.is_empty():
 		_place_dense(view, head, memory, out)
 		return
@@ -513,9 +517,12 @@ func _tile_walk(view: PlayerView, head: int, tile: Vector2i) -> int:
 func _cuts_lane(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	if _lane.cut_max <= 0 or view.is_refinery(head) or _refineries == 0 or _harvester_type < 0:
 		return false
+	if not _lane_ore_read:
+		_lane_ore = _known_ore(view)
+		_lane_ore_read = true
 	var counts: Vector2i = Vector2i(_buildings, _refineries)
 	var limit: int = _dense.size() / 2
-	return _lane.cuts(view, head, tile, _known_ore(view), _harvester_type, counts, limit)
+	return _lane.cuts(view, head, tile, _lane_ore, _harvester_type, counts, limit)
 
 
 ## The explored ore cells of the player's own kind; DRY ones are passed over while the level reads

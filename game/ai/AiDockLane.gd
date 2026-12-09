@@ -118,7 +118,9 @@ static func dock_walk(
 
 
 ## The lane for the own refineries and `ore` (see the file's comment), kept while `counts` and the
-## number of ore cells hold. A refinery whose dock no known ore reaches is left out: nothing can
+## number of ore cells hold. The key is counts, not a layout: a building lost and another built
+## between two thinks leaves it, as P697i's `_dense_for` is kept; the next change of a count makes
+## the lane again. A refinery whose dock no known ore reaches is left out: nothing can
 ## cut it.
 @warning_ignore("integer_division")
 func _make(view: PlayerView, ore: PackedInt32Array, move_class: int, counts: Vector2i) -> void:
