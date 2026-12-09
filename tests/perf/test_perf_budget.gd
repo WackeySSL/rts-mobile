@@ -128,7 +128,10 @@ func test_the_status_line_shows_the_headroom_or_the_skip_note() -> void:
 ## refusal names the section asked for.
 func test_the_bases_section_holds_its_own_budget_for_the_178_row_arena() -> void:
 	var budget: Dictionary = PerfBudget.read(PerfBudget.PATH, PerfBudget.BASES_SECTION)
-	assert_array(budget.keys()).is_equal(["mean_ms", "p95_ms", "ticks", "units"])
+	assert_array(budget.keys()).is_equal(
+		["mean_ms", "p95_ms", "ticks", "units", "mean_ref_ratio", "p95_ref_ratio"]
+	)
+	assert_float(budget["mean_ref_ratio"]).is_less_equal(budget["p95_ref_ratio"])
 	assert_int(budget["ticks"]).is_equal(900)
 	assert_int(budget["units"]).is_equal(178)
 	assert_float(budget["mean_ms"]).is_less_equal(budget["p95_ms"])
@@ -150,12 +153,81 @@ func test_the_bases_section_holds_its_own_budget_for_the_178_row_arena() -> void
 	)
 
 
+## [bases] is judged on the runner's speed: each time divided by the run's ref_ms against its ratio
+## limit, not the ms. A ratio on its limit passes and one over it is named with the times behind it;
+## ms far above the ms values pass when the ratio holds (a slow runner); a run without ref_ms cannot
+## be judged and says so. [sim], with no ratio keys, is still judged in ms.
+func test_a_section_with_ratio_keys_judges_each_time_over_the_runs_ref_ms() -> void:
+	var budget: Dictionary = _budget(0.606, 0.930)
+	budget.merge({"mean_ref_ratio": 30.0, "p95_ref_ratio": 50.0})
+	assert_array(PerfBudget.violations(_report(0.6, 1.0, 900, 150, 0.02), budget)).is_empty()
+	assert_array(PerfBudget.violations(_report(0.9, 1.5, 900, 150, 0.03), budget)).is_empty()
+	assert_array(PerfBudget.violations(_report(0.62, 1.0, 900, 150, 0.02), budget)).is_equal(
+		["mean_ms / ref_ms 31.00 is above the budget 30.00 (mean_ms 0.620, ref_ms 0.020)"]
+	)
+	assert_array(PerfBudget.violations(_report(0.6, 1.02, 900, 150, 0.02), budget)).is_equal(
+		["p95_ms / ref_ms 51.00 is above the budget 50.00 (p95_ms 1.020, ref_ms 0.020)"]
+	)
+	(
+		assert_array(PerfBudget.violations(_report(0.1, 0.2), budget))
+		. is_equal(
+			[
+				"mean_ms cannot be judged: the run has no ref_ms",
+				"p95_ms cannot be judged: the run has no ref_ms",
+			]
+		)
+	)
+	var sim: Dictionary = _budget(0.606, 0.930)
+	assert_array(PerfBudget.violations(_report(0.9, 0.5, 900, 150, 0.03), sim)).is_equal(
+		["mean_ms 0.900 is above the budget 0.6060"]
+	)
+
+
+## The ms headroom line prints as before; the ratio line beside it shows what judges the run, and is
+## empty for a budget without ratios or a report without ref_ms.
+func test_the_ratio_line_shows_the_judged_ratios_beside_the_unchanged_ms_line() -> void:
+	var budget: Dictionary = _budget(0.606, 0.930)
+	budget.merge({"mean_ref_ratio": 33.79, "p95_ref_ratio": 53.92})
+	var report: Dictionary = _report(0.347, 0.546, 900, 150, 0.016)
+	assert_str(PerfBudget.status_line(report, budget, "bases native")).is_equal(
+		"perf: bases native mean_ms 0.347 of the budget 0.6060, p95_ms 0.546 of 0.9300"
+	)
+	assert_str(PerfBudget.ratio_line(report, budget, "bases native")).is_equal(
+		(
+			"perf: bases native mean_ms/ref_ms 21.69 of the budget 33.79,"
+			+ " p95_ms/ref_ms 34.13 of 53.92 (ref_ms 0.016)"
+		)
+	)
+	assert_str(PerfBudget.ratio_line(report, _budget(0.606, 0.930))).is_empty()
+	assert_str(PerfBudget.ratio_line(_report(0.347, 0.546), budget)).is_empty()
+	assert_str(PerfBudget.ratio_line({}, budget)).is_empty()
+
+
+## The run that failed the ms gate on #1112's shard 2 (a slow runner: ref_ms 0.032) passes the
+## file's [bases] ratios, and the ms gate alone, as it was, fails it.
+func test_the_slow_runner_that_failed_the_ms_gate_passes_the_ratio_gate() -> void:
+	var budget: Dictionary = PerfBudget.read(PerfBudget.PATH, PerfBudget.BASES_SECTION)
+	var slow: Dictionary = _report(0.595, 0.965, 900, 178, 0.032)
+	assert_array(PerfBudget.violations(slow, budget, PerfBudget.BASES_SECTION)).is_empty()
+	var ms_only: Dictionary = budget.duplicate()
+	ms_only.erase("mean_ref_ratio")
+	ms_only.erase("p95_ref_ratio")
+	assert_array(PerfBudget.violations(slow, ms_only, PerfBudget.BASES_SECTION)).is_equal(
+		["p95_ms 0.965 is above the budget 0.9300"]
+	)
+
+
 func _budget(mean_ms: float, p95_ms: float) -> Dictionary:
 	return {"mean_ms": mean_ms, "p95_ms": p95_ms, "ticks": 900, "units": 150}
 
 
-func _report(mean_ms: float, p95_ms: float, ticks: int = 900, units: int = 150) -> Dictionary:
-	return {"mean_ms": mean_ms, "p95_ms": p95_ms, "ticks": ticks, "units": units}
+func _report(
+	mean_ms: float, p95_ms: float, ticks: int = 900, units: int = 150, ref_ms: float = 0.0
+) -> Dictionary:
+	var report: Dictionary = {"mean_ms": mean_ms, "p95_ms": p95_ms, "ticks": ticks, "units": units}
+	if ref_ms > 0.0:
+		report["ref_ms"] = ref_ms
+	return report
 
 
 ## A config with the four values of a good budget in [sim], then `changes` on top of them: a value
