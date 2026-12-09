@@ -508,6 +508,9 @@ func _put(row: int, owner: int, type: int, x: int, y: int, hit_points: int) -> v
 	_world.hp[row] = hit_points
 	_world.build_left[row] = 0
 	_world.offline_until[row] = 0
+	# The rows are rewritten in place, without a rows_version bump: the derived lists (built when
+	# the World was prepared, row 140) are stale and must be rebuilt from these rows.
+	_world._lists_version = -1
 
 
 ## One step by hand: the counter reads the World before it, `change` is what the sim would do to
