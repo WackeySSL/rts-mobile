@@ -323,6 +323,10 @@ hiding rules and the tracer clip are unchanged. A longer soft falloff is used on
 edge, by a separate `MapEdge` layer at z 4 after `FogLayer` (ADR 0035 §2, plan row P216). Every
 fog test that reads a texel's colour will read `fog_rgb`; the alpha tests are unchanged.
 
+Status note (2026-12-09, row 101 "2 ja", P215; ADR 0035 §1's note): the texels are now `fog_rgb`
+#1B2430, an `@export` of `FogLayer`, not black and not in `data/look_settings.tres` (P214 is
+superseded). The alphas are unchanged.
+
 ### 3. Data
 `RulesDef.fog_period_ticks` (3). `TerrainDef` has no sight effect in Phase 2. The explored alpha
 and the edge look are in `assets/art/STYLE.md` § "Fog and terrain" (art-director), and

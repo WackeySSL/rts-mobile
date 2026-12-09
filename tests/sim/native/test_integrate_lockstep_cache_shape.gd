@@ -137,7 +137,7 @@ func test_a_wider_cache_reads_the_cost_table_by_the_maps_columns() -> void:
 	assert_str(LockstepRig.difference(pair[0], pair[1])).is_empty()
 	for world: World in pair:
 		assert_array([world.nav_next[0], world.field[0]]).is_equal([-1, 1])
-		assert_array([world.pos_x[1], world.pos_y[1]]).is_equal([10500, 4500])
+		assert_array([world.pos_x[1], world.pos_y[1]]).is_equal([10700, 4500])
 
 
 ## The World of the case above: rock at (18, 4), the field of tile 70 complete, then rock on tile 70
@@ -159,7 +159,7 @@ func _rock_key_world() -> World:
 	world.order[slider] = MOVE
 	world.goal_x[slider] = 500
 	world.goal_y[slider] = 500
-	world.intent_x[slider] = 1000
+	world.intent_x[slider] = 1200
 	world.intent_y[slider] = -1000
 	FlowCache.run(world, 0)  # The references.
 	world.set_terrain(70, ROCK)

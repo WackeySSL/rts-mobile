@@ -93,7 +93,9 @@ func test_a_fog_change_writes_one_command_set_per_piece_and_none_when_it_stands(
 		assert_bool(piece["visible"]).is_true()
 		var region: Rect2 = Rect2(_sort.atlas.wall_region(piece["key"]))
 		assert_that(piece["region_rect"]).is_equal(region)  # Lit and dim share the region.
-		assert_that(piece["colour"]).is_equal(IsoAtlas.state_colour(true, _sort.wall_shade))
+		assert_that(piece["colour"]).is_equal(
+			IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+		)
 	_layer._set_state(cell, WallLayer.State.DIM)  # It stands: no write.
 	assert_int(_layer.write_count() - before).is_equal(pieces)
 	_layer._set_state(cell, WallLayer.State.HIDDEN)
@@ -116,9 +118,8 @@ func test_a_dim_piece_draws_the_dim_colour_and_a_lit_piece_white() -> void:
 	_make()
 	var cell: int = 18
 	var pieces: int = _layer.pieces_of(cell).size()
-	var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade)
-	assert_float(dim.r).is_equal_approx(1.0 - _sort.wall_shade / 255.0, 0.0001)
-	assert_that(dim).is_equal(Color(dim.r, dim.r, dim.r, 1.0))
+	var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+	assert_bool(dim.b > dim.r and dim.r > 1.0 - _sort.wall_shade / 255.0).is_true()  # Toward fog_rgb.
 	var steps: Array[int] = [WallLayer.State.DIM, WallLayer.State.LIT, WallLayer.State.DIM]
 	for state: int in steps:
 		var before: int = _layer.write_count()

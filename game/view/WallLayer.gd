@@ -651,7 +651,11 @@ func _set_state(cell: int, state: int) -> void:
 			_pieces.show_region(
 				at,
 				Rect2(_atlas.wall_region(_pieces.key(at))),
-				IsoAtlas.state_colour(state == State.DIM, world_sort.wall_shade)
+				IsoAtlas.state_colour(
+					state == State.DIM,
+					world_sort.wall_shade,
+					fog.fog_rgb if fog != null else Color.BLACK
+				)
 			)
 		_writes += 1
 

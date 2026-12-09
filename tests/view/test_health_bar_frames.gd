@@ -11,8 +11,10 @@ extends GdUnitTestSuite
 
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const SCENARIO: String = "res://data/scenarios/controls_test.tres"
-const OWN_TANK_RECTS: int = 2  ## STYLE.md: the box and its fill.
-const ENEMY_TANK_RECTS: int = 6  ## Three edge rects and three fill rects.
+## STYLE.md: the box and its fill, and the two damage-stage ticks (P207, `building_stage_percent`).
+const OWN_TANK_RECTS: int = 2 + 2
+## Three edge rects, three fill rects and the two ticks.
+const ENEMY_TANK_RECTS: int = 6 + 2
 const ENEMY_FILL: Color = Color("F5A524")  ## STYLE.md "Health bars": warning.
 
 var _now_ms: int = 0
@@ -154,7 +156,8 @@ func test_the_plan_has_room_for_every_unit_as_an_enemy_bar() -> void:
 	var last: Rect2 = _bars.rect_at(rects - 1)  # The very last slot of each array was written.
 	assert_float(last.size.x).is_greater(0.0)
 	assert_float(last.size.y).is_greater(0.0)
-	assert_that(_bars.rect_color(rects - 1)).is_equal(ENEMY_FILL)
+	assert_that(_bars.rect_color(rects - 1)).is_equal(Color("12161A"))  # A tick over a full fill.
+	assert_that(_bars.rect_color(rects - 3)).is_equal(ENEMY_FILL)  # The strip, before the ticks.
 
 
 func test_the_default_clock_is_the_engine_clock_in_ms_and_a_bar_outlives_a_few_ms() -> void:
