@@ -80,8 +80,8 @@ func test_the_wall_slide_order_is_the_same_in_both_versions() -> void:
 			assert_that(at).override_failure_message(str(case)).is_equal(case[3])
 
 
-## A DIRECT unit that ties at the corner stays and has its checked line reset in both versions; one
-## that keeps an axis keeps its mark.
+## A DIRECT unit that ties at the corner stays and has its line check due on the next tick
+## (`nav_cell` CHECK_NOW) in both versions; one that keeps an axis keeps its mark.
 func test_a_tied_corner_resets_the_line_check_of_a_direct_unit_in_both_versions() -> void:
 	for step: Vector2i in [Vector2i(100, 100), Vector2i(100, 150)]:
 		var pair: Array[World] = _pair(_step_world.bind([5, 5], Vector2i(4950, 4950), step))
@@ -96,7 +96,7 @@ func test_a_tied_corner_resets_the_line_check_of_a_direct_unit_in_both_versions(
 		for world: World in pair:
 			# (100, 100) from (4950, 4950) ties; (100, 150) keeps y (the y border is crossed first).
 			var stays: bool = world.pos_x[0] == 4950 and world.pos_y[0] == 4950
-			assert_int(world.nav_cell[0]).is_equal(-1 if stays else 17)
+			assert_int(world.nav_cell[0]).is_equal(Movement.CHECK_NOW if stays else 17)
 
 
 ## A FIELD unit whose step ends on a border past the middle enters the tile before it, so it is

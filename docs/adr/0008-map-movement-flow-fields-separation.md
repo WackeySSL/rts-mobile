@@ -446,8 +446,10 @@ open (a diagonal step into a convex corner tile): a map and its transpose slid a
 walls. Now, only when both single-axis moves are open, the unit keeps the axis whose tile border its
 step crosses first: with `dx` and `dy` the distances from its point to the borders it crosses into
 the new column and line, and `mx`, `my` its (clamped) displacement, `dx * |my| < dy * |mx|` keeps x
-(`new_y = y`), `>` keeps y (`new_x = x`), and an exact tie stays for the tick (a DIRECT unit also
-resets its line check, as for any stay). Integers only, no division; one-axis and no-axis cases are
+(`new_y = y`), `>` keeps y (`new_x = x`), and an exact tie stays for the tick. A DIRECT unit that
+stays at a tie has its line check due on the next tick (`nav_cell` = `Movement.CHECK_NOW`, -2, read
+as unchecked by every other reader; no new column), so the pause is one tick and not up to a
+line-check period; any other stay resets `nav_cell` to -1 as before. Integers only, no division; one-axis and no-axis cases are
 unchanged. GDScript (`Movement.integrate`) and the C++ kernel (`core/integrate.cpp`) do the same.
 
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its

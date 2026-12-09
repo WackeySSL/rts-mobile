@@ -141,7 +141,8 @@ func test_a_both_open_corner_is_the_same_when_the_map_is_transposed(
 
 
 ## An exact tie stays for the tick, and a DIRECT unit asks again: its checked line (nav_cell) is
-## reset to -1, as for any stay; a unit that does not stay keeps its mark. Run on both orientations.
+## set to CHECK_NOW (due on the next tick); a stay with no tie (both moves blocked) resets it to
+## -1; a unit that does not stay keeps its mark.
 func test_a_tied_corner_resets_the_line_check_of_a_direct_unit(
 	impl: int, _test_parameters := _both()
 ) -> void:
@@ -157,16 +158,49 @@ func test_a_tied_corner_resets_the_line_check_of_a_direct_unit(
 		world.intent_x[row] = 100
 		world.intent_y[row] = 100 if row == 0 else 150
 	Movement.integrate(world)
-	assert_array([world.pos_x[0], world.pos_y[0], world.nav_cell[0]]).is_equal([4950, 4950, -1])
+	assert_array([world.pos_x[0], world.pos_y[0], world.nav_cell[0]]).is_equal(
+		[4950, 4950, Movement.CHECK_NOW]
+	)
 	assert_array([world.pos_x[1], world.pos_y[1], world.nav_cell[1]]).is_equal([5050, 4900, 17])
+
+
+## The natural case through `Sim.step`: a MOVE unit at (4950, 4950) with rock (5, 5) between it and
+## its goal (7500, 7500) takes an exact diagonal tie at its first step (tick 0). The tie makes the
+## line check due on the next tick, not on its (tick + id) % period turn, so the unit is FIELD at
+## tick 1 (it was at tick 4 before). It then waits for its field to complete, which is the flow
+## cache's own time, and has not left (4950, 4950) until tick 3: 3 ticks at the start point, of
+## which one is the tie. It arrives at tick 40.
+func test_a_tie_makes_the_line_check_due_on_the_next_tick(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _in(GridWorld.from_rows(GridWorld.grass(12, 12, [Vector2i(5, 5)])), impl)
+	world.add_unit(1, 0, 4950, 4950)
+	var order: Command = Command.move(1, PackedInt32Array([1]), 7500, 7500)
+	var stayed: int = 0
+	var field_at: int = -1
+	var arrived: int = -1
+	for tick: int in 120:
+		var commands: Array[Command] = []
+		if tick == 0:
+			order.tick = 0
+			commands.append(order)
+		Sim.step(world, commands)
+		if stayed == tick and world.pos_x[0] == 4950 and world.pos_y[0] == 4950:
+			stayed += 1
+		if field_at < 0 and world.nav_mode[0] == World.NavMode.FIELD:
+			field_at = tick
+		if arrived < 0 and world.order[0] == World.Order.IDLE:
+			arrived = tick
+			break
+	assert_array([stayed, field_at, arrived]).is_equal([3, 1, 40])
 
 
 ## A unit that is pushed into an exact tie on every tick still gets out. A MOVE unit at (4950, 4950)
 ## with rock (5, 5) between it and its goal, a push of (84, 84) added after each tick's intents
 ## (the phases are run by hand, the flow field with its budget): its first ticks tie and stay, the
-## tie resets its line check (DIRECT), the check finds the line blocked, the unit takes the flow
-## field and steers round the rock, and with the field's intent the sum is no tie any more. It
-## leaves within 12 ticks and ends on the far side of the rock.
+## tie makes its line check due on the next tick (DIRECT), the check finds the line blocked, the
+## unit takes the flow field and steers round the rock, and with the field's intent the sum is no
+## tie any more. It leaves within 12 ticks and ends on the far side of the rock.
 func test_a_unit_pushed_into_a_tie_every_tick_still_gets_out(
 	impl: int, _test_parameters := _both()
 ) -> void:

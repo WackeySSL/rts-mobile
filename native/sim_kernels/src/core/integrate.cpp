@@ -11,6 +11,7 @@ constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE
 constexpr int64_t TILE_CENTRE = 500; // World.TILE_CENTRE
 constexpr int64_t NO_BOUND = 0x7FFFFFFF; // Movement.NO_BOUND
 constexpr int64_t NO_NEXT = -2; // Movement.NO_NEXT
+constexpr int64_t CHECK_NOW = -2; // Movement.CHECK_NOW
 constexpr int64_t YIELD_SPREAD = 2; // Movement.YIELD_SPREAD
 constexpr int64_t YIELD_END = 3; // Movement.YIELD_END
 constexpr int64_t MOVE_CLASSES = 4; // World.MoveClass.size()
@@ -320,6 +321,7 @@ void Pass::run() {
 				const int64_t own_line = cell_of(0, clamp(y, 0, max_y)) / cols;
 				const int64_t new_column = new_cell % cols;
 				const int64_t new_line = new_cell / cols;
+				bool tied = false;
 				const bool x_open = move_cost_.get(base + own_line * cols + new_column) != 0;
 				const bool y_open = move_cost_.get(base + new_line * cols + own_column) != 0;
 				if (x_open && y_open) {
@@ -338,6 +340,7 @@ void Pass::run() {
 					} else {
 						new_x = x;
 						new_y = y;
+						tied = true;
 					}
 				} else if (x_open) {
 					new_y = y;
@@ -348,7 +351,7 @@ void Pass::run() {
 					new_y = y;
 				}
 				if (new_x == x && new_y == y && mode == NAV_DIRECT) {
-					rows_.nav_cell.set(row, -1);
+					rows_.nav_cell.set(row, tied ? CHECK_NOW : -1);
 				}
 			}
 		}

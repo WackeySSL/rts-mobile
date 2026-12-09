@@ -39,6 +39,11 @@ const NO_BOUND: int = 0x7FFFFFFF
 ## yet (the field is pending, or the order is new). The mark keeps `best_neighbour` from running on
 ## every tick of such a unit (ADR 0008 section 2: no per-tick call).
 const NO_NEXT: int = -2
+## `nav_cell` (the tile of a DIRECT unit's last line check, -1 for "unchecked") holds this when an
+## exact tie at a convex corner kept the unit in place (INTEGRATE): its line check is due on the
+## next tick instead of on its (tick + id) % period turn, so the unit pauses one tick, not a turn.
+## Every reader of `nav_cell` tests `>= 0` or `== -1`, so it counts as unchecked.
+const CHECK_NOW: int = -2
 ## The field yield's window (P697f, ADR 0008 section 2): it lasts `stall_ticks + cost %
 ## (YIELD_SPREAD * stall_ticks)` ticks and ends when the count reaches the limit plus `YIELD_END *
 ## stall_ticks`. Shapes of the rule, not tuning: `stall_ticks` (rules) is the tuning number.
@@ -206,8 +211,10 @@ static func run(world: World) -> void:
 				checked[row] = -1
 			if (
 				mode == World.NavMode.DIRECT
-				and checked[row] == -1
-				and (tick + ids[row]) % period == 0
+				and (
+					checked[row] == CHECK_NOW
+					or (checked[row] == -1 and (tick + ids[row]) % period == 0)
+				)
 			):
 				mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
 			if mode == World.NavMode.FIELD:
@@ -399,7 +406,8 @@ static func _end_order(world: World, row: int) -> void:
 ## are tried: if only one is open it is taken, if neither the unit stays, and if both are open (a
 ## diagonal step into a convex corner) the axis whose tile border the step crosses first is kept
 ## (distance to the border times the other axis' step, cross-multiplied; an exact tie stays for the
-## tick), so a transpose of map and unit slides alike. A unit that steers into rock slides along it,
+## tick, and a DIRECT unit that tied has its line check due on the next tick, CHECK_NOW), so a
+## transpose of map and unit slides alike. A unit that steers into rock slides along it,
 ## and its centre never enters a blocked tile. Only the destination is tested (ADR 0008 section 4),
 ## so a unit that started on a blocked tile (a changed map) may still move to a passable one, and a
 ## diagonal step may pass between two blocked orthogonal neighbours, which the flow field and
@@ -436,7 +444,9 @@ static func _end_order(world: World, row: int) -> void:
 ## - A DIRECT unit that the rock stops dead (no x move, no y move) gets its line checked again on
 ##   its next turn: the line was clear when `run` checked it, but the truncated steps do not follow
 ##   it (a shallow line moves no whole milli across), so the unit can press on a tile the check
-##   never saw. The new check finds the line blocked and gives the unit a field.
+##   never saw. The new check finds the line blocked and gives the unit a field. A stay at an
+##   exact tie of the wall slide (both single-axis moves open, equal times to the two borders)
+##   makes that check due on the next tick (`nav_cell` = CHECK_NOW), not on the unit's turn.
 @warning_ignore("integer_division")
 static func integrate(world: World) -> void:
 	if ((world.native_phases >> SimProbe.Phase.INTEGRATE) & 1) == 1:
@@ -626,6 +636,7 @@ static func integrate(world: World) -> void:
 					own_line -= 1
 				own_column /= tile
 				own_line /= tile
+				var tied: bool = false
 				var x_open: bool = cost[base + own_line * cols + new_column] != 0
 				var y_open: bool = cost[base + new_line * cols + own_column] != 0
 				if x_open and y_open:
@@ -651,6 +662,7 @@ static func integrate(world: World) -> void:
 					else:
 						new_x = x
 						new_y = y
+						tied = true
 				elif x_open:
 					new_y = y
 				elif y_open:
@@ -659,7 +671,8 @@ static func integrate(world: World) -> void:
 					new_x = x
 					new_y = y
 				if new_x == x and new_y == y and mode == World.NavMode.DIRECT:
-					checked[row] = -1
+					# A tie asks again on the next tick, any other stay on the unit's turn.
+					checked[row] = CHECK_NOW if tied else -1
 		pos_x[row] = new_x
 		pos_y[row] = new_y
 		if cell >= 0 and mode == World.NavMode.FIELD:
