@@ -247,6 +247,7 @@ const DERIVED_ARRAYS: Array[StringName] = [
 	&"harvester_rows",
 	&"air_rows",
 	&"repair_rows",
+	&"repair_rank",
 	&"mod_dealt",
 	&"mod_taken",
 	&"mod_ammo",
