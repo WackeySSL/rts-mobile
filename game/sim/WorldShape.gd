@@ -45,6 +45,7 @@ const ROW_ARRAYS: Array[StringName] = [
 	&"field_best",
 	&"field_stall",
 	&"field_near",
+	&"stagger",
 ]
 ## The per-type tables, one entry per type_ids entry once prepare() has run.
 const TYPE_ARRAYS: Array[StringName] = [
@@ -171,6 +172,7 @@ const PLAYER_ARRAYS: Array[StringName] = [
 	&"reveal_site",
 	&"reveal",
 	&"upgrades",
+	&"spawned",
 ]
 ## The boarded squads (ADR 0036 section 8): record `i` is entry `i` of the five arrays, live below
 ## `pass_count`, `passenger_cap` entries each. Hashed, live records only, in `passengers`.

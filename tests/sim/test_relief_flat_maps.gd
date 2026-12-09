@@ -64,6 +64,18 @@ extends GdUnitTestSuite
 ## perf_arena 7b73d34edcce6145, perf_bases d28002a269a3a938, perf_air 4d360f51ba7c8d9a, heron
 ## 3bc1100e14f7d2fa; ROWS: perf_arena aabfeb36b4f8b834, perf_bases 75767fbd51b0e729, perf_air
 ## 2afd004fd6f06d73, heron 6245bd2b42bc4131.
+## Re-pinned for row 125 (neutral line-check stagger; STATE_FORMAT 13, line-check phase): the row
+## column "stagger" joined the row sections after "field_near" and every later section is fed under
+## an index one higher, so REST moved on all seven; ROWS moved on all seven too, because the
+## DIRECT and engage line checks of every unit now fall on `(tick + stagger) % period` instead of
+## `(tick + id) % period` (a run moved). The proof that the layout alone moves no row: with the
+## three readers on the id again (a temporary switch) ROWS of all seven is the value it had before
+## this note, and only REST differs. Before, REST: perf_arena 0a3ad051cc1cf5e6, perf_bases
+## 83ab8d0d12c9d8ed, perf_air 7b287713fabac5dd, kestrel 1a98a8381ffef133, curlew
+## 1200a87b9d91ba9c, heron 6b88841038d2f0ba, tutorial_basics f66f739842bda043; ROWS: perf_arena
+## 8f1520a5d1f3923a, perf_bases 5bcd1ebc4b0df2a9, perf_air 895e668ce11afa77, kestrel
+## 84d9427ef6d8f261, curlew 0ba24b0c62ea9653, heron 141440aa993009b9, tutorial_basics
+## 45dde4bd227b86e1.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -73,13 +85,13 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "0a3ad051cc1cf5e6",
-	"res://data/scenarios/perf_bases.tres": "83ab8d0d12c9d8ed",
-	"res://data/scenarios/perf_air.tres": "7b287713fabac5dd",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
-	"res://data/scenarios/skirmish_heron_fords.tres": "6b88841038d2f0ba",
-	"res://data/scenarios/tutorial_basics.tres": "f66f739842bda043",
+	"res://data/scenarios/perf_arena.tres": "6fc90c4a6830e7b6",
+	"res://data/scenarios/perf_bases.tres": "b770d3872fcea155",
+	"res://data/scenarios/perf_air.tres": "3dc2439d267fe84a",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "1afd6287a0c05441",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
+	"res://data/scenarios/skirmish_heron_fords.tres": "5fdcf0c32bdb2c46",
+	"res://data/scenarios/tutorial_basics.tres": "e705c103a5f13be5",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -89,13 +101,13 @@ const REST: Dictionary[String, String] = {
 ## REST 0d2cb2fc820d7e47 -> 4d360f51ba7c8d9a and ROWS 14b8f2cca9de0d62 -> 2afd004fd6f06d73 (a unit
 ## at a convex corner keeps the axis crossed first, a tie stays); the other six did not move.
 const ROWS: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "8f1520a5d1f3923a",
-	"res://data/scenarios/perf_bases.tres": "5bcd1ebc4b0df2a9",
-	"res://data/scenarios/perf_air.tres": "895e668ce11afa77",
-	"res://data/scenarios/skirmish_kestrel_flats.tres": "84d9427ef6d8f261",
-	"res://data/scenarios/skirmish_curlew_crags.tres": "0ba24b0c62ea9653",
-	"res://data/scenarios/skirmish_heron_fords.tres": "141440aa993009b9",
-	"res://data/scenarios/tutorial_basics.tres": "45dde4bd227b86e1",
+	"res://data/scenarios/perf_arena.tres": "a7bf710a23c81c49",
+	"res://data/scenarios/perf_bases.tres": "1d44fda566c4ce72",
+	"res://data/scenarios/perf_air.tres": "3730927a089b5639",
+	"res://data/scenarios/skirmish_kestrel_flats.tres": "ae5a91e2d0504f82",
+	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3b7bce440d6ae6fc",
+	"res://data/scenarios/tutorial_basics.tres": "d8bb5173686dec90",
 }
 
 
@@ -114,7 +126,7 @@ func test_the_header_and_the_map_part_moved_with_the_format_and_the_height_array
 	# What the re-pin changes: STATE_FORMAT is in the header, `height` and the terrain tables are
 	# in the map digest. A flat map's height is all zeros, but the array is hashed all the same.
 	var world: World = _play("res://data/scenarios/perf_arena.tres")
-	assert_int(World.STATE_FORMAT).is_equal(12)  # 8 P681, 9 P791, 10 P701, 11 P852; 12 since P697f.
+	assert_int(World.STATE_FORMAT).is_equal(13)  # 8 P681, 9 P791, ...; 13 row 125.
 	assert_array(World.MAP_ARRAYS.slice(-1)).is_equal([&"height"])
 	assert_int(world.height.size()).is_equal(world.map_cols * world.map_rows)
 	for level: int in world.height:

@@ -166,7 +166,9 @@ const CONTROLS_FLOORS: Dictionary[StringName, int] = {
 ## version_flips, 6,982 quiet_stamps, 96 deaths, 96 deaths_stamped, 26 death_on_turn, 88 clipped, 88
 ## clip_w.
 ## With the half-turn border rule (P195d-2) the run clips 12 times, all clip_n (clip_w was 80 and
-## is 0, so the floor moves to clip_n). Row 99: 6 clip_n now, so the floor moves to 4.
+## is 0, so the floor moves to clip_n). Row 99: 6 clip_n now, so the floor moves to 4. Row 125 (the
+## line-check phase moved): 13 clips, all clip_w again (clip_n is 0), so the floor moves to clip_w,
+## 9.
 const CHANGED_FLOORS: Dictionary[StringName, int] = {
 	&"turns": 12000,
 	&"stays": 10000,
@@ -186,7 +188,7 @@ const CHANGED_FLOORS: Dictionary[StringName, int] = {
 	&"deaths_stamped": 64,
 	&"death_on_turn": 16,
 	&"clipped": 8,
-	&"clip_n": 4
+	&"clip_w": 9
 }
 ## The arena under random walkers, measured on 5984880: 16,032 turns, 3,596 stays, 12,236 restamps,
 ## 12,236 unstamps, 2,303,958 covered, 821,005 overlap_stamps, 821,667 overlap_unstamps, 335,165

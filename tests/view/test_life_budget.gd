@@ -233,7 +233,8 @@ func before() -> void:
 	_in_step = await _play("in_step", STEP_TICKS, CRAFTED_WARM, 20, 1)
 	_assault_pass = await _play("assault", ASSAULT_TICKS, 0, 0, 3)
 	_heal = await _play("heal", PASS_TICKS, CRAFTED_WARM, 100, 0)  # Every stage back to 0.
-	_collapse = await _play("collapse", FALL_TICKS, 0, 0, 2)
+	# hp 20: the assault fight still runs; held at 20 % each tick only the killed ones collapse.
+	_collapse = await _play("collapse", FALL_TICKS, 0, 20, 2)
 	_collapse.collapse_end = _buildings.collapse().count()
 	for ring: FxRing in _rings_of(_fx.air):
 		_ring_sizes.append(ring._size)

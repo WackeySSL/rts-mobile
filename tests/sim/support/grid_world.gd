@@ -81,3 +81,12 @@ static func goals(world: World, rows: PackedInt32Array) -> Array[Vector2i]:
 	for row: int in rows:
 		found.append(Vector2i(world.goal_x[row], world.goal_y[row]))
 	return found
+
+
+## Gives every row the line-check stagger of its id, for the fixtures whose cases are written in
+## "unit N checks on the tick where (tick + N) % period == 0". Row 125 keys that turn on the owner's
+## spawn ordinal (`World.stagger`, id - 1 for the first owner's units in a hand-built world), so a
+## fixture that wants the old turns says so here.
+static func align_turns(world: World) -> void:
+	for row: int in world.unit_count():
+		world.stagger[row] = world.unit_id[row]

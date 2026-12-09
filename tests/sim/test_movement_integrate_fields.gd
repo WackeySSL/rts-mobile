@@ -213,6 +213,7 @@ func test_a_blocked_line_keeps_the_field_of_a_direct_unit_and_makes_it_field(
 ) -> void:
 	var world: World = _wall_world(impl)
 	world.add_unit(1, 0, 3500, 2500)
+	GridWorld.align_turns(world)
 	world.order[0] = MOVE
 	world.goal_x[0] = 14500
 	world.goal_y[0] = 2500

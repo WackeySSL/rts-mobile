@@ -41,7 +41,8 @@ const NO_BOUND: int = 0x7FFFFFFF
 const NO_NEXT: int = -2
 ## `nav_cell` (the tile of a DIRECT unit's last line check, -1 for "unchecked") holds this when an
 ## exact tie at a convex corner kept the unit in place (INTEGRATE): its line check is due on the
-## next tick instead of on its (tick + id) % period turn, so the unit pauses one tick, not a turn.
+## next tick instead of on its (tick + stagger) % period turn, so the unit pauses one tick, not a
+## turn.
 ## Every reader of `nav_cell` tests `>= 0` or `== -1`, so it counts as unchecked.
 const CHECK_NOW: int = -2
 ## The field yield's window (P697f, ADR 0008 section 2): it lasts `stall_ticks + cost %
@@ -109,17 +110,19 @@ static func reset_row(world: World, row: int, mode: int) -> void:
 ## the centre of the tile in `nav_next`, once there is one.
 ##
 ## Line checks (ADR 0008 section 2): a DIRECT unit whose `nav_cell` is -1 tests the line to its goal
-## on its first tick where `(tick + id) % line_check_period_ticks == 0`, so a group order spreads
-## its checks over the period. A clear line stays clear on a static map: the unit's cell goes into
-## `nav_cell`, which ends the checking (`integrate` clears it again for a unit that the rock stops
-## dead, see there; so does `Targeting._engage` for an ATTACK unit whose target walked behind rock,
-## because that goal moves: P41b). A blocked line asks the cache for a field of the unit's class
-## keyed on the order's group target (`group_cell`, Formation's centre: the whole group shares it),
-## else on the tile of the unit's goal (an ATTACK unit, or a hand-set order): the unit is FIELD with
-## that slot, or stays DIRECT and unchecked (it asks again on its next turn) when every slot is
-## referenced. A FIELD unit checks the line again each time it enters a tile, and a clear line makes
-## it DIRECT with no field. Every check counts in `stats[LINE_CHECKS]`, `Targeting`'s (the chase
-## and the ATTACK re-test, which add theirs after their loop) included.
+## on its first tick where `(tick + stagger) % line_check_period_ticks == 0` (`stagger` is its
+## ordinal among its owner's spawns, so the seats of a mirrored setup share their phases; row 125),
+## so a group order spreads its checks over the period. A clear line stays clear on a static map:
+## the unit's cell goes into `nav_cell`, which ends the checking (`integrate` clears it again for a
+## unit that the rock stops dead, see there; so does `Targeting._engage` for an ATTACK unit whose
+## target walked behind rock, because that goal moves: P41b). A blocked line asks the cache for a
+## field of the unit's class keyed on the order's group target (`group_cell`, Formation's centre:
+## the whole group shares it), else on the tile of the unit's goal (an ATTACK unit, or a hand-set
+## order): the unit is FIELD with that slot, or stays DIRECT and unchecked (it asks again on its
+## next turn) when every slot is referenced. A FIELD unit checks the line again each time it enters
+## a tile, and a clear line makes it DIRECT with no field. Every check counts in
+## `stats[LINE_CHECKS]`, `Targeting`'s (the chase and the ATTACK re-test, which add theirs after
+## their loop) included.
 ##
 ## A FIELD unit steers at the centre of its `nav_next` tile; with none (the field is pending, or
 ## the unit stands where the field names no next tile) it steers DIRECT at its goal. `integrate`
@@ -132,6 +135,7 @@ static func reset_row(world: World, row: int, mode: int) -> void:
 @warning_ignore("integer_division")
 static func run(world: World) -> void:
 	var ids: PackedInt32Array = world.unit_id
+	var stagger: PackedInt32Array = world.stagger
 	var orders: PackedInt32Array = world.order
 	var modes: PackedInt32Array = world.nav_mode
 	var checked: PackedInt32Array = world.nav_cell
@@ -213,7 +217,7 @@ static func run(world: World) -> void:
 				mode == World.NavMode.DIRECT
 				and (
 					checked[row] == CHECK_NOW
-					or (checked[row] == -1 and (tick + ids[row]) % period == 0)
+					or (checked[row] == -1 and (tick + stagger[row]) % period == 0)
 				)
 			):
 				mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
@@ -422,7 +426,8 @@ static func _end_order(world: World, row: int) -> void:
 ## The rest of what follows a field is here too (ADR 0013 section 1), all at event cadence:
 ## - `nav_next` of a FIELD unit is set (_refresh_next) on the tick its field completes (`nav_next`
 ##   is -1 and the field is complete, before the step), on the tick the step takes the unit into a
-##   new tile, and on the unit's line-check turn ((tick + id) % period), so that a field the cache
+##   new tile, and on the unit's refresh turn ((tick + id) % period; it keeps the id, only the
+##   DIRECT and CHASE line checks moved to `stagger`, row 125), so that a field the cache
 ##   re-integrated after a map change (it serves the old costs until the swap, and stays
 ##   `complete`) sends the unit on within a period. All of it waits for a complete field: while it
 ##   is pending there is nothing to look up and nothing to re-key. A lookup that names no tile

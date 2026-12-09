@@ -276,6 +276,7 @@ int64_t Pass::engage() {
 	const ArrayView<int32_t> goal_x = rows_.goal_x;
 	const ArrayView<int32_t> goal_y = rows_.goal_y;
 	const ArrayView<const int32_t> stances = rows_.stance;
+	const ArrayView<const int32_t> stagger = rows_.stagger;
 	const ArrayView<const int32_t> exits = rows_.exit_left;
 	const ArrayView<const int32_t> type_acquire = types_.acquire;
 	const ArrayView<const int32_t> type_weapon = types_.weapon;
@@ -328,7 +329,7 @@ int64_t Pass::engage() {
 			mode = order == IDLE ? NONE : DIRECT;
 			reset_row(row, mode);
 		}
-		if ((order != ATTACK_MOVE && order != ATTACK) || (tick + ids.get(row)) % period != 0) {
+		if ((order != ATTACK_MOVE && order != ATTACK) || (tick + stagger.get(row)) % period != 0) {
 			continue;
 		}
 		if (order == ATTACK) {

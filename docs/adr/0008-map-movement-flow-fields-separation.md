@@ -464,6 +464,24 @@ as unchecked by every other reader; no new column), so the pause is one tick and
 line-check period; any other stay resets `nav_cell` to -1 as before. Integers only, no division; one-axis and no-axis cases are
 unchanged. GDScript (`Movement.integrate`) and the C++ kernel (`core/integrate.cpp`) do the same.
 
+Note (2026-12-09, row 125 "neutral line-check stagger"; amends §2 "line check" and ADR 0009 §3's
+chase line; STATE_FORMAT 13): the accepted text staggered the line check on `(tick + id) %
+line_check_period_ticks`, `id` being the global `World.next_id`. In a mirrored setup seat 1 holds ids
+1..n and seat 2 n+1..2n, so the two seats' turns are out of phase whenever `n % period != 0`: in the
+default group move (period 5) one seat asked for its field at tick 1 and the other at tick 4, and
+its first field was ready at 18 against 16. A rule that gives the same seat-relative phase to both
+seats has to key on something the seats share, so each unit now carries `stagger`, its ordinal among
+its owner's spawns (a row column, set once in `World.add_unit` from the per-owner counter
+`spawned[owner]`, which then counts up; buildings and every spawned row count; the neutral owner 0
+and any owner an unprepared world names have their own slots; a squad that leaves a carrier takes a
+fresh ordinal). Both are state: hashed, in `WorldShape`, `STATE_FORMAT` 12 -> 13. The turn is `(tick
++ stagger[row]) % line_check_period_ticks` in the DIRECT check (`Movement.run`, GDScript only), and
+in the engage line check (`Targeting`, and its twin `core/targeting.cpp`, which reads the column),
+so `DIRECT` and `CHASE` stay on one turn. A crowd of one seat still spreads over the period, as
+consecutive ordinals cover every residue. Not changed here, still on `id`: the retarget scan
+(`(tick + id) % retarget_period_ticks`), Harvest, Mend, and the `nav_next` refresh turn in
+`Movement.integrate` and `core/integrate.cpp`; they are follow-up rows.
+
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
 producer (`exit_left > 0`) steps through the producer's own footprint without the destination
 test, the push, arrival or field upkeep; only its last step, onto the open exit tile, is tested as

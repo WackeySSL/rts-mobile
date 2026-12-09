@@ -70,7 +70,7 @@ const LESSON: String = "res://data/tutorial/basics.tres"
 ## Re-pinned for P812 (exception 31, ADR 0061) on the tree with STATE_FORMAT 11 (P852). Ticks
 ## 1193 and 1220 and the words unchanged. Before: 5528922457717748032 landscape and
 ## -3292726739676181576 portrait.
-const GOLDEN_TICKS: int = 1193
+const GOLDEN_TICKS: int = 1194
 ## Re-pinned for TUT1 on the merged tree: the guide eases the camera to an off-screen subject at a
 ## beat's start, and upright a Basics beat starts with its subject off the screen, so the portrait
 ## ticks and hash moved; the command words and the landscape run did not. Before: 1220 ticks and
@@ -92,9 +92,13 @@ const GOLDEN_TICKS: int = 1193
 ## on `origin/main` at 942d6ed85: the ticks and the words are equal, and every old section's
 ## content, hashed without its tag, is equal in both sizes. Before: -7689414321166958455 landscape
 ## and -2854302848956694413 portrait.
-const GOLDEN_HASH: int = 6972233278649758614
-const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = 4772164611252919885
+## Re-pinned for row 125 (neutral line-check stagger; STATE_FORMAT 13 and the line-check phase of
+## every unit): the lesson takes 1 tick more landscape and 2 more portrait, the command words did
+## not move. Before: 1193 ticks and 6972233278649758614 landscape, 1195 ticks and
+## 4772164611252919885 portrait.
+const GOLDEN_HASH: int = 7667063491279215341
+const GOLDEN_TICKS_PORTRAIT: int = 1197
+const GOLDEN_HASH_PORTRAIT: int = -7040584349349456428
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -132,7 +132,13 @@ Where this file and an ADR disagree, the ADR wins; fix this file.
 ## Movement and pathfinding
 - Tile grid with passability per movement class (foot, wheeled, tracked).
 - Units steer straight while the line to their goal is clear, checked staggered every
-  `line_check_period_ticks`. A flow field is used only when the straight line is blocked.
+  `line_check_period_ticks`, on the turn `(tick + stagger) % period`. `stagger` is the row column
+  (`STATE_FORMAT` 13, row 125) holding the unit's ordinal among its owner's spawns, set in
+  `World.add_unit` from the hashed per-owner counter `spawned[owner]` (a `PLAYER_ARRAYS` entry, any
+  owner including the neutral 0), so the seats of a mirrored setup share their phases. The DIRECT
+  check (`Movement.run`) and the engage check (`Targeting`, C++ twin reading the column) use it;
+  the retarget scan, Harvest, Mend and the `nav_next` refresh still use the id (follow-up rows).
+  A flow field is used only when the straight line is blocked.
 - Flow fields per (goal cell, movement class, `map_version`): integer Dijkstra, time-sliced by
   `flow_cells_per_tick` (every working field takes an equal share each round, the odd cells going to
   the lowest slots; request order decides nothing, row 99, ADR 0008 §3's note), double-buffered (units read `cost`
