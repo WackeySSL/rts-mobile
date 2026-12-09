@@ -9,6 +9,7 @@ extends GdUnitTestSuite
 ## runner looks like when they run, as test_perf_arena.gd's do.
 
 const Rig: GDScript = preload("res://tests/ui/support/arena_rig.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 ## The framing of data/scenarios/perf_arena.tres: the centre of tile (32, 32) under the 2:1
 ## projection (P117) at the arena's start zoom.
 const FRAMED_POSITION: Vector2 = Vector2(0.0, 1040.0)
@@ -17,10 +18,22 @@ const FRAMED_ZOOM: Vector2 = Vector2(0.75, 0.75)
 var _calls: Array[String] = []
 var _max_fps_before: int = 0
 var _arenas: Array[Node2D] = []
+var _window_size_before: Vector2i
 
 
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
+
+
+## Each case runs in a landscape window of its own, whatever an earlier suite left: an upright
+## window makes PerfHud call the run invalid (`portrait`), which these cases do not test (#1090).
 func before_test() -> void:
 	_max_fps_before = Engine.max_fps
+	get_window().size = ScreenSizes.LANDSCAPE[0]
 	CommandQueue.clear()
 
 
