@@ -66,9 +66,9 @@ const AIR_END_PIN: int = 7
 ## at an aircraft 497; the last kill of the run was at 872 and the last shot at 889, but those were
 ## ground units). Re-premised for row 131 (scenario data only): the two Burst Stacks moved from
 ## (28, 30) and (35, 30) to (28, 33) and (35, 33), three tiles south (a first try at (22, 33)
-## and (41, 33) put them inside a rifle squad's spawn grid, which test_defs_data refuses), so the fight is back at the
-## run's end: 25 bombs, 283 shots
-## of the aircraft gun, 12 of the Burst Stacks, 21 from the ground at aircraft, seven aircraft left,
+## and (41, 33) put them inside a rifle squad's spawn grid, which test_defs_data refuses), so the
+## fight is back at the run's end: 25 bombs, 283 shots of the aircraft gun, 12 of the Burst
+## Stacks, 21 from the ground at aircraft, seven aircraft left,
 ## the last bomb at tick 780, the last aircraft-gun shot at 892, the last Burst Stack shot at 819
 ## and the last ground shot at an aircraft at 867. The lower bounds are those counts less the margin
 ## again (25 - 7, 283 - 71, 12 - 3, 21 - 6), the two ticks stand between bounds of about the same
