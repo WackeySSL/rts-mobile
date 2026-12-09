@@ -442,7 +442,7 @@ func _act(beat: TutorialBeatDef) -> void:
 			_harvest()
 		TutorialConditions.Kind.ENEMY_LOSSES, TutorialConditions.Kind.MATCH_WON:
 			_attack()
-		TutorialConditions.Kind.ZOOM_LEVEL:
+		TutorialConditions.Kind.ZOOM_LEVEL, TutorialConditions.Kind.ZOOM_AT_LEAST:
 			await _zoom(beat.value)
 		TutorialConditions.Kind.CAMERA_PANNED:
 			_pan()

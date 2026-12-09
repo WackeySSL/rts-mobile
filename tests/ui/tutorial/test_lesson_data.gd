@@ -178,7 +178,7 @@ func test_every_beat_has_a_condition_kind_and_parameters_that_fit_it() -> void:
 			assert_int(beat.budget_s).override_failure_message(label).is_greater(0)
 			assert_int(beat.delay_ticks).override_failure_message(label).is_greater_equal(0)
 			match beat.kind:
-				TutorialConditions.Kind.ZOOM_LEVEL:
+				TutorialConditions.Kind.ZOOM_LEVEL, TutorialConditions.Kind.ZOOM_AT_LEAST:
 					assert_int(beat.value).override_failure_message(label).is_between(0, zooms - 1)
 				TutorialConditions.Kind.UNFOLD_OPEN, TutorialConditions.Kind.UNFOLD_CLOSED:
 					assert_bool(UNFOLDS.has(beat.value)).override_failure_message(label).is_true()

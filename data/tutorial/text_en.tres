@@ -82,7 +82,7 @@ words = PackedStringArray(
 "Basics",
 "Welcome, commander. Credits, power and the menu button are up here. Tap Next.",
 "Drag one finger across the map to move the view.",
-"Pinch your fingers apart to zoom in. The view settles on one of three zoom levels.",
+"Pinch your fingers apart to zoom in. The view settles on one of four zoom levels.",
 "Your power is back, and so is the radar. Tap it: the whole map unfolds, and a tap or drag on it jumps the view there. With units selected, hold a finger on it to send them there.",
 "Black ground is unexplored and dim ground is out of sight. You only see enemies where your units see now. Tap Next.",
 "Press and hold on the ground, then drag a box round your squads to select them.",
