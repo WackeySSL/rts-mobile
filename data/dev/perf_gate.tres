@@ -168,5 +168,10 @@ bases_golden_hex = PackedStringArray("6d2e62df00b1d4fd", "8ae6475852ce9b26", "d9
 ; Re-pinned for row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) on the air arena, on top of row 131: every checkpoint moves
 ; (the rows moved: tests/sim/test_relief_flat_maps.gd). Twin and kernel end on the same hashes.
 ; Before: 89eaae9901670bcf 40eadb8cf1771d7e 9d0eac1a864e04dc 095ee7030a2364d0 84dcce14a80411c5 de1cdfe5abd5f082
+; Re-pinned for row 141 (the air arena's structural premise: a second Flight Yard for each side at (14, 30) and (47, 30), a Torchjet queued for
+; each side at tick 420 (built by about tick 720) and an attack-move at tick 730 that sends everyone, the new Torchjets with them, at the other
+; side's aircraft over the middle, so the air fight lasts to the run's end whatever the targeting and line-check phase; data/scenarios/perf_air.tres
+; only, no rule or definition changes, STATE_FORMAT stays 13). Every checkpoint moves. Twin and kernel end on the same hashes.
+; Before: c3667432bf007dd6 90ba900ad3ce022b 025bdb69d4df7fdf c777d6e4afd87f82 15a657a6b1fc7e3c 54a73ccbb998660a
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-air_golden_hex = PackedStringArray("c3667432bf007dd6", "90ba900ad3ce022b", "025bdb69d4df7fdf", "c777d6e4afd87f82", "15a657a6b1fc7e3c", "54a73ccbb998660a")
+air_golden_hex = PackedStringArray("0e15a72aebd67c3e", "7ffb404c52893237", "e3a1c9f51e5ebcde", "b26e49eb4304f7cb", "a42de396069e7a29", "882b75e60f126a7c")
