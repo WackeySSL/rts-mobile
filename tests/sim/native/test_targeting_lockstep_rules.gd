@@ -117,11 +117,14 @@ const SHORT_FLOORS: Dictionary[StringName, int] = {
 ## The three open-field runs together, measured: 951 segments with `ay * dx` over 2^31 and 8,521
 ## rows looked at over 2^31 squared milli apart (the long guns), 3,201 line tests (3,097 re-tests,
 ## 40 blocked), 55,956 locked rows, 553 fallbacks, 22,558 holding, 7,825 candidates.
+## Row 99 (FlowCache serves every working field an equal share, so units steer DIRECT for longer
+## and check the line less often): the three runs now measure 1,869 line tests (1,773 re-tests),
+## so those two floors are 1,240 and 1,180 (two thirds, as before).
 const OPEN_FLOORS: Dictionary[StringName, int] = {
 	&"wide_lines": 634,
 	&"wide_d2": 5680,
-	&"line_checks": 2130,
-	&"retests": 2060,
+	&"line_checks": 1240,
+	&"retests": 1180,
 	&"blocked": 26,
 	&"locked": 37300,
 	&"fallbacks": 368,

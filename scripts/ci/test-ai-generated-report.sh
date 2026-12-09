@@ -34,6 +34,7 @@ refused() { printf '{"type":"%s","size":%d,"seed":%d,"refused":true,"problems":[
 
 report good.json "$(played map_3 56 1 timeout '[]' 4800),$(played map_3 56 2 victory '[]' 5100),$(played map_3 56 3 timeout '[]' 4500)"
 check "all passed" 0 good.json "| map_3 | 56 | 3 | 0 | 3 | 4800 | 5100 | 0 | 1 | 3 | 6 |"
+check "the bars" 0 good.json "judged at tick 7500, a generated map's first wave at tick 8115 (the all-in) and its first kill by the match end."
 # The dock walk (P697g-0): the lower median of the sides' walks, a side with none (-1) left out;
 # a report from before the column (no `dock_walk`) shows "-".
 walker() { printf '{"player":%d,"stall_attacks":0,"stall_scouts":0,"dock_walk":%d}' "$@"; }

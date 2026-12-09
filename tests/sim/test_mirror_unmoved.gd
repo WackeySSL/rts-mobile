@@ -12,13 +12,16 @@ extends GdUnitTestSuite
 ## section's content hashed without its tag is equal to `origin/main`'s at 942d6ed85 after the 900
 ## ticks on all four maps; only the three new columns differ. Before: 3761639883923837411,
 ## 8394807321502105371, 3510035112849468906, -3366028778219846336.
+## Re-taken for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008
+## section 3's note): Heron Fords renew moved (6396323866777948913 before); the other three did not.
+## FlowCache is the only rule in the diff.
 const SEED: int = 42
 const TICKS: int = 900
 const BEFORE: Dictionary[String, int] = {
 	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": -6563198393201562020,
 	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": -5340506452915374988,
 	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": -4177142749026109532,
-	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": 6396323866777948913,
+	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": 8256751848213021544,
 }
 
 

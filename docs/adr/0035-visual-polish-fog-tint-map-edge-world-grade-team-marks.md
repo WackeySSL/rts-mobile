@@ -44,6 +44,28 @@ reads §3 ("ADR 0027 §9's life budget" in the Context's budgets is right as it 
 changed with P200b, as the plan assigns it; HOW_TO_PLAY's row still changes with P215. No accepted
 text changed.
 
+Status note (2026-12-09, row 101 "3 ja", plan row P216; the text above stands where this does not
+change it): §2 is built as `MapEdge.gd`, a `Sprite2D` at z 4 after `FogLayer` in `scenes/main.tscn`
+and `scenes/dev/perf_arena.tscn`, with the look Michael approved on the row 101 proof sheet (an image
+mock over a real Kestrel Flats capture):
+- **Design:** the runtime mask, not a bake. ADR 0053's ground draws nothing outside the map, so the
+  skirt carries its own colour: one RGBA8 picture, 2 texels to a tile, over the map and a 4-tile
+  margin, made once per match from `snapshot.terrain` (the colour of the nearest edge cell's terrain
+  is the mean of its kit's base piece, else `TerrainPalette`), filtered linearly, one draw call, no
+  per-frame work. Texel centres lie on the tile lines, so the edge itself is a centre: the filter
+  never blends the translucent veil into the opaque skirt, which would show the clear colour as a
+  dark seam. A bake in `tools/prerender` would cost page rows for every look and map size.
+- **Values** (`@export` on the node, STYLE.md "Map edge"): mist #46525E; the mist share is 35 % at
+  the edge, 85 % at 2 tiles out, then melts into the off-map colour (`GroundLayer.OFF_MAP_COLOR`)
+  by 4 tiles; inside, a veil of 35 % at the edge fading to 0 over 2 tiles, on the ground (z 4, under
+  every unit and building). The inner veil's 0.6 ceiling in the bullet above is 0.35 now; the
+  outer band's grey-level rule is met by the mist share, not a separate band colour. Smoothstep
+  curves; the corner is round (the straight distance past a corner).
+- **Unchanged:** the camera clamp (the centre may still stand on the edge, and the skirt fills the
+  rest of the screen up to 4 tiles), picking, the minimap, the clear colour's one writer.
+- **Not built:** the `WorldGrade` and its `CanvasModulate` (superseded by ADR 0053), so §7's figures
+  gain one call, not two: `PerfBases` is 21 / 22 / 28 (20 / 21 / 27 plus `MapEdge`), not 18 / 19 / 25.
+
 ## Context
 - **The board** (art-director, Figma "Polish proposals", 2026-11-09): 1 contact shadows and ambient
   occlusion, 2 selection ring and health bar, 3 team-colour pad, 4 build cards, 5 ground variety,
@@ -86,6 +108,11 @@ Color` on `FogLayer` (`game/view/FogLayer.gd`), not in `data/look_settings.tres`
 exports; `FogLayer` writes it into the colour bytes of every texel at a rebuild, and `WallLayer`
 reads the same field to tint a dimmed wall (ADR 0053 A6), so there is one source. §5's file stays
 unbuilt. No accepted text changed.
+
+Status note (2026-12-09, the P215 follow-up, lane s7): `GhostMemoryLayer` (the last-seen buildings,
+z 12) now reads the same `FogLayer` (a wired `fog` field) and takes a dimmed wall's colour,
+`IsoAtlas.state_colour(true, explored_alpha, fog_rgb)`, in place of the black `1 - explored_alpha /
+255`, so the ghosts lie under the veil's tint too. No accepted text changed.
 
 ### 2. The map's edge (new; amends ADR 0023 §2's z table)
 - `MapEdge` (a `Sprite2D` or one textured polygon, `game/view/MapEdge.gd`) at z 4, after `FogLayer`

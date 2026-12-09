@@ -37,23 +37,26 @@ const BUILDINGS: int = 6
 ## projectiles in flight. `PerfBounds.load_violations` allows P49a's margin either side.
 const ALIVE_END_PIN: int = 26
 const PROJ_PEAK_PIN: int = 25
-## The aircraft the arena starts with (8 for each side) and what the run left of them.
+## The aircraft the arena starts with (8 for each side) and what the run left of them (6 until row
+## 99; FlowCache's even service changes when the ground anti-air reaches its firing positions).
 const AIRCRAFT: int = 16
-const AIR_END_PIN: int = 6
-## The air activity of the seed-42 run, from the run itself (21 bombs, 197 shots of the aircraft
-## gun, 36 of the Burst Stacks, 21 of the rocket squads at aircraft): the lower bounds of the shots
-## counted are the measured count less P49a's margin, and the last bomb (tick 482) and the last
-## shot of the aircraft gun (tick 548) stand between the bounds below. The air fight ends about tick
-## 550, not at the run's end: the aircraft are dead or at their pads by then, and the ground fire at
-## them stops with them. `AA_SHOTS_MIN` is the Burst Stacks' own.
-const BOMBS_MIN: int = 15
-const AIR_SHOTS_MIN: int = 147
-const AA_SHOTS_MIN: int = 27
-const GROUND_TO_AIR_MIN: int = 15
-const LAST_BOMB_MIN: int = 450
-const LAST_BOMB_MAX: int = 520
-const LAST_AIR_GUN_MIN: int = 500
-const LAST_AIR_GUN_MAX: int = 600
+const AIR_END_PIN: int = 7
+## The air activity of the seed-42 run, from the run itself (24 bombs, 255 shots of the aircraft
+## gun, 39 of the Burst Stacks, 22 of the rocket squads at aircraft): the lower bounds of the shots
+## counted are the measured count less P49a's margin, and the last bomb (tick 776) and the last
+## shot of the aircraft gun (tick 900) stand between the bounds below. Re-measured for row 99
+## (FlowCache serves every working field an equal share, so the ground anti-air reaches its firing
+## positions at other ticks): before it the run had 21 bombs, 197, 36 and 21 shots, the last bomb at
+## tick 482 and the last aircraft-gun shot at 548, and the air fight ended about tick 550; now seven
+## aircraft live and the fight lasts to the run's end. `AA_SHOTS_MIN` is the Burst Stacks' own.
+const BOMBS_MIN: int = 18
+const AIR_SHOTS_MIN: int = 191
+const AA_SHOTS_MIN: int = 29
+const GROUND_TO_AIR_MIN: int = 16
+const LAST_BOMB_MIN: int = 745
+const LAST_BOMB_MAX: int = 810
+const LAST_AIR_GUN_MIN: int = 850
+const LAST_AIR_GUN_MAX: int = 900
 const BOMBS: StringName = &"drillhead_bombs"
 const AIR_GUN: StringName = &"torchjet_gun"
 const AA_GUN: StringName = &"burst_stack_gun"
@@ -169,8 +172,8 @@ func test_the_air_arena_stays_inside_its_counted_bounds() -> void:
 ## What the aircraft do, the same in every run: 16 at the start and never more, the pinned number
 ## left; bombs dropped, shots of the aircraft guns, shots of the Burst Stacks and shots of the
 ## rocket squads at aircraft, each at least its measured count less the margin; and the last bomb
-## and the last aircraft-gun shot inside the ticks they were last seen (the air fight ends about
-## tick 550, not at the end of the run).
+## and the last aircraft-gun shot inside the ticks they were last seen (since row 99 the air
+## fight lasts to the end of the run).
 func test_the_aircraft_bomb_fight_and_are_shot_at_by_the_ground_and_the_burst_stacks() -> void:
 	var first: Facts = _gd_facts[0]
 	for facts: Facts in _gd_facts + _native_facts:

@@ -50,9 +50,9 @@ func test_every_beat_carries_the_gesture_of_the_table() -> void:
 	assert_int(seen).is_equal(TABLE.size())
 
 
-## PINCH only with `ZOOM_LEVEL`, DRAG with `CAMERA_PANNED` or a vector of its own, a vector only on
-## a DRAG or BOX; BOX and DOUBLE_TAP only on a selecting beat on a tile; a tap never on a camera
-## beat, a NEXT beat or a control.
+## PINCH only with a zoom kind (`ZOOM_LEVEL`, `ZOOM_AT_LEAST`), DRAG with `CAMERA_PANNED` or a
+## vector of its own, a vector only on a DRAG or BOX; BOX and DOUBLE_TAP only on a selecting beat
+## on a tile; a tap never on a camera beat, a NEXT beat or a control.
 func test_a_gesture_fits_its_kind_and_its_anchor() -> void:
 	for id: StringName in LESSONS:
 		for beat: TutorialBeatDef in _lesson(id).beats:
@@ -62,12 +62,14 @@ func test_a_gesture_fits_its_kind_and_its_anchor() -> void:
 			assert_bool(vector and not moves).override_failure_message(label + " vector").is_false()
 			var camera: bool = (
 				beat.kind == TutorialConditions.Kind.CAMERA_PANNED
-				or beat.kind == TutorialConditions.Kind.ZOOM_LEVEL
+				or TutorialConditions.is_zoom(beat.kind)
 			)
 			match beat.gesture:
 				GESTURE.PINCH_OUT, GESTURE.PINCH_IN:
-					assert_int(beat.kind).override_failure_message(label).is_equal(
-						TutorialConditions.Kind.ZOOM_LEVEL
+					(
+						assert_bool(TutorialConditions.is_zoom(beat.kind))
+						. override_failure_message(label)
+						. is_true()
 					)
 				GESTURE.DRAG:
 					var pans: bool = beat.kind == TutorialConditions.Kind.CAMERA_PANNED
@@ -148,7 +150,7 @@ func test_every_map_action_beat_has_a_hint() -> void:
 			var label: String = "%s/%s" % [id, beat.id]
 			var from_kind: bool = (
 				beat.kind == TutorialConditions.Kind.CAMERA_PANNED
-				or beat.kind == TutorialConditions.Kind.ZOOM_LEVEL
+				or TutorialConditions.is_zoom(beat.kind)
 			)
 			var on_unit: bool = beat.anchor == TutorialBeatDef.Anchor.UNIT
 			unit_beats += int(on_unit)

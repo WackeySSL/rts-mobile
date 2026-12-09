@@ -127,36 +127,35 @@ func test_a_stack_splits_as_mirror_images_on_a_transpose_map(
 		assert_int(absi(world.push_x[row])).is_equal(push)
 
 
-## Mirrored refineries with a free tanker twice each earn the same in 3000 ticks on the transpose
-## fixture, within one load (a tanker's capacity, `type_harvest`) at every sample of 150 ticks and
-## at the end. The cadences that hang on a row's id ((tick + id) % period: the retry, the ore and
-## unload ticks and the line check) would shift one seat against the other by the gap of their ids,
-## so the test sets them to 1; the rest is geometry, the ties above. Not to the credit: FlowCache
-## integrates fields in request order, so the second seat's first field can complete a tick later
-## and one load can land a sample apart. That order bias is the P195g family (the lead's log row
-## 99), not this rule's.
+## Mirrored refineries with a free tanker twice each earn exactly the same in 3000 ticks on the
+## transpose fixture, at every sample of 150 ticks and at the end. The cadences that hang on a
+## row's id ((tick + id) % period: the retry, the ore and unload ticks and the line check) would
+## shift one seat against the other by the gap of their ids, so the test sets them to 1; the rest
+## is geometry, the ties above. Before row 99 FlowCache integrated fields in request order, so
+## the second seat's first field completed a field's integration time (9 ticks here) after the
+## first seat's and one load could land a sample apart ("within one load"). FlowCache now serves
+## every working field an equal share at once, so both seats' fields complete in the same tick.
 func test_mirrored_refineries_earn_the_same_on_a_transpose_map() -> void:
 	for origin: Vector2i in ORIGINS:
 		var run: Dictionary = _harvest(origin)
 		var earned: Vector2i = run["earned"]
-		var load: int = run["load"]
 		assert_int(earned.x).is_greater(3000)
 		(
-			assert_int(absi(earned.x - earned.y))
+			assert_int(earned.x - earned.y)
 			. override_failure_message("%s: %s" % [origin, earned])
-			. is_less_equal(load)
+			. is_equal(0)
 		)
 		(
 			assert_int(run["worst"])
 			. override_failure_message("%s: worst gap at a sample" % origin)
-			. is_less_equal(load)
+			. is_equal(0)
 		)
 
 
 ## After 3000 ticks with the refinery of player 1 at `origin` and player 2's on the transpose, the
 ## cadences of the id switched off: "earned", the credits harvested by (player 1, player 2);
 ## "worst", the largest gap between the two at a sample every 150 ticks; "load", a tanker's
-## capacity.
+## capacity (no longer a tolerance).
 func _harvest(origin: Vector2i) -> Dictionary:
 	var world: World = _fixture()
 	world.harvest_retry_ticks = 1

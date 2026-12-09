@@ -110,14 +110,18 @@ func test_the_base_arena_stays_inside_its_phase_3_cost_bounds_in_all_six_runs() 
 		assert_int(twin.stats_max[stat]).override_failure_message(str(stat)).is_greater(0)
 
 
-## The native line stays inside `[bases]` of budget.cfg: the best mean and p95 at most 1.5 x the
-## worst calibrated min-of-3, and 900 ticks of 178 rows, the workload of the calibration. The
+## The native line stays inside `[bases]` of budget.cfg: the best mean and p95, each divided by the
+## run's own ref_ms (the runner's speed), at most 1.5 x the worst calibrated ratio, and 900 ticks of
+## 178 rows, the workload of the calibration. The ms headroom line prints as before. The
 ## budget is read from the file's own section, so the arena and the perf arena cannot swap limits.
 ## The report is empty exactly when the library is absent (an independent source), so a suite that
 ## lost its native runs cannot pass on an empty report. The headroom prints either way.
 func test_the_native_tick_stays_under_the_bases_budget() -> void:
 	var budget: Dictionary = PerfBudget.read(PerfBudget.PATH, PerfBudget.BASES_SECTION)
 	print(PerfBudget.status_line(_native_report, budget, "bases native", PerfBudget.ARENA_BASES))
+	var ratios: String = PerfBudget.ratio_line(_native_report, budget, "bases native")
+	if not ratios.is_empty():
+		print(ratios)
 	assert_bool(_native_report.is_empty()).is_equal(not ClassDB.class_exists(&"SimKernels"))
 	if _native_report.is_empty():
 		return

@@ -139,33 +139,44 @@ func test_eviction_takes_the_oldest_unreferenced_slot_and_a_full_cache_gives_min
 	_under_both(_eviction_takes_the_oldest_unreferenced_slot_and_a_full_cache_gives_minus_one)
 
 
-func _advance_serves_one_field_at_a_time_in_request_order(impl: int) -> void:
+## Row 99: every working slot advances by an equal share of the budget each call, whatever its
+## request number; the cells that do not divide go to the lowest slots, one each. Three fields of
+## 64 cells (slot 2 begins in the same call as the others) and calls of 40, 50 and 100 cells leave
+## the slots at 14/13/13, then 31/30/29 cells, so the third call completes slots 0 and 1 (slot 1
+## only because it gets the odd cell) and leaves slot 2 at 62 of 64.
+func _advance_gives_every_working_field_an_equal_share(impl: int) -> void:
 	var costs: PackedByteArray = _costs()
 	var cache: RefCounted = _rig(impl, 3)
 	for slot: int in 3:
 		cache.acquire([0, 63, 7][slot], FOOT, 0, 3 - slot)
 	assert_int(cache.advance(costs, 0) + cache.advance(costs, -4)).is_equal(0)
 	assert_int(cache.advance(costs, 40)).is_equal(40)
-	assert_array([cache.field(0).complete, cache.field(1).cell_count]).is_equal([false, 0])
-	# Field 0 needs 24 more cells; the other 26 go to field 1, and field 2 has not begun.
+	# All three began in the first call, in the same round, whatever their request numbers.
+	for slot: int in 3:
+		assert_int(cache.field(slot).cell_count).is_greater(0)
+		assert_bool(cache.field(slot).complete).is_false()
 	assert_int(cache.advance(costs, 50)).is_equal(50)
-	assert_array([cache.field(0).complete, cache.field(1).complete]).is_equal([true, false])
-	assert_array([cache.field(1).goal_cell, cache.field(2).cell_count]).is_equal([63, 0])
-	assert_int(cache.advance(costs, BIG)).is_equal(38 + 64)
+	assert_array([cache.field(0).complete, cache.field(1).complete]).is_equal([false, false])
+	assert_int(cache.advance(costs, 100)).is_equal(100)
+	(
+		assert_array([cache.field(0).complete, cache.field(1).complete, cache.field(2).complete])
+		. is_equal([true, true, false])
+	)
+	assert_int(cache.advance(costs, BIG)).is_equal(2)
 	for slot: int in 3:
 		assert_array(cache.field(slot).cost).is_equal(_lone(cache.key_goal[slot], FOOT, costs))
 	assert_int(cache.advance(costs, BIG)).is_equal(0)
-	# The request order is the order of the acquire() calls, not the slot order: the oldest slots
-	# (2, then 1) take the new keys, so slot 2 is begun first.
+	# The request order is still the order of the acquire() calls (the oldest slots, 2 then 1,
+	# take the new keys), but it no longer decides who is served: both begin in one call.
 	cache.recount(PackedInt32Array(), 0)
 	assert_int(cache.acquire(40, FOOT, 0, 10)).is_equal(2)
 	assert_int(cache.acquire(50, FOOT, 0, 11)).is_equal(1)
 	assert_int(cache.advance(costs, 10)).is_equal(10)
-	assert_array([cache.field(2).goal_cell, cache.field(1).goal_cell]).is_equal([40, 63])
+	assert_array([cache.field(2).goal_cell, cache.field(1).goal_cell]).is_equal([40, 50])
 
 
-func test_advance_serves_one_field_at_a_time_in_request_order() -> void:
-	_under_both(_advance_serves_one_field_at_a_time_in_request_order)
+func test_advance_gives_every_working_field_an_equal_share() -> void:
+	_under_both(_advance_gives_every_working_field_an_equal_share)
 
 
 ## A key the costs cannot integrate (the last class against costs one class short) completes at
@@ -180,6 +191,24 @@ func test_a_key_the_costs_cannot_integrate_completes_at_once_and_does_not_stall_
 	assert_int(cache.field(0).cost.count(UNREACHED)).is_equal(100)
 	assert_array(cache.field(1).cost).is_equal(_lone(7, FOOT, short_costs))
 	assert_int(cache.advance(short_costs, 100)).is_equal(0)
+
+
+## A field that completes at once and has `again` set is requested again, and the same call goes
+## on to begin it a second time: a round that settled nothing but began a field is not the end of
+## the call. One request for the key and one repeat make `requests` 2, and the slot ends ACTIVE.
+func _a_round_that_only_began_an_instant_field_goes_on_to_its_repeat(impl: int) -> void:
+	var rig: RefCounted = _rig(impl, 1)
+	rig.acquire(5, FOOT, 0, 1)
+	rig.flow.key_goal[0] = CELLS  # Off the map: begin() completes at once with nothing reached.
+	rig.flow.again[0] = 1
+	assert_int(rig.advance(_costs(), 100)).is_equal(0)
+	assert_array([rig.status[0], rig.requests, rig.again[0]]).is_equal(
+		[FlowCache.Status.ACTIVE, 2, 0]
+	)
+
+
+func test_a_round_that_only_began_an_instant_field_goes_on_to_its_repeat() -> void:
+	_under_both(_a_round_that_only_began_an_instant_field_goes_on_to_its_repeat)
 
 
 ## Slots 0 and 1 are unreferenced, 2 and 3 referenced. A new map version drops the first two (the
@@ -369,7 +398,7 @@ func test_a_dropped_slot_that_was_still_integrating_takes_no_more_budget() -> vo
 
 ## A waiting slot keeps its request number and a finished one takes the next, so the queue is not
 ## reordered: slot 0 was re-keyed after slot 1 and is still waiting, slot 1 had finished.
-func _invalidate_keeps_the_queue_order(impl: int) -> void:
+func _invalidate_numbers_the_requests_and_both_slots_begin_together(impl: int) -> void:
 	var costs: PackedByteArray = _costs()
 	var cache: RefCounted = _rig(impl, 2)
 	cache.acquire(1, FOOT, 0, 1)
@@ -383,11 +412,12 @@ func _invalidate_keeps_the_queue_order(impl: int) -> void:
 	assert_array(cache.requested).is_equal([3, 4])
 	assert_int(cache.requests).is_equal(4)
 	cache.advance(costs, 5)
-	assert_array(cache.status).is_equal([FlowCache.Status.ACTIVE, FlowCache.Status.WAITING])
+	# Both are served in the same call (an equal share each), not the older request alone.
+	assert_array(cache.status).is_equal([FlowCache.Status.ACTIVE, FlowCache.Status.ACTIVE])
 
 
-func test_invalidate_keeps_the_queue_order() -> void:
-	_under_both(_invalidate_keeps_the_queue_order)
+func test_invalidate_numbers_the_requests_and_both_slots_begin_together() -> void:
+	_under_both(_invalidate_numbers_the_requests_and_both_slots_begin_together)
 
 
 ## A map with more columns than rows (6 x 4, 24 cells): the cache hands its own cols and rows to
