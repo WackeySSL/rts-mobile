@@ -107,6 +107,23 @@ func test_the_rule_finds_a_cap_and_a_slab_and_lets_a_band_a_stripe_and_a_ring_pa
 		"box hull graphite 0 0 0 0.04 0.9 0.8", "box hull team 0 0 0.8 0.04 1.1 0.2"
 	]
 	assert_array(_plates(_parse(lintel))).override_failure_message("door lintel").is_empty()
+	# Row 114 (D2'): a head's team ring in two stacked halves under a ceramic eave covers itself.
+	var halves: Array[String] = [
+		"prism hull ceramic 0 0 0 0.5 0.5 0.3 sides=6",
+		"prism hull team 0 0 0.3 0.6 0.6 0.04 sides=6",
+		"prism hull team 0 0 0.34 0.6 0.6 0.04 sides=6",
+		"prism hull ceramic 0 0 0.38 0.62 0.62 0.02 sides=6",
+	]
+	assert_array(_plates(_parse(halves))).override_failure_message("two-piece ring").is_empty()
+	# A team roof split into two stacked plates is still a roof plate: no eave caps the upper one.
+	var split: Array[String] = [
+		"box hull olive 0 0 0 0.6 0.6 0.3",
+		"box hull team 0 0 0.3 0.4 0.4 0.02",
+		"box hull team 0 0 0.32 0.4 0.4 0.02",
+	]
+	assert_int(_plates(_parse(split)).size()).override_failure_message("split team roof").is_equal(
+		1
+	)
 
 
 ## The team primitives of `prims` that are roof plates, one description each.
@@ -128,9 +145,12 @@ func _plates(prims: Array[ArtPrim]) -> Array[String]:
 			if other == prim:
 				continue
 			if absf(other.z0 - lid) < REST:
-				covered += top.intersection(_footprint(other)).get_area()
+				# Team on team covers a face only as a ring's upper half (P647b, row 114 D2'): the
+				# same footprint, itself covered by a non-team primitive (the eave).
+				if other.material != ArtPalette.TEAM or _ring_half(prim, other, prims):
+					covered += top.intersection(_footprint(other)).get_area()
 			if other.material == ArtPalette.TEAM:
-				continue  # Team on team covers a face (a ring in two stacked halves), never caps one.
+				continue  # Team on team never caps a face.
 			if absf(other.z0 + other.size.z - prim.z0) < REST:
 				var base: Rect2 = _footprint(other)
 				cap = maxf(cap, top.intersection(base).get_area() / base.get_area())
@@ -141,6 +161,20 @@ func _plates(prims: Array[ArtPrim]) -> Array[String]:
 		if cap >= CAP or area > SLAB:
 			found.append("%s %s at %s z %.2f" % [prim.shape, prim.size, prim.centre, prim.z0])
 	return found
+
+
+## Whether `upper`, a team primitive resting on the team primitive `lower`, is the upper half of a
+## two-piece ring: the same footprint, and its own top covered by a non-team primitive (the eave).
+func _ring_half(lower: ArtPrim, upper: ArtPrim, prims: Array[ArtPrim]) -> bool:
+	var top: Rect2 = _footprint(upper)
+	if not top.is_equal_approx(_footprint(lower)):
+		return false
+	var lid: float = upper.z0 + upper.size.z
+	var covered: float = 0.0
+	for other: ArtPrim in prims:
+		if other.material != ArtPalette.TEAM and absf(other.z0 - lid) < REST:
+			covered += top.intersection(_footprint(other)).get_area()
+	return covered / top.get_area() >= OPEN
 
 
 ## Whether `plate` rests on a light-line plate (`lamp`, or Facet's `ceramic`) that is larger than it

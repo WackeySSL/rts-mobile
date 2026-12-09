@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## above its SVG box). Every pre-rendered sheet's head and turret boxes hold all the alpha of their
 ## PNG frames, and none is the whole canvas. Row 98 trims the loops and doors the same way.
 
-const TURNING: Array[StringName] = [&"head", &"turret"]
+const TURNING: Array[StringName] = [&"head", &"turret", &"head_dmg2"]
 ## The 1x1 head buildings, pre-rendered since P646b (Ironward) and P647b (Facet): at least these
 ## must be checked.
 const HEADS: Array[StringName] = [&"defence_turret", &"fossil_aa", &"renew_defence", &"renew_aa"]

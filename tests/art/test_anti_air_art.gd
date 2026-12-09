@@ -41,7 +41,7 @@ func test_a_sheet_has_a_body_a_head_in_16_directions_a_kritisk_patch_and_a_shado
 		assert_int(model.footprint).is_equal(1)
 		var sheet: IsoSheetDef = _index.sheet(id)
 		# The Facet tower's upper team ring chars at KRITISK (row 114, D2'): it has a `head_dmg2`.
-		var charred: bool = sheet.has_part(&"head_dmg2")
+		var charred: bool = id == &"renew_aa"
 		var parts: Array[String] = ["hull", "head", "dmg2", "shadow"]
 		if charred:
 			parts = ["hull", "head", "dmg2", "head_dmg2", "shadow"]
