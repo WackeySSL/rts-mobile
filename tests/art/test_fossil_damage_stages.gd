@@ -143,7 +143,9 @@ func test_the_key_share_of_each_stage_is_in_its_band() -> void:
 	var support: GDScript = load(SUPPORT) as GDScript
 	for id: StringName in IDS:
 		var model: ArtModel = load(MODELS % id) as ArtModel
-		var problems: PackedStringArray = support.share_problems(model)
+		var problems: PackedStringArray = support.share_problems(
+			model, (load(IsoIndex.PATH) as IsoIndex).sheet(id)
+		)
 		(
 			assert_array(Array(problems))
 			. override_failure_message("%s: %s" % [id, "; ".join(problems)])
@@ -263,7 +265,10 @@ func test_the_how_to_play_row_says_what_a_damaged_building_looks_like() -> void:
 				+ "picture and only smokes, except that a cracked gas tank also burns as a jet "
 				+ "(see the row above); under a third it shows "
 				+ "blown windows, soot and a broken corner, mast or wing, and part of it has "
-				+ "collapsed, you can see inside, and it burns where it is broken. A building under "
+				+ "collapsed, you can see inside, and it burns where it is broken. A defence tower "
+				+ "under a third of its health keeps its gun head and its barrels, but the upper half "
+				+ "of the head's team ring is scorched black, so the gun still turns above the wreck "
+				+ "with a thinner stripe of your colour. A building under "
 				+ "construction does not show it. An enemy building shows its damage only while you see "
 				+ "it; its dimmed picture in the fog shows the damage you last saw "
 				+ "(`building_stage_percent` in `data/life_settings.tres`)."

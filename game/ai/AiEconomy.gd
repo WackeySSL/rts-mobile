@@ -140,6 +140,8 @@ var _repair_wanted: bool = false
 ## rebuild); the threat value the army keeps; whether this run's wish keeps its price on hold.
 var _rebuild_percent: int = 0
 var _hold_order_only: bool = false
+## `AiDifficultyDef.ore_stage_aware`: DRY ore is passed over and the refinery aim is ranked again.
+var _ore_stages: bool = false
 ## `AiDifficultyDef.walk_after_refinery` (row 106): the plain fallback's walk order once a refinery
 ## stands complete; `_refineries_done` counts the complete ones each run.
 var _walk_after_refinery: bool = false
@@ -179,6 +181,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._repair_wanted = level.repair_retreat_percent > 0
 	economy._rebuild_percent = maxi(level.rebuild_army_percent, 0)
 	economy._hold_order_only = level.hold_order_only > 0
+	economy._ore_stages = level.ore_stage_aware > 0
 	economy._walk_after_refinery = level.walk_after_refinery > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
@@ -363,7 +366,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		_misses = 0
 		_dense_resume = 0
 		_dense_now = false
-	_orient(view, memory)
+	_orient(view, memory, view.is_refinery(head))
 	if (_misses >= slots or _dense_now) and not _dense.is_empty():
 		_place_dense(view, head, memory, out)
 		return
@@ -450,12 +453,15 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	if not view.is_refinery(head) or _harvester_type == _NONE or _harvester_type < 0:
 		return PackedInt32Array()
 	var kind: int = _own_kind(view)
+	var skip_dry: bool = _ore_stages and _any_wet(view, kind)
 	var ore: PackedInt32Array = PackedInt32Array()
 	for index: int in view.ore_cells.size():
 		var cell: int = view.ore_cells[index]
 		if not view.is_explored(cell):
 			continue
 		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue
+		if skip_dry and view.ore_stage(index) == OreStage.DRY:
 			continue
 		ore.append(cell)
 	var key: Vector3i = Vector3i(head, placed, ore.size())
@@ -633,16 +639,31 @@ static func _turned(off: Vector2i, turns: int) -> Vector2i:
 ## and 5, `_own_kind`): a field is one side's whole, and the other side's field is never the aim
 ## (P827 withdrew P814b's any-kind fallback). With no own cell explored yet the aim stays unset (a
 ## refinery goes by the plain spiral) and is taken at the first later PLACE that sees one; once
-## set it is kept.
-func _orient(view: PlayerView, memory: AiMemory) -> void:
-	if _turns >= 0 and _ore.x >= 0:
+## set it is kept, unless `_ore_stages` (plan row 104): then each PLACE of a `refinery` ranks it
+## again, passing over DRY cells while any known own-kind cell is not DRY.
+func _orient(view: PlayerView, memory: AiMemory, refinery: bool) -> void:
+	if _turns >= 0 and _ore.x >= 0 and not (_ore_stages and refinery):
 		return
 	var wide: int = view.type_foot_w[_hq_type] if _hq_type != _NONE else 1
 	var tall: int = view.type_foot_h[_hq_type] if _hq_type != _NONE else 1
 	var centre: Vector2i = Vector2i(_anchor.x * 2 + wide, _anchor.y * 2 + tall)
 	if _turns < 0:
 		_latch_turns(view, memory, centre)
-	_ore = _nearest_ore(view, memory, centre, _own_kind(view), _turns, _reflect)
+	var kind: int = _own_kind(view)
+	var skip_dry: bool = _ore_stages and _any_wet(view, kind)
+	_ore = _nearest_ore(view, memory, centre, kind, _turns, _reflect, skip_dry)
+
+
+## True when an explored ore cell of `kind` (-1: any) shows more than DRY (`PlayerView.ore_stage`):
+## only then is DRY ore passed over, so with every known cell dry the aim is what it was before.
+func _any_wet(view: PlayerView, kind: int) -> bool:
+	for index: int in view.ore_cells.size():
+		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
+			continue
+		var stage: int = view.ore_stage(index)
+		if stage >= 0 and stage != OreStage.DRY:
+			return true
+	return false
 
 
 ## The quarter turns and the frame of `_orient`, from the Headquarters' half-tile `centre`.
@@ -666,9 +687,16 @@ func _latch_turns(view: PlayerView, memory: AiMemory, centre: Vector2i) -> void:
 
 ## The explored ore cell of `kind` (-1: any kind) nearest the half-tile `centre`, a tie going to the
 ## one that comes first (row, then column) in the base's own frame (`turns`, `reflect`), turned
-## back: two mirrored bases then pick mirrored cells. (-1, -1) when no cell is ranked.
+## back: two mirrored bases then pick mirrored cells. `skip_dry` passes over the cells the player
+## sees DRY. (-1, -1) when no cell is ranked.
 static func _nearest_ore(
-	view: PlayerView, memory: AiMemory, centre: Vector2i, kind: int, turns: int, reflect: bool
+	view: PlayerView,
+	memory: AiMemory,
+	centre: Vector2i,
+	kind: int,
+	turns: int,
+	reflect: bool,
+	skip_dry: bool = false
 ) -> Vector2i:
 	var least: int = 1 << 40
 	var first: Vector2i = Vector2i.ZERO
@@ -680,6 +708,8 @@ static func _nearest_ore(
 			continue  # Ore the player has not seen is not known to it (GDD pillar 4).
 		if kind >= 0 and index < view.ore_kind.size() and view.ore_kind[index] != kind:
 			continue  # The other faction's kind: its tankers would never take it.
+		if skip_dry and view.ore_stage(index) == OreStage.DRY:
+			continue  # Mined out as the player sees it (plan row 104).
 		var off: Vector2i = Vector2i(
 			cell % view.map_cols * 2 + 1 - centre.x, cell / view.map_cols * 2 + 1 - centre.y
 		)

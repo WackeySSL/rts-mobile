@@ -141,6 +141,12 @@ extends Resource
 ## budget only for the next step of its build order, not for the loop's extras or anti-air.
 @export var rebuild_army_percent: int = 0
 @export var hold_order_only: int = 0
+## Depleted ore (plan row 104, Michael 2026-12-09; off by default like the fields above, so the
+## frozen files play as before): 1 has `AiEconomy` read the stage a player sees of each explored ore
+## cell (`PlayerView.ore_stage`) and pass over DRY cells when it aims a refinery, unless every known
+## own-kind cell is DRY, and rank the aim again at each refinery it places instead of keeping the
+## first one for the match.
+@export var ore_stage_aware: int = 0
 ## Refinery fallback order (plan row 106; 0 by default like the fields above, so the frozen files
 ## play as before): 1 = a refinery that reaches the plain dense fallback once the side has a
 ## complete refinery tries the tiles in walk order from the known own-kind ore (`AiEconomy`'s

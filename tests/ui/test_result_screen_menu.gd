@@ -392,9 +392,11 @@ func _screen() -> ResultScreen:
 
 
 ## The text of every visible label directly in `box`, in order.
+## The shown labels of the XP box in reading order (NS21: the gain and the rank share their rows
+## with RANK UP and the numbers), RANK UP left out: gain, rank, numbers.
 func _texts(box: Node) -> Array[String]:
 	var out: Array[String] = []
-	for child: Node in box.get_children():
-		if child is Label and (child as Label).visible:
+	for child: Node in box.find_children("*", "Label", true, false):
+		if (child as Label).is_visible_in_tree() and child.name != &"RankUp":
 			out.append((child as Label).text)
 	return out
