@@ -574,6 +574,12 @@ func _lift_entry(entry: Entry, x: int, y: int) -> void:
 		entry.shadow.position = shift
 		if entry.body != null and entry.body.visible:  # A Marker's building has no blob (P687e).
 			_dress_blob(entry)
+	elif entry.shadow != null and entry.shadow.get_parent() == entry.node:  # Back down to lift 0.
+		entry.node.remove_child(entry.shadow)  # Its own shadow again, under the sort, as when made.
+		decals.add_shadow(entry.shadow)
+		entry.shadow.position = entry.node.position
+		world_sort.dress(entry.shadow, entry.sheet, SHADOW)
+		world_sort.show_frame(entry.shadow, entry.sheet, SHADOW, NO_FRAME, entry.owner_id)
 
 
 ## Shows on the entry's shadow the blob of its footprint (P687e, `ShadowBlob`), sized for it (its
