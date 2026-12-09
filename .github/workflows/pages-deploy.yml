@@ -23,17 +23,17 @@ defaults:
     shell: bash
 
 jobs:
-  deploy:
+  # Two jobs, as GitHub's Pages starter workflow has them (row 137): build checks out gh-pages and uploads the
+  # artifact, and deploy starts only when build has finished. With both steps in one job, deploy-pages asked for the
+  # artifact under a second after upload-pages-artifact had finalized it, and on 2026-12-09 8 of the 20 latest runs
+  # failed with "No artifacts named github-pages-1 were found" (runs 48325996390 to 48367334039): the run's artifact
+  # list had not caught up yet. A finished job's artifacts are listed when the next job starts.
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read # check out gh-pages
-      pages: write # deploy to Pages
-      id-token: write # deploy-pages identifies the run with an OIDC token
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +52,18 @@ jobs:
           path: site
           name: github-pages-${{ github.run_attempt }}
 
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # deploy to Pages
+      id-token: write # deploy-pages identifies the run with an OIDC token
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:

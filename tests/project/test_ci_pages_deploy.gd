@@ -4,7 +4,8 @@ extends GdUnitTestSuite
 ## see by eye:
 ##  - the deploy workflow runs by dispatch on main only, in the github-pages environment, in group
 ##    pages-deploy that never cancels a running deploy, with the Pages actions pinned by SHA, and
-##    uploads and deploys an artifact named per attempt, so a re-run can deploy (row 118);
+##    uploads and deploys an artifact named per attempt, so a re-run can deploy (row 118), in two
+##    jobs, the deploy after the upload's job has finished (row 137);
 ##  - no other workflow may deploy Pages (no `pages: write`), and each one that pushes to gh-pages
 ##    may dispatch the deploy (`actions: write`);
 ##  - pages-publish.sh and pages-squash.sh dispatch the deploy and never ask for a Pages build;
@@ -46,6 +47,32 @@ func test_the_deploy_runs_by_dispatch_on_main_and_never_cancels_a_running_deploy
 	var artifact: String = "github-pages-${{ github.run_attempt }}"
 	assert_bool(text.contains("          name: %s\n" % artifact)).is_true()
 	assert_bool(text.contains("          artifact_name: %s\n" % artifact)).is_true()
+
+
+## Row 137: the upload and the deploy are two jobs, build then deploy (`needs: build`), each on
+## main only, so deploy-pages asks for the artifact only once the job that uploaded it has finished
+## (in one job it asked under a second after the upload and failed "No artifacts named
+## github-pages-1", 8 of 20 runs on 2026-12-09). Each job holds only the grants it needs.
+func test_the_upload_and_the_deploy_are_two_jobs_and_the_deploy_waits_for_the_upload() -> void:
+	var text: String = FileAccess.get_file_as_string(DEPLOY)
+	var build_at: int = text.find("\n  build:\n")
+	var deploy_at: int = text.find("\n  deploy:\n    needs: build\n")
+	assert_int(build_at).is_greater(0)
+	assert_int(deploy_at).is_greater(build_at)
+	var build: String = text.substr(build_at, deploy_at - build_at)
+	var deploy: String = text.substr(deploy_at)
+	for job: String in [build, deploy]:
+		assert_bool(job.contains("    if: github.ref == 'refs/heads/main'\n")).is_true()
+	assert_bool(build.contains("uses: actions/checkout@")).is_true()
+	assert_bool(build.contains("uses: actions/upload-pages-artifact@")).is_true()
+	assert_bool(build.contains("uses: actions/deploy-pages")).is_false()
+	assert_bool(build.contains("      contents: read")).is_true()
+	assert_bool(build.contains("pages: write")).is_false()
+	assert_bool(build.contains("id-token")).is_false()
+	assert_bool(deploy.contains("uses: actions/deploy-pages@")).is_true()
+	assert_bool(deploy.contains("uses: actions/upload-pages-artifact")).is_false()
+	assert_bool(deploy.contains("      name: github-pages\n")).is_true()
+	assert_bool(deploy.contains("contents:")).is_false()
 
 
 func test_the_pages_actions_are_pinned_by_sha() -> void:
