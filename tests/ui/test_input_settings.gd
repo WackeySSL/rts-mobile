@@ -15,7 +15,7 @@ func _table() -> Dictionary[String, Variant]:
 		"double_tap_slop_dp": 32.0,
 		"hit_radius_dp": 24.0,
 		"group_assign_ms": 500,
-		"zoom_levels": PackedFloat32Array([0.75, 1.0, 1.5]),
+		"zoom_levels": PackedFloat32Array([0.75, 1.0, 1.5, 2.0]),
 		"zoom_start_index": 1,
 		"pinch_overshoot": 0.15,
 		"zoom_snap_ms": 150,
@@ -58,6 +58,9 @@ func test_zoom_levels_are_strictly_ascending_with_1_0_among_them_and_the_start_i
 		assert_float(levels[i]).is_greater(levels[i - 1])
 	assert_int(levels.find(1.0)).is_greater_equal(0)
 	assert_float(levels[settings.zoom_start_index]).is_equal(1.0)
+	# ADR 0050 section 6 (P634): four levels, 2.0 appended, so the start stays index 1.
+	assert_array(Array(levels)).is_equal([0.75, 1.0, 1.5, 2.0])
+	assert_int(settings.zoom_start_index).is_equal(1)
 
 
 ## The two-tap Sell's timing hangs together (ADR 0037 section 3): the gap from the first release to

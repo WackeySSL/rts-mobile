@@ -14,7 +14,7 @@ body = "Drag one finger across the screen to pan the camera."
 script = ExtResource("3_ent")
 id = &"camera-pinch"
 title = "Zoom"
-body = "Pinch with two fingers to zoom in or out. When you let go, the view settles on the nearest of three zoom levels."
+body = "Pinch with two fingers to zoom in or out. When you let go, the view settles on the nearest of four zoom levels."
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("3_ent")
