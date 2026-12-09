@@ -70,12 +70,15 @@ const TICKS: int = 600
 ## with them); Curlew Crags and Heron Fords did not. Before: perf_arena 015d1e9b2b9aa6a0, perf_bases
 ## 6d841d4f23cfbaf0, perf_air 8df2aa3ae411478a (main's, after row 131), kestrel
 ## 7495fadfb98d3164, tutorial_basics 22c3a46a2f50bb99.
+## Re-pinned for row 141 (the air arena's structural premise: two more Flight Yards, two queued
+## Torchjets and a second attack-move in perf_air.tres, scenario data only): only perf_air moved,
+## f9a3796f83770cd2 -> 496f727fee193bde.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "f28168c64e96feb9",
 	"res://data/scenarios/perf_bases.tres": "0f31f9bfa95f10fa",
-	"res://data/scenarios/perf_air.tres": "f9a3796f83770cd2",
+	"res://data/scenarios/perf_air.tres": "496f727fee193bde",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "0fef7c8c24a3955f",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
 	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",

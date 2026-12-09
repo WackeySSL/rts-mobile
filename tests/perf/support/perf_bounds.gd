@@ -49,10 +49,13 @@ const MEASURED_MEMORY_CHECKS: int = 28
 ## another layer (ADR 0036 section 4, the tally probe's `other_layer`). They carry P49a's margin.
 ## Re-measured for row 131 (the Burst Stacks moved to (28, 33) and (35, 33)): 33, 2,196, 9,566 and
 ## 60 (2,223, 9,936 and 66 until then; line_checks unchanged).
+## Re-measured for row 141 (the structural premise: a second Flight Yard and a late Torchjet per
+## side, so the aircraft fight to the run's end): 33, 2,242, 9,566 and 64 (2,196 and 60 until then;
+## line_checks and fog_cells unchanged: the maxima are of ticks the new rows do not change).
 const MEASURED_AIR_LINE_CHECKS: int = 33
-const MEASURED_AIR_TARGET_CANDIDATES: int = 2196
+const MEASURED_AIR_TARGET_CANDIDATES: int = 2242
 const MEASURED_AIR_FOG_CELLS: int = 9566
-const MEASURED_AIR_OTHER_LAYER: int = 60
+const MEASURED_AIR_OTHER_LAYER: int = 64
 ## The two ticks at which Performance.MEMORY_STATIC is read, and how much it may have grown between
 ## them. The arena run does not grow it: the static memory of the 900 ticks through TickJob falls
 ## by 2.5 KB with the kernels and by 63.6 KB with the GDScript twins between tick 100 and tick 900

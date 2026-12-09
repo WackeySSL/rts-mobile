@@ -30,9 +30,9 @@ const SEED: int = 42
 const RUNS: int = 3
 const MATCH_SERIAL: int = 1
 const REF_SAMPLES: int = 20
-## The buildings that stand beside the 150 mobile rows: a Flight Yard, a Power Plant and a Burst
-## Stack each.
-const BUILDINGS: int = 6
+## The buildings that stand beside the 150 mobile rows: two Flight Yards, a Power Plant and a Burst
+## Stack each (one Flight Yard each until row 141).
+const BUILDINGS: int = 8
 ## The run's pins, measured on the seed-42 run: the units alive after the last tick and the most
 ## projectiles in flight. `PerfBounds.load_violations` allows P49a's margin either side. 26 and 25
 ## until row 131; since row 131 (premise: the Burst Stacks moved to (28, 33) and (35, 33)) the run
@@ -40,14 +40,20 @@ const BUILDINGS: int = 6
 ## drifted from the run: 30 alive already at row 125).
 ## Row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id) moved the run
 ## again: 24 alive and a peak of 24 projectiles; the pins are the measured values.
-const ALIVE_END_PIN: int = 24
-const PROJ_PEAK_PIN: int = 24
+## Row 141 (structural premise: a second Flight Yard and a late Torchjet for each side) moved it
+## again: 26 alive and a peak of 23 projectiles; the pins are the measured values.
+const ALIVE_END_PIN: int = 26
+const PROJ_PEAK_PIN: int = 23
 ## The aircraft the arena starts with (8 for each side) and what the run left of them (6 until row
 ## 99; FlowCache's even service changes when the ground anti-air reaches its firing positions; 7
 ## until row 125; 8 from row 125 to row 131, when the line checks moved to the stagger; 7 since row
-## 131: the Torchjets of both sides and one bomber are shot down; 6 since row 132).
+## 131: the Torchjets of both sides and one bomber are shot down; 6 since row 132; 8 since row 141:
+## each side's late Torchjet is alive at the end, the rest as before). The count never rises above
+## 16: a side's queue is valid only while its aircraft and queued items are below its pads (8, two
+## Flight Yards of 4), and each side starts with 8, so the late Torchjet is built into a pad that a
+## shot-down aircraft left free.
 const AIRCRAFT: int = 16
-const AIR_END_PIN: int = 6
+const AIR_END_PIN: int = 8
 ## The air activity of the seed-42 run until row 125, from the run itself (24 bombs, 255 shots of
 ## the aircraft gun, 39 of the Burst Stacks, 22 of the rocket squads at aircraft): the lower bounds
 ## of the shots counted are the measured count less P49a's margin, and the last bomb (tick 776)
@@ -81,14 +87,28 @@ const AIR_END_PIN: int = 6
 ## (the air fight ends about tick 600 again, not at the run's end). The lower bounds are those
 ## counts less the margin (24 - 6, 218 - 55, 11 - 3, 26 - 7) and the two ticks stand between bounds
 ## of the width of row 131's (35 either side of the bomb, 30 either side of the gun's last shot).
-const BOMBS_MIN: int = 18
-const AIR_SHOTS_MIN: int = 163
-const AA_SHOTS_MIN: int = 8
-const GROUND_TO_AIR_MIN: int = 19
-const LAST_BOMB_MIN: int = 717
-const LAST_BOMB_MAX: int = 787
-const LAST_AIR_GUN_MIN: int = 563
-const LAST_AIR_GUN_MAX: int = 623
+## Re-measured for row 141 (a structural premise: a second Flight Yard for each side, a Torchjet
+## queued at tick 420 and built by about tick 720, and an attack-move at tick 730 that sends the
+## new Torchjets with everyone at the other side's aircraft over the middle, so the air fight does
+## not depend on how long the first wave lives): 30 bombs, 241 shots of the aircraft gun, 27 of the
+## Burst Stacks, 28 from the ground at aircraft, eight aircraft left, the last bomb at tick 814 and
+## the last aircraft-gun shot at 892. The lower bounds are those counts less the margin (30 - 8,
+## 241 - 61, 27 - 7, 28 - 7) and the last bomb stands between bounds 35 either side. The last
+## aircraft-gun shot has no window of its own any more: it has a FLOOR, `LAST_AIR_GUN_FLOOR`, that
+## fails as a premise failure (below), and its top is the run's last tick. Until row 141 the fight
+## was the first wave's alone and ended where the first wave was shot down (tick 476 at row 125,
+## 892 at row 131, 593 at row 132: the premise moved with the targeting and line-check phase).
+const BOMBS_MIN: int = 22
+const AIR_SHOTS_MIN: int = 180
+const AA_SHOTS_MIN: int = 20
+const GROUND_TO_AIR_MIN: int = 21
+const LAST_BOMB_MIN: int = 779
+const LAST_BOMB_MAX: int = 849
+## The air fight must last to about the run's end: the last shot of the aircraft gun (the Torchjet's
+## which fires at aircraft only) is at this tick or later. It lasts because of the arena's STRUCTURE
+## (the late Torchjets and the order that sends them in), not because of a phase; if it fails, the
+## arena's premise no longer holds: re-premise it (row 141), do not re-pin.
+const LAST_AIR_GUN_FLOOR: int = 820
 const BOMBS: StringName = &"drillhead_bombs"
 const AIR_GUN: StringName = &"torchjet_gun"
 const AA_GUN: StringName = &"burst_stack_gun"
@@ -204,9 +224,7 @@ func test_the_air_arena_stays_inside_its_counted_bounds() -> void:
 ## What the aircraft do, the same in every run: 16 at the start and never more, the pinned number
 ## left; bombs dropped, shots of the aircraft guns, shots of the Burst Stacks and shots of the
 ## rocket squads at aircraft, each at least its measured count less the margin; and the last bomb
-## and the last aircraft-gun shot inside the ticks they were last seen (since row 99 the air
-## fight lasted to the end of the run until row 125, the last gun shot was at about 476 until row
-## 131, and is at about 892 since).
+## inside the ticks it was last seen (the last aircraft-gun shot has its own guard test below).
 func test_the_aircraft_bomb_fight_and_are_shot_at_by_the_ground_and_the_burst_stacks() -> void:
 	var first: Facts = _gd_facts[0]
 	for facts: Facts in _gd_facts + _native_facts:
@@ -240,14 +258,32 @@ func test_the_aircraft_bomb_fight_and_are_shot_at_by_the_ground_and_the_burst_st
 	assert_int(first.aa_shots).is_greater_equal(AA_SHOTS_MIN)
 	assert_int(first.ground_to_air).is_greater_equal(GROUND_TO_AIR_MIN)
 	assert_int(first.last_bomb_tick).is_between(LAST_BOMB_MIN, LAST_BOMB_MAX)
-	assert_int(first.last_air_gun_tick).is_between(LAST_AIR_GUN_MIN, LAST_AIR_GUN_MAX)
+	assert_int(first.last_air_gun_tick).is_less_equal(TICKS)
 	for count: int in [BOMBS_MIN, AIR_SHOTS_MIN, AA_SHOTS_MIN, GROUND_TO_AIR_MIN]:
 		assert_int(count).is_greater(0)
 
 
+## The premise guard (row 141): the air fight lasts to about the run's end, and that is the
+## arena's structure, not luck. The last shot of the aircraft gun (the Torchjet's, which fires at
+## aircraft only) is at tick LAST_AIR_GUN_FLOOR or later, in every run. A failure here is a PREMISE
+## failure, not a drifted number: the late Torchjets (queued at tick 420, sent in at tick 730) no
+## longer fight, or the arena changed so that they cannot; re-premise the arena, do not re-pin.
+func test_the_air_fight_lasts_to_the_runs_end_because_of_the_arenas_structure() -> void:
+	for facts: Facts in _gd_facts + _native_facts:
+		var last: int = facts.last_air_gun_tick
+		var message: String = (
+			(
+				"the air fight ended at tick %d, before %d: the arena's premise no longer holds; "
+				+ "re-premise it (row 141), don't re-pin"
+			)
+			% [last, LAST_AIR_GUN_FLOOR]
+		)
+		assert_int(last).override_failure_message(message).is_greater_equal(LAST_AIR_GUN_FLOOR)
+
+
 ## The `PERF air` lines have the keys of the `PERF sim` line in the same order under their own head,
-## and the native line puts `impl=native` right after it. The facts come from the air arena: 156
-## rows at tick 0 (150 mobile and the 4 buildings), 900 ticks, three runs, and the hash of the final
+## and the native line puts `impl=native` right after it. The facts come from the air arena: 158
+## rows at tick 0 (150 mobile and the 8 buildings), 900 ticks, three runs, and the hash of the final
 ## state, the last of the gate's `air_golden_hex`. Neither is a `PERF sim` line (P51 selects those)
 ## and neither holds a newline. Without the library only the GDScript line is made.
 func test_the_perf_air_lines_have_the_keys_of_perf_sim_under_their_own_head() -> void:
