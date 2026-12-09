@@ -103,7 +103,9 @@ func _build(snap: MatchSnapshot) -> void:
 	var bytes: PackedByteArray = PackedByteArray()
 	bytes.resize(width * height * BYTES_PER_TEXEL)  # Zeroes: clear, the interior's alpha.
 	var inner: int = ceili(inner_tiles * TEXELS_PER_TILE)
-	var left: int = (margin * TEXELS_PER_TILE) + inner
+	# One texel past the veil, at depth `inner_tiles` (alpha 0), so a zero interior texel only ever
+	# touches alpha 0 and the filter mixes no black in.
+	var left: int = (margin * TEXELS_PER_TILE) + inner + 1
 	var right: int = width - left
 	for y: int in height:
 		var r: float = float(y) / TEXELS_PER_TILE - margin

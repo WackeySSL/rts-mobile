@@ -71,6 +71,25 @@ func test_inside_the_veil_is_the_edge_colour_whose_alpha_falls_from_1_to_0_in_tw
 	assert_float(_edge.mist_share(-0.0)).is_equal_approx(0.35, 0.001)
 
 
+func test_every_texel_next_to_the_clear_interior_has_alpha_0_so_no_black_bleeds_in() -> void:
+	# The interior texels are left zero (black at alpha 0). A neighbour with any alpha would let
+	# linear filtering mix that black in, a faint dark line about 1.75 tiles inside the edge.
+	var img: Image = _edge.image()
+	var size: Vector2i = img.get_size()
+	var bad: Array[Vector2i] = []
+	for y: int in size.y:
+		for x: int in size.x:
+			if img.get_pixel(x, y) != Color(0, 0, 0, 0):
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = Vector2i(x, y) + d
+				if n.x < 0 or n.y < 0 or n.x >= size.x or n.y >= size.y:
+					continue
+				if img.get_pixel(n.x, n.y).a8 > 0:
+					bad.append(n)
+	assert_array(bad).is_empty()
+
+
 func test_outside_the_mist_share_rises_to_85_percent_at_two_tiles() -> void:
 	assert_float(_edge.mist_share(0.001)).is_equal_approx(0.35, 0.001)
 	assert_float(_edge.mist_share(2.0)).is_equal_approx(0.85, 0.001)
