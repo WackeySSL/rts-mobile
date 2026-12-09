@@ -467,6 +467,10 @@ ground, under the sorted world (z 10) and every bar, effect and marker; no other
 call: the forecast is **21 / 22 / 28** (the figures of the P770 note plus `MapEdge`); there is no
 `WorldGrade` (ADR 0053) and so no 18 / 19 / 25.
 
+Status note (2026-12-09, row 147): the P216 note above is reverted (Michael: the sharp edge is less
+distracting). `MapEdge` is gone; the z table is as before P216 (no node at z 4 after `FogLayer`) and the
+forecast is **20 / 21 / 27** again.
+
 Status note (2026-11-28, P656d step 0; ADR 0053 §7's amendment "raised rock walls in the sorted
 world", Michael's option C; the text above stands where that amendment does not change it):
 - **The sorted world (z 10)** gains the raised rock walls: one node per diagonal row of raised

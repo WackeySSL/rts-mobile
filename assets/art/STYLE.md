@@ -3624,7 +3624,9 @@ against unexplored ground), and it is neutral (saturation under 0.30), so no sid
 is near it. P116 sets it as the clear colour; the gallery's Terrain page draws it behind everything,
 `OFF_MAP_COLOR` in `game/view/art_gallery_ground.gd`, which `tests/art` pins to this text.
 
-**Map edge** (plan P216, ADR 0035 section 2; Michael, 2026-12-09, row 101 "3 ja", the proof sheet's
+**Map edge** (**reverted 2026-12-09, row 147, Michael: the sharp edge is less distracting; `MapEdge` is
+removed and the ground ends in the sharp cut on the off-map colour again; the text below is kept as
+history**) (plan P216, ADR 0035 section 2; Michael, 2026-12-09, row 101 "3 ja", the proof sheet's
 section 3): the ground ends in mist, not a cut. Mist **#46525E**. Outside the map a 4-tile skirt
 goes on as the terrain (the colour of the nearest edge cell's terrain) under the mist: the mist
 share is **35 %** at the edge and rises to **85 %** two tiles out, then the skirt melts into the
@@ -4705,3 +4707,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.137 (P216, touch-ux-dev, v1.136 is P215's; Michael, 2026-12-09, row 101 "3 ja"): "Map edge" (after "Off-map colour"): mist #46525E, the 4-tile skirt (35 % at the edge, 85 % at 2 tiles, the off-map colour by 4) and the 2-tile inner veil at 35 %, drawn by `MapEdge`. No art file changed. |
 | 2026-12-09 | v1.138 (ghost fog tint, lane s7, the P215 follow-up; v1.137 is P216's): "Last seen": the ghosts' one dim colour is the dim of a wall under the same fog (`IsoAtlas.state_colour` toward `FogLayer.fog_rgb`, read from the wired `FogLayer`), so a remembered building lies under the veil's blue-grey like the ground and the walls, not under black. Unwired (tests), it is the old black dim. No art file changes. |
 | 2026-12-09 | v1.139 (row 129, art-director; v1.138 is the ghost tint; Michael, 2026-12-09, option (a) of the proof on claude/p645a-shots): the KRITISK flame points of the four 1x1 head towers (Redoubt, Burst Stack, Rail Battery, Sky Needle) move down and out onto the hull-wall base at the plinth edge, `(h, 0, 0.18)`, `(0, h, 0.18)`, `(h, h, 0.18)` in tile units; flame size, count, soot and every other building are unchanged, and no PNG frame changed (model data, the four sheets and the manifest hashes only). Burn-points paragraph amended. |
+| 2026-12-09 | v1.140 (row 147, touch-ux-dev; v1.137 is P216's; Michael, 2026-12-09: "jeg har fortrudt kanten af kortet, det var mindre forstyrrende da det var en skarp kant"): "Map edge" is reverted. `MapEdge` and its mist skirt and inner veil are removed; the ground ends in the sharp edge on the off-map colour #16191D, as before v1.137. The paragraph and the v1.137 row stay as history. No art file changed. |

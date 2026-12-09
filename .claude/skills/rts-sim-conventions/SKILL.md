@@ -138,7 +138,8 @@ Where this file and an ADR disagree, the ADR wins; fix this file.
   owner including the neutral 0), so the seats of a mirrored setup share their phases. The DIRECT
   check (`Movement.run`), the engage check and the retarget scan (`Targeting`, C++ twin reading the
   column; scan on it since row 132, so with equal periods the scan and the chase check share a
-  tick) use it; Harvest, Mend and the `nav_next` refresh still use the id (follow-up rows).
+  tick), `Harvest` (look, MINE, UNLOAD, resume) and `Mend` (row 136) use it; the `nav_next` refresh
+  still uses the id (a follow-up row).
   A flow field is used only when the straight line is blocked.
 - Flow fields per (goal cell, movement class, `map_version`): integer Dijkstra, time-sliced by
   `flow_cells_per_tick` (every working field takes an equal share each round, the odd cells going to

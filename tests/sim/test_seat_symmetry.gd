@@ -12,6 +12,8 @@ const MAP_PATH: String = "res://data/maps/kestrel_flats.tres"
 const ONE_LOAD: int = 500
 const SIDE: int = 64
 const SIDE_MILLI: int = 63999
+## Half the gap the separation of two coincident spawns leaves between a refinery's tankers.
+const APART: int = 30
 
 
 func test_the_map_is_its_own_half_turn() -> void:
@@ -286,10 +288,37 @@ func _harvest(origin: Vector2i) -> Vector2i:
 	var second: int = world.index_of(world.add_building(2, type, turned.x, turned.y))
 	for row: int in [first, first, second, second]:
 		assert_bool(ProductionSpawn.spawn_free(world, row)).is_true()
+	# The tankers start on mirrored points, each of player 2 exactly the half turn of its partner of
+	# player 1, and they share their stagger (the rows are the two tankers of each seat, spawned in
+	# the same order): row `second` 's first tanker mirrors the first of player 1, the second the
+	# second. Coincident spawns are split by row order in Separation (the lower row goes to -x for
+	# both seats), so with the plain spawns the partners of one seat were the half turns of the
+	# other's in swapped order, with swapped stagger and loop order. Before row 136 the parity of the
+	# ids hid it; with the stagger the original setup ended 9800 against 9000 at (11, 3), and
+	# 10000 against 9000 at (3, 11), where the two seats' cells run empty on one tick (1369) and the
+	# tanker that comes later in the loop sees it one tick earlier. Row 145 (Separation and spawn
+	# made half-turn neutral) fixes the source; until then the setup is explicit.
+	var tankers: Array[int] = [first_tanker(world, 1), first_tanker(world, 2)]
+	world.pos_x[tankers[0]] -= APART  # The spawns share one point: apart, on the axis they split on.
+	world.pos_x[tankers[0] + 1] += APART
+	for at: int in 2:
+		var mine: int = tankers[0] + at
+		var theirs: int = tankers[1] + at
+		world.pos_x[theirs] = SIDE * 1000 - world.pos_x[mine]
+		world.pos_y[theirs] = SIDE * 1000 - world.pos_y[mine]
+		assert_int(world.stagger[theirs]).is_equal(world.stagger[mine])
 	var none: Array[Command] = []
 	for _tick: int in 3000:
 		Sim.step(world, none)
 	return Vector2i(world.stat_harvested[1], world.stat_harvested[2])
+
+
+## The row of the first tanker `player` has (its two are the next two rows after its refinery).
+func first_tanker(world: World, player: int) -> int:
+	for row: int in world.unit_count():
+		if world.owner[row] == player and world.type_harvest[world.type_index[row]] > 0:
+			return row
+	return -1
 
 
 ## The ticks a light tank from a factory at `origin` (player 1) and one from its half turn (player

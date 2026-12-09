@@ -739,12 +739,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Every drop is expired.
 	# Row 143 (Hard's all_in_tick 7200 -> 8100, as Normal; Michael 2026-12-09) moved the two Hard
 	# seeds only: [2, 2, 441] -> [3, 2, 505] and [2, 2, 732] -> [8, 8, 564]; Normal seed 1 is
-	# unchanged. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
-	# Row 100 (a pushed DIRECT unit checks its line again before it gives up) moved Row 143's Hard
-	# seed 1 from [3, 2, 505] to [2, 1, 550] and Normal seed 1 from [0, 0, 515] to [0, 0, 516]: the
-	# rule fires once in each (ticks 8536 and 11618), so a unit takes a field instead of going IDLE;
-	# Hard seed 2 is unchanged. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
-	var cases: Array = [[1, hard, [2, 1, 550]], [2, hard, [8, 8, 564]], [1, NORMAL, [0, 0, 516]]]
+	# unchanged. Row 136 (Harvest and Mend turns on the stagger, not the id; it moved the row 132
+	# pins to [1, 0, 591], [4, 3, 710] and [0, 0, 435] on its own) on top of row 143: Hard seed 1
+	# [3, 2, 505] -> [3, 3, 697], Hard seed 2 [8, 8, 564] -> [11, 11, 544], Normal seed 1 [0, 0,
+	# 515] -> [0, 0, 435]. Every stale drop is expired, inside the limit.
+	var cases: Array = [[1, hard, [3, 3, 697]], [2, hard, [11, 11, 544]], [1, NORMAL, [0, 0, 435]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

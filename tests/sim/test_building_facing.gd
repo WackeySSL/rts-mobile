@@ -215,7 +215,7 @@ func test_the_harvest_loop_orders_and_unloads_at_the_turned_dock() -> void:
 		var chooser: int = HWorlds.add_harvester(
 			world, 1, far.x, far.y, World.HarvestMode.RETURN, 0, 0, 500
 		)
-		HWorlds.step(world, HWorlds.turn(0, chooser, world.harvest_retry_ticks) + 1)  # Its turn.
+		HWorlds.step(world, HWorlds.turn(world, 0, chooser, world.harvest_retry_ticks) + 1)  # Its turn.
 		row = world.index_of(chooser)
 		(
 			assert_array([world.goal_x[row], world.goal_y[row]])

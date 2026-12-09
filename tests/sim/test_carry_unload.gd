@@ -426,7 +426,11 @@ func test_a_mend_and_an_unload_on_the_same_tick_read_the_right_building_row(
 	world.hp[building] = 50
 	world.cargo[building] = 1
 	world.carry_mode[world.index_of(CARRIER)] = 1
-	world.tick = 8  # (8 + 7) % 15 == 0: the building mends this tick.
+	world.tick = 8
+	# Row 136: the mend turn is (tick + stagger) % period, not the id. The building's stagger is set
+	# so that its turn is this tick, the one the unload happens in.
+	world.stagger[building] = 7
+	assert_int((world.tick + world.stagger[building]) % world.mend_period_ticks).is_equal(0)
 	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.TARGETING)).is_empty()
 	Rig.step(world)
 	assert_int(world.pass_count).is_equal(0)
