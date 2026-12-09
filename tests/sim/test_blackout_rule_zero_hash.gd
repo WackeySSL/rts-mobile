@@ -24,7 +24,11 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 ## `field_near` joined the hash): it was 3e9e7652bb3db60e before, which the rig still gives on
 ## `origin/main` at 942d6ed85; each section's content without its tag is equal there in both
 ## implementations, only the three new columns differ.
-const MAIN_HASH: String = "113e91b7c167a2cb"
+## Re-taken for row 125 (STATE_FORMAT 13: the row column `stagger` and the player array `spawned`
+## joined the hash): it was 113e91b7c167a2cb before. With the line-check readers on the id again (a
+## temporary switch) the match gives the same hash, in both implementations, so the move is the
+## state format alone.
+const MAIN_HASH: String = "c0db3078a4d4ed18"
 const TICKS: int = 61
 
 

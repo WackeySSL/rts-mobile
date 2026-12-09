@@ -42,6 +42,8 @@ extends GdUnitTestSuite
 ## Wall slide order (2026-12-09): the painted run reaches `no_next` 465 times (was 811), because a
 ## unit at a convex corner now keeps the axis crossed first and an exact tie stays; the floor is
 ## 460 (was 560). The other tallies and floors are unchanged.
+## Row 125 (the line-check phase moved): the painted run ends 49 orders (was 82), so its `ended`
+## floor is 33 (was 55).
 ## That Movement.integrate hands the phase to the kernel at all is pinned by the spy case of
 ## tests/sim/test_kernel_dispatch.gd.
 
@@ -106,7 +108,7 @@ func test_900_ticks_on_the_arena_with_slow_ground_scrub_rock_and_water_painted_i
 	var rig: RefCounted = LockstepRig.new().setup(_arena.bind(null, true))
 	assert_array(rig.problems).is_empty()
 	assert_str(rig.run(TICKS, _orders)).is_empty()
-	_assert_reached(rig, {&"field": 14000, &"named": 9800, &"no_next": 460, &"ended": 55})
+	_assert_reached(rig, {&"field": 14000, &"named": 9800, &"no_next": 460, &"ended": 33})
 	_assert_reached(rig, {&"rekeys": 7, &"own_fields": 5, &"recycles": 1, &"lost": 70})
 
 

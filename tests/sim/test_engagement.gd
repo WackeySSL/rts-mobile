@@ -176,6 +176,7 @@ func test_the_chase_line_is_checked_on_the_line_check_period_not_the_scan_period
 		world.line_check_period_ticks = period
 		world.add_unit(1, RIFLE, 6000, 6000)
 		world.add_unit(2, RIFLE, 10800, 6000)
+		Rig.align_line_turns(world)
 		world.order[0] = ATTACK_MOVE
 		world.goal_x[0] = 14000
 		world.tick = 0 if period == 3 else 4
@@ -291,6 +292,7 @@ func test_a_held_unit_leaves_hold_when_the_target_steps_out_of_range(
 ) -> void:
 	for tick: int in [10, 14]:
 		var world: World = _holding_pair(impl)
+		Rig.align_line_turns(world)
 		world.nav_cell[0] = 77
 		world.nav_next[0] = 55
 		world.best_dist[0] = 5

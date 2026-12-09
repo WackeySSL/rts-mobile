@@ -173,8 +173,11 @@ const COPIED: Array[StringName] = [
 ## 0036 sections 11 and 14, P248). The derived `building_rows`
 ## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
 ## finds buildings by `type_foot_w` and harvesters by `type_harvest`). The field yield's
-## `field_best`, `field_stall` and `field_near` (P697f) are movement's own counts.
+## `field_best`, `field_stall` and `field_near` (P697f) are movement's own counts, and so are the
+## line-check `stagger` and its per-owner counter `spawned` (row 125).
 const NOT_COPIED: Array[StringName] = [
+	&"stagger",
+	&"spawned",
 	&"field_best",
 	&"field_stall",
 	&"field_near",

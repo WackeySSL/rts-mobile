@@ -127,6 +127,7 @@ func test_the_chase_starts_and_ends_on_the_units_turn_when_the_line_clears_or_bl
 	_set_wall(world, ROCK)
 	world.add_unit(1, 0, 5000, 5500)
 	world.add_unit(2, 0, 9900, 5500)
+	Rig.align_line_turns(world)
 	Sim.step(world, [_stamped(Command.attack_move(1, _ids([1]), 25000, 5500), world)])
 	while world.tick < 8:
 		Sim.step(world, [])
@@ -315,6 +316,7 @@ func test_an_attack_unit_retests_the_line_to_its_target_not_along_its_row(
 	var world: World = _band_world(impl)
 	world.add_unit(1, TANK, 12900, 10500)
 	world.add_unit(2, TANK, 17100, 8000)
+	Rig.align_line_turns(world)
 	world.order[0] = ATTACK
 	world.order_target[0] = 2
 	world.nav_mode[0] = DIRECT

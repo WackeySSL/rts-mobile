@@ -56,6 +56,7 @@ const TARGETING_NAMES: Array[String] = [
 	"WORLD.goal_y",
 	"WORLD.order",
 	"WORLD.stance",
+	"WORLD.stagger",
 	"WORLD.exit_left",
 	"WORLD.order_target",
 	"WORLD.target",
@@ -298,6 +299,7 @@ func _chasing_world() -> World:
 	world.add_unit(1, RIFLE, 4000, 6000)
 	world.add_unit(2, RIFLE, 8800, 6000)
 	world.order[0] = ATTACK_MOVE
+	Rig.align_line_turns(world)  # Scans and checks the line on one tick (row 125).
 	world.tick = Rig.due_tick_for(world, 1)
 	return world
 

@@ -39,6 +39,7 @@ func test_an_attack_moving_chaser_counts_its_line_checks_on_its_turns(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, RIFLE, 6000, 6000)
 	world.add_unit(2, RIFLE, 10800, 6000)
+	Rig.align_line_turns(world)
 	var counted: PackedInt32Array = PackedInt32Array()
 	Sim.step(world, [_order(Command.attack_move(1, PackedInt32Array([1]), 14000, 6000), world)])
 	counted.append(world.stats[World.Stat.LINE_CHECKS])
@@ -59,6 +60,7 @@ func test_an_attack_unit_on_a_clear_line_tests_it_again_on_its_turns(
 	var world: World = _in(Rig.data_world(), impl)
 	world.add_unit(1, TANK, 2000, 6000)
 	world.add_unit(2, TANK, 8500, 6000)
+	Rig.align_line_turns(world)
 	var counted: PackedInt32Array = PackedInt32Array()
 	Sim.step(world, [_order(Command.attack(1, PackedInt32Array([1]), 2), world)])
 	counted.append(world.stats[World.Stat.LINE_CHECKS])
@@ -104,6 +106,7 @@ func test_an_attack_moving_unit_chases_only_a_target_inside_its_acquire_range(
 		world.retarget_period_ticks = NEVER_DUE
 		world.add_unit(1, RIFLE, 6000, 6000)
 		world.add_unit(2, RIFLE, 6000 + gap, 6000)
+		Rig.align_line_turns(world)
 		world.order[0] = ATTACK_MOVE
 		world.goal_x[0] = 6000
 		world.goal_y[0] = 600
@@ -211,6 +214,7 @@ func test_an_attack_moving_unit_chases_a_target_at_exactly_its_acquire_range(
 		world.retarget_period_ticks = NEVER_DUE
 		world.add_unit(1, RIFLE, 6000, 6000)
 		world.add_unit(2, RIFLE, 6000 + gap, 6000)
+		Rig.align_line_turns(world)
 		world.order[0] = ATTACK_MOVE
 		world.goal_x[0] = 6000
 		world.goal_y[0] = 600

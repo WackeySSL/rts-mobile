@@ -94,8 +94,9 @@ const UPGRADES_MAX: int = 30
 ## all empty without a mission but `mission_allowed`. 11: the deploy state joined it (ADR 0063
 ## section 12, P852, exceptions 10 and 34): the row column `deploy_cell` and the type tables
 ## `type_deploys_to`, `type_deploy_ticks` and `type_owned_max`. 12: the field yield's row columns
-## `field_best`, `field_stall` and `field_near` joined it (P697f).
-const STATE_FORMAT: int = 12
+## `field_best`, `field_stall` and `field_near` joined it (P697f). 13: the line-check stagger joined
+## it (row 125, ADR 0008 note 2026-12-09): the row column `stagger` and the player array `spawned`.
+const STATE_FORMAT: int = 13
 ## The hash sections that are not a ROW_ARRAYS column: header, map, projectiles, fog, players, ore,
 ## ghosts, passengers, mines and mission.
 const HASH_OTHER_SECTIONS: int = 10
@@ -507,6 +508,10 @@ var stall: PackedInt32Array = PackedInt32Array()
 var field_best: PackedInt32Array = PackedInt32Array()
 var field_stall: PackedInt32Array = PackedInt32Array()
 var field_near: PackedInt32Array = PackedInt32Array()
+## The unit's ordinal among its owner's spawns (`spawned[owner]` at its spawn): the key of its
+## line-check turn, `(tick + stagger) % line_check_period_ticks`, so that every seat has the same
+## phases whatever the global ids are (ADR 0008 note 2026-12-09). Never changes after the spawn.
+var stagger: PackedInt32Array = PackedInt32Array()
 ## The cell last stamped into the fog, -1 = not stamped.
 var fog_cell: PackedInt32Array = PackedInt32Array()
 ## A HarvestMode (IDLE for every row until the harvest rows), the cargo in credits, the index into
@@ -573,6 +578,9 @@ var strike_tick: PackedInt32Array = PackedInt32Array()
 var reveal_site: PackedInt32Array = PackedInt32Array()
 var reveal: PackedInt32Array = PackedInt32Array()
 var upgrades: PackedInt32Array = PackedInt32Array()
+## Per owner (index 0 is the neutral player; grows to the highest owner a spawn names): the units
+## and squads it has spawned so far, which is the next `stagger` it hands out. Never decreases.
+var spawned: PackedInt32Array = PackedInt32Array()
 ## The passenger table (PASSENGER_ARRAYS): per record the carrier id, squad id, type, hp, owner.
 var pass_count: int = 0
 var pass_carrier: PackedInt32Array = PackedInt32Array()

@@ -50,6 +50,7 @@ func test_references_are_derived_and_an_unreferenced_slot_is_evicted_first(
 		world.add_unit(1, 0, starts[index].x, starts[index].y)
 		var ids: PackedInt32Array = PackedInt32Array([index + 1])
 		orders.append(_stamped(Command.move(1, ids, goals[index].x, goals[index].y), 0))
+	GridWorld.align_turns(world)
 	Sim.step(world, orders)
 	var tick: int = 1
 	while tick < 8:

@@ -61,7 +61,11 @@ const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 ## field_stall_tiles joined the definitions digest, so the header and three new row sections
 ## changed; the digest changed from
 ## dc023710671ba128 (no row moved at tick 0).
-const TICK_0_SEED_1: String = "6f18832d718db45f"
+## Row 125: STATE_FORMAT became 13 and the row column "stagger" (each row's ordinal among its
+## owner's spawns) joined the hash after "field_near", and the player array "spawned" joined
+## "players", so the header and two sections changed; the digest changed from 6f18832d718db45f
+## (state format only: no rule runs at tick 0).
+const TICK_0_SEED_1: String = "c9726d050cfd9e4e"
 
 
 ## Every int, bool and Packed array member of a helper, private ones too, is in HASHED or UNHASHED
@@ -280,10 +284,11 @@ func test_the_sections_are_named_in_hash_order() -> void:
 	var tail: Array[String] = ["home", "ready_tick", "offline_until", "build_left", "ammo"]
 	tail.append_array(["carry_mode", "stance", "exit_left", "exit_dir", "deploy_cell"])
 	tail.append_array(["field_best", "field_stall", "field_near"])  # P697f.
+	tail.append("stagger")  # Row 125.
 	tail.append_array(["projectiles", "fog", "players", "ore", "ghosts"])
 	tail.append_array(["passengers", "mines", "mission"])
 	assert_array(names.slice(25)).is_equal(tail)
-	assert_array(names.slice(2, 38)).is_equal(World.ROW_ARRAYS)
+	assert_array(names.slice(2, 39)).is_equal(World.ROW_ARRAYS)
 	assert_int(_world().hash_parts().size()).is_equal(names.size())
 
 

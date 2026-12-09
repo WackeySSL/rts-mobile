@@ -154,6 +154,7 @@ func test_a_unit_waiting_for_a_field_or_a_slot_does_not_stall(
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(20, 10, rock)), impl)
 	world.flow_cells_per_tick = 0
 	world.add_unit(1, 0, 6500, 2500)
+	GridWorld.align_turns(world)
 	var order: Command = _stamped(Command.move(1, PackedInt32Array([1]), 9500, 2500), 0)
 	Sim.step(world, [order])
 	for _tick: int in 60:
@@ -171,6 +172,7 @@ func test_a_unit_waiting_for_a_field_or_a_slot_does_not_stall(
 	tight.flow_cells_per_tick = 0
 	tight.add_unit(1, 0, 6500, 2500)
 	tight.add_unit(1, 0, 6500, 8500)
+	GridWorld.align_turns(tight)
 	var near: Command = _stamped(Command.move(1, PackedInt32Array([1]), 9500, 2500), 0)
 	var far: Command = _stamped(Command.move(1, PackedInt32Array([2]), 15500, 8500), 0)
 	Sim.step(tight, [near, far])

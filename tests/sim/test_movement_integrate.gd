@@ -175,6 +175,7 @@ func test_a_tie_makes_the_line_check_due_on_the_next_tick(
 ) -> void:
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(12, 12, [Vector2i(5, 5)])), impl)
 	world.add_unit(1, 0, 4950, 4950)
+	GridWorld.align_turns(world)
 	var order: Command = Command.move(1, PackedInt32Array([1]), 7500, 7500)
 	var stayed: int = 0
 	var field_at: int = -1

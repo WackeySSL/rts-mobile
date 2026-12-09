@@ -37,12 +37,13 @@ const SLOTS: int = 8
 ## INTEGRATE's list is 57 (P793: `exit_left`, ADR 0060 section 3; AI1: `again`; P697f:
 ## `map_symmetry`, best_neighbour's transpose tie, and `field_stall_tiles`, `field_best`,
 ## `field_stall` and `field_near`, the field yield) and TARGETING's 48 with P697f's three
-## columns, which its reset_row clears; FLOW's is 31
+## columns, which its reset_row clears, and 49 with row 125's `stagger` (the line-check turn);
+## FLOW's is 31
 ## (AI1: `again`, and `requests`, which its re-request writes; P697f-3: the three field yield
 ## columns, which a completed field restarts).
 ## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 48, 5: 22, 6: 57, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 49, 5: 22, 6: 57, 10: 30}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -138,6 +139,7 @@ const PHASES_OF: Dictionary[String, Array] = {
 	"WORLD.type_move_class": [3, 6],
 	"WORLD.type_layer_bit": [3, 5],
 	"WORLD.stance": [3],
+	"WORLD.stagger": [3],
 	"WORLD.exit_left": [3, 6],
 	"WORLD.weapon_targets": [3],
 	"FLOW.requests": [1, 6],
@@ -299,7 +301,7 @@ func test_check_world_rejects_an_unprepared_world_and_leaves_it_unchanged() -> v
 func test_every_list_is_not_empty_and_every_name_exists_with_its_type() -> void:
 	var world: World = _arena()
 	var table: Array[Dictionary] = _table()
-	assert_int(table.size()).is_equal(122)  # P697f: field_stall_tiles and three row columns.
+	assert_int(table.size()).is_equal(123)  # P697f: the yield (4 names); row 125: `stagger`.
 	for phase: int in PHASES:
 		var size: int = _listed(table, phase).size()
 		assert_int(size).override_failure_message("phase %d" % phase).is_equal(LIST_SIZES[phase])

@@ -12,7 +12,7 @@ const FOOT: int = World.MoveClass.FOOT
 
 
 func test_the_layout_version_the_lists_and_the_section_are_the_contract() -> void:
-	assert_int(World.STATE_FORMAT).is_equal(12)  # 7 P286; 8 P681; 9 P791; 10 P701; 11 P852; 12 P697f.
+	assert_int(World.STATE_FORMAT).is_equal(13)  # 7 P286; 8 P681; ...; 13 row 125
 	assert_int(World.HASH_OTHER_SECTIONS).is_equal(10)
 	assert_int(World.ROW_ARRAYS.find(&"stance")).is_equal(World.ROW_ARRAYS.find(&"carry_mode") + 1)
 	assert_array(World.MINE_ARRAYS).is_equal(

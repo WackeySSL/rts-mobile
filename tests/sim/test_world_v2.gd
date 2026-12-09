@@ -42,7 +42,7 @@ func test_the_tabs_and_harvest_modes_are_the_contract() -> void:
 	var modes: Dictionary = {"IDLE": 0, "SEEK": 1, "MINE": 2, "RETURN": 3, "UNLOAD": 4}
 	assert_dict(World.HarvestMode).is_equal(modes)
 	# P701, P852; 12 since P697f.
-	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([12, 10])
+	assert_array([World.STATE_FORMAT, World.HASH_OTHER_SECTIONS]).is_equal([13, 10])
 
 
 ## The lists that Phase 3 declares at once (ADR 0017 section 3), by name and in order. The other
@@ -60,6 +60,7 @@ func test_the_new_arrays_are_listed_by_name_in_their_lists() -> void:
 	players.append_array(["queue_count", "queue_progress", "rally_x", "rally_y", "queue_type"])
 	players.append_array(["strike_x", "strike_y", "strike_tick"])  # P109 (test_world_v3).
 	players.append_array(["reveal_site", "reveal", "upgrades"])  # P232 (test_world_v6).
+	players.append("spawned")  # Row 125.
 	assert_array(World.PLAYER_ARRAYS).is_equal(players)
 	assert_array(World.ORE_ARRAYS).is_equal(["ore_amount"])
 	var ghosts: Array[String] = ["ghost_id", "ghost_type", "ghost_owner", "ghost_cell"]

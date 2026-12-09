@@ -382,10 +382,11 @@ static func sees(world: World, player: int, x: int, y: int) -> bool:
 ##   reach of ADR 0009 section 3) and the straight line to it is clear for its class: `CHASE`. With
 ##   a blocked line, or a target beyond reach, it keeps the path of its order (`DIRECT` or `FIELD`
 ##   to its goal) and holds when the target comes into range, so it uses the gaps in the rock and
-##   never presses into it. The line is checked on the unit's line-check turn ((tick + id) %
-##   `line_check_period_ticks`, so a crowd spreads its checks), which is the tick it acquires a
-##   target when the two periods are equal (5); the first clear line starts the chase and the first
-##   blocked one ends it (up to `line_check_period_ticks` ticks of `CHASE` with a blocked line).
+##   never presses into it. The line is checked on the unit's line-check turn ((tick + stagger) %
+##   `line_check_period_ticks`, so a crowd spreads its checks; `stagger` is its ordinal among its
+##   owner's spawns, row 125, while the scan above stays on the id, so the two turns no longer
+##   fall on one tick); the first clear line starts the chase and the first blocked one ends it
+##   (up to `line_check_period_ticks` ticks of `CHASE` with a blocked line).
 ## - An `ATTACK` unit never chases: its goal is its target's position (a building's approach
 ##   point, P71b), and the navigation of the order takes it to weapon range (`DIRECT` while the line
 ##   is clear, else a field keyed on the goal's tile, `Movement._rekey`). `Movement` checks a
@@ -413,6 +414,7 @@ static func _engage(world: World) -> void:
 	var goal_x: PackedInt32Array = world.goal_x
 	var goal_y: PackedInt32Array = world.goal_y
 	var stances: PackedInt32Array = world.stance
+	var stagger: PackedInt32Array = world.stagger
 	var exits: PackedInt32Array = world.exit_left
 	var type_acquire: PackedInt32Array = world.type_acquire
 	var type_weapon: PackedInt32Array = world.type_weapon
@@ -456,7 +458,7 @@ static func _engage(world: World) -> void:
 		if mode == HOLD:
 			mode = NONE if order == IDLE else DIRECT
 			Movement.reset_row(world, row, mode)
-		if (order != ATTACK_MOVE and order != ATTACK) or (tick + ids[row]) % period != 0:
+		if (order != ATTACK_MOVE and order != ATTACK) or (tick + stagger[row]) % period != 0:
 			continue
 		if order == ATTACK:
 			if mode == DIRECT and checked[row] >= 0:

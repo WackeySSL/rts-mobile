@@ -15,6 +15,7 @@ extends RefCounted
 ## player sees every cell from the start, as the authoring rule would give them. The fog suites and
 ## the lockstep worlds pass `revealed` false and stamp real discs (`Worlds.stamp_fog`).
 
+const GridWorld: GDScript = preload("res://tests/sim/support/grid_world.gd")
 const RULES_PATH: String = "res://data/dev/arena/rules.tres"
 const UNIT_DIR: String = "res://data/dev/arena/units/"
 const RIFLE_PATH: String = UNIT_DIR + "rifle_squad.tres"
@@ -109,6 +110,13 @@ static func acquire(world: World) -> void:
 static func due_tick_for(world: World, id: int) -> int:
 	var period: int = world.retarget_period_ticks
 	return world.tick + (period - (world.tick + id) % period) % period
+
+
+## The line-check turn of a hand-built fixture on the id of its unit, so that a unit that is due to
+## scan (`due_tick_for`, on the id) is on its line-check turn at the same tick, as it was before row
+## 125 keyed that turn on the owner's spawn ordinal (`GridWorld.align_turns`).
+static func align_line_turns(world: World) -> void:
+	GridWorld.align_turns(world)
 
 
 ## Makes unit `id` due, runs `acquire` and returns that unit's target id (0 = none).

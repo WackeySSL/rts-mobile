@@ -65,8 +65,9 @@ extends SceneTree
 ##   world.retarget_period_ticks, target.cols, target.rows, target.cell_milli (S);
 ##   world.owner, .order_target, .target, .type_armour, .type_acquire, .type_weapon,
 ##   .weapon_range, .weapon_min_range, .weapon_vs_armour, .type_layer_bit, .weapon_targets,
-##   .stance (P298), .exit_left (P794, format 9), target.head, target.next (I). The
-##   target.* records are a grid built afresh from the dumped positions, as the sep.* ones are.
+##   .stance (P298), .stagger (row 125, format 13), .exit_left (P794, format 9), target.head,
+##   target.next (I). The target.* records are a grid built afresh from the dumped positions, as
+##   the sep.* ones are.
 ##
 ## The FOG kernel (P46n) reads the unit_id, owner, type_index, pos_x, pos_y and tick records of the
 ## kernels above, and adds, in _write_fog:
@@ -141,6 +142,7 @@ const TARGETING_COLUMNS: Array[StringName] = [
 	&"type_layer_bit",
 	&"weapon_targets",
 	&"stance",
+	&"stagger",
 	&"exit_left"
 ]
 ## The FogGrid members that the FOG kernel reads or writes: its sizes, and its Packed int32 arrays
