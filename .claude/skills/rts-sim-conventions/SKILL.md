@@ -134,8 +134,9 @@ Where this file and an ADR disagree, the ADR wins; fix this file.
 - Units steer straight while the line to their goal is clear, checked staggered every
   `line_check_period_ticks`. A flow field is used only when the straight line is blocked.
 - Flow fields per (goal cell, movement class, `map_version`): integer Dijkstra, time-sliced by
-  `flow_cells_per_tick`, double-buffered (units read `cost` while `next` integrates), cached, and
-  re-integrated when the map changes. No slice on checkpoint ticks (`Sim.step` passes a budget
+  `flow_cells_per_tick` (every working field takes an equal share each round, the odd cells going to
+  the lowest slots; request order decides nothing, row 99, ADR 0008 §3's note), double-buffered (units read `cost`
+  while `next` integrates), cached, and re-integrated when the map changes. No slice on checkpoint ticks (`Sim.step` passes a budget
   of 0 to `FlowCache.run` on the ticks `MatchLoop` hashes). `flow_cells_per_tick` comes from
   the release run's headroom (ADR 0012 §5): 512 (P27b), which the rule gives with ADR 0013's C++
   slice, so P27f is withdrawn; never a literal in code. `FlowCache.configure()` sizes every

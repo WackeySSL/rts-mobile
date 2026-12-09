@@ -1,5 +1,5 @@
 // The rules of the FLOW kernel (ADR 0013 section 2, plan P30n): FlowField.begin and advance, FlowCache.recount and
-// the pick of the next request, and run, the loop of one FLOW call, over views of the arrays the kernel borrowed. The
+// the order-free service of the working slots, and run, the loop of one FLOW call, over views of the arrays the kernel borrowed. The
 // INTEGRATE kernel (plan P37n) adds the part of the cache that units use: best_neighbour and acquire. Plain C++17, no
 // Godot header.
 // Twin: game/sim/FlowField.gd and FlowCache.gd, in the twin's order, so that the full state matches after every call.
@@ -44,23 +44,6 @@ int64_t advance(Slot &slot, int64_t budget);
 // FlowCache.recount: every slot's references from the first `count` entries of the World's `field` column.
 void recount(ArrayView<int32_t> ref_count, const ArrayView<const int32_t> &field, int64_t count);
 
-// FlowCache._oldest_request: the slot with an integration to start or finish and the lowest request number, or -1.
-// `pending_of(slot)` reads the `pending` of an ACTIVE slot's field.
-template <typename PendingOf>
-int64_t oldest_request(const ArrayView<int32_t> &status, const ArrayView<int32_t> &requested, PendingOf pending_of) {
-	int64_t best = -1;
-	for (int64_t slot = 0; slot < status.size(); slot++) {
-		bool work = status.get(slot) == WAITING;
-		if (status.get(slot) == ACTIVE) {
-			work = pending_of(slot) > 0;
-		}
-		if (work && (best == -1 || requested.get(slot) < requested.get(best))) {
-			best = slot;
-		}
-	}
-	return best;
-}
-
 // What one FLOW call works over: the World's `field` column and `move_cost`, and FlowCache's columns and map size.
 // `status`, `ref_count`, `requested` and `again` are written (`requests` is stored back by the kernel), the rest is read.
 struct Call {
@@ -73,8 +56,8 @@ struct Call {
 };
 
 // The slots as run() reaches them, one turn at a time: bind/kernel_flow.cpp over the slot objects, the sanitizer
-// harness over plain buffers. run() calls them in this order only: pending_of for each slot of a pick, then load,
-// slot, store.
+// harness over plain buffers. run() calls them in this order only: pending_of (twice per slot and round: the count, then the share), then load,
+// slot, store, for each slot with work.
 class Turns {
 public:
 	virtual ~Turns() = default;
@@ -94,8 +77,9 @@ struct Run {
 };
 
 // FlowCache.run without its stats line (the kernel adds `settled`): the recount of the references, then FlowCache.advance
-// with `budget` cells: the oldest request, begin() on a WAITING slot, advance() until the budget is spent; a slot that
-// completes with `again` set is requested again (the next number, `Call::requests`). Every pick begins a field or settles
+// with `budget` cells: rounds in which every working slot (WAITING, or ACTIVE with cells left) gets an equal share, begin() on a WAITING
+// slot first, the remainder going one cell each to the lowest slots, until the budget is spent; a slot that
+// completes with `again` set is requested again (the next number, `Call::requests`). Every round begins a field or settles
 // a cell, so the loop ends; `stuck` stops it if one did neither, and the harness reports it.
 Run run(Call &call, int64_t budget, Turns &turns);
 

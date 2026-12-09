@@ -382,6 +382,18 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
   the unit would otherwise stand idle on a tile the target has left. `ATTACK` units never stall
   (§2's note).
 
+  Note (2026-12-09, row 99 "FlowCache order"; the text above stays as accepted): the slice is
+  not served in request order. Each round, every slot with work (WAITING, or ACTIVE with cells
+  left) gets an equal share of the budget left, rounds repeat until it is spent, and the cells
+  that do not divide go one each to the lowest slots. The request number no longer decides who
+  is served, so two seats that request a field in one tick get it in the same tick (on the
+  mirrored refinery fixture the fields were ready at ticks 10 and 19 and are now both ready at
+  19). The cost: with n fields in flight each takes about n times longer than it would alone,
+  and the last one is no later than before. Units steer DIRECT while a field is pending (§2), so
+  they keep walking. Both twins (`FlowCache.advance`, `flow::run`) change together; the tests
+  that pinned request order (test_flow_cache, test_flow_cache_invalidate) now pin equal
+  progress, and the lockstep suite pins the remainder.
+
 ### 4. Separation and sliding
 - `SpatialGrid` (`game/sim/SpatialGrid.gd`) is a linked-list bucket grid: `head` per cell (-1 =
   empty), `next` per row, and a list of the cells occupied in the last rebuild. A rebuild resets

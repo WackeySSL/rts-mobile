@@ -458,6 +458,12 @@ func test_both_scenes_hold_the_layer_wired_to_the_runner_and_the_sort_and_only_t
 		assert_that(_scene_value(state, "GhostMemoryLayer", &"world_sort", null)).is_equal(
 			NodePath("../WorldSort")
 		)
+		# The ghosts lie under the scene's own fog, so they take its tint (P215).
+		(
+			assert_that(_scene_value(state, "GhostMemoryLayer", &"fog", null))
+			. override_failure_message(note)
+			. is_equal(NodePath("../FogLayer"))
+		)
 		if path == MAIN_SCENE:  # The ghosts are drawn at the stage the live layer remembers.
 			assert_that(_scene_value(state, "GhostMemoryLayer", &"building_layer", null)).is_equal(
 				NodePath("../BuildingLayer")

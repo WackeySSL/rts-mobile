@@ -728,7 +728,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# The wall slide order (2026-12-09: a unit at a convex corner keeps the axis crossed first, an
 	# exact tie stays) moved Hard seed 1 from [12, 11, 551] to [6, 5, 456] and Normal seed 1's last
 	# column from 416 to 419; Hard seed 2 is unchanged.
-	var cases: Array = [[1, hard, [6, 5, 456]], [2, hard, [4, 4, 519]], [1, NORMAL, [0, 0, 419]]]
+	# Row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008 section 3's
+	# note) moved those on top of the wall slide order: [6, 5, 456], [4, 4, 519] and [0, 0, 419]. Hard
+	# seed 1 has 1 stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [4, 3, 473]], [2, hard, [5, 5, 480]], [1, NORMAL, [0, 0, 431]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

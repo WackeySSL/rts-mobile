@@ -114,6 +114,65 @@ func test_the_plain_dense_fallback_keeps_its_ring_order_for_a_refinery() -> void
 	assert_bool(walk_first == expected).is_false()
 
 
+## Row 106: once a refinery stands complete, a refinery that reaches the plain dense fallback tries
+## the tiles in walk order where the level asks for it (Normal), and ring by ring where it does not.
+@warning_ignore("integer_division")
+func test_after_a_complete_refinery_the_plain_fallback_goes_by_the_walk() -> void:
+	assert_int(Rig.level_of("normal").walk_after_refinery).is_equal(1)
+	var world: World = _flats()
+	var first: Vector2i = _place_refinery(world, 1)  # Complete: `add_building` stands it at once.
+	assert_int(first.x).is_greater_equal(0)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	var scout: AiEconomy = _economy(1)
+	_place_with(_flats(), scout, 1)  # Its anchor and frame, as the economy's own run sets them.
+	scout._dense_for = Vector3i(-1, -1, -1)
+	var by_walk: PackedInt32Array = scout._dense_by_walk(view, head)
+	var walk_pick: Vector2i = _first_ok(scout, view, head, by_walk)
+	var ring_pick: Vector2i = _first_ok(scout, view, head, PackedInt32Array())
+	assert_bool(walk_pick == ring_pick).is_false()
+	var economy: AiEconomy = _economy(1)
+	economy._miss_head = head
+	economy._misses = 1 << 20
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_bool(economy._dense_now).is_false()
+	assert_array([placed.x, placed.y]).is_equal([walk_pick.x, walk_pick.y])
+
+
+## The same with the level's switch off: ring order, as before row 106.
+@warning_ignore("integer_division")
+func test_with_the_switch_off_the_plain_fallback_keeps_its_ring_order() -> void:
+	var world: World = _flats()
+	_place_refinery(world, 1)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	var scout: AiEconomy = _economy(1)
+	_place_with(_flats(), scout, 1)
+	var ring_pick: Vector2i = _first_ok(scout, view, head, PackedInt32Array())
+	var level: AiDifficultyDef = Rig.level_of("normal").duplicate()
+	level.walk_after_refinery = 0
+	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, 1)
+	economy._miss_head = head
+	economy._misses = 1 << 20
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_array([placed.x, placed.y]).is_equal([ring_pick.x, ring_pick.y])
+
+
+## The first tile of `economy`'s dense set, in `order` (ring order when empty), a refinery may stand
+## on in `view`.
+@warning_ignore("integer_division")
+func _first_ok(
+	economy: AiEconomy, view: PlayerView, head: int, order: PackedInt32Array
+) -> Vector2i:
+	for step: int in economy._dense.size() / 2:
+		var at: int = step if order.is_empty() else order[step]
+		var offset: Vector2i = Vector2i(economy._dense[at * 2], economy._dense[at * 2 + 1])
+		var tile: Vector2i = economy._frame_tile(view, head, offset)
+		if view.placement(head, tile.x, tile.y) == Placement.Reason.OK:
+			return tile
+	return Vector2i(-1, -1)
+
+
 ## `_no_walk` answers false for a head that is no refinery, and for a refinery slot whose dock the
 ## walk reaches; the dense order is empty for a head that is no refinery.
 func test_only_a_refinery_with_no_walk_leaves_the_spiral() -> void:

@@ -10,6 +10,13 @@ const MAX_BURN: int = 4
 const PLANT: String = "res://assets/art/models/fossil/power_plant.tres"
 const TANK: String = "res://assets/art/models/fossil/heavy_tank.tres"
 const OPAQUE: float = 0.5
+## Row 129: a head tower's front flame point sits on the wall base at the plinth edge, where the
+## baked dmg2 picture ends; it may lie up to this many picture px below the last row, over that
+## row's ink (the flame rises from the foot of the wall).
+const WALL_BASE_SLACK: int = 3
+const WALL_BASE_TOWERS: Array[StringName] = [
+	&"defence_turret", &"fossil_aa", &"renew_defence", &"renew_aa"
+]
 
 
 func test_every_building_sheet_of_both_factions_has_burn_points_on_its_dmg2_picture() -> void:
@@ -33,6 +40,9 @@ func test_every_building_sheet_of_both_factions_has_burn_points_on_its_dmg2_pict
 				((origin + sheet.emitter_point(index, -1)) * factor).round()
 			)
 			var note: String = "%s burn point %s" % [sheet.art_id, at]
+			if sheet.art_id in WALL_BASE_TOWERS and at.y >= picture.get_height():
+				if at.y < picture.get_height() + WALL_BASE_SLACK:
+					at.y = picture.get_height() - 1
 			(
 				assert_bool(Rect2i(Vector2i.ZERO, picture.get_size()).has_point(at))
 				. override_failure_message(note)
