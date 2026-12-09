@@ -57,6 +57,9 @@ extends GdUnitTestSuite
 ## moved on all seven. Before: perf_arena ba24f6b4a781220c, perf_bases f4c65dfa1ab3e449, perf_air
 ## cd022089d95551e6, kestrel 79dc883f5c3e3022, curlew fbf7acc9c7075c75, heron 224675c45c7ab9a1,
 ## tutorial_basics 1b0c83cf0d519802.
+## Re-pinned for row 131 (the air arena's premise: its two Burst Stacks stand at (28, 33) and
+## (35, 33) in perf_air.tres, scenario data only): only perf_air moved, 7d6a8eed378dd295 ->
+## 8df2aa3ae411478a.
 const SEED: int = 42
 const TICKS: int = 600
 ## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
@@ -65,14 +68,14 @@ const TICKS: int = 600
 ## Re-pinned for row 132 (retarget phase: the scan turn is the stagger, not the id): perf_arena,
 ## perf_bases, perf_air, Kestrel Flats and Basics moved (the runs: test_relief_flat_maps' ROWS moved
 ## with them); Curlew Crags and Heron Fords did not. Before: perf_arena 015d1e9b2b9aa6a0, perf_bases
-## 6d841d4f23cfbaf0, perf_air 7d6a8eed378dd295, kestrel 7495fadfb98d3164, tutorial_basics
-## 22c3a46a2f50bb99.
+## 6d841d4f23cfbaf0, perf_air 8df2aa3ae411478a (main's, after row 131), kestrel
+## 7495fadfb98d3164, tutorial_basics 22c3a46a2f50bb99.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "f28168c64e96feb9",
 	"res://data/scenarios/perf_bases.tres": "0f31f9bfa95f10fa",
-	"res://data/scenarios/perf_air.tres": "356ed9cf63ad5dcc",
+	"res://data/scenarios/perf_air.tres": "f9a3796f83770cd2",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "0fef7c8c24a3955f",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
 	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",

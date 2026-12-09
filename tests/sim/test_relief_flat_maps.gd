@@ -79,9 +79,10 @@ extends GdUnitTestSuite
 ## Re-pinned for row 132 (retarget phase: the scan turn is `(tick + stagger) % period`, not the id):
 ## perf_arena, perf_bases, perf_air, Kestrel Flats and Basics moved in both tables (REST and ROWS:
 ## the runs moved); Curlew Crags and Heron Fords did not. Before, REST: perf_arena 6fc90c4a6830e7b6,
-## perf_bases b770d3872fcea155, perf_air 3dc2439d267fe84a, kestrel 1afd6287a0c05441, tutorial_basics
-## e705c103a5f13be5; ROWS: perf_arena a7bf710a23c81c49, perf_bases 1d44fda566c4ce72, perf_air
-## 3730927a089b5639, kestrel ae5a91e2d0504f82, tutorial_basics d8bb5173686dec90.
+## perf_bases b770d3872fcea155, perf_air b390dff634e24f4f (main's, after row 131), kestrel
+## 1afd6287a0c05441, tutorial_basics e705c103a5f13be5; ROWS: perf_arena a7bf710a23c81c49, perf_bases
+## 1d44fda566c4ce72, perf_air 6502847b7c00ef6c (main's, after row 131), kestrel ae5a91e2d0504f82,
+## tutorial_basics d8bb5173686dec90.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -93,7 +94,7 @@ const TICKS: int = 600
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "763a9306196a6707",
 	"res://data/scenarios/perf_bases.tres": "5ba7700016aa3f5d",
-	"res://data/scenarios/perf_air.tres": "6ea0022dece7095f",
+	"res://data/scenarios/perf_air.tres": "bf11d5ce4d3124ca",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "5f00a9da33966a05",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5fdcf0c32bdb2c46",
@@ -106,10 +107,14 @@ const REST: Dictionary[String, String] = {
 ## Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note): only `perf_air` moved,
 ## REST 0d2cb2fc820d7e47 -> 4d360f51ba7c8d9a and ROWS 14b8f2cca9de0d62 -> 2afd004fd6f06d73 (a unit
 ## at a convex corner keeps the axis crossed first, a tie stays); the other six did not move.
+## Re-pinned for row 131 (the air arena's premise: its two Burst Stacks stand at (28, 33) and
+## (35, 33) in perf_air.tres, scenario data only, no rule change): only `perf_air` moved, REST
+## 3dc2439d267fe84a -> b390dff634e24f4f and ROWS 3730927a089b5639 -> 6502847b7c00ef6c (the rows
+## of the two stacks and everything the run does after them); the other six did not move.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "5d0e080ee948755d",
 	"res://data/scenarios/perf_bases.tres": "9637212abd1ba5f0",
-	"res://data/scenarios/perf_air.tres": "8778c789d093d7ea",
+	"res://data/scenarios/perf_air.tres": "c8d25b9ccf152ee9",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "977c3bad19a1b897",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
 	"res://data/scenarios/skirmish_heron_fords.tres": "3b7bce440d6ae6fc",

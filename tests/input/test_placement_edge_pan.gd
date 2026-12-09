@@ -177,7 +177,7 @@ func test_a_pan_off_the_ghost_and_a_tap_in_a_band_scroll_nothing_by_themselves()
 
 
 ## The scroll is distance per second of screen: the same for 60 and 30 frames a second and for
-## uneven frames, and the same on screen at the three zoom levels (the world moves 1 / zoom as far).
+## uneven frames, and the same on screen at every zoom level (the world moves 1 / zoom as far).
 func test_the_speed_is_the_same_at_any_frame_rate_and_any_zoom() -> void:
 	var total: float = HOLD_FRAMES * FRAME
 	var finger: Vector2 = _in_band(RIGHT)

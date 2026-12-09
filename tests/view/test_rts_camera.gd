@@ -14,7 +14,7 @@ const TIPS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(1536, 768), Vector2(0, 1536), Vector2(-1536, 768)
 ]
 const OVERSCROLL: float = 5000.0
-const LEVELS: Array[float] = [0.75, 1.0, 1.5]
+const LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0]
 const POINT: Vector2 = Vector2(900, 200)  ## A screen point off the centre.
 
 var _window_size_before: Vector2i
@@ -142,22 +142,28 @@ func test_pinch_keeps_the_world_point_under_the_centre_fixed_through_the_snap() 
 
 func test_pinch_is_bounded_by_the_outer_levels_plus_minus_15_percent() -> void:
 	_camera.pinch(POINT, 100.0)
-	_zoom_is(1.725)
+	_zoom_is(2.3)  # 2.0, the closest of four levels (P634), plus 15 %.
+	_camera.end_gesture()  # A full pinch settles on the last level.
+	_zoom_is(2.0)
+	assert_int(_camera.zoom_level_index()).is_equal(3)
 	_camera.pinch(POINT, 0.001)
 	_zoom_is(0.6375)
 	_settings.pinch_overshoot = 0.5
 	_camera.pinch(POINT, 100.0)
-	_zoom_is(2.25)
+	_zoom_is(3.0)
 	_camera.pinch(POINT, NAN)  # Two fingers on one point give a NaN or 0 ratio: ignored.
 	_camera.pinch(POINT, 0.0)
-	_zoom_is(2.25)
+	_zoom_is(3.0)
 	_camera.pinch(POINT, 0.001)
 	_zoom_is(0.375)
 
 
 func test_end_gesture_snaps_to_the_nearest_level_by_ratio() -> void:
-	# The ratio midpoints are 0.866 and 1.2247; the arithmetic ones, 0.875 and 1.25, differ.
-	var index_for: Dictionary[float, int] = {0.65: 0, 0.85: 0, 0.87: 1, 1.22: 1, 1.24: 2, 1.7: 2}
+	# The ratio midpoints are 0.866, 1.2247 and 1.7321; the arithmetic ones, 0.875, 1.25 and 1.75,
+	# differ.
+	var index_for: Dictionary[float, int] = {
+		0.65: 0, 0.85: 0, 0.87: 1, 1.22: 1, 1.24: 2, 1.73: 2, 1.74: 3, 2.2: 3
+	}
 	for z: float in index_for:
 		_camera.zoom = Vector2(z, z)
 		assert_int(_camera.zoom_level_index()).is_equal(index_for[z])
@@ -167,8 +173,8 @@ func test_end_gesture_snaps_to_the_nearest_level_by_ratio() -> void:
 
 func test_step_zoom_walks_the_levels_and_stops_at_the_ends() -> void:
 	var world: Vector2 = _camera.screen_to_world(POINT)
-	var directions: Array[int] = [1, 1, -1, -1, -1]
-	var zooms: Array[float] = [1.5, 1.5, 1.0, 0.75, 0.75]
+	var directions: Array[int] = [1, 1, 1, -1, -1, -1, -1]
+	var zooms: Array[float] = [1.5, 2.0, 2.0, 1.5, 1.0, 0.75, 0.75]  # The wheel stops at 2.0.
 	for i: int in directions.size():
 		_camera.step_zoom(directions[i], POINT)
 		_zoom_is(zooms[i], str(i))

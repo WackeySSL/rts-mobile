@@ -10,7 +10,7 @@ const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const MAP_TILES: int = 48  ## The map is 48 x 48 tiles: a diamond 3072 px wide.
 const MAP_CENTRE: Vector2 = Vector2(0, 768)  ## The middle of that diamond.
-const LEVELS: Array[float] = [0.75, 1.0, 1.5]
+const LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0]
 const PHONE: Vector2i = ScreenSizes.LANDSCAPE[1]
 const PHONE_TURNED: Vector2i = ScreenSizes.PORTRAIT[1]
 ## A phone the engine rounds: 2556x1179 shows 1560 whole base px across, its transpose 720, and the
@@ -111,9 +111,9 @@ func test_a_turn_between_other_stretches_keeps_the_world_px_per_dp() -> void:
 func test_the_rescaled_zoom_stays_within_the_pinch_bounds() -> void:
 	await _use_phone(&"web_phone_portrait")
 	_camera = _add_camera()
-	_camera.zoom = Vector2(1.5, 1.5)
-	await _use_phone(&"web_phone")  # 1.5 / 0.863 is 1.738, over the highest bound.
-	_near(_camera.zoom, Vector2(1.725, 1.725), 0.0001)
+	_camera.zoom = Vector2(2.0, 2.0)  # The closest level (P634).
+	await _use_phone(&"web_phone")  # 2.0 / 0.863 is 2.317, over the highest bound.
+	_near(_camera.zoom, Vector2(2.3, 2.3), 0.0001)
 	_camera.zoom = Vector2(0.6375, 0.6375)  # The lowest bound.
 	await _use_phone(&"web_phone_portrait")  # 0.55 is under it.
 	_near(_camera.zoom, Vector2(0.6375, 0.6375), 0.0001)
