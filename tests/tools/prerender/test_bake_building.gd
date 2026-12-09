@@ -135,6 +135,32 @@ func test_a_sphere_is_closed_and_smooth() -> void:
 		assert_float((batch.vertices[i] - radial).length()).is_equal_approx(0.5, 0.001)
 
 
+## A building with a turning head (P646b: the Ironward gun turret and flak tower) bakes that head
+## from its own `ArtModel` primitives with the detail parts of `head` on them, apart from the hull,
+## in each of its sheet's 16 directions.
+func test_a_buildings_head_bakes_its_own_primitives_and_detail() -> void:
+	for id: StringName in [&"defence_turret", &"fossil_aa"]:
+		var detail: DetailModel = DetailModel.read(_path(id))
+		var art: ArtModel = load(detail.art_model) as ArtModel
+		var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(id)
+		assert_int(sheet.directions(&"head").size()).override_failure_message(String(id)).is_equal(
+			16
+		)
+		var bare: BakeMesh = BakeMesh.new(&"bare")
+		for prim: ArtPrim in art.primitives(&"head"):
+			BakeBuilding.emit(bare, prim, prim.material)
+		var head: BakeMesh = _built(id, &"head")
+		var hull: BakeMesh = _built(id, &"hull")
+		assert_int(bare.triangles).override_failure_message(String(id)).is_greater(0)
+		# The head's detail parts are on it, and none of the hull's is.
+		var head_parts: int = 0
+		for piece: DetailPart in detail.parts:
+			head_parts += int(piece.part == &"head")
+		assert_int(head_parts).override_failure_message(String(id)).is_greater(0)
+		assert_int(head.triangles).override_failure_message(String(id)).is_greater(bare.triangles)
+		assert_int(head.triangles).override_failure_message(String(id)).is_not_equal(hull.triangles)
+
+
 ## A posed rod and a posed sphere go where their group's move puts them, as boxes and prisms do
 ## (`ArtPrim.place`; P646a: the weld shed's arc stood still while its arm swung).
 func test_a_posed_rod_and_sphere_follow_their_groups_move() -> void:
@@ -220,3 +246,65 @@ func test_an_anim_element_builds_per_frame_and_casts_its_shadow_at_rest() -> voi
 	var shadow: BakeMesh = BakeMesh.new(&"d")
 	BakeBuilding.build(art, detail, &"shadow", shadow)
 	assert_int(shadow.triangles).is_equal(body.triangles + first.triangles)
+
+
+## Row 114a: the `head_dmg2` mesh is the head's, with the ring's faces (a `char` of 75 or more) in
+## `CHAR`, and its detail parts follow the same moves. A crafted model; no shipped one has it.
+func _crafted_head() -> ArtModel:
+	var art: ArtModel = ArtModel.new()
+	art.art_id = &"crafted_head"
+	art.faction = &"fossil"
+	art.category = &"bld"
+	art.footprint = 2
+	art.mount = Vector3(0, 0, 1.0)
+	art.prims = PackedStringArray(
+		[
+			"box hull concrete 0 0 0 1.6 1.6 1.0",
+			"box hull steel -0.4 -0.4 1.0 0.4 0.4 0.25 group=roof",
+			"prism head olive 0 0 0 0.5 0.5 0.14 sides=8",
+			"prism head team 0 0 0.14 0.52 0.52 0.08 sides=8 group=ring",
+			"box head iron 0.2 -0.05 0.2 0.5 0.1 0.1",
+		]
+	)
+	art.poses = PackedStringArray(["dmg2 0 roof hide", "dmg2 0 ring char 100"])
+	return art
+
+
+func test_the_head_dmg2_mesh_chars_the_ring_and_keeps_every_other_batch() -> void:
+	var art: ArtModel = _crafted_head()
+	var detail: DetailModel = DetailModel.new()
+	var head: BakeMesh = BakeMesh.new(&"head")
+	var hurt: BakeMesh = BakeMesh.new(&"hurt")
+	BakeBuilding.build(art, detail, &"head", head)
+	BakeBuilding.build(art, detail, &"head_dmg2", hurt)
+	assert_bool(head.batches.has(BakeBuilding.CHAR)).is_false()
+	assert_bool(hurt.batches.has(BakeBuilding.CHAR)).is_true()
+	assert_bool(hurt.batches.has(&"team")).is_false()
+	var ring: BakeMesh = BakeMesh.new(&"ring")
+	BakeBuilding.emit(ring, art.primitives(&"head")[1], &"team")
+	assert_int((hurt.batches[BakeBuilding.CHAR] as BakeMesh.Batch).indices.size()).is_equal(
+		(ring.batches[&"team"] as BakeMesh.Batch).indices.size()
+	)
+	assert_int(hurt.triangles).is_equal(head.triangles)
+	for name: StringName in [&"olive", &"iron"]:
+		assert_int((hurt.batches[name] as BakeMesh.Batch).indices.size()).is_equal(
+			(head.batches[name] as BakeMesh.Batch).indices.size()
+		)
+
+
+func test_the_charred_threshold_lives_in_the_art_model() -> void:
+	assert_float(ArtModel.CHARRED_FROM).is_equal(75.0)
+	var source: String = FileAccess.get_file_as_string("res://tools/prerender/BakeBuilding.gd")
+	assert_str(source).contains("ArtModel.CHARRED_FROM")
+	assert_str(source).not_contains("const CHARRED_FROM")
+
+
+func test_bake_model_lists_head_dmg2_after_dmg2_for_a_sheet_that_has_it() -> void:
+	var art: ArtModel = _crafted_head()
+	var sheet: IsoSheetDef = ArtSheet.of(art, ArtGen.all_shots(art), false)
+	var detail: DetailModel = DetailModel.new()
+	detail.art_model = "res://assets/art/models/fossil/defence_turret.tres"
+	var bake: Object = (load("res://tools/prerender/bake_model.gd") as GDScript).new()
+	var parts: Array[StringName] = bake.call("_parts", detail, sheet)
+	bake.free()
+	assert_array(parts).is_equal([&"hull", &"head", &"dmg2", &"head_dmg2"])

@@ -51,12 +51,16 @@ const CASES: Array[Dictionary] = [
 	{"id": &"main", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
 	{"id": &"main_banner", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
 	{"id": &"main_banner_54", "kind": MENU, "classes": [&"MainMenu"], "routes": []},
+	{"id": &"play", "kind": MENU, "classes": [&"MenuLevel", &"PlayLevel"], "routes": [&"play"]},
+	{"id": &"more", "kind": MENU, "classes": [&"MoreLevel"], "routes": [&"more"]},
 	{"id": &"skirmish", "kind": MENU, "classes": [&"MapSelect"], "routes": [&"skirmish"]},
+	{"id": &"skirmish_picker", "kind": MENU, "classes": [&"SkirmishPicker"], "routes": []},
 	{"id": &"missions", "kind": MENU, "classes": [&"MissionsScreen"], "routes": [&"missions"]},
 	{"id": &"briefing", "kind": MENU, "classes": [&"MissionBriefing"], "routes": []},
 	{"id": &"rank", "kind": MENU, "classes": [&"RankScreen"], "routes": [&"rank"]},
 	{"id": &"settings", "kind": MENU, "classes": [&"SettingsScreen"], "routes": [&"settings"]},
 	{"id": &"settings_dev", "kind": MENU, "classes": [&"SettingsScreen"], "routes": []},
+	{"id": &"settings_battle", "kind": MENU, "classes": [&"SettingsScreen"], "routes": []},
 	{"id": &"music_picker", "kind": MENU, "classes": [&"MusicPickerScreen"], "routes": []},
 	{"id": &"tutorial", "kind": MENU, "classes": [&"TutorialScreen"], "routes": [&"tutorial"]},
 	{
@@ -116,32 +120,14 @@ const EXEMPT: Dictionary[String, String] = {
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
 ## own entries, and NS23 pins the list empty.
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
-	&"main": &"NS10",
-	&"main_banner": &"NS10",
-	&"main_banner_54": &"NS10",
-	# The plan has no row for the restore screen: its title is one unwrapped line that is wider
-	# than the 360 dp upright phone. NS10 owns Continue, so it takes this one too.
-	&"restore": &"NS10",
-	&"skirmish": &"NS13",
-	&"missions": &"NS14",
-	&"briefing": &"NS15",
-	&"rank": &"NS16",
-	&"settings": &"NS11",
-	&"settings_dev": &"NS11",
-	&"music_picker": &"NS12",
-	&"tutorial": &"NS19",
-	&"how_to_play_list": &"NS17",
-	&"how_to_play_section": &"NS17",
-	&"licences_list": &"NS18",
-	&"licence_text": &"NS18",
 	&"result_skirmish_offer": &"NS21",
 	&"result_mission": &"NS21",
 	&"result_worst": &"NS21",
 }
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a
-## visible bar. NS18 adds `licence_text` here and takes it off STILL_SCROLLS. It never holds more.
-const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {}
+## visible bar (NS18 added `licence_text`). It never holds more.
+const ALLOWED_SCROLL: Dictionary[StringName, StringName] = {&"licence_text": &"5b"}
 const ALLOWED_KEYS: Array[StringName] = [&"licence_text"]
 
 
@@ -277,11 +263,12 @@ static func allowed_problems(scroll: ScrollContainer, label: String) -> Array[St
 	return out
 
 
-## The states a screen can be walked through without knowing it: each tab of every tab bar, and
-## every page of every pager (the first button named PAGER_NEXT, pressed until it is spent). `visit`
-## is a coroutine taking a label and returning the problems of the state it stands in. A paged
-## walk also fails when a button appears on two pages: each item is on exactly one page. Returns
-## every problem found; a screen with neither tabs nor a pager has nothing to walk and returns [].
+## The states a screen can be walked through without knowing it: each tab of every tab bar, every
+## value of every `MenuStepper`, and every page of every pager (the first button named PAGER_NEXT,
+## pressed until it is spent). `visit` is a coroutine taking a label and returning the problems of
+## the state it stands in. A paged walk also fails when a button appears on two pages: each item is
+## on exactly one page. Returns every problem found; a screen with no tabs, stepper or pager has
+## nothing to walk and returns [].
 static func walk_states(screen: Node, label: String, visit: Callable) -> Array[String]:
 	var out: Array[String] = []
 	for tabs: Node in _tab_bars(screen):
@@ -294,9 +281,21 @@ static func walk_states(screen: Node, label: String, visit: Callable) -> Array[S
 			button.pressed.emit()
 			await frames(2)
 			out.append_array(await visit.call("%s tab %s" % [label, button.name]))
+	for node: Node in screen.find_children("*", "MenuStepper", true, false):
+		out.append_array(await _walk_stepper(node as MenuStepper, label, visit))
 	var next: BaseButton = screen.find_child(PAGER_NEXT, true, false) as BaseButton
 	if next != null:
 		out.append_array(await _walk_pages(screen, next, label, visit))
+	return out
+
+
+## Every value of one stepper, stepped to with its next arrow and round to where it began.
+static func _walk_stepper(stepper: MenuStepper, label: String, visit: Callable) -> Array[String]:
+	var out: Array[String] = []
+	for index: int in stepper.count:
+		stepper.next.pressed.emit()
+		await frames(2)
+		out.append_array(await visit.call("%s %s %d" % [label, stepper.caption.text, index + 1]))
 	return out
 
 
@@ -328,7 +327,9 @@ static func _button_texts(screen: Node) -> Array[String]:
 		var button: Button = node as Button
 		var is_item: bool = button.name != PAGER_NEXT and not _is_tab_bar(button.get_parent())
 		if button.is_visible_in_tree() and is_item and not button.text.is_empty():
-			out.append(button.text)
+			# A button the screen named is told by its name (many rows read ON); any other by its word.
+			var named: bool = not String(button.name).begins_with("@")
+			out.append(String(button.name) if named else button.text)
 	return out
 
 

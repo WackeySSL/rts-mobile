@@ -117,6 +117,7 @@ class Entry:
 	var node: Node2D = null
 	var shadow: Sprite2D = null
 	var head: Sprite2D = null
+	var head_part: StringName = HEAD  ## The sheet part the head shows: `head_dmg2` at KRITISK.
 	var sheet: IsoSheetDef = null
 	var foot: int = 1
 	var rise: float = 0.0  ## Footprint centre to the picture's top, world px at zoom 1.
@@ -553,7 +554,7 @@ func _make(snap: MatchSnapshot, row: int) -> Entry:
 ## Stands `entry` at the lift of its footprint centre (`x`, `y`): the node at the sort point and
 ## its children `Relief.sort_px` up from it, so the building sorts as one `pad_px` in front of the
 ## ground it stands on and draws on the plateau. A lifted shadow is the node's first child, in the
-## sorted world, not in the decal layer under the plateau top.
+## sorted world, not in the decal layer under the plateau top, and shows its footprint's blob.
 func _lift_entry(entry: Entry, x: int, y: int) -> void:
 	var lift: int = world_sort.relief.lift_at(x, y)
 	if lift == entry.lift:
@@ -571,6 +572,32 @@ func _lift_entry(entry: Entry, x: int, y: int) -> void:
 			entry.node.add_child(entry.shadow)
 			entry.node.move_child(entry.shadow, 0)
 		entry.shadow.position = shift
+		if entry.body != null and entry.body.visible:  # A Marker's building has no blob (P687e).
+			_dress_blob(entry)
+	elif entry.shadow != null and entry.shadow.get_parent() == entry.node:  # Back down to lift 0.
+		entry.node.remove_child(entry.shadow)  # Its own shadow, in the decal layer, as when made.
+		decals.add_shadow(entry.shadow)
+		entry.shadow.position = entry.node.position
+		world_sort.dress(entry.shadow, entry.sheet, SHADOW)
+		world_sort.show_frame(entry.shadow, entry.sheet, SHADOW, NO_FRAME, entry.owner_id)
+		# Out of the node, the node's fog no longer hides it: shown as `_refresh_shown` shows it.
+		entry.shadow.visible = entry.shown and entry.shadow.region_rect.has_area()
+
+
+## Shows on the entry's shadow the blob of its footprint (P687e, `ShadowBlob`), sized for it (its
+## position stays); the building's own shadow stays when the bake has no blob (a flat map's).
+func _dress_blob(entry: Entry) -> void:
+	var atlas: IsoAtlas = world_sort.atlas
+	var slot: int = world_sort.slot_of(entry.owner_id)
+	var base: int = atlas.base(IsoAtlas.BLOB_ART, IsoAtlas.SORTED_SHADOW, entry.foot, slot)
+	if base < 0:
+		return
+	var texels: Vector2 = IsoAtlas.texels_per_px(
+		atlas.blob_canvases.get(entry.foot, Vector2i.ZERO), atlas.part_scale(IsoAtlas.SORTED_SHADOW)
+	)
+	var art: float = WorldSort.ART_SCALE
+	entry.shadow.scale = Vector2(art / texels.x, art / texels.y)
+	world_sort.show_base(entry.shadow, base, 0)
 
 
 ## Gives the entry its `Damage` sibling, hidden, when the sheet has a patch (after the body, before
@@ -610,7 +637,11 @@ func _dress_anim(entry: Entry, sheet: IsoSheetDef, owner_id: int) -> void:
 	entry.anim_frames = frames
 	entry.anim_ms = maxi(sheet.anim_ms, 1)
 	entry.anim_phase = BuildingAnims.phase_ms(entry.id, frames, entry.anim_ms)
-	entry.rise = maxf(entry.rise, -sprite.get_rect().position.y * sprite.scale.y)
+	# Each frame of a trimmed loop has its own top (row 98), so the highest of them counts.
+	for frame: int in frames:
+		entry.rise = maxf(
+			entry.rise, -world_sort.atlas.frame_offset(base, frame).y * sprite.scale.y
+		)
 	_anim_reach = maxf(_anim_reach, entry.rise)
 	_anims.append(entry)
 
@@ -720,7 +751,7 @@ func _turn_heads(snap: MatchSnapshot, delta: float) -> void:
 		if dir != entry.head_dir:
 			entry.head_dir = dir
 			entry.idle.sweep = 0  # The head shows its aim, not a frame off it.
-			world_sort.show_frame(entry.head, entry.sheet, HEAD, dir, owners[row])
+			world_sort.show_frame(entry.head, entry.sheet, entry.head_part, dir, owners[row])
 
 
 ## Notes the kicks of one tick's SHOT records, once per tick (`ticked`): a defence that the local
@@ -785,7 +816,7 @@ func _sweep_heads(snap: MatchSnapshot) -> void:
 		)
 		if entry.shown and _rig_life.sweep_step(entry.idle, entry.id, now_ms, active):
 			var dir: int = posmod(entry.head_dir + entry.idle.sweep, UnitLayer.DIRECTIONS)
-			world_sort.show_frame(entry.head, entry.sheet, HEAD, dir, snap.owner[row])
+			world_sort.show_frame(entry.head, entry.sheet, entry.head_part, dir, snap.owner[row])
 			_rig_life.writes += 1
 
 
@@ -900,8 +931,10 @@ func _write_stages(snap: MatchSnapshot) -> void:
 		var entry: Entry = _stage_queue[0]
 		var to: int = entry.stage_want
 		var hide_anim: bool = entry.anim != null and BuildingDamage.anim_hidden_at(entry.sheet, to)
+		var head_part: StringName = BuildingDamage.head_part(entry.sheet, to)
+		var swap_head: bool = entry.head != null and head_part != entry.head_part
 		var writes: int = BuildingDamage.cost(
-			entry.stage_shown, to, hide_anim != entry.anim_off and entry.anim != null
+			entry.stage_shown, to, hide_anim != entry.anim_off and entry.anim != null, swap_head
 		)
 		if entry.shown and to != entry.stage_shown:
 			if writes > left:
@@ -914,6 +947,12 @@ func _write_stages(snap: MatchSnapshot) -> void:
 			if entry.anim != null and hide_anim != entry.anim_off:
 				entry.anim_off = hide_anim
 				entry.anim.visible = not hide_anim
+			if swap_head:
+				entry.head_part = head_part
+				var dir: int = posmod(entry.head_dir + entry.idle.sweep, UnitLayer.DIRECTIONS)
+				world_sort.show_frame(
+					entry.head, entry.sheet, head_part, dir, snap.owner[entry.row]
+				)
 			entry.stage_shown = to
 			_rig_life.writes += writes
 		_stage_queue.remove_at(0)

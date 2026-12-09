@@ -69,22 +69,22 @@ func test_the_screen_fits_the_safe_area_with_big_targets_at_the_six_sizes() -> v
 
 func test_a_fresh_save_lists_the_lessons_in_order_and_marks_the_first_next() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	assert_str(_buttons()[0].text).is_equal("BASICS   NEXT")
-	assert_str(_buttons()[1].text).is_equal("STRIKES AND THE SATELLITE")
-	assert_str(_buttons()[2].text).is_equal("AIRCRAFT AND CARRIERS")
-	assert_str(_buttons()[3].text).is_equal("REPAIR, SALE AND MINES")
+	assert_str(_text(_buttons()[0])).is_equal("BASICS   NEXT")
+	assert_str(_text(_buttons()[1])).is_equal("STRIKES AND THE SATELLITE")
+	assert_str(_text(_buttons()[2])).is_equal("AIRCRAFT AND CARRIERS")
+	assert_str(_text(_buttons()[3])).is_equal("REPAIR, SALE AND MINES")
 	assert_int(_buttons().size()).is_equal(4)  # BACK is the footer's link, not a column row.
 
 
 func test_a_finished_lesson_shows_done_in_words_and_the_next_one_moves_on() -> void:
 	TutorialDirector.mark_done(&"basics")
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_str(_buttons()[0].text).is_equal("BASICS   DONE")
-	assert_str(_buttons()[1].text).is_equal("STRIKES AND THE SATELLITE   NEXT")
+	assert_str(_text(_buttons()[0])).is_equal("BASICS   DONE")
+	assert_str(_text(_buttons()[1])).is_equal("STRIKES AND THE SATELLITE   NEXT")
 	TutorialDirector.mark_done(&"strikes")
 	_screen.refresh()  # What the screen does when it is back on top of the stack.
-	assert_str(_buttons()[1].text).is_equal("STRIKES AND THE SATELLITE   DONE")
-	assert_str(_buttons()[2].text).is_equal("AIRCRAFT AND CARRIERS   NEXT")
+	assert_str(_text(_buttons()[1])).is_equal("STRIKES AND THE SATELLITE   DONE")
+	assert_str(_text(_buttons()[2])).is_equal("AIRCRAFT AND CARRIERS   NEXT")
 
 
 func test_the_next_lesson_is_scrolled_into_view_when_earlier_ones_are_done() -> void:
@@ -98,8 +98,8 @@ func test_the_next_lesson_is_scrolled_into_view_when_earlier_ones_are_done() -> 
 	for profile: UiMetrics in profiles:
 		await _open(profile)
 		var next: Button = _buttons()[TutorialStart.ORDER.size() - 1]
-		var label: String = "%s: %s" % [profile.window_size, next.text]
-		assert_str(next.text).override_failure_message(label).ends_with("NEXT")
+		var label: String = "%s: %s" % [profile.window_size, _text(next)]
+		assert_str(_text(next)).override_failure_message(label).ends_with("NEXT")
 		var visible_rect: Rect2 = _screen.scroll.get_global_rect()
 		(
 			assert_bool(visible_rect.grow(TOLERANCE_PX).encloses(next.get_global_rect()))
@@ -161,7 +161,7 @@ func test_an_unpaid_lesson_shows_its_xp_tag_with_the_data_value_at_the_six_sizes
 		assert_int(Progression.lesson_xp()).is_greater(0)
 		for index: int in range(_buttons().size()):
 			var button: Button = _buttons()[index]
-			var tag: Label = button.get_node("XpTag") as Label
+			var tag: Label = button.get_parent().find_child("XpTag", true, false) as Label
 			assert_bool(tag.visible).override_failure_message(label).is_true()
 			assert_str(tag.text).override_failure_message(label).is_equal(expected)
 			(
@@ -179,13 +179,12 @@ func test_an_unpaid_lesson_shows_its_xp_tag_with_the_data_value_at_the_six_sizes
 			assert_float(tag.get_global_rect().end.x).override_failure_message(label).is_less_equal(
 				rect.end.x
 			)
-			var title_end: float = (
-				rect.position.x + rect.size.x - UiScale.dp(TutorialScreen.TAG_ROOM_DP)
-			)
+			# The title stops at least 12 dp before the tag (NS19).
+			var title: Label = button.get_parent().find_child("Title", true, false) as Label
 			(
-				assert_float(tag.get_global_rect().position.x)
+				assert_float(tag.get_global_rect().position.x - title.get_global_rect().end.x)
 				. override_failure_message(label)
-				. is_greater_equal(title_end - TOLERANCE_PX)
+				. is_greater_equal(UiScale.dp(12.0) - TOLERANCE_PX)
 			)
 			(
 				assert_int(tag.get_theme_color(&"font_color").to_rgba32())
@@ -202,9 +201,49 @@ func test_a_paid_lesson_loses_its_tag_and_keeps_done() -> void:
 	assert_object(Progression.award_match(summary)).is_not_null()
 	TutorialDirector.mark_done(&"basics")
 	_screen.refresh()
-	assert_str(_buttons()[0].text).is_equal("BASICS   DONE")
-	assert_bool((_buttons()[0].get_node("XpTag") as Label).visible).is_false()
-	assert_bool((_buttons()[1].get_node("XpTag") as Label).visible).is_true()
+	assert_str(_text(_buttons()[0])).is_equal("BASICS   DONE")
+	(
+		assert_bool((_buttons()[0].get_parent().find_child("XpTag", true, false) as Label).visible)
+		. is_false()
+	)
+	(
+		assert_bool((_buttons()[1].get_parent().find_child("XpTag", true, false) as Label).visible)
+		. is_true()
+	)
+
+
+## The lessons never scroll (NS19): at the four floor profiles every lesson is on one page, in
+## order, inside the column and 72 dp tall, two columns sideways and one upright; the hint line is
+## the footer's.
+func test_the_lessons_fit_one_page_at_the_floors() -> void:
+	for key: StringName in [
+		&"smallest", &"smallest_portrait", &"smallest_cut", &"smallest_cut_portrait"
+	]:
+		await _open(UiProfiles.smallest_phone()[key])
+		var list: PagedList = _screen.find_child("Lessons", true, false) as PagedList
+		assert_int(list.pages()).override_failure_message(key).is_equal(1)
+		assert_bool(_screen.pager.visible).override_failure_message(key).is_false()
+		var upright: bool = key.ends_with("portrait")
+		assert_int(list.columns()).override_failure_message(key).is_equal(1 if upright else 2)
+		var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
+		for button: Button in _buttons():
+			assert_bool(button.is_visible_in_tree()).override_failure_message(key).is_true()
+			var rect: Rect2 = button.get_global_rect()
+			assert_bool(column.encloses(rect)).override_failure_message(key).is_true()
+			assert_float(rect.size.y).override_failure_message(key).is_equal_approx(
+				UiScale.dp(TutorialScreen.ROW_DP), 1.0
+			)
+			var row: Node = button.get_parent()
+			var tag: Label = row.find_child("XpTag", true, false) as Label
+			var title: Label = row.find_child("Title", true, false) as Label
+			(
+				assert_float(tag.get_global_rect().position.x - title.get_global_rect().end.x)
+				. override_failure_message("%s %s" % [key, title.text])
+				. is_greater_equal(UiScale.dp(12.0) - TOLERANCE_PX)
+			)
+		assert_str(_screen.hint_label.text).is_equal(TutorialScreen.HINT)
+		_close()
+		UiScale.clear_override()
 
 
 func _open(profile: UiMetrics) -> void:
@@ -233,12 +272,23 @@ func _close() -> void:
 	_menu = null
 
 
+## The lesson rows' buttons, in order (each row stands on the screen's `PagedList`, NS19).
 func _buttons() -> Array[Button]:
 	var found: Array[Button] = []
-	for child: Node in _screen.column.get_children():
-		if child is Button:
-			found.append(child as Button)
+	var list: Node = _screen.find_child("Lessons", true, false)
+	for child: Node in list.get_children() if list != null else []:
+		var button: Button = child.get_node_or_null("Button") as Button
+		if button != null:
+			found.append(button)
 	return found
+
+
+## A row as it reads: its title, and its mark after three spaces when it has one.
+func _text(button: Button) -> String:
+	var row: Node = button.get_parent()
+	var title: String = (row.find_child("Title", true, false) as Label).text
+	var mark: String = (row.find_child("State", true, false) as Label).text
+	return title if mark.is_empty() else "%s   %s" % [title, mark]
 
 
 func _profile_with_window(size: Vector2i) -> UiMetrics:

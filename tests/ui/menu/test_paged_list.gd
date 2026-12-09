@@ -234,6 +234,63 @@ func test_the_grid_is_a_pure_function_of_the_room() -> void:
 	assert_that(tiny).is_equal(Vector2i(1, 1))
 
 
+## A reserved height that changes after the first plan plans again (plan row NS16): fewer rows a
+## page, more pages, the word told; the same value again plans nothing.
+func test_a_new_reserved_height_plans_the_pages_again() -> void:
+	var list: PagedList = auto_free(PagedList.new())
+	list.max_columns = 1
+	var items: Array[Control] = []
+	for index: int in 10:
+		items.append(Control.new())
+	list.set_items(items)
+	var row: float = UiScale.dp(list.row_dp) + UiScale.dp(list.gap_dp)
+	list.set_room(Vector2(UiScale.dp(300.0), 5.0 * row))
+	var told: Array[int] = []
+	list.page_changed.connect(func(_page: int, pages: int) -> void: told.append(pages))
+	var rows: int = list.rows()
+	list.reserved_px = 2.0 * row
+	assert_int(list.rows()).is_equal(rows - 2)
+	assert_int(told.size()).is_equal(1)
+	assert_int(told[0]).is_equal(list.pages())
+	list.reserved_px = 2.0 * row  # The same: no new plan.
+	assert_int(told.size()).is_equal(1)
+
+
+## `column_major` fills each page down its first column, then the next (NS14); the default fills
+## row by row. A page holds the same items either way, and the next page carries on.
+func test_column_major_fills_down_each_column() -> void:
+	for major: bool in [false, true]:
+		var list: PagedList = PagedList.new()
+		list.column_major = major
+		add_child(list)
+		var items: Array[Control] = []
+		for index: int in 8:
+			items.append(Control.new())
+		list.set_items(items)
+		var row: float = UiScale.dp(list.row_dp) + UiScale.dp(list.gap_dp)
+		list.set_room(Vector2(UiScale.dp(600.0), 3.0 * row))
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		assert_int(list.per_page()).is_equal(6)
+		var left: float = items[0].position.x
+		for index: int in 6:
+			var column: int = index / 3 if major else index % 2
+			var line: int = index % 3 if major else index / 2
+			var label: String = "%s %d" % [major, index]
+			(
+				assert_bool(is_equal_approx(items[index].position.x, left))
+				. override_failure_message(label)
+				. is_equal(column == 0)
+			)
+			assert_float(items[index].position.y).override_failure_message(label).is_equal_approx(
+				line * row, 0.5
+			)
+		list.go(1)
+		assert_bool(items[6].visible and items[7].visible and not items[0].visible).is_true()
+		remove_child(list)
+		list.free()
+
+
 ## The two floor phones (640x360 and 360x640 dp) and a tall tablet, both ways.
 func _keys() -> Array[StringName]:
 	return [&"smallest", &"smallest_portrait", &"tablet", &"tablet_portrait"]
@@ -294,3 +351,119 @@ func _real_band() -> AdBannerBand:
 	var band: AdBannerBand = AdBannerBand.new()
 	band.service = _service
 	return band
+
+
+func test_fill_mode_shares_the_room_height_and_never_has_more_columns_than_items() -> void:
+	var list: PagedList = auto_free(PagedList.new()) as PagedList
+	list.fill = true
+	list.row_dp = 120.0
+	list.max_columns = 3
+	list.min_column_dp = 168.0  # Room for three columns, so only the item count caps it at two.
+	add_child(list)
+	var items: Array[Control] = []
+	for _i: int in 2:
+		items.append(Control.new())
+	list.set_items(items)
+	var room: Vector2 = Vector2(UiScale.dp(552.0), UiScale.dp(300.0))
+	list.set_room(room)
+	list.size = list.get_combined_minimum_size()
+	await await_idle_frame()
+	assert_int(list.columns()).is_equal(2)  # Two items: two columns, not three.
+	assert_int(list.pages()).is_equal(1)
+	assert_float(items[0].size.y).is_equal_approx(room.y, 1.0)  # One row as tall as the room.
+	assert_float(items[0].size.x + items[1].size.x + UiScale.dp(list.gap_dp)).is_equal_approx(
+		room.x, 1.0
+	)
+	list.reserved_px = UiScale.dp(60.0)  # A title above it takes its height off.
+	list.set_room(room + Vector2.ONE)
+	await await_idle_frame()
+	assert_float(items[0].size.y).is_equal_approx(room.y - UiScale.dp(60.0) + 1.0, 1.0)
+	await _assert_fill_rows_are_the_page_rows()
+
+
+## A new least column width after the items are set (`set_min_column_dp`, as LicencesScreen measures
+## its rows once they are in the tree) plans the pages again in `fill` mode, row by row and down the
+## columns alike: fewer columns, the same shared row height, and the items paged.
+func test_a_new_min_column_width_plans_a_fill_list_again() -> void:
+	for down: bool in [false, true]:
+		var label: String = "column_major" if down else "row_major"
+		var list: PagedList = auto_free(PagedList.new()) as PagedList
+		list.fill = true
+		list.column_major = down
+		list.row_dp = 120.0
+		list.max_columns = 3
+		list.min_column_dp = 168.0
+		add_child(list)
+		var items: Array[Control] = []
+		for _i: int in 4:
+			items.append(Control.new())
+		list.set_items(items)
+		var room: Vector2 = Vector2(UiScale.dp(552.0), UiScale.dp(300.0))
+		list.set_room(room)
+		var row: float = (room.y - UiScale.dp(list.gap_dp)) / 2.0  # Two rows share the room.
+		assert_int(list.columns()).override_failure_message(label).is_equal(3)
+		assert_int(list.pages()).override_failure_message(label).is_equal(1)
+		list.set_min_column_dp(400.0)  # Only one column of 400 dp fits 552 dp.
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		assert_int(list.columns()).override_failure_message(label).is_equal(1)
+		assert_int(list.rows()).override_failure_message(label).is_equal(2)
+		assert_int(list.pages()).override_failure_message(label).is_equal(2)
+		assert_float(items[0].size.y).override_failure_message(label).is_equal_approx(
+			floorf(row), 1.0
+		)
+		assert_float(items[0].size.x).override_failure_message(label).is_equal_approx(room.x, 1.0)
+		list.set_min_column_dp(168.0)  # Back to three columns: one page again.
+		assert_int(list.columns()).override_failure_message(label).is_equal(3)
+		assert_int(list.pages()).override_failure_message(label).is_equal(1)
+		remove_child(list)
+
+
+## Fill mode and `page_rows` share one row count (NS13b on NS19): three tiles in two columns use
+## two rows in either order, the tiles share the room's height over those two rows, and the
+## minimum height is those rows, so the tiles fill the room without overrunning it.
+func _assert_fill_rows_are_the_page_rows() -> void:
+	for major: bool in [false, true]:
+		var list: PagedList = auto_free(PagedList.new()) as PagedList
+		list.fill = true
+		list.column_major = major
+		list.row_dp = 60.0
+		list.max_columns = 2
+		list.min_column_dp = 168.0
+		add_child(list)
+		var items: Array[Control] = []
+		for _i: int in 3:
+			items.append(Control.new())
+		list.set_items(items)
+		var room: Vector2 = Vector2(UiScale.dp(400.0), UiScale.dp(300.0))
+		list.set_room(room)
+		list.size = list.get_combined_minimum_size()
+		await await_idle_frame()
+		var label: String = "column_major %s" % major
+		assert_int(list.page_rows()).override_failure_message(label).is_equal(2)
+		var gap: float = UiScale.dp(list.gap_dp)
+		var tile: float = items[0].size.y
+		assert_float(tile * 2.0 + gap).override_failure_message(label).is_equal_approx(room.y, 1.0)
+		(
+			assert_float(list.get_combined_minimum_size().y)
+			. override_failure_message(label)
+			. is_equal_approx(tile * 2.0 + gap, 1.0)
+		)
+
+
+func test_fill_mode_stacks_the_tiles_in_one_column_and_pages_what_does_not_fit() -> void:
+	var list: PagedList = auto_free(PagedList.new()) as PagedList
+	list.fill = true
+	list.row_dp = 120.0
+	list.min_column_dp = 168.0
+	list.max_columns = 3
+	add_child(list)
+	var items: Array[Control] = []
+	for _i: int in 5:
+		items.append(Control.new())
+	list.set_items(items)
+	list.set_room(Vector2(UiScale.dp(336.0), UiScale.dp(492.0)))
+	assert_int(list.columns()).is_equal(1)
+	assert_int(list.rows()).is_equal(3)  # 3 x 120 and two gaps fit 492; a fourth does not.
+	assert_int(list.pages()).is_equal(2)
+	assert_float(list.get_combined_minimum_size().y).is_less_equal(UiScale.dp(492.0) + 0.5)

@@ -39,7 +39,7 @@ func after_test() -> void:
 func test_the_defaults_make_how_to_play_live_and_a_tap_opens_it_at_the_six_sizes() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(true, &"", size)
-		_check_defaults()
+		await _check_defaults()
 		_close()
 		_routes = MenuRoutes.new()
 		UiScale.clear_override()
@@ -53,26 +53,19 @@ func _check_defaults() -> void:
 	assert_int(_stack.depth()).is_equal(1)
 	var main: MainMenu = _stack.current() as MainMenu
 	var enabled: Array[String] = []
-	# Continue and Missions are enabled, shown only with a file and with a mission (P708).
-	for child: Node in main._grid.get_children():
-		var button: Button = child as Button
-		if button != null and not button.disabled:
+	# Continue is enabled, shown only with a file (P515); PLAY and MORE are the levels (NS10).
+	for button: MenuRowButton in main._rows.get_children():
+		if not button.disabled:
 			enabled.append(button.text)
-	assert_array(enabled).is_equal(
-		[
-			"CONTINUE",
-			"MISSIONS",
-			"SKIRMISH",
-			"TUTORIAL",
-			"RANK · RECRUIT",
-			"HOW TO PLAY",
-			"SETTINGS"
-		]
-	)
-	assert_bool(main._missions.visible).is_true()  # Chapter 1 ships its first missions (P714).
-	for button: Button in main.items():
-		if button.text == "HOW TO PLAY":
-			button.emit_signal("pressed")
+	assert_array(enabled).is_equal(["CONTINUE", "PLAY", "MORE"])
+	main._more.pressed.emit()  # HOW TO PLAY is a row of the MORE level.
+	await await_idle_frame()
+	var more: MoreLevel = _stack.current() as MoreLevel
+	assert_object(more).is_not_null()
+	for row: MenuRowButton in more.items:
+		if row.route == MenuRoutes.HOW_TO_PLAY:
+			row.pressed.emit()
+	await await_idle_frame()
 	assert_object(_stack.current()).is_instanceof(HowToPlayScreen)
 
 
@@ -175,6 +168,9 @@ func _open(defaults: bool, pending: StringName, size: Vector2i, slide: bool = fa
 	root.routes = _routes
 	root.register_defaults = defaults
 	root.take_pending = func() -> StringName: return pending
+	# Without this the root binds the `/root/AdService` autoload's consent retry, and the autoload
+	# keeps the answer (consent YES, so a later suite's ad band gets a banner) after the suite.
+	root.retry_consent = func() -> void: pass
 	_menu.add_child(root)
 	add_child(_menu)
 	await await_idle_frame()

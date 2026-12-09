@@ -48,7 +48,7 @@
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
 ; PauseBadge, PauseBadgeFossil, PauseCheck, PauseMuted, PauseButton, PausePrimary,
-; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
+; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), RankCell (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
 ; theme_type_variation on the node, in main.tscn or at build in the script (the power bar's two
 ; pairs switch with the low-power state, the cost of an item tile with its money).
 ; The tabs of the build sidebar get their tints from the icon colours of SidebarTab; the glyphs of
@@ -545,6 +545,54 @@ corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_on_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.22, 0.26, 0.31, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 10
+border_color = Color(0.12156863, 0.6509804, 0.78431373, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_on_fossil_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.22, 0.26, 0.31, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 10
+border_color = Color(0.87843137, 0.4627451, 0.15686275, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_off_pressed"]
+content_margin_left = 8.0
+content_margin_top = 0.0
+content_margin_right = 8.0
+content_margin_bottom = 0.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 6
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_chip_off"]
 content_margin_left = 8.0
 content_margin_top = 0.0
@@ -844,6 +892,102 @@ corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mission_row"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mission_row_on"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.23921569, 0.20392157, 0.14117647, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mission_row_locked"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_on"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.23921569, 0.20392157, 0.14117647, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_cell_locked"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_card_locked"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -1098,20 +1242,6 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_profile"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0, 0, 0, 0)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_profile_down"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_primary"]
 content_margin_left = 8.0
 content_margin_top = 15.0
@@ -1135,6 +1265,42 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.97647059, 0.8, 0.52156863, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_box"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 8.0
+content_margin_bottom = 12.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_bar"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(1, 1, 1, 0.07)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_licence_grab"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+content_margin_top = 40.0
+content_margin_bottom = 40.0
+bg_color = Color(0.96078431, 0.70588235, 0.30588235, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 ; The menu footer bar (P672a, Michael's Figma of 2026-11-27): a thin top rule over the ground, the
 ; back link (text, no plate; the touch target is the button's 48 dp floor) and the hint.
@@ -1598,9 +1764,9 @@ PauseChip/base_type = &"PauseButton"
 PauseChip/font_sizes/font_size = 12
 PauseChip/styles/disabled = SubResource("StyleBoxFlat_pause_plate_disabled_tight")
 PauseChip/styles/hover = SubResource("StyleBoxFlat_pause_chip_on")
-PauseChip/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on")
+PauseChip/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_pressed")
 PauseChip/styles/normal = SubResource("StyleBoxFlat_pause_chip_on")
-PauseChip/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on")
+PauseChip/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_pressed")
 PauseChip/colors/font_color = Color(0.54901961, 0.78431373, 1, 1)
 PauseChip/colors/font_focus_color = Color(0.54901961, 0.78431373, 1, 1)
 PauseChip/colors/font_hover_color = Color(0.54901961, 0.78431373, 1, 1)
@@ -1616,9 +1782,9 @@ PauseChip/colors/icon_disabled_color = Color(0.54901961, 0.78431373, 1, 0.6)
 PauseChipFossil/base_type = &"PauseChip"
 PauseChipFossil/styles/disabled = SubResource("StyleBoxFlat_pause_plate_disabled_tight")
 PauseChipFossil/styles/hover = SubResource("StyleBoxFlat_pause_chip_on_fossil")
-PauseChipFossil/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil")
+PauseChipFossil/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil_pressed")
 PauseChipFossil/styles/normal = SubResource("StyleBoxFlat_pause_chip_on_fossil")
-PauseChipFossil/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil")
+PauseChipFossil/styles/pressed = SubResource("StyleBoxFlat_pause_chip_on_fossil_pressed")
 PauseChipFossil/colors/font_color = Color(1, 0.62745098, 0.41568627, 1)
 PauseChipFossil/colors/font_focus_color = Color(1, 0.62745098, 0.41568627, 1)
 PauseChipFossil/colors/font_hover_color = Color(1, 0.62745098, 0.41568627, 1)
@@ -1646,9 +1812,9 @@ PauseChipOff/colors/font_disabled_color = Color(0.60392157, 0.64705882, 0.694117
 PauseChipOff/colors/icon_disabled_color = Color(0.60392157, 0.64705882, 0.69411765, 0.6)
 PauseChipOff/styles/disabled = SubResource("StyleBoxFlat_pause_chip_off")
 PauseChipOff/styles/hover = SubResource("StyleBoxFlat_pause_chip_off")
-PauseChipOff/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_off")
+PauseChipOff/styles/hover_pressed = SubResource("StyleBoxFlat_pause_chip_off_pressed")
 PauseChipOff/styles/normal = SubResource("StyleBoxFlat_pause_chip_off")
-PauseChipOff/styles/pressed = SubResource("StyleBoxFlat_pause_chip_off")
+PauseChipOff/styles/pressed = SubResource("StyleBoxFlat_pause_chip_off_pressed")
 ; The menu look (P519, ADR 0043 section 5; STYLE.md "Menu looks"): the pause menu's plates and
 ; the accent pairs' colours for the menu screens. Text is the accent's light or white on a dark
 ; plate (tests/ui/test_menu_theme.gd pins 4.5:1 for each); every Button look is 48 dp tall.
@@ -1781,6 +1947,18 @@ MenuSectionPlate/base_type = &"PanelContainer"
 MenuSectionPlate/styles/panel = SubResource("StyleBoxFlat_menu_section_plate")
 MenuMapCardLocked/base_type = &"MenuMapCard"
 MenuMapCardLocked/styles/panel = SubResource("StyleBoxFlat_menu_card_locked")
+MissionRow/base_type = &"MenuMapCard"
+MissionRow/styles/panel = SubResource("StyleBoxFlat_mission_row")
+MissionRowOn/base_type = &"MissionRow"
+MissionRowOn/styles/panel = SubResource("StyleBoxFlat_mission_row_on")
+MissionRowLocked/base_type = &"MissionRow"
+MissionRowLocked/styles/panel = SubResource("StyleBoxFlat_mission_row_locked")
+RankCell/base_type = &"MenuMapCard"
+RankCell/styles/panel = SubResource("StyleBoxFlat_rank_cell")
+RankCellOn/base_type = &"RankCell"
+RankCellOn/styles/panel = SubResource("StyleBoxFlat_rank_cell_on")
+RankCellLocked/base_type = &"RankCell"
+RankCellLocked/styles/panel = SubResource("StyleBoxFlat_rank_cell_locked")
 MenuRankBadge/base_type = &"PanelContainer"
 MenuRankBadge/styles/panel = SubResource("StyleBoxFlat_menu_badge")
 MenuRankLabel/base_type = &"CapsTitle"
@@ -1805,6 +1983,18 @@ MenuItem/styles/pressed = SubResource("StyleBoxFlat_menu_item_down")
 MenuScrollCue/base_type = &"Control"
 MenuScrollCue/colors/fade_clear = Color(0.04, 0.05, 0.07, 0)
 MenuScrollCue/colors/fade_full = Color(0.04, 0.05, 0.07, 0.9)
+; LicenceBox and LicenceBar (plan row NS18, ADR 0066 section 5b): the outlined box of a licence text and its
+; always-shown scroll bar, an amber grabber 10 dp wide.
+; The bar is a visible indicator only (touch does not emulate the mouse, so a finger on it is a content
+; drag); the text scrolls by dragging it.
+LicenceBox/base_type = &"PanelContainer"
+LicenceBox/styles/panel = SubResource("StyleBoxFlat_licence_box")
+LicenceBar/base_type = &"VScrollBar"
+LicenceBar/styles/grabber = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_highlight = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/grabber_pressed = SubResource("StyleBoxFlat_licence_grab")
+LicenceBar/styles/scroll = SubResource("StyleBoxFlat_licence_bar")
+LicenceBar/styles/scroll_focus = SubResource("StyleBoxFlat_licence_bar")
 MenuFooter/base_type = &"PanelContainer"
 MenuFooter/styles/panel = SubResource("StyleBoxFlat_menu_footer")
 MenuFooterLink/base_type = &"CapsButton"
@@ -1842,23 +2032,9 @@ MenuItemOn/styles/hover_pressed = SubResource("StyleBoxFlat_menu_item_on")
 MenuItemOn/styles/normal = SubResource("StyleBoxFlat_menu_item_on")
 MenuItemOn/styles/pressed = SubResource("StyleBoxFlat_menu_item_on")
 ; MenuNumber (P664): the item number of the main menu, text_mute.
-; MenuNumberOn: the number on the amber first item, ground_deep. MenuProfile: the main menu's profile line, a flat button with a top rule, small text_dim caps.
+; MenuNumberOn: the number on the amber first item, ground_deep.
 MenuNumberOn/base_type = &"MenuNumber"
 MenuNumberOn/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 1)
-MenuProfile/base_type = &"Button"
-MenuProfile/colors/font_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
-MenuProfile/colors/font_focus_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
-MenuProfile/colors/font_hover_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
-MenuProfile/colors/font_hover_pressed_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
-MenuProfile/colors/font_pressed_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
-MenuProfile/colors/font_disabled_color = Color(0.36078431, 0.44705882, 0.48235294, 1)
-MenuProfile/font_sizes/font_size = 14
-MenuProfile/styles/disabled = SubResource("StyleBoxFlat_menu_profile")
-MenuProfile/styles/focus = SubResource("StyleBoxFlat_pause_focus")
-MenuProfile/styles/hover = SubResource("StyleBoxFlat_menu_profile")
-MenuProfile/styles/hover_pressed = SubResource("StyleBoxFlat_menu_profile_down")
-MenuProfile/styles/normal = SubResource("StyleBoxFlat_menu_profile")
-MenuProfile/styles/pressed = SubResource("StyleBoxFlat_menu_profile_down")
 MenuNumber/base_type = &"Label"
 MenuNumber/colors/font_color = Color(0.36078431, 0.44705882, 0.48235294, 1)
 ; MenuRow and MenuRowOn (P664): MenuItem and MenuItemOn with a 52 dp left margin, which the number of a main menu item stands in.
@@ -1911,6 +2087,11 @@ MenuOptionNameLocked/base_type = &"MenuOptionName"
 MenuOptionNameLocked/colors/font_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
 MenuLockNote/base_type = &"MenuEyebrow"
 MenuLockNote/colors/font_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
+; MenuOptionNameOn and MenuLockNoteOn: the word and the hint line of the amber first row of a level (NS10), ground_deep.
+MenuOptionNameOn/base_type = &"MenuOptionName"
+MenuOptionNameOn/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 1)
+MenuLockNoteOn/base_type = &"MenuLockNote"
+MenuLockNoteOn/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 0.8)
 MenuCardTagFossil/base_type = &"MenuEyebrow"
 MenuCardTagFossil/colors/font_color = Color(1, 0.62745098, 0.41568627, 1)
 MenuCardTagRenew/base_type = &"MenuEyebrow"

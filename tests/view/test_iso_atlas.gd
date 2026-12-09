@@ -213,17 +213,21 @@ func test_the_planned_page_of_a_mirror_match_is_the_page_of_its_bake() -> void:
 
 func test_a_real_frame_is_read_from_its_file_and_recoloured_for_each_player() -> void:
 	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
-	# An SVG building: the Ironward buildings are pre-rendered now (P646a: the barracks too), their
-	# PNG path is test_iso_atlas_png's; the Facet barracks stays SVG until P647a.
-	var sheet: IsoSheetDef = index.sheet(&"renew_barracks")
-	var players: Array[IsoPlayerArt] = [_art(KEY, KEY, &"renew"), _art(KEY, KARMIN, &"renew")]
-	var atlas: IsoAtlas = IsoAtlas.build([sheet], players, 0.5, true)
-	var text: String = FileAccess.get_file_as_string(sheet.path(&"hull", -1))
+	# An SVG sheet: every building is pre-rendered now (the Facet gun turret and flak tower since
+	# P647b); their PNG path is test_iso_atlas_png's. A unit's hull stays SVG.
+	var sheet: IsoSheetDef = index.sheet(&"light_tank")
+	var players: Array[IsoPlayerArt] = [_art(KEY, KEY), _art(KEY, KARMIN)]
+	var atlas: IsoAtlas = IsoAtlas.build([sheet], players, 1.0, true)
+	var text: String = FileAccess.get_file_as_string(sheet.path(&"hull", 0))
 	assert_bool(text.contains(KEY[1])).is_true()  # The art paints its team zone in the key triad.
-	var own: Image = _page(atlas, &"renew_barracks", &"hull", 0)
-	var other: Image = _page(atlas, &"renew_barracks", &"hull", 1)
-	assert_that(own.get_data()).is_equal(_raster(text, 0.5).get_data())
-	assert_that(other.get_data()).is_equal(_raster(players[1].recolour(text), 0.5).get_data())
+	# A vehicle's frame is stored in its box, at bake 1.0 the same pixels as the raster's crop.
+	var box: Rect2i = sheet.frame_box(&"hull", 0)
+	var own: Image = atlas.image().get_region(atlas.region(&"light_tank", &"hull", 0, 0))
+	var other: Image = atlas.image().get_region(atlas.region(&"light_tank", &"hull", 0, 1))
+	assert_that(own.get_data()).is_equal(_raster(text).get_region(box).get_data())
+	assert_that(other.get_data()).is_equal(
+		_raster(players[1].recolour(text)).get_region(box).get_data()
+	)
 	assert_that(other.get_data()).is_not_equal(own.get_data())
 
 
@@ -496,7 +500,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# Spudder (P857): 16 hull and 16 shadow frames each = 64. The Motor Hall's door (P798): 3 frames.
 	# The Heavy Yard's door (P799b): 3 frames. The HQ vehicles' brace frames (P864): 3 each = 6.
 	# The Heavy Yard's east door (P809a): 3 frames, and the Motor Hall's (P809b): 3 frames. The Oil
-	# Works' dock arm (P805): 5 frames.
+	# Works' dock arm (P805): 5 frames. The Facet gun turret and flak tower's `head_dmg2` frames
+	# (P647b, row 114): 2 x 16 = 32.
 	assert_int(frames).is_equal(
 		(
 			480
@@ -519,5 +524,6 @@ func _assert_every_frame_has_its_rasterised_size(
 			+ 3
 			+ 3
 			+ 5
+			+ 32
 		)
 	)

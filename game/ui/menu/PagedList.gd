@@ -4,16 +4,30 @@ extends PagedView
 ## section 6, plan row NS6). A screen adds its rows with `set_items`, gives the room with
 ## `set_room` (`MenuScreen.bind_pager` does both on every resize and turn) and shows a pager that
 ## calls `go`. Every item is on exactly one page, in order, filled row by row (two columns read
-## left to right); only the open page is visible. Columns come from the measured width, never from
-## the orientation: `max_columns` of at least `min_column_dp` each. The rows are `row_dp` tall and
+## left to right), or down each column with `column_major`; only the open page is visible. Columns
+## come from the measured width, never from the orientation: `max_columns` of at least
+## `min_column_dp` each. The rows are `row_dp` tall and
 ## `gap_dp` apart; a page holds as many rows as the room's height lets through, at least one.
 ## Nothing here runs per frame: the page plan is made on a room, item or turn change and the sort
 ## only moves rectangles. A tablet holds more per page, so the same screen never scrolls.
+## `fill` (the Skirmish picker's tiles, NS13b): `row_dp` is the least row height; the rows then
+## share the room's height (a page of one row is as tall as the room), and no more columns stand
+## than there are items, so a few tall tiles fill the room.
+
+const DEFAULT_MIN_COLUMN_DP: float = 264.0
 
 @export var row_dp: float = 48.0
 @export var gap_dp: float = 12.0
-@export var min_column_dp: float = 264.0
+@export var min_column_dp: float = DEFAULT_MIN_COLUMN_DP:
+	set = set_min_column_dp
 @export var max_columns: int = 2
+@export var fill: bool = false
+## Fill each page down its first column, then the next (01-03 left, 04-06 right), instead of row by
+## row; a page still holds `columns * rows` and the next page carries on (plan row NS14). A page
+## with fewer items fills only the rows they need (`page_rows`): four in two columns are 2 + 2.
+@export var column_major: bool = false
+
+var _fill_px: float = 0.0  # The shared row height (px) in `fill` mode.
 
 var _items: Array[Control] = []
 var _room: Vector2 = Vector2.ZERO
@@ -46,6 +60,16 @@ func set_items(items: Array[Control]) -> void:
 			add_child(item)
 	_first = 0
 	_replan()
+
+
+## A new least column width plans the pages again (a screen that measures its rows once they are in
+## the tree, and again when the theme scale changes).
+func set_min_column_dp(value: float) -> void:
+	if is_equal_approx(value, min_column_dp):
+		return
+	min_column_dp = value
+	if not _items.is_empty():
+		_replan()
 
 
 ## The room the list may use, in px (the screen's measured width and the height under its title).
@@ -109,11 +133,9 @@ func go(step: int) -> void:
 
 
 func _get_minimum_size() -> Vector2:
-	var used: int = mini(_rows, ceili(float(_shown_count()) / float(_columns)))
+	var used: int = page_rows()
 	var gap: float = UiScale.dp(gap_dp)
-	return Vector2(
-		_room.x, maxf(float(used) * UiScale.dp(row_dp) + float(maxi(used - 1, 0)) * gap, 0.0)
-	)
+	return Vector2(_room.x, maxf(float(used) * _row_px() + float(maxi(used - 1, 0)) * gap, 0.0))
 
 
 @warning_ignore("integer_division")
@@ -121,16 +143,18 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_SORT_CHILDREN:
 		return
 	var gap: float = UiScale.dp(gap_dp)
-	var row_px: float = UiScale.dp(row_dp)
+	var row_px: float = _row_px()
 	var width: float = (size.x - gap * float(_columns - 1)) / float(_columns)
 	var start: int = _page * per_page()
+	var rows_here: int = maxi(page_rows(), 1)
 	for i: int in _items.size():
 		var slot: int = i - start
 		if slot < 0 or slot >= per_page():
 			continue
-		var at: Vector2 = Vector2(
-			float(slot % _columns) * (width + gap), float(slot / _columns) * (row_px + gap)
-		)
+		var cell: Vector2i = Vector2i(slot % _columns, slot / _columns)
+		if column_major:
+			cell = Vector2i(slot / rows_here, slot % rows_here)
+		var at: Vector2 = Vector2(float(cell.x) * (width + gap), float(cell.y) * (row_px + gap))
 		fit_child_in_rect(_items[i], Rect2(at, Vector2(width, row_px)))
 
 
@@ -144,9 +168,13 @@ func _replan() -> void:
 		UiScale.dp(min_column_dp),
 		max_columns
 	)
-	_columns = grid.x
+	_columns = mini(grid.x, maxi(_items.size(), 1)) if fill else grid.x
 	_rows = grid.y
 	_page = page_of(_first)
+	if fill:  # The rows the open page uses, the one count `_get_minimum_size` and the sort use.
+		var used: int = maxi(page_rows(), 1)
+		var high: float = _room.y - reserved_px - UiScale.dp(gap_dp) * float(used - 1)
+		_fill_px = floorf(high / float(used))
 	var start: int = _page * per_page()
 	for i: int in _items.size():
 		_items[i].visible = i >= start and i < start + per_page()
@@ -155,5 +183,18 @@ func _replan() -> void:
 	page_changed.emit(_page, pages())
 
 
+## The rows the open page uses: as many as its items need in `columns`, at most `rows`.
+func page_rows() -> int:
+	return mini(_rows, ceili(float(_shown_count()) / float(_columns)))
+
+
+func _row_px() -> float:
+	return maxf(UiScale.dp(row_dp), _fill_px) if fill else UiScale.dp(row_dp)
+
+
 func _shown_count() -> int:
 	return clampi(_items.size() - _page * per_page(), 0, per_page())
+
+
+func _reserved_changed() -> void:
+	_replan()

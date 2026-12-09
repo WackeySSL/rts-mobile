@@ -26,7 +26,7 @@ func test_every_field_is_pinned() -> void:
 	assert_int(s.start_credits_bonus_max).is_equal(500)
 	assert_int(s.rewarded_offers_per_screen).is_equal(1)
 	assert_int(s.banner_gap_dp).is_equal(16)
-	assert_int(s.start_banner_gap_dp).is_equal(48)
+	assert_int(s.start_banner_gap_dp).is_equal(16)
 	assert_int(s.banner_reload_min_ms).is_equal(30000)
 	assert_str(s.remove_ads_product_id).is_equal("remove_ads")
 

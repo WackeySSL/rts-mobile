@@ -35,11 +35,13 @@ const SETTLE_FRAMES: int = 2
 const BANNER_FRAMES: int = 4
 const MAP_ID: StringName = &"kestrel_flats"
 const PRICE: String = "kr 19,00"
-const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54"]
+const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54", &"play", &"more"]
 const PLAY_CASES: Array[StringName] = [
-	&"skirmish", &"missions", &"briefing", &"tutorial", &"tutorial_next"
+	&"skirmish", &"skirmish_picker", &"missions", &"briefing", &"tutorial", &"tutorial_next"
 ]
-const SETTINGS_CASES: Array[StringName] = [&"rank", &"settings", &"settings_dev", &"music_picker"]
+const SETTINGS_CASES: Array[StringName] = [
+	&"rank", &"settings", &"settings_dev", &"settings_battle", &"music_picker"
+]
 const TEXT_CASES: Array[StringName] = [
 	&"how_to_play_list", &"how_to_play_section", &"licences_list", &"licence_text"
 ]
@@ -189,14 +191,67 @@ func _at(id: StringName, profile_name: StringName, profile: UiMetrics) -> Array[
 ## How to play's sections and the licence texts: each entry opened from the list, measured, closed.
 func _entries(id: StringName, label: String) -> Array[String]:
 	var out: Array[String] = []
-	var count: int = _list_buttons().size()
-	assert_int(count).override_failure_message(label + ": no entries").is_greater(0)
-	for index: int in count:
-		_list_buttons()[index].pressed.emit()
-		out.append_array(await _measure(id, "%s #%d" % [label, index]))
-		assert_bool(_screen.on_back()).override_failure_message(label).is_true()
+	if id == &"how_to_play_section":
+		return await _help_tree(id, label)
+	var licences: LicencesScreen = _screen as LicencesScreen
+	for tab: int in LicencesScreen.TAB_WORDS.size():
+		var tab_label: String = "%s tab %d" % [label, tab]
+		(licences.tabs.get_child(tab) as BaseButton).pressed.emit()
+		await Cases.frames(SETTLE_FRAMES)
+		for index: int in licences.entries_of(tab).size():
+			await _open_entry(licences, index)
+			out.append_array(await _measure(id, "%s #%d" % [tab_label, index]))
+			assert_bool(licences.text_scroll != null).override_failure_message(tab_label).is_true()
+			assert_bool(_screen.on_back()).override_failure_message(tab_label).is_true()
+			await Cases.frames(1)
+	return out
+
+
+## Opens entry `index` of the open tab: turns the pager to its page and presses its row.
+func _open_entry(licences: LicencesScreen, index: int) -> void:
+	var title: String = licences.entries_of(licences.tab)[index].title.to_upper()
+	assert_bool(await _press_row(title)).override_failure_message(title).is_true()
+
+
+## How to play: every group, every section of it and every page of the section's text (and of a
+## list that has pages), each measured; Back climbs a level at a time.
+func _help_tree(id: StringName, label: String) -> Array[String]:
+	var out: Array[String] = []
+	var help: HelpDef = (_screen as HowToPlayScreen).help
+	for group: StringName in HelpDef.GROUPS:
+		var group_label: String = "%s %s" % [label, group]
+		assert_bool(await _press_row(HowToPlayScreen.GROUP_TITLES[group])).is_true()
+		out.append_array(await _measure(id, group_label))
+		out.append_array(await Cases.walk_states(_screen, group_label, _visit.bind(id)))
+		for section: HelpSectionDef in help.sections_of(group):
+			assert_bool(await _press_row(section.title.to_upper())).is_true()
+			var name_in: String = "%s %s" % [group_label, section.id]
+			out.append_array(await Cases.walk_states(_screen, name_in, _visit.bind(id)))
+			assert_bool(_screen.on_back()).is_true()
+			await Cases.frames(1)
+		assert_bool(_screen.on_back()).is_true()
 		await Cases.frames(1)
 	return out
+
+
+## Presses the row reading `word`, turning the list's pages back first and then on until it shows.
+func _press_row(word: String) -> bool:
+	var prev: Button = _screen.find_child("PagerPrev", true, false) as Button
+	while prev.is_visible_in_tree() and not prev.disabled:
+		prev.pressed.emit()
+		await Cases.frames(1)
+	var next: Button = _screen.find_child(Cases.PAGER_NEXT, true, false) as Button
+	while true:
+		for button: Button in _list_buttons():
+			if button.text == word:
+				button.pressed.emit()
+				await Cases.frames(SETTLE_FRAMES)
+				return true
+		if not next.is_visible_in_tree() or next.disabled:
+			return false
+		next.pressed.emit()
+		await Cases.frames(1)
+	return false
 
 
 func _visit(label: String, id: StringName) -> Array[String]:
@@ -212,8 +267,8 @@ func _measure(id: StringName, label: String) -> Array[String]:
 	await Cases.frames(BANNER_FRAMES if id.begins_with("main") else SETTLE_FRAMES)
 	var root: Node = _root(id)
 	var allowed: ScrollContainer = null
-	if Cases.ALLOWED_SCROLL.has(id) and _screen != null:
-		allowed = _screen.scroll
+	if Cases.ALLOWED_SCROLL.has(id) and _screen is LicencesScreen:
+		allowed = (_screen as LicencesScreen).text_scroll  # The text's own scroll, not the screen's
 	var found: Array[String] = Cases.find(root, allowed)
 	if _ads != null and id.begins_with("main_banner"):
 		var strip: Control = AdBandAsserts.strip_of(_ads)
@@ -234,7 +289,7 @@ func _assert_band(label: String) -> void:
 	var band: AdBannerBand = _screen.slot.get_child(0) as AdBannerBand
 	assert_object(band).override_failure_message(label).is_not_null()
 	if band != null:
-		AdBandAsserts.assert_lines_up(self, band, _ads, _screen.footer, band.gap_dp(), label)
+		AdBandAsserts.assert_lines_up(self, band, _ads, _screen.scroll, band.gap_dp(), label)
 
 
 func _root(id: StringName) -> Node:
@@ -251,9 +306,9 @@ func _walks_entries(id: StringName) -> bool:
 
 func _list_buttons() -> Array[Button]:
 	var out: Array[Button] = []
-	for child: Node in _screen.column.get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			out.append(child as Button)
+	for node: Node in _screen.column.find_children("*", "Button", true, false):
+		if node.is_visible_in_tree() and not node.is_queued_for_deletion():
+			out.append(node as Button)
 	return out
 
 
@@ -292,12 +347,16 @@ func _make_screen(id: StringName) -> MenuScreen:
 			made = _main_menu(true, 0)
 		&"main_banner_54":
 			made = _main_menu(true, Cases.ADAPTIVE_BANNER_DP)
+		&"play", &"more":
+			made = _level(id)
 		&"skirmish":
 			var maps: MapSelect = MapSelect.new()
 			maps.progression = _rank
 			maps.flow = _flow
 			maps.catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
 			made = maps
+		&"skirmish_picker":
+			made = _skirmish_picker()
 		&"missions":
 			var missions: MissionsScreen = MissionsScreen.new()
 			missions.progression = _progression
@@ -309,8 +368,8 @@ func _make_screen(id: StringName) -> MenuScreen:
 			var rank: RankScreen = RankScreen.new()
 			rank.progression = _progression
 			made = rank
-		&"settings", &"settings_dev":
-			made = _settings(id == &"settings_dev")
+		&"settings", &"settings_dev", &"settings_battle":
+			made = _settings(id == &"settings_dev", id == &"settings_battle")
 		&"music_picker":
 			var picker: MusicPickerScreen = MusicPickerScreen.new()
 			picker.catalog = MusicFixtures.catalog(12)
@@ -323,6 +382,23 @@ func _make_screen(id: StringName) -> MenuScreen:
 		_:
 			made = _make_flow_screen(id)
 	return made
+
+
+## A picker of 12 values, the last two locked: the most one stepper's level could ever hold.
+func _skirmish_picker() -> MenuScreen:
+	var picker: SkirmishPicker = SkirmishPicker.new()
+	picker.heading = "MAP"
+	picker.help = "Select map"
+	picker.current = &"v0"
+	for index: int in 12:
+		var note: String = "RANK %d" % (index - 8) if index > 9 else ""
+		var option: SkirmishPicker.Option = SkirmishPicker.Option.make(
+			StringName("v%d" % index), "VALUE %d" % index, note
+		)
+		option.info = "One line about this value."
+		option.pips = index % 3 + 1
+		picker.options.append(option)
+	return picker
 
 
 ## The screens that talk to a flow: the tutorial's two and the restore screen.
@@ -361,14 +437,30 @@ func _main_menu(banner: bool, banner_dp: int) -> MainMenu:
 	MenuRoutesDefaults.register(routes)
 	var main: MainMenu = MainMenu.new()
 	main.routes = routes
-	main.progression = _progression
 	main.ad_service = _ads
 	main.resume_check = func() -> bool: return true
 	main.take_notice = func() -> StringName: return &""
 	return main
 
 
-func _settings(dev: bool) -> SettingsScreen:
+## PLAY and MORE with the real routes and the six missions of the fixture.
+func _level(id: StringName) -> MenuLevel:
+	var routes: MenuRoutes = MenuRoutes.new()
+	MenuRoutesDefaults.register(routes)
+	var level: MenuLevel = null
+	if id == &"play":
+		var play: PlayLevel = PlayLevel.new()
+		play.progression = _progression
+		level = play
+	else:
+		var more: MoreLevel = MoreLevel.new()
+		more.progression = _progression
+		level = more
+	level.routes = routes
+	return level
+
+
+func _settings(dev: bool, battle: bool = false) -> SettingsScreen:
 	_store = CountingPurchaseService.new()
 	_store.call("answer", PRICE)
 	var settings: SettingsScreen = SettingsScreen.new()
@@ -376,6 +468,7 @@ func _settings(dev: bool) -> SettingsScreen:
 	MenuRoutesDefaults.register(routes)
 	settings.routes = routes
 	settings.dev_enabled = func() -> bool: return dev
+	settings.in_match = func() -> bool: return battle  # Opened from the pause menu: no ACCOUNT.
 	settings.ad_service = _store
 	return settings
 

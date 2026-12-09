@@ -110,6 +110,32 @@ func test_the_vibration_chip_dims_when_off() -> void:
 	assert_str(_button("VibrationButton").theme_type_variation).is_equal(on_look)
 
 
+## A chip shows a finger on it (follow-up: chips had no pressed look): the theme's `pressed` and
+## `hover_pressed` boxes of each chip look keep its plate and colours and thicken its foot bar (an
+## on chip 6 -> 10 dp, an off chip 2 -> 6 dp).
+func test_a_chip_shows_a_finger_on_it() -> void:
+	var theme: Theme = load("res://game/ui/theme.tres") as Theme
+	var bars: Dictionary[StringName, Vector2i] = {
+		&"PauseChip": Vector2i(6, 10),
+		&"PauseChipFossil": Vector2i(6, 10),
+		&"PauseChipOff": Vector2i(2, 6)
+	}
+	for look: StringName in bars:
+		var idle: StyleBoxFlat = theme.get_stylebox(&"normal", look) as StyleBoxFlat
+		assert_int(idle.border_width_bottom).override_failure_message(look).is_equal(bars[look].x)
+		for state: StringName in [&"pressed", &"hover_pressed"]:
+			var held: StyleBoxFlat = theme.get_stylebox(state, look) as StyleBoxFlat
+			var said: String = "%s %s" % [look, state]
+			assert_object(held).override_failure_message(said).is_not_same(idle)
+			assert_int(held.border_width_bottom).override_failure_message(said).is_equal(
+				bars[look].y
+			)
+			assert_that(held.bg_color).override_failure_message(said).is_equal(idle.bg_color)
+			assert_that(held.border_color).override_failure_message(said).is_equal(
+				idle.border_color
+			)
+
+
 ## Upright, the foot stays free: the menu's content (Body, with the Developer menu in a debug
 ## build) ends at least 50 dp plus 16 dp above the safe rect's bottom, without a scroll, at every
 ## portrait size. The card shows the goal as one open checklist line; no ad is in the menu.

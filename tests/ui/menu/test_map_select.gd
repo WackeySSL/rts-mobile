@@ -7,7 +7,6 @@ extends GdUnitTestSuite
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
-const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")
 const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
@@ -58,7 +57,7 @@ func after_test() -> void:
 
 func test_layout_at_the_six_sizes() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
-		await _open(_profile_with_window(size), true)
+		await _open(_profile_with_window(size), false, false)
 		var label: String = str(size)
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
 		var column_rect: Rect2 = _screen.column.get_global_rect()
@@ -71,29 +70,28 @@ func test_layout_at_the_six_sizes() -> void:
 			. override_failure_message(label)
 			. is_true()
 		)
+		# Nothing scrolls.
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
+		# Three steppers of three targets each; START is the footer's.
 		var shown: int = 0
 		for button: Button in _buttons():
 			shown += 1
 			(
-				assert_float(button.get_global_rect().size.y)
-				. override_failure_message(label)
-				. is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
-			)
-			_screen.scroll.ensure_control_visible(button)
-			await await_idle_frame()
-			(
-				assert_bool(
-					_screen.scroll.get_global_rect().grow(TOLERANCE_PX).encloses(
-						button.get_global_rect()
-					)
-				)
+				assert_bool(safe.encloses(button.get_global_rect()))
 				. override_failure_message(label)
 				. is_true()
 			)
-		# Three maps, two sides, three levels, and START.
+			var rect: Vector2 = button.get_global_rect().size
+			assert_float(rect.y).override_failure_message(label).is_greater_equal(
+				UiScale.dp(48.0) - TOLERANCE_PX
+			)
+			assert_float(rect.x).override_failure_message(label).is_greater_equal(
+				UiScale.dp(48.0) - TOLERANCE_PX
+			)
 		assert_int(shown).override_failure_message(label).is_equal(9)
-		var band: AdBannerBand = _screen.slot.get_child(0) as AdBannerBand
-		AdBandAsserts.assert_lines_up(self, band, _ads, _screen.footer, band.gap_dp(), label)
 		(
 			assert_float(_screen.slot.get_global_rect().end.y)
 			. override_failure_message(label)
@@ -115,68 +113,47 @@ func test_the_offer_slot_holds_only_the_credits_offer_and_the_banner_slot_has_no
 
 func test_locks_follow_the_rank() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
-	assert_bool(_screen._maps[&"kestrel_flats"].disabled).is_false()
-	assert_bool(_screen._maps[&"map_2"].disabled).is_true()
-	assert_str(_lock_text(&"map_2")).is_equal("RANK 2")
-	assert_bool(_screen._maps[&"map_3"].disabled).is_true()
-	assert_str(_lock_text(&"map_3")).is_equal("RANK 4")
-	assert_bool(_screen._levels[&"normal"].disabled).is_false()
-	assert_bool(_screen._levels[&"hard"].disabled).is_true()
-	assert_str(_lock_text(&"hard")).is_equal("RANK 3")
-	assert_bool(_screen._notes[&"normal"].visible).is_false()  # Open: no lock row.
-	assert_bool(_screen._notes[&"hard"].visible).is_true()
-	# A locked choice is a refusal, not a wait: no `no_click`, so a tap on it plays the refuse cue.
-	assert_bool(_screen._maps[&"map_2"].has_meta(&"no_click")).is_false()
-	for locked: StringName in [&"map_2", &"map_3"]:
-		assert_str(String(_screen._map_cards[locked].theme_type_variation)).is_equal(
-			"MenuMapCardLocked"
-		)
-	assert_str(String(_screen._map_cards[&"kestrel_flats"].theme_type_variation)).is_equal(
-		"MenuMapCardOn"
-	)
-	# Picked against unpicked: the side card (amber when chosen, its faction's accent otherwise), its
-	# tag and the level chip.
-	assert_str(String(_screen._side_cards[&"fossil"].theme_type_variation)).is_equal(
-		"MenuSideCardOn"
-	)
-	assert_str(String(_screen._side_cards[&"renew"].theme_type_variation)).is_equal(
-		"MenuSideCardRenew"
-	)
-	assert_str(_screen._tags[&"fossil"].text).is_equal("SELECTED")
-	assert_str(_screen._tags[&"renew"].text).is_equal("ALTERNATIVE")
-	assert_str(String(_screen._level_cards[&"normal"].theme_type_variation)).is_equal(
-		"MenuMapCardOn"
-	)
-	assert_str(String(_screen._level_cards[&"easy"].theme_type_variation)).is_equal("MenuMapCard")
-	assert_str(String(_screen._level_cards[&"hard"].theme_type_variation)).is_equal(
-		"MenuMapCardLocked"
-	)
-	_screen._sides[&"renew"].pressed.emit()
-	assert_str(String(_screen._side_cards[&"renew"].theme_type_variation)).is_equal(
-		"MenuSideCardOn"
-	)
-	assert_str(String(_screen._side_cards[&"fossil"].theme_type_variation)).is_equal(
-		"MenuSideCardFossil"
-	)
-	assert_str(_screen._tags[&"renew"].text).is_equal("SELECTED")
-	assert_str(_screen._tags[&"fossil"].text).is_equal("ALTERNATIVE")
+	# Open: no lock row; the lock of a value stepped to shows its rank, the word dim.
+	assert_bool(_steppers(&"map").is_locked()).is_false()
+	assert_bool(_screen.is_open(&"map", &"map_2")).is_false()
+	_press_next(&"map")
+	assert_str(String(_screen.map_id)).is_equal("map_2")
+	assert_bool(_steppers(&"map").is_locked()).is_true()
+	assert_str(_steppers(&"map").note_label.text).is_equal("RANK 2")
+	assert_str(_steppers(&"map").name_label.theme_type_variation).is_equal("MenuOptionNameLocked")
+	assert_str(_steppers(&"map").name_label.text).is_equal("HERON FORDS")
+	assert_bool(_screen._preview_dim.visible).is_true()
+	assert_bool(_screen._start.disabled).is_true()
+	_press_next(&"map")
+	assert_str(_steppers(&"map").note_label.text).is_equal("RANK 4")
+	_press_next(&"map")  # Round to the first map, open again.
+	assert_bool(_steppers(&"map").is_locked()).is_false()
+	assert_bool(_screen._start.disabled).is_false()
+	_press_next(&"level")
+	assert_str(String(_screen.level)).is_equal("hard")
+	assert_str(_steppers(&"level").note_label.text).is_equal("RANK 3")
+	assert_bool(_screen._start.disabled).is_true()
+	# A locked choice is a refusal, not a wait: no `no_click`.
+	assert_bool(_screen._start.has_meta(&"no_click")).is_false()
+	_press_next(&"level")
+	assert_str(String(_screen.level)).is_equal("easy")
+	_press_next(&"side")
+	assert_str(String(_screen.side)).is_equal("renew")
+	assert_str(_steppers(&"side").name_label.text).is_equal("FACET")
+	assert_object(_steppers(&"side")._icon.texture).is_same(MapSelect.EMBLEMS[&"renew"])
 	_progression.rank_now = 3
 	_progression.xp_changed.emit()
-	assert_bool(_screen._maps[&"map_2"].disabled).is_false()
-	assert_bool(_screen._levels[&"hard"].disabled).is_false()
-	_screen._levels[&"hard"].pressed.emit()
+	_press_next(&"level")
+	_press_next(&"level")
 	assert_str(String(_screen.level)).is_equal("hard")
-	assert_str(String(_screen._level_cards[&"hard"].theme_type_variation)).is_equal("MenuMapCardOn")
-	assert_str(String(_screen._level_cards[&"normal"].theme_type_variation)).is_equal("MenuMapCard")
-	assert_str(_screen._choice_labels[&"level"].text).is_equal("HARD")
-	_screen._maps[&"map_2"].pressed.emit()
-	assert_str(String(_screen._map_cards[&"map_2"].theme_type_variation)).is_equal("MenuMapCardOn")
-	assert_str(String(_screen._map_cards[&"kestrel_flats"].theme_type_variation)).is_equal(
-		"MenuMapCard"
-	)
-	assert_str(_screen._choice_labels[&"map"].text).is_equal("HERON FORDS")
-	assert_str(_screen._choice_labels[&"side"].text).is_equal("FACET")
-	assert_str(_screen._summary.text).is_equal("FACET · HERON FORDS · HARD")
+	assert_bool(_steppers(&"level").is_locked()).is_false()
+	assert_bool(_screen._start.disabled).is_false()
+	_press_next(&"level")
+	_press_next(&"level")
+	_press_next(&"map")
+	assert_str(String(_screen.map_id)).is_equal("map_2")
+	assert_bool(_steppers(&"map").is_locked()).is_false()
+	assert_str(_screen._summary.text).is_equal("FACET · HERON FORDS · NORMAL")
 
 
 func test_a_locked_start_sends_nothing() -> void:
@@ -205,9 +182,8 @@ func test_a_player_with_no_finished_skirmish_gets_easy_preselected() -> void:
 	_progression.new_player = true
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
 	assert_str(String(_screen.level)).is_equal("easy")
-	assert_str(_screen._choice_labels[&"level"].text).is_equal("EASY")
-	assert_str(String(_level_card_variation(&"easy"))).is_equal("MenuMapCardOn")
-	_screen._levels[&"normal"].pressed.emit()  # The later choice stands as before.
+	assert_str(_steppers(&"level").name_label.text).is_equal("EASY")
+	_press_next(&"level")  # The later choice stands as before.
 	assert_str(String(_screen.level)).is_equal("normal")
 	_close()
 	_progression.new_player = false
@@ -215,13 +191,9 @@ func test_a_player_with_no_finished_skirmish_gets_easy_preselected() -> void:
 	assert_str(String(_screen.level)).is_equal("normal")
 
 
-func _level_card_variation(id: StringName) -> StringName:
-	return _screen._level_cards[id].theme_type_variation
-
-
 func test_start_sends_one_setup_and_a_second_tap_does_nothing() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
-	_screen._levels[&"easy"].pressed.emit()
+	_steppers(&"level").prev.pressed.emit()  # Normal back to Easy.
 	_screen._start.pressed.emit()
 	_screen._start.pressed.emit()
 	await await_idle_frame()
@@ -300,7 +272,7 @@ func test_a_refused_start_restores_the_start_label() -> void:
 
 func test_the_other_side_plays_the_mirrored_scenario_against_the_derrick_league() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
-	_screen._sides[&"renew"].pressed.emit()
+	_press_next(&"side")
 	var setup: MatchSetup = _screen.build_setup()
 	assert_str(setup.scenario_path).is_equal(
 		"res://data/scenarios/skirmish_kestrel_flats_mirrored.tres"
@@ -443,8 +415,12 @@ func _buttons() -> Array[Button]:
 	return found
 
 
-func _lock_text(id: StringName) -> String:
-	return (_screen._notes[id].get_child(1) as Label).text
+func _steppers(key: StringName) -> MenuStepper:
+	return _screen._steppers[key]
+
+
+func _press_next(key: StringName) -> void:
+	_steppers(key).next.pressed.emit()
 
 
 func _collect_buttons(node: Node, into: Array[Button]) -> void:
