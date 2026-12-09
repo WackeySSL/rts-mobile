@@ -86,6 +86,7 @@ var _walk_ground: PackedInt32Array = PackedInt32Array()
 var _dense_reaches: bool = false
 ## True while the head searches the dense set because its spiral slot had no walk (`_no_walk`).
 var _dense_now: bool = false
+var _probe_placed: int = -1  ## Probe only (row 106): one RDENSE line per placement.
 ## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
 ## screen) of the spiral, found by the first PLACE, so that its first slots lie behind the base as
 ## seen from the enemy (-1: not yet), and the nearest explored own-kind ore cell to the
@@ -414,6 +415,14 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 	var start: int = posmod(_dense_resume, count)
 	var tries: int = mini(_tries_max, count)
 	var order: PackedInt32Array = _dense_by_walk(view, head) if _dense_now else PackedInt32Array()
+	var probe_n: int = int(OS.get_environment("PROBE_N")) if OS.has_environment("PROBE_N") else -1
+	if not _dense_now and view.is_refinery(head):
+		var walk: PackedInt32Array = _dense_by_walk(view, head)
+		if placed != _probe_placed:
+			_probe_placed = placed
+			print("RDENSE p%d t%d placed%d known%d reaches%s" % [view.player, view.tick, placed, _dense_for.z, _dense_reaches])
+		if probe_n >= 0 and _dense_for.z >= probe_n and _dense_reaches:
+			order = walk
 	for step: int in tries:
 		var at: int = (start + step) % count
 		if not order.is_empty():
@@ -421,6 +430,8 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
 		placement_tries += 1
 		if view.placement(head, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK:
+			if view.is_refinery(head):
+				print("RPLACED p%d t%d tile%s dense%s walkorder%s" % [view.player, view.tick, tile, not _dense_now, not order.is_empty()])
 			memory.spiral_resume = 0
 			_placed_at(memory, tile.x, tile.y, out)
 			return

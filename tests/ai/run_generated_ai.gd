@@ -89,6 +89,8 @@ func _run(args: PackedStringArray) -> int:
 		# The control's maps have their own size: it plays each seed once.
 		for size: int in [0] if type == CONTROL else sizes:
 			for match_seed: int in range(1, seeds + 1):
+				if OS.has_environment("ONLY_SEED") and match_seed != int(OS.get_environment("ONLY_SEED")):
+					continue
 				matches.append(_play(type, size, match_seed, ticks))
 	var report: Dictionary = {
 		"schema": 1,
