@@ -7,6 +7,10 @@ const TITLE: StringName = &"MAPSEL_TITLE"
 const CAP_SIDE: StringName = &"MAPSEL_CAP_SIDE"
 const CAP_MAP: StringName = &"MAPSEL_CAP_MAP"
 const CAP_LEVEL: StringName = &"MAPSEL_CAP_LEVEL"
+## The help line under a picker's title (NS13b, Michael approved the words, 2026-12-08).
+const HELP_SIDE: StringName = &"MAPSEL_HELP_SIDE"
+const HELP_MAP: StringName = &"MAPSEL_HELP_MAP"
+const HELP_LEVEL: StringName = &"MAPSEL_HELP_LEVEL"
 const SUMMARY: StringName = &"MAPSEL_SUMMARY"
 const LOCK_NOTE: StringName = &"MAPSEL_LOCK_NOTE"
 const START: StringName = &"MAPSEL_START"
@@ -18,12 +22,24 @@ const SIDE_RENEW: StringName = &"MAPSEL_SIDE_RENEW"
 const EASY: StringName = &"MAPSEL_EASY"
 const NORMAL: StringName = &"MAPSEL_NORMAL"
 const HARD: StringName = &"MAPSEL_HARD"
+## The info line of a picker tile (NS13b); all of it is approved copy (Michael, 2026-12-08).
+const PITCH_FOSSIL: StringName = &"MAPSEL_PITCH_FOSSIL"
+const PITCH_RENEW: StringName = &"MAPSEL_PITCH_RENEW"
+const INFO_KESTREL: StringName = &"MAPSEL_INFO_KESTREL"
+const INFO_HERON: StringName = &"MAPSEL_INFO_HERON"
+const INFO_CURLEW: StringName = &"MAPSEL_INFO_CURLEW"
+const INFO_EASY: StringName = &"MAPSEL_INFO_EASY"
+const INFO_NORMAL: StringName = &"MAPSEL_INFO_NORMAL"
+const INFO_HARD: StringName = &"MAPSEL_INFO_HARD"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	TITLE: "SKIRMISH",
 	CAP_SIDE: "SIDE",
 	CAP_MAP: "MAP",
 	CAP_LEVEL: "LEVEL",
+	HELP_SIDE: "Select side",
+	HELP_MAP: "Select map",
+	HELP_LEVEL: "Select level",
 	SUMMARY: "%s · %s · %s",
 	LOCK_NOTE: "RANK %d",
 	START: "START BATTLE",
@@ -33,6 +49,30 @@ const ENGLISH: Dictionary[StringName, String] = {
 	EASY: "EASY",
 	NORMAL: "NORMAL",
 	HARD: "HARD",
+	PITCH_FOSSIL: "Oil, steel and heavy armour. Slow to move, hard to break.",
+	PITCH_RENEW: "Glass, wind and sun. Fast, precise and fragile.",
+	INFO_KESTREL: "Open flats.",
+	INFO_HERON: "River valley, two fords.",
+	INFO_CURLEW: "Highland, three passes.",
+	INFO_EASY: "Slow, small waves.",
+	INFO_NORMAL: "Scouts, mixed armies.",
+	INFO_HARD: "Sharp unit control.",
+}
+
+## The help key of each stepper (`MapSelect`'s keys).
+const HELP: Dictionary[StringName, StringName] = {
+	&"side": HELP_SIDE, &"map": HELP_MAP, &"level": HELP_LEVEL
+}
+## The id (a side, map or level) to its info key.
+const INFO: Dictionary[StringName, StringName] = {
+	&"fossil": PITCH_FOSSIL,
+	&"renew": PITCH_RENEW,
+	&"kestrel_flats": INFO_KESTREL,
+	&"map_2": INFO_HERON,
+	&"map_3": INFO_CURLEW,
+	&"easy": INFO_EASY,
+	&"normal": INFO_NORMAL,
+	&"hard": INFO_HARD,
 }
 
 static var _registered: bool = false
@@ -47,3 +87,8 @@ static func register() -> void:
 	for key: StringName in ENGLISH:
 		table.add_message(key, ENGLISH[key])
 	TranslationServer.add_translation(table)
+
+
+## The info line of `id`.
+static func info(id: StringName) -> String:
+	return TranslationServer.translate(INFO.get(id, &""))

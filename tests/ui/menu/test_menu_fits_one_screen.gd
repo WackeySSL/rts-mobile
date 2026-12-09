@@ -37,7 +37,7 @@ const MAP_ID: StringName = &"kestrel_flats"
 const PRICE: String = "kr 19,00"
 const MAIN_CASES: Array[StringName] = [&"main", &"main_banner", &"main_banner_54", &"play", &"more"]
 const PLAY_CASES: Array[StringName] = [
-	&"skirmish", &"missions", &"briefing", &"tutorial", &"tutorial_next"
+	&"skirmish", &"skirmish_picker", &"missions", &"briefing", &"tutorial", &"tutorial_next"
 ]
 const SETTINGS_CASES: Array[StringName] = [
 	&"rank", &"settings", &"settings_dev", &"settings_battle", &"music_picker"
@@ -345,6 +345,8 @@ func _make_screen(id: StringName) -> MenuScreen:
 			maps.flow = _flow
 			maps.catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
 			made = maps
+		&"skirmish_picker":
+			made = _skirmish_picker()
 		&"missions":
 			var missions: MissionsScreen = MissionsScreen.new()
 			missions.progression = _progression
@@ -370,6 +372,23 @@ func _make_screen(id: StringName) -> MenuScreen:
 		_:
 			made = _make_flow_screen(id)
 	return made
+
+
+## A picker of 12 values, the last two locked: the most one stepper's level could ever hold.
+func _skirmish_picker() -> MenuScreen:
+	var picker: SkirmishPicker = SkirmishPicker.new()
+	picker.heading = "MAP"
+	picker.help = "Select map"
+	picker.current = &"v0"
+	for index: int in 12:
+		var note: String = "RANK %d" % (index - 8) if index > 9 else ""
+		var option: SkirmishPicker.Option = SkirmishPicker.Option.make(
+			StringName("v%d" % index), "VALUE %d" % index, note
+		)
+		option.info = "One line about this value."
+		option.pips = index % 3 + 1
+		picker.options.append(option)
+	return picker
 
 
 ## The screens that talk to a flow: the tutorial's two and the restore screen.
