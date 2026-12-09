@@ -19,7 +19,7 @@ prims = PackedStringArray(
 "box hull iron 0 0.36 0.08 0.34 0.04 0.1 group=stubs",
 "prism hull steel -0.3 -0.3 0.52 0.04 0.04 0.3 sides=6 group=aerial",
 "prism head olive 0 0 0 0.52 0.52 0.16 sides=10",
-"prism head team 0 0 0.16 0.55 0.55 0.1 sides=10",
+"prism head team 0 0 0.16 0.55 0.55 0.05 sides=10 group=ring_lo",
 "prism head olive 0 0 0.26 0.46 0.46 0.08 sides=10",
 "box head iron -0.18 0 0.34 0.2 0.3 0.06",
 "rod head steel 0.02 -0.15 0.34 0.46 -0.15 0.86 7",
@@ -40,7 +40,8 @@ prims = PackedStringArray(
 "broken hull concrete -0.32 0 0.06 0.08 0.7 0.3 teeth=4 low=0.2 damage=2 group=k2",
 "broken hull team 0.36 0.2 0.3 0.1 0.2 0.12 teeth=3 low=0.3 damage=2 group=k2",
 "rod hull rebar 0.32 0.1 0.36 0.32 0.1 0.66 3 bend=25 damage=2 group=k2",
-"rod hull rebar -0.32 0.2 0.3 -0.32 0.2 0.58 3 bend=-30 damage=2 group=k2"
+"rod hull rebar -0.32 0.2 0.3 -0.32 0.2 0.58 3 bend=-30 damage=2 group=k2",
+"prism head team 0 0 0.21 0.55 0.55 0.05 sides=10 group=ring_hi"
 )
 poses = PackedStringArray(
 "dmg2 0 bodyc hide",
@@ -49,7 +50,8 @@ poses = PackedStringArray(
 "dmg2 0 ladder hide",
 "dmg2 0 stubs hide",
 "dmg2 0 aerial hide",
-"dmg2 0 p1 hide"
+"dmg2 0 p1 hide",
+"dmg2 0 ring_hi char 100"
 )
 emitters = PackedStringArray(
 "damage 0.26 0.26 0.44",

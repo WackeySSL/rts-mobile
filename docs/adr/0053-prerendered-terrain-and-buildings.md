@@ -1605,8 +1605,56 @@ pre-rendered buildings.**
 
   Every room stays at least the 532 floor, the mission cross with 704. Same scene green
   (`bash scripts/same-scene.sh`: 0 bands missed).
-- **Still to land:** the 20-50 % KRITISK rule for all 26 buildings, with the other buildings' rule
-  support, comes with row 114c.
+- **Landed with row 114c:** the 20-50 % KRITISK rule for all 26 buildings (the next note).
+
+**Implementation note (row 114c, 2026-12-09): a turning head counts at KRITISK; the Ironward head
+towers get `head_dmg2`.**
+- **Decision.** Michael chose D2' on 2026-12-08 ("1087 din anbefaling"): the upper of two stacked
+  team-ring prims is charred at KRITISK, the approved `dmg2` bodies stay as they are, and the thin
+  seam on the intact head is accepted. The measure is the worst of all 16 head directions (D1).
+- **Ironward ArtModels.** `defence_turret` and `fossil_aa` split their head ring: the old line
+  becomes the lower half (`group=ring_lo`, same line, so no index moves) and the upper half
+  (`group=ring_hi`) is the last line of `prims`, so no `broken` or `rod` seed moves;
+  `dmg2 0 ring_hi char 100` chars it. The head, `head_dmg2` and the card were re-baked with
+  `--dirs all`, the sheets regenerated and the manifest re-listed. The approved bodies are
+  byte-identical: the md5 of `defence_turret_hull`, `defence_turret_dmg2`, `fossil_aa_hull` and
+  `fossil_aa_dmg2` is the same before and after.
+- **The measure** (`tests/art/artgen_v5_support.gd`, `kritisk_shares`): `(body at KRITISK + head_dmg2)
+  / (intact hull + head)` for each head direction, a PNG sheet on its published PNGs with
+  `TeamRecolour.coverage` (the `dmg2` patch times the exact ratio of its canvas to its raster),
+  an SVG sheet or a crafted model on key-band pixels. `SHARE_BANDS[1]` is 0.20 to 0.50 again
+  (P647's restore). `tests/art/test_head_kritisk.gd` holds all 26 owned buildings, the 16 directions
+  of the four towers, the kept fraction of the ring (0.15 to 0.70) and that `head_dmg2` differs from
+  `head` only at the ring (its team px grown by 2; at most 2 % of the other px move by more than
+  2/255, none by more than 24, the Facet ceramic eave being the widest).
+- **Shares** (KRITISK, a head counted, worst of 16; the head left as it is would have read as the
+  first column):
+
+  | Tower | Head unchanged (min-max) | D2' (min-max) |
+  | --- | --- | --- |
+  | `defence_turret` | 46.8-50.4 % | 29.3-32.3 % |
+  | `fossil_aa` | 62.7-63.9 % | 33.6-34.5 % |
+  | `renew_defence` | 46.3-55.0 % | 33.4-37.8 % |
+  | `renew_aa` | 51.4-60.8 % | 39.5-43.7 % |
+
+  The other 22 buildings have no head: 22.4 to 49.0 % on their PNGs (`renew_drone_dock` lowest,
+  `renew_engineering` highest).
+- **The pages.** Each Ironward head adds 16 keyed `head_dmg2` frames. Before to after:
+
+  | Pin | Before | After |
+  | --- | --- | --- |
+  | `FLAT_CROSS`, `TODAY_CROSS` | 2732, 2733 | 2784 |
+  | `FLAT_MIRROR_DERRICK`, `TODAY_MIRROR_DERRICK` | 2671 | 2757 |
+  | Lumen mirror (flat, relief, today) | unchanged | unchanged |
+  | `RELIEF_CROSS` | 3239 | 3271 |
+  | `RELIEF_MIRROR_DERRICK` | 3126 | 3210 |
+  | `ROOM_RELIEF_CROSS` | 773 | 741 |
+  | `ROOM_RELIEF_MIRROR_DERRICK` | 886 | 802 |
+  | `ROOM_MISSION_CROSS` | 698 | 637 |
+  | `CROSS_FRAMES` | 2724 | 2748 |
+  | `MISSION_PAGE_ROWS` | 3293 | 3328 |
+
+  Every room stays at least the 532 floor, the mission cross with 637 (before values with P687e).
 
 ### 9. Tests (what is proven headless, and what is not)
 - **Headless (gdUnit4):**

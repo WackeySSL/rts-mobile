@@ -53,7 +53,9 @@ func test_each_building_has_two_to_four_typed_damage_points() -> void:
 
 func test_the_key_share_of_each_stage_is_inside_the_bands() -> void:
 	for id: StringName in IDS:
-		var found: PackedStringArray = Support.share_problems(_model(id))
+		var found: PackedStringArray = Support.share_problems(
+			_model(id), (load(IsoIndex.PATH) as IsoIndex).sheet(id)
+		)
 		assert_array(Array(found)).override_failure_message(String(id)).is_empty()
 
 
