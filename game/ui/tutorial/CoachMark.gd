@@ -41,8 +41,6 @@ const BUTTON_WORD_SHARE: float = 0.4
 const RING_LINE_DP: float = 3.0
 const RING_GROW_DP: float = GuideRing.RING_GROW_DP
 const REDUCED_LINE_DP: float = 1.0  ## Reduced effects: a steady frame, this much thicker.
-const PILL_STEP_DP: float = 8.0  ## The pill width is read in steps of this.
-const FIND_EVERY: int = GuideLookup.FIND_EVERY
 const CARD_VARIATION: StringName = &"PauseCard"
 const THROUGH_VARIATION: StringName = &"GuideCardThrough"
 const THEME_PATH: String = "res://game/ui/theme.tres"
@@ -60,9 +58,19 @@ var runner: MatchRunner
 var ground_layer: UnitLayer
 var air_layer: AirLayer
 ## The placement buttons' node (the card keeps clear of it); found under the HUD when not set.
-var ghost: Control = null  ## A `GhostControls`: anything with `button_rects(out)`.
+## A `GhostControls`: anything with `button_rects(out)`. Held by `_hud`.
+var ghost: Control:
+	get:
+		return _hud.ghost
+	set(value):
+		_hud.ghost = value
 ## The Board, Unload and Mine buttons' node, kept clear of the same way; found when not set.
-var carry: Control = null  ## A `CarryControls`: anything with `button_rects(out)`.
+## A `CarryControls`: anything with `button_rects(out)`. Held by `_hud`.
+var carry: Control:
+	get:
+		return _hud.carry
+	set(value):
+		_hud.carry = value
 ## The left-handed layout (ADR 0025 section 14): the dock flips with the HUD. Not wired in the game
 ## yet, as with the command bar's own flag.
 var mirror: bool = false
@@ -70,7 +78,7 @@ var mirror: bool = false
 var settings: GuideSettingsDef = preload("res://data/tutorial/guide_settings.tres"):
 	set(value):
 		settings = value
-		_dock_key = -1  # The dock reads the card's size cap.
+		_hud.dock_key = -1  # The dock reads the card's size cap.
 		_restart_blink()
 ## Reduced effects: a steady frame, no Tween. `_ready` adds the player switch; tests may set it.
 var reduced: bool = false:
@@ -78,6 +86,8 @@ var reduced: bool = false:
 		reduced = value
 		_restart_blink()
 
+var _hud: GuideHudDock = GuideHudDock.new()  ## Where the card may stand, read from the HUD.
+var _plate: GuideModalDock.Plate = GuideModalDock.Plate.new()
 var _ring: Control
 var _gesture: GestureHint  ## The hand (ADR 0048 section 6), drawn above the card and the ring.
 var _gesture_plan: GuideHintPlan = GuideHintPlan.new()
@@ -86,7 +96,6 @@ var _gesture_aim: TutorialLeadInDef = null
 var _words_target: Control = null  ## The target `_word_labels` were listed for.
 var _word_labels: Array[Control] = []
 var _keep_clear: Array[Rect2] = []  ## Reused: the pointed item card's words the hand leaves be.
-var _dock_rects: Dictionary[StringName, Rect2] = {}
 var _field: GuideFieldCache = GuideFieldCache.new()
 var _field_of: Callable = _field_point
 var _fit: GuideCardFit = GuideCardFit.new()
@@ -95,7 +104,6 @@ var _number: int = 0  ## The beat on show (1-based; in a gap the next one) and t
 var _total: int = 0
 var _open: bool = true  ## The card is unfolded (the player's choice within a beat, never saved).
 var _arm_open: bool = false  ## A new beat or a stall: the next layout unfolds the card.
-var _roomy: bool = true  ## The last dock had room.
 var _gap: bool = false  ## Between two beats: the tab shows alone with the next number.
 var _beat: TutorialBeatDef = null
 var _aim: TutorialLeadInDef = null  ## The step of the chain the ring is on (ADR 0048 section 5).
@@ -126,19 +134,7 @@ var _modal_now: bool = false  ## The target is in a modal: the card's body takes
 ## The card stands over the modal's own text (no free room found): its plate stays opaque.
 var _opaque: bool = false
 var _stood_in: Rect2 = Rect2()  ## The dock `_dock_over_modal` gave the last layout.
-var _dock: Rect2 = Rect2()  ## `GuideDock.place` for the layout in force (empty: no room).
-var _tab_slot: Rect2 = Rect2()  ## `GuideDock.tab_slot`: where the folded tab stands.
-var _dock_key: int = -1  ## What the dock was built from, packed; -1 forces the first.
-var _dock_band: Rect2 = Rect2()
-var _shown: HudCorners.Shown = HudCorners.Shown.new()  ## Reused: filled from `HudState` each look.
-var _columns: GroupColumn = null
-var _build: BuildButton = null
-var _pill: EconomyPill = null
-var _next_hud: int = 0
 var _lookup: GuideLookup = GuideLookup.new()
-var _next_ghost: int = 0
-var _avoid: Array[Rect2] = []  ## The placement buttons that show now.
-var _avoid_seen: Array[Rect2] = []  ## What the last layout was made for.
 var _recentre: bool = false  ## A beat began: the next look eases the camera to a subject.
 var _skip_near: bool = false  ## Skip stood too near a placement button: hidden meanwhile.
 var _unit: GuideUnitAnchor = GuideUnitAnchor.new()
@@ -291,7 +287,7 @@ func card_rect() -> Rect2:
 ## The dock the card stands in (an empty rect: no room, the card is folded to its tab). Over a
 ## modal it is the room the card was laid in (the menu's free room, row 113).
 func dock_rect() -> Rect2:
-	return _stood_in if _modal_now else _dock
+	return _stood_in if _modal_now else _hud.dock
 
 
 ## The folded tab's rect in screen px (an empty rect: it does not show).
@@ -345,130 +341,38 @@ static func top_row_dp(portrait: bool) -> float:
 	return row
 
 
-## The dock and the folded tab's slot, again when what they are built from changed: the screen (a
-## resize or turn calls `_apply_metrics`, which clears the key), the unfolds of `HudState` (drawer,
-## full map, the command bar's slot, width and height: what its `changed` signal reports, read
-## here as the key so a change the signal does not name is seen too), the group column's count,
-## the strike button, the aim, the Ready chip, the pill's width and an ad band. A pure function of
-## `GuideDock`, so nothing is searched. Returns whether it stood them again.
+## Tests read and set the dock through this.
+func dock_state() -> GuideHudDock:
+	return _hud
+
+
+## The dock and the folded tab's slot, stood again when what they are built from changed
+## (`GuideHudDock.refresh`). Returns whether it stood them again.
 func _refresh_dock() -> bool:
-	_find_hud()
-	var shown: HudCorners.Shown = _shown
-	shown.drawer = false
-	shown.map = false
-	shown.card = false
-	shown.bar = false
-	shown.bar_width = 0.0
-	shown.bar_tall = true
 	var hud: HudState = director.hud if director != null else null
-	if hud != null:
-		hud.fill(shown)
-		hud.fill_bar(shown)
-	var portrait: bool = HudLayout.is_portrait()
 	var aim: StrikeAim = director.strike_aim if director != null else null
-	var groups: int = _columns.item_count() if is_instance_valid(_columns) else 1
-	var ready: bool = is_instance_valid(_build) and _build.ready_type >= 0
-	var pill: int = ceili(_pill.size.x / _dp / PILL_STEP_DP) if is_instance_valid(_pill) else 0
-	var band: Rect2 = _ad_band()
-	var flags: int = (
-		int(portrait)
-		| int(shown.map) << 1
-		| int(shown.drawer) << 2
-		| int(aim != null and aim.owned) << 3
-		| int(aim != null and aim.active) << 4
-		| int(ready) << 5
-		| int(shown.bar) << 6
-		| int(shown.bar_tall) << 7
-	)
-	var key: int = (
-		flags | groups << 8 | roundi(shown.bar_width) << 16 | int(mirror) << 30 | pill << 32
-	)
-	if key == _dock_key and band == _dock_band:
+	var tall: float = float(settings.card_max_height_pct)
+	var wide: float = settings.card_max_width_dp
+	if not _hud.refresh(hud_root, hud, aim, _safe_rect, _dp, mirror, wide, tall, _ad_band):
 		return false
-	_dock_key = key
-	_dock_band = band
-	var dock_shown: HudCorners.Shown = GuideDock.shown_for_dock(
-		portrait,
-		shown.map,
-		shown.drawer,
-		groups,
-		aim != null and aim.owned,
-		ready,
-		aim != null and aim.active,
-		shown.bar,
-		shown.bar_tall
-	)
-	dock_shown.bar_width = shown.bar_width
-	dock_shown.pill_width = pill * PILL_STEP_DP
-	var rects: Dictionary[StringName, Rect2] = GuideDock.hud_for_dock(
-		_safe_rect, portrait, _dp, mirror, dock_shown
-	)
-	if band.has_area():
-		rects[GuideDock.AD_BAND] = band
-	_dock_rects = rects
 	_field.stale()
-	var values: Dictionary[StringName, float] = {
-		GuideDock.MAX_WIDTH_KEY: settings.card_max_width_dp,
-		GuideDock.MAX_HEIGHT_KEY: float(settings.card_max_height_pct),
-	}
-	_dock = GuideDock.place(_safe_rect, portrait, _dp, mirror, rects, values)
-	_tab_slot = GuideDock.tab_slot(_safe_rect, _dp, mirror, rects)
-	var roomy: bool = GuideDock.has_room(_dock, _dp)
-	if roomy != _roomy:
-		_roomy = roomy
+	if _hud.roomy_flipped:
 		_arm_open = true  # Room came or went: the card opens where it fits (below).
-	_open = _open and roomy  # With no room the card stays folded until the layout changes.
+	_open = _open and _hud.roomy_now  # With no room the card stays folded until the layout changes.
 	return true
-
-
-## Looks for the HUD parts the dock reads (the group column, BUILD, the pill) while one is missing,
-## every `FIND_EVERY` frames.
-func _find_hud() -> void:
-	if hud_root == null:
-		return
-	if is_instance_valid(_columns) and is_instance_valid(_build) and is_instance_valid(_pill):
-		return
-	var frame: int = Engine.get_process_frames()
-	if frame < _next_hud:
-		return
-	_next_hud = frame + FIND_EVERY
-	_columns = _first(GroupColumn) as GroupColumn
-	_build = _first(BuildButton) as BuildButton
-	_pill = _first(EconomyPill) as EconomyPill
 
 
 ## The placement and carry buttons' rects now; a change lays the card out again (the card folds or
 ## moves off them, and Skip is judged anew).
 func _read_placement() -> void:
-	if (not is_instance_valid(ghost) or not is_instance_valid(carry)) and hud_root != null:
-		var frame: int = Engine.get_process_frames()
-		if frame >= _next_ghost:
-			_next_ghost = frame + FIND_EVERY
-			if not is_instance_valid(ghost):
-				ghost = _first(GhostControls) as Control
-			if not is_instance_valid(carry):
-				carry = _first(CarryControls) as Control
-	_avoid.clear()
-	for buttons: Variant in [ghost, carry]:  # Untyped: a freed node must not be cast.
-		if is_instance_valid(buttons):
-			(buttons as Object).call(&"button_rects", _avoid)
-	if _avoid != _avoid_seen:
-		_avoid_seen.assign(_avoid)
+	if _hud.read_placement(hud_root):
 		_skip_near = false
 		_dirty = true
 
 
-func _first(type: Script) -> Node:
-	for node: Node in hud_root.find_children("*", type.get_global_name(), true, false):
-		return node
-	return null
-
-
 ## The modal (a ModalFrame, as the pause menu is) that holds the target, else null.
 func _modal_of(node: Node) -> Node:
-	while node != null and not node is ModalFrame:
-		node = node.get_parent()
-	return node
+	return GuideModalDock.modal_of(node)
 
 
 ## The visible rect of the ad band of the scope the target is in (the modal, else the HUD).
@@ -519,7 +423,7 @@ func _update() -> void:
 		if button.is_visible_in_tree() and box.size.x > 0.0 and box.size.y > 0.0:
 			_buttons.append(box)
 	_unit.update(
-		_aim, runner, camera, ground_layer, air_layer, _safe_rect, _dp, _dock_rects, _buttons
+		_aim, runner, camera, ground_layer, air_layer, _safe_rect, _dp, _hud.dock_rects, _buttons
 	)
 	_recentre_at_start()
 	var ring: Rect2 = _ring_box()
@@ -612,15 +516,15 @@ func _meets(ring: Rect2) -> bool:
 ## under the top row. Where the ring meets the card the card turns see-through and its body takes
 ## no touch (section 3); over a modal its body never takes one. Next, Skip and the tab always do.
 func _layout_card(ring: Rect2) -> void:
-	var roomy: bool = GuideDock.has_room(_dock, _dp)
-	var slotted: bool = not roomy and _tab_slot.has_area()
+	var roomy: bool = GuideDock.has_room(_hud.dock, _dp)
+	var slotted: bool = not roomy and _hud.tab_slot.has_area()
 	if _arm_open:
 		_arm_open = false
 		_open = roomy  # A new beat or a stall opens the card; with no room only the tab shows.
 	_tab.visible = roomy or slotted
 	var dock: Rect2 = _dock_over_modal(roomy)
 	_stood_in = dock
-	_tab.place(roomy, dock, _tab_slot, mirror, _dp)
+	_tab.place(roomy, dock, _hud.tab_slot, mirror, _dp)
 	_tab.show_open(_open)
 	var shown: bool = not _gap and (_open or not _tab.visible)
 	_card.visible = shown
@@ -637,7 +541,7 @@ func _layout_card(ring: Rect2) -> void:
 		)
 	_fit.skip.visible = _first_card() and not _modal_now and not _skip_near  # The menu has Leave.
 	_fit.fit(stand.size.x, stand.size.y, _dp, mirror, settings, _modal_now and not _opaque)
-	var spot: Rect2 = GuideCardClear.place(_card.size, stand, _avoid, _dp, mirror)
+	var spot: Rect2 = GuideCardClear.place(_card.size, stand, _hud.avoid, _dp, mirror)
 	if not spot.has_area() and _tab.visible:  # No place clear of the buttons: only the tab shows.
 		_card.visible = false
 		_card_box = Rect2()
@@ -648,73 +552,43 @@ func _layout_card(ring: Rect2) -> void:
 	_card_box = Rect2(at, _card.size)
 	if (
 		_fit.skip.visible
-		and not _avoid.is_empty()
-		and GuideCardClear.skip_too_near(_skip_box(), _avoid, _dp)
+		and not _hud.avoid.is_empty()
+		and GuideCardClear.skip_too_near(_skip_box(), _hud.avoid, _dp)
 	):
 		_skip_near = true  # A tap on the check mark must never reach Skip: hide it.
 		_fit.skip.visible = false
 		_dirty = true
 	_set_through(_meets(ring))
-	if _modal_now and _fit.next.visible and _touches_modal(_modal_of(_target)):
+	if (
+		_modal_now
+		and _fit.next.visible
+		and GuideModalDock.touches_modal(_modal_of(_target), _fit, _dp)
+	):
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
 	if not roomy:
-		_tab.place(false, _dock, _tab_slot, mirror, _dp)
+		_tab.place(false, _hud.dock, _hud.tab_slot, mirror, _dp)
 
 
-## The dock the card stands in over a modal: the free room `_free_dock` finds (row 113), else
-## `_dock`, cut over a modal so the card ends 8 dp before the first of
-## the modal's buttons that reach into it, while the cut keeps room for the card (NS20: the pause
-## menu's RESUME stands under the dock's scope-side corner sideways). The tab always takes touches
-## and the prompt would run into the button's word, so the card stays off the menu where it can;
-## where the cut has no room it stands in the whole dock, see-through over the button.
+## The dock the card stands in over a modal (`GuideModalDock.dock_over_modal`); `_opaque` is set
+## from its verdict.
 func _dock_over_modal(roomy: bool) -> Rect2:
 	var modal: Node = _modal_of(_target) if _modal_now else null
-	_opaque = modal != null
-	if modal == null or not roomy:
-		return _dock
-	var free: Rect2 = _free_dock(modal)
-	if free.has_area():
-		_opaque = false  # Nothing of the menu lies under the card: it keeps its look.
-		return free
-	var gap: float = 8.0 * _dp
-	var start: float = _dock.position.x
-	var end: float = _dock.end.x
-	var band: Rect2 = _dock.grow(gap)
-	for node: Node in modal.find_children("*", "BaseButton", true, false):
-		var button: Control = node as Control
-		var box: Rect2 = button.get_global_rect()
-		if not button.is_visible_in_tree() or not band.intersects(box):
-			continue
-		if mirror:
-			start = maxf(start, box.end.x + gap)
-		else:
-			end = minf(end, box.position.x - gap)
-	var cut: Rect2 = Rect2(start, _dock.position.y, end - start, _dock.size.y)
-	return cut if GuideDock.has_room(cut, _dp) else _dock
-
-
-## Row 113 (option B): the room for the card over a modal, found from the measured rects of its
-## visible buttons, labels and text panels (the scrim that fills the view is no part) and the ad
-## band: the largest empty rect of the safe rect, 8 dp from each of them, in which the prompt
-## shows without scrolling. Empty where none fits: the card then stays in its dock on the opaque
-## plate (`_opaque`).
-func _free_dock(modal: Node) -> Rect2:
-	var taken: Array[Rect2] = GuideFreeRect.taken(modal, Rect2(Vector2.ZERO, _view), _visible_rect)
-	var band: Rect2 = _ad_band()
-	if band.has_area():
-		taken.append(band.grow(8.0 * _dp))
-	var cap: Vector2 = Vector2(
-		settings.card_max_width_dp * _dp, _safe_rect.size.y * settings.card_max_height_pct / 100.0
+	var dock: Rect2 = GuideModalDock.dock_over_modal(
+		_plate,
+		modal,
+		roomy,
+		_hud.dock,
+		_safe_rect,
+		_view,
+		_dp,
+		mirror,
+		settings,
+		_fit,
+		_visible_rect,
+		_ad_band
 	)
-	var least: Vector2 = Vector2.ONE * GuideDock.MIN_DP * _dp
-	var free: Rect2 = GuideFreeRect.find(_safe_rect, taken, 8.0 * _dp, cap, least, mirror)
-	if not free.has_area():
-		return free
-	_fit.skip.visible = false  # Over a modal Skip is hidden.
-	_fit.fit(free.size.x, free.size.y, _dp, mirror, settings, true)
-	var shown: float = _fit.scroll.custom_minimum_size.y
-	var scrolls: bool = shown < _fit.content.get_combined_minimum_size().y - 0.5
-	return Rect2() if scrolls or _fit.card.size.y > free.size.y + 0.5 else free
+	_opaque = _plate.opaque
+	return dock
 
 
 ## The card's look and touch for see-through or not: the variation and the mouse filters only.
@@ -737,11 +611,6 @@ func _first_card() -> bool:
 ## Skip's rect where the layout in hand puts it (the card at `_card.global_position`).
 func _skip_box() -> Rect2:
 	return Rect2(_fit.skip.global_position, _fit.skip.size)
-
-
-## Whether the card's visible Next is under 8 dp from a visible button of `modal`.
-func _touches_modal(modal: Node) -> bool:
-	return GuideLookup.touches(Rect2(_fit.next.global_position, _fit.next.size), modal, _dp)
 
 
 func _on_tab() -> void:
@@ -829,9 +698,9 @@ static func _clip_words(words: Array[Rect2], shown: Rect2) -> void:
 ## The free field's point, made again only when the dock or the card's foot changed.
 func _field_point() -> Vector2:
 	var foot: float = -1.0  # The dock's foot; with no room, the card's.
-	if not GuideDock.has_room(_dock, _dp) and _card_box.has_area():
+	if not GuideDock.has_room(_hud.dock, _dp) and _card_box.has_area():
 		foot = _card_box.end.y
-	return _field.point(_safe_rect, _dock, _dock_rects, foot)
+	return _field.point(_safe_rect, _hud.dock, _hud.dock_rects, foot)
 
 
 func _clear_gesture() -> void:
@@ -959,7 +828,7 @@ func _apply_metrics() -> void:
 		_own_theme = true
 	_fit.apply_metrics(_dp)
 	_tab.apply_metrics(_dp)
-	_dock_key = -1  # A resize or turn: the dock is stood again at the next look.
+	_hud.dock_key = -1  # A resize or turn: the dock is stood again at the next look.
 	_dirty = true
 
 

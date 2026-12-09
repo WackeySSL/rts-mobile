@@ -62,9 +62,7 @@ func _init() -> void:
 ## The stage of a cell with `amount` of at most `most`: 0 full, 1 half, 2 dry (an index into
 ## STAGES), by integer thirds: full above two thirds, half above one third.
 static func stage_of(amount: int, most: int) -> int:
-	if amount * 3 > most * 2:
-		return 0
-	return 1 if amount * 3 > most else 2
+	return OreStage.of(amount, most)
 
 
 ## Starts a match on the page `art`: the fields of `snap`, their props and every stage. `most` is

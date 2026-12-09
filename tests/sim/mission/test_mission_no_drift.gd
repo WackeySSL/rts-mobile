@@ -45,12 +45,8 @@ extends GdUnitTestSuite
 ## (every old section's content equal to main's at 942d6ed85). Before: perf_arena cf9904460b68a99d,
 ## perf_bases 3e21c82519633d08, perf_air aecb7d8112dcd0c9, kestrel 2ddaa31d1a3138d5, curlew
 ## e47d84f5e338d787, heron 3442a3ba8b5bd627, tutorial_basics 3796468faaf0e4de.
-## Re-pinned for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008
-## section 3's note): the three perf arenas and Heron Fords have units that wait for two fields in
-## one tick, so their fields came at other ticks and those four entries moved; the other two
-## skirmish maps and Basics did not. Before: perf_arena a848fcdf0261df36, perf_bases
-## 021ee985fcab7a28, perf_air 24470511e683414b, heron 2eed109aa3116f31. FlowCache is the only
-## rule in the diff.
+## Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note): only perf_air moved,
+## 24470511e683414b -> 127bc2b2bf46ba28; the other six entries did not move.
 const SEED: int = 42
 const TICKS: int = 600
 ## Re-pinned for P692 (exception 28, ADR 0055 section 15): `perf_bases` has relief, so its map and
@@ -59,12 +55,12 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "ba24f6b4a781220c",
-	"res://data/scenarios/perf_bases.tres": "f4c65dfa1ab3e449",
-	"res://data/scenarios/perf_air.tres": "cd022089d95551e6",
+	"res://data/scenarios/perf_arena.tres": "a848fcdf0261df36",
+	"res://data/scenarios/perf_bases.tres": "021ee985fcab7a28",
+	"res://data/scenarios/perf_air.tres": "127bc2b2bf46ba28",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "79dc883f5c3e3022",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "fbf7acc9c7075c75",
-	"res://data/scenarios/skirmish_heron_fords.tres": "224675c45c7ab9a1",
+	"res://data/scenarios/skirmish_heron_fords.tres": "2eed109aa3116f31",
 	"res://data/scenarios/tutorial_basics.tres": "1b0c83cf0d519802",
 }
 

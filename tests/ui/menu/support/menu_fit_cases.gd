@@ -122,9 +122,6 @@ const EXEMPT: Dictionary[String, String] = {
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {
 	# The sell question of the command bar is wider than the upright phone (NS20 owns the dialogs).
 	&"confirm": &"NS20b",
-	&"result_skirmish_offer": &"NS21",
-	&"result_mission": &"NS21",
-	&"result_worst": &"NS21",
 }
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a

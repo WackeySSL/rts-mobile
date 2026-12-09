@@ -42,6 +42,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"sweep_hold_ticks": 0,
 	"mine_target": 0,
 	"mine_layers": 0,
+	"ore_stage_aware": 0,  # Row 104, so the frozen files keep the aim they latched.
 }
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"

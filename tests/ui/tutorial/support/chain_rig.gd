@@ -511,8 +511,8 @@ func _drag_proof(label: String, id: int) -> Array[String]:
 				lines.append(
 					"%s: the drag starts at %s under %s" % [label, plan.point, button.name]
 				)
-	for key: StringName in mark._dock_rects:
-		var rect: Rect2 = mark._dock_rects[key]
+	for key: StringName in mark.dock_state().dock_rects:
+		var rect: Rect2 = mark.dock_state().dock_rects[key]
 		if key != HudCorners.CARD and rect.has_point(plan.point):
 			lines.append("%s: the drag starts at %s under HUD part %s" % [label, plan.point, key])
 	# What the hint draws at the start (plan row P593b-5): the press ring and the hand's box.
@@ -524,8 +524,8 @@ func _drag_proof(label: String, id: int) -> Array[String]:
 		for button: BaseButton in buttons:
 			if box.intersects(button.get_global_rect().grow(band)):
 				lines.append("%s: the hint drawn at %s meets %s" % [label, plan.point, button.name])
-		for key: StringName in mark._dock_rects:
-			if key != HudCorners.CARD and box.intersects(mark._dock_rects[key]):
+		for key: StringName in mark.dock_state().dock_rects:
+			if key != HudCorners.CARD and box.intersects(mark.dock_state().dock_rects[key]):
 				lines.append(
 					"%s: the hint drawn at %s meets HUD part %s" % [label, plan.point, key]
 				)

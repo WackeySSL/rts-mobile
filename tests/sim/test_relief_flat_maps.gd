@@ -58,12 +58,6 @@ extends GdUnitTestSuite
 ## onto the plateaus); its ROWS did not move, so no run moved. Before: REST perf_bases
 ## 538252a54fc2c37b.
 
-## Re-pinned for row 99 (FlowCache serves every working field an equal share of the slice; ADR 0008
-## section 3's note): the three perf arenas and Heron Fords moved in both tables (REST and ROWS);
-## the other two skirmish maps and Basics did not. Before, REST: perf_arena 7b73d34edcce6145,
-## perf_bases d28002a269a3a938, perf_air 0d2cb2fc820d7e47, heron 3bc1100e14f7d2fa; ROWS: perf_arena
-## aabfeb36b4f8b834, perf_bases 75767fbd51b0e729, perf_air 14b8f2cca9de0d62, heron
-## 6245bd2b42bc4131. FlowCache is the only rule in the diff.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -73,25 +67,28 @@ const TICKS: int = 600
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 2 to the last (every
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "0a3ad051cc1cf5e6",
-	"res://data/scenarios/perf_bases.tres": "83ab8d0d12c9d8ed",
-	"res://data/scenarios/perf_air.tres": "7b287713fabac5dd",
+	"res://data/scenarios/perf_arena.tres": "7b73d34edcce6145",
+	"res://data/scenarios/perf_bases.tres": "d28002a269a3a938",
+	"res://data/scenarios/perf_air.tres": "4d360f51ba7c8d9a",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "1a98a8381ffef133",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "1200a87b9d91ba9c",
-	"res://data/scenarios/skirmish_heron_fords.tres": "6b88841038d2f0ba",
+	"res://data/scenarios/skirmish_heron_fords.tres": "3bc1100e14f7d2fa",
 	"res://data/scenarios/tutorial_basics.tres": "f66f739842bda043",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
 ## no run moved. ECO2a (Facet data: the Linemen's own rifle hits 15, Torque 600 hp) re-took both
 ## digests of the three skirmish maps and Basics, where Facet units fight; the perf arenas held.
+## Re-pinned for the wall slide order (2026-12-09, ADR 0008 section 4 note): only `perf_air` moved,
+## REST 0d2cb2fc820d7e47 -> 4d360f51ba7c8d9a and ROWS 14b8f2cca9de0d62 -> 2afd004fd6f06d73 (a unit
+## at a convex corner keeps the axis crossed first, a tie stays); the other six did not move.
 const ROWS: Dictionary[String, String] = {
-	"res://data/scenarios/perf_arena.tres": "8f1520a5d1f3923a",
-	"res://data/scenarios/perf_bases.tres": "5bcd1ebc4b0df2a9",
-	"res://data/scenarios/perf_air.tres": "895e668ce11afa77",
+	"res://data/scenarios/perf_arena.tres": "aabfeb36b4f8b834",
+	"res://data/scenarios/perf_bases.tres": "75767fbd51b0e729",
+	"res://data/scenarios/perf_air.tres": "2afd004fd6f06d73",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "84d9427ef6d8f261",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "0ba24b0c62ea9653",
-	"res://data/scenarios/skirmish_heron_fords.tres": "141440aa993009b9",
+	"res://data/scenarios/skirmish_heron_fords.tres": "6245bd2b42bc4131",
 	"res://data/scenarios/tutorial_basics.tres": "45dde4bd227b86e1",
 }
 

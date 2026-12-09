@@ -16,13 +16,6 @@ const Worlds: GDScript = preload("res://tests/sim/support/harvest_worlds.gd")
 const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 
 const TICKS: int = 400
-## Pairs (a_y, b_x) that the old field timing never put in this state: since row 99 (FlowCache
-## serves every working field an equal share) unit B reaches the south-east corner of the
-## refinery within 7 and 9 milli of both walls at tick 60, and a move that slides along a wall
-## tries x before y, so the unit and its transposed twin slide along different walls. The rule
-## is the world-fixed axis order of Movement's wall slide (P195f's open list), not FlowCache's;
-## no other pair of the 49 is affected. Skipped here, to be fixed with that rule.
-const AXIS_ORDER_PAIRS: Array[Vector2i] = [Vector2i(10200, 11400)]
 
 
 func _both() -> Array[Array]:
@@ -35,8 +28,6 @@ func test_a_head_on_pair_and_its_transposed_twin_end_mirrored(
 	var pairs: int = 0
 	for a_y: int in range(9000, 11800, 400):
 		for b_x: int in range(9000, 11800, 400):
-			if Vector2i(a_y, b_x) in AXIS_ORDER_PAIRS:
-				continue
 			var plain: Array[int] = _play(impl, a_y, b_x, false)
 			var mirrored: Array[int] = _play(impl, a_y, b_x, true)
 			var label: String = "a_y %d b_x %d" % [a_y, b_x]
@@ -51,7 +42,7 @@ func test_a_head_on_pair_and_its_transposed_twin_end_mirrored(
 			assert_int(plain[2]).override_failure_message(label).is_equal(World.Order.IDLE)
 			assert_int(plain[5]).override_failure_message(label).is_equal(World.Order.IDLE)
 			pairs += 1
-	assert_int(pairs).is_equal(49 - AXIS_ORDER_PAIRS.size())
+	assert_int(pairs).is_equal(49)
 
 
 func _point(x: int, y: int, swap: bool) -> Vector2i:

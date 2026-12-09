@@ -227,16 +227,18 @@ func test_integrate_guards_a_line_check_period_of_zero(
 
 
 ## When the diagonal step ends on rock, the x move alone keeps the unit's own y. Rock at (5, 4), a
-## unit at (4900, 3900) steps (+100, +100) to (5000, 4000), which is rock; the x move alone ends in
-## tile (5, 3), which is open, and y stays 3900 (not 4000).
+## unit at (4900, 3900) steps (+150, +100) to (5050, 4000), which is rock; both single-axis moves
+## are open and the x border (100 away, 150 of step) is crossed before the y border (100 away, 100
+## of step), so x is kept and y stays 3900 (not 4000). (Before the wall slide order of 2026-12-09
+## the step was (+100, +100), now an exact tie, which stays.)
 func test_the_x_only_slide_keeps_the_units_own_y(impl: int, _test_parameters := _both()) -> void:
 	var rock: Array[Vector2i] = [Vector2i(5, 4)]
 	var world: World = _in(GridWorld.from_rows(GridWorld.grass(12, 8, rock)), impl)
 	world.add_unit(1, 0, 4900, 3900)
-	world.intent_x[0] = 100
+	world.intent_x[0] = 150
 	world.intent_y[0] = 100
 	Movement.integrate(world)
-	assert_array([world.pos_x[0], world.pos_y[0]]).is_equal([5000, 3900])
+	assert_array([world.pos_x[0], world.pos_y[0]]).is_equal([5050, 3900])
 
 
 ## A map of one tile is a map: the position is clamped to it (999 at most on either axis), where a
