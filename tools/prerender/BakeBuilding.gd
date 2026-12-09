@@ -11,7 +11,6 @@ extends RefCounted
 
 ## The detail model's material for a charred face (not in the key band).
 const CHAR: StringName = &"char"
-const CHARRED_FROM: float = 75.0  ## A `char` of this percent or more builds the face in `CHAR`.
 ## The parts baked as an element alone, one PNG per frame over the body: the `anim` loop and the
 ## doors (`door`, `door_e`: ADR 0060 section 8, plan row P799b).
 const ELEMENTS: Array[StringName] = [&"anim", ArtPrim.DOOR, ArtPrim.DOOR_E]
@@ -22,8 +21,9 @@ const SPHERE_SEGS: int = 20  ## Around; half as many from pole to pole.
 ## The building's primitives of sheet part `part` and the detail parts that go with them, into
 ## `m`: `hull` the intact body, `head` or `turret` the part that turns on it (P646b; its own
 ## primitives and the detail parts of that part, baked per direction), `dmg2` its KRITISK pose,
-## `shadow` the body with the `anim` element at rest (`ArtModel.shadow_prims`), a part of
-## `ELEMENTS` (`anim`, a door) the element alone in frame `frame`.
+## `head_dmg2` the head with its KRITISK char (row 114, every direction), `shadow` the body with
+## the `anim` element at rest (`ArtModel.shadow_prims`), a part of `ELEMENTS` (`anim`, a door) the
+## element alone in frame `frame`.
 static func build(
 	art: ArtModel, detail: DetailModel, part: StringName, m: BakeMesh, frame: int = 0
 ) -> void:
@@ -36,17 +36,22 @@ static func build(
 			detail_part = part
 		&"dmg2":
 			prims = art.damage_prims(2)
+		ArtModel.HEAD_DMG2:  # the head with its charred groups (row 114), a head's detail on it
+			prims = art.frame_prims(part, 0)
+			detail_part = &"head"
 		&"shadow":
 			prims = art.shadow_prims()
 		_ when part in ELEMENTS:
 			prims = art.frame_prims(part, frame)
 	var moves: Array[ArtMove] = []
+	if part == ArtModel.HEAD_DMG2:
+		moves = ArtDamage.head_moves(art)
 	if posed:
 		moves = art.pose_moves(&"dmg2", 0)
 		for group: String in detail.kritisk_char:
 			moves.append(ArtMove.parse("dmg2 0 %s char 100" % group))
 	for prim: ArtPrim in prims:
-		var charred: bool = prim.char_percent >= CHARRED_FROM
+		var charred: bool = prim.char_percent >= ArtModel.CHARRED_FROM
 		charred = charred or (posed and detail.kritisk_char.has(String(prim.group)))
 		emit(m, prim, CHAR if charred else prim.material)
 	if part in ELEMENTS:
@@ -68,7 +73,7 @@ static func pose_material(piece: DetailPart, moves: Array[ArtMove]) -> StringNam
 	for move: ArtMove in moves:
 		if move.group != piece.group:
 			continue
-		if move.kind == &"char" and move.char_percent >= CHARRED_FROM:
+		if move.kind == &"char" and move.char_percent >= ArtModel.CHARRED_FROM:
 			found = CHAR
 		elif move.kind in [&"hide", &"shift", &"turn"]:
 			return &""

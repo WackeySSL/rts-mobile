@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## The Rank screen (plan P664, ADR 0052 section 3): its content equals `Progression`'s, the next
 ## unlock in its three forms (a map, a computer opponent, nothing left), the XP bar following
-## `xp_changed`, 48 dp targets inside the safe area at the six sizes, and BACK popping the stack.
+## `xp_changed`, 48 dp targets inside the safe area at the six sizes, BACK popping the stack, and
+## the tabs of plan row NS16 (one pane each, the pager on a paged tab with two pages or more).
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -113,44 +114,107 @@ func test_every_target_is_48_dp_and_inside_the_safe_area_at_the_six_sizes() -> v
 		UiScale.clear_override()
 
 
-func test_the_back_link_pops_the_stack_and_a_section_lands_below_the_block() -> void:
+func test_the_back_link_pops_the_stack() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	var before: int = _screen.column.get_child_count()
-	_screen._add_section(&"MAIN_NEXT")
-	assert_int(_screen.column.get_child_count()).is_equal(before + 2)
 	assert_str(_screen.back_link.text).starts_with("\u2039 ")
 	var depth: int = _stack.depth()
 	_screen.back_link.pressed.emit()
 	assert_int(_stack.depth()).is_equal(depth - 1)
 
 
-## A resize runs `_apply`, which holds the scroll for two frames; popping and freeing the screen
-## in the same frame must leave no error and no orphan.
-func test_a_screen_freed_while_it_holds_the_scroll_leaves_nothing_behind() -> void:
+## Three tabs, RANK open first; each shows its own pane alone. RANK has no pager; a paged tab shows
+## the pager exactly while its body has two pages or more, and the pager turns that body.
+func test_each_tab_shows_its_pane_and_the_pager_follows_its_pages() -> void:
+	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
+	var words: Array[String] = []
+	for button: Node in _screen.tabs.get_children():
+		words.append((button as Button).tooltip_text)
+	assert_array(words).is_equal(["RANK", "TROPHIES", "RECORD"])
+	assert_int(_screen.tabs.selected).is_equal(RankScreen.TAB_RANK)
+	for index: int in 3:
+		_screen.tabs.select(index)
+		await await_idle_frame()
+		for at: int in 3:
+			assert_bool(_screen.panes[at].visible).override_failure_message(str(index)).is_equal(
+				at == index
+			)
+		var view: PagedView = _screen.paged_view(index)
+		if view == null:
+			assert_bool(_screen.pager.visible).is_false()
+			continue
+		var pages: int = int(view.call(&"pages"))
+		assert_bool(_screen.pager.visible).override_failure_message(str(index)).is_equal(pages > 1)
+		if pages > 1:
+			_screen.pager_next.pressed.emit()
+			assert_int(int(view.call(&"page"))).is_equal(1)
+			assert_str(_screen.pager_label.text.strip_edges()).is_equal("2 / %d" % pages)
+	assert_object(_screen.paged_view(RankScreen.TAB_TROPHIES)).is_same(_screen.trophies.list)
+	assert_object(_screen.paged_view(RankScreen.TAB_RECORD)).is_null()  # Paged from NS16b.
+
+
+## The trophy grid's reserved height is what stands above it: the title and the tabs, each with
+## the column's separation, the plate's top and bottom edges and the earned count.
+func test_the_reserved_height_is_what_stands_above_the_body() -> void:
+	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
+	var sep: float = float(_screen.column.get_theme_constant(&"separation"))
+	var above: float = (
+		_screen._title.get_combined_minimum_size().y
+		+ _screen.tabs.get_combined_minimum_size().y
+		+ 2.0 * sep
+	)
+	var plate: float = (
+		_screen.plates[RankScreen.TAB_TROPHIES].get_theme_stylebox(&"panel").get_minimum_size().y
+	)
+	assert_float(plate).is_greater(0.0)
+	_screen.tabs.select(RankScreen.TAB_TROPHIES)
+	var heading: float = (
+		_screen.trophies.heading.get_combined_minimum_size().y
+		+ float(_screen.trophies.get_theme_constant(&"separation"))
+	)
+	assert_float(_screen.trophies.list.reserved_px).is_equal_approx(above + plate + heading, 0.01)
+
+
+## The TROPHIES and RECORD bodies stand on the dark section plate (the hints read over the menu
+## picture), and their room is the plate's inside: the body fits it, the plate fits the column.
+func test_the_paged_bodies_stand_on_a_plate_inside_the_column() -> void:
+	for size: Vector2i in [ScreenSizes.LANDSCAPE[0], ScreenSizes.PORTRAIT[0]]:
+		await _open(_profile_with_window(size))
+		for index: int in [RankScreen.TAB_TROPHIES, RankScreen.TAB_RECORD]:
+			_screen.tabs.select(index)
+			await await_idle_frame()
+			var plate: PanelContainer = _screen.plates[index]
+			var label: String = "%s tab %d" % [size, index]
+			assert_str(String(plate.theme_type_variation)).is_equal("MenuSectionPlate")
+			var view: Control = plate.get_child(0) as Control
+			assert_bool(plate.is_ancestor_of(view)).override_failure_message(label).is_true()
+			var column: Rect2 = _screen.column.get_global_rect().grow(TOLERANCE_PX)
+			var box: Rect2 = plate.get_global_rect()
+			assert_bool(column.encloses(box)).override_failure_message(label).is_true()
+			(
+				assert_bool(box.grow(TOLERANCE_PX).encloses(view.get_global_rect()))
+				. override_failure_message(label)
+				. is_true()
+			)
+		_close()
+		UiScale.clear_override()
+
+
+## A turn while a paged tab is open, then the screen popped and freed in the same frame: no
+## error and no orphan.
+func test_a_screen_freed_after_a_turn_leaves_nothing_behind() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
 	var screen: RankScreen = _screen
+	screen.tabs.select(RankScreen.TAB_RECORD)
 	var other: UiMetrics = _profile_with_window(ScreenSizes.LANDSCAPE[0])
 	UiScale.set_override(other)
 	get_window().size = other.window_size
-	await await_idle_frame()  # The size change reaches the screen: `_apply` ran.
-	screen._apply()
-	assert_bool(screen._held_scroll >= 0).is_true()
+	await await_idle_frame()
 	_stack.back()
 	_close()  # Freed in the same frame.
 	assert_bool(is_instance_valid(screen)).is_false()
 	for _frame: int in range(4):
 		await await_idle_frame()
 	# Reaching here without a script error is the check; gdUnit reports an orphan as a failure.
-
-
-## Not in the tree when `_apply` runs: no wait on a missing tree, nothing held.
-func test_apply_outside_the_tree_holds_nothing() -> void:
-	var screen: RankScreen = RankScreen.new()
-	screen.progression = _progression
-	auto_free(screen)
-	screen._held_scroll = 5
-	screen._restore_scroll()
-	assert_int(screen._held_scroll).is_equal(-1)
 
 
 func _open(profile: UiMetrics) -> void:

@@ -16,6 +16,9 @@ const PATCH_PATH: NodePath = ^"Damage"
 ## as it is). SKADET draws no patch (ADR 0034): `picture` is 0 there, nothing reads a `dmg1` region.
 const PARTS: Array[StringName] = [&"dmg1", &"dmg2"]
 const KRITISK: int = 2
+## A defence's head at KRITISK, a full head frame with its team ring charred (row 114): the same
+## canvas, anchor, boxes and part factor as `head`, so the head sprite only swaps its base.
+const HEAD_DMG2: StringName = &"head_dmg2"
 
 
 ## The stage of `hp` of `max_hp` for the lines `percents` (`[P1, P2]`): one for each line the hp is
@@ -48,13 +51,22 @@ static func anim_hidden_at(sheet: IsoSheetDef, stage: int) -> bool:
 	return stage == KRITISK and not anim_runs(sheet)
 
 
+## The sheet part a head shows at `stage`: `head_dmg2` when the picture is KRITISK and the sheet
+## has the part, else `head`. A sheet without the part keeps `head` at every stage.
+static func head_part(sheet: IsoSheetDef, stage: int) -> StringName:
+	if picture(sheet, stage) == KRITISK and sheet.has_part(HEAD_DMG2):
+		return HEAD_DMG2
+	return BuildingLayer.HEAD
+
+
 ## The sprite writes a change of the picture from `from` to `to` costs (ADR 0028 section 8): the
 ## body's region and offset and the patch's region, offset and visibility (5), the same without the
 ## patch's visibility between two stages (4), the body and the patch's visibility back to intact
-## (3); `anim_write` adds the visibility write of the `Anim`.
-static func cost(from: int, to: int, anim_write: bool) -> int:
+## (3); `anim_write` adds the visibility write of the `Anim`, `head_write` the region of a head
+## that changes part (`head_part`).
+static func cost(from: int, to: int, anim_write: bool, head_write: bool = false) -> int:
 	var writes: int = 3 if to == 0 else (5 if from == 0 else 4)
-	return writes + (1 if anim_write else 0)
+	return writes + (1 if anim_write else 0) + (1 if head_write else 0)
 
 
 ## Shows the body frame at `body_base` and trims it for `stage`: the call that follows every frame

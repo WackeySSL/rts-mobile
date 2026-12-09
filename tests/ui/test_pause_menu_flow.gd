@@ -252,6 +252,36 @@ func test_how_to_play_opens_over_the_menu_and_back_returns_to_it() -> void:
 	assert_bool(_state.is_open(HudState.Unfold.PAUSE)).is_true()
 
 
+func test_the_pause_menus_how_to_play_has_the_same_three_levels() -> void:
+	await _open_main()
+	await _open_menu()
+	_press(&"HelpButton")
+	await await_idle_frame()
+	var overlay: MenuStack = _menu.find_child("HelpOverlay", true, false) as MenuStack
+	var how: HowToPlayScreen = overlay.current() as HowToPlayScreen
+	assert_str(String(how.open_group)).is_empty()  # The group level first.
+	for level: String in ["group", "section"]:
+		for node: Node in how.column.find_children("*", "Button", true, false):
+			if node.is_visible_in_tree():
+				(node as Button).pressed.emit()
+				break
+		await await_idle_frame()
+		await await_idle_frame()
+		assert_bool(how.open_section != null).override_failure_message(level).is_equal(
+			level == "section"
+		)
+	assert_str(how.back_link.text).is_equal("\u2039 CONTROLS")
+	assert_bool(overlay.current() == how).is_true()
+	overlay.back()  # The text closes, the section list shows, and the overlay stays.
+	overlay.back()
+	await await_idle_frame()
+	assert_bool(_menu.find_child("HelpOverlay", true, false) == overlay).is_true()
+	overlay.back()  # The group list: Back leaves for the pause menu.
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_bool(_menu.find_child("HelpOverlay", true, false) == null).is_true()
+
+
 func test_settings_is_disabled_without_a_route_and_opens_with_one() -> void:
 	await _open_main()
 	_menu.routes = MenuRoutes.new()

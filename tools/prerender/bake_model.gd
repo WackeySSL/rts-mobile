@@ -161,7 +161,7 @@ func _parts(model: DetailModel, sheet: IsoSheetDef) -> Array[StringName]:
 	if model.art_model == "":
 		return model.part_names()
 	var found: Array[StringName] = []
-	for part: StringName in [&"hull", &"head", &"turret", &"dmg2"]:
+	for part: StringName in [&"hull", &"head", &"turret", &"dmg2", ArtModel.HEAD_DMG2]:
 		if sheet.has_part(part):
 			found.append(part)
 	return found
