@@ -48,12 +48,15 @@ const CORNERS: Array[Vector2i] = [
 ]
 
 
+## Row 99 (FlowCache serves every working field an equal share, so the groups get their fields at
+## other ticks): the last unit of the wide map reaches the south-west corner after tick 520 and
+## before 700, so the run is 720 ticks.
 func test_walls_with_gaps_on_a_wide_map_and_on_a_tall_one() -> void:
 	for size: Vector2i in [Vector2i(40, 20), Vector2i(20, 40)]:
 		var rig: RefCounted = LockstepRig.new().setup(_walls_world.bind(size))
 		var label: String = "map %s" % size
 		assert_array(rig.problems).is_empty()
-		assert_str(rig.run(520, _walls_orders)).override_failure_message(label).is_empty()
+		assert_str(rig.run(720, _walls_orders)).override_failure_message(label).is_empty()
 		_assert_reached(rig, {&"field": 2000, &"named": 1500, &"ended": 18}, label)
 		# At the end all 18 units are at the south-west corner, back through both gaps.
 		var west: int = 0
