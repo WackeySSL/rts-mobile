@@ -114,9 +114,9 @@ static func _append_columns(
 	world.stagger.append(_next_stagger(world, owner))
 
 
-## The next ordinal of `owner`'s spawns (its `stagger`), counted up in `spawned`, which grows to hold
-## any owner a spawn names (before `prepare` every owner is allowed; the neutral 0 has a slot too).
-## Add_unit and insert_row both take one, so a squad that leaves a carrier gets a fresh ordinal.
+## The next ordinal of `owner`'s spawns (its `stagger`), counted up in `spawned`, which grows to
+## hold any owner a spawn names (before `prepare` every owner is allowed; the neutral 0 has a slot
+## too). Add_unit and insert_row both take one, so a squad that leaves a carrier gets a fresh one.
 static func _next_stagger(world: World, owner: int) -> int:
 	var slot: int = maxi(owner, 0)
 	if slot >= world.spawned.size():
