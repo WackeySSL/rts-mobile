@@ -56,8 +56,8 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const TICKS: int = 900
 const CONTROLS_TICKS: int = 450
 ## The seeds of the controls_test runs, and the phases that the kernels' World runs in C++ in each.
-const CONTROLS_SEEDS: Array[int] = [1, 2, 3, 4]
-const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL]
+const CONTROLS_SEEDS: Array[int] = [1, 2, 3, 4, 5]
+const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL, Rig.ONLY]
 ## Re-measured with the half-turn ties (ADR 0033, P195d-2): the arena run counts 3,051 locked (floor
 ## was 3,320) and 73 dropped (80); the changed-rules run 1,596 chasing (2,220), 667 line tests
 ## (759) and 59 re-tests (201); the floors are two thirds of those.
@@ -90,7 +90,9 @@ const ARENA_ENGAGEMENT: Dictionary[StringName, int] = {
 ## Row 125 (the line-check turn on `stagger`, so every unit's line-check phase moved) re-measured
 ## the floors that fell below: the waves run 180 re-tests (floor 191 -> 120), the controls runs 1
 ## fallback (5 -> 1; two thirds of 1 rounds up to 1) and the changed-rules run 284 chase starts
-## (292 -> 189); the floors are two thirds of those.
+## (292 -> 189); the floors are two thirds of those. The controls runs got a fifth seed (5, on the
+## twin and the INTEGRATE kernel only) so that the fallback case is met again: the five seeds
+## together fall back 19 times (seed 5 alone 18), so that floor is 13 (was 1 for four seeds).
 ## The arena under random waves (WITH_PORTED), measured: 365,823 looks, 3,865 candidates, 4,043
 ## locked, 19 fallbacks, 158 dropped, 10,498 scans, 795 found, 17,944 holding, 1,844 chasing, 290
 ## chase starts, 1,088 line tests, 287 re-tests, 303 blocked (f1494a5: 313,842; 5,445; 10,662; 33;
@@ -120,7 +122,7 @@ const CONTROLS_FLOORS: Dictionary[StringName, int] = {
 	&"looks": 88100,
 	&"cands": 325,
 	&"locked": 2220,
-	&"fallbacks": 1,
+	&"fallbacks": 13,
 	&"dropped": 47,
 	&"scans": 5390,
 	&"found": 120,

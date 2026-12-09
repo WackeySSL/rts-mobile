@@ -39,7 +39,7 @@ struct State {
 	targeting::Rules rules;
 	int64_t map_cols = 0, map_rows = 0;
 	int64_t cols = 0, rows = 0, cell_milli = 4000;
-	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall, stance;
+	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall, stance, stagger;
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P794, format 9): a row above 0 is no shooter
 	std::vector<int32_t> field_best, field_stall, field_near; // the field yield's columns (P697f), which reset_row clears
 	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, range, min_range, vs_armour, targets;
@@ -75,6 +75,7 @@ void rebuild(State &state) {
 targeting::Counts call(State &state) {
 	state.stance.resize(state.unit_id.size(), 0); // a hand-built scene that names no stance holds nobody (P298)
 	state.exit_left.resize(state.unit_id.size(), 0); // nor a leaving row (P794)
+	state.stagger.resize(state.unit_id.size(), 0); // nor a line-check stagger (row 125)
 	state.field_best.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED)); // nor a field yield (P697f)
 	state.field_stall.resize(state.unit_id.size(), 0);
 	state.field_near.resize(state.unit_id.size(), static_cast<int32_t>(flow::UNREACHED));
@@ -85,6 +86,7 @@ targeting::Counts call(State &state) {
 	rows.pos_x = cview(state.pos_x);
 	rows.pos_y = cview(state.pos_y);
 	rows.stance = cview(state.stance);
+	rows.stagger = cview(state.stagger);
 	rows.exit_left = cview(state.exit_left);
 	rows.goal_x = view(state.goal_x);
 	rows.goal_y = view(state.goal_y);
@@ -202,6 +204,8 @@ State from_dump(const Dump &dump) {
 	state.stance = dump.format >= 7 ? dump.ints("world.stance") : std::vector<int32_t>(state.unit_id.size(), 0);
 	// The drive-out column (P794, ADR 0060 section 5) is a record of format 9 on; older dumps hold no leaving row.
 	state.exit_left = dump.format >= 9 ? dump.ints("world.exit_left") : std::vector<int32_t>(state.unit_id.size(), 0);
+	// The line-check stagger (row 125) is a record of format 13 on; older dumps keyed the turn on the id.
+	state.stagger = dump.format >= 13 ? dump.ints("world.stagger") : state.unit_id;
 	state.move_cost = dump.bytes("world.move_cost");
 	state.visible = dump.ints("fog.visible");
 	state.fog.cols = dump.scalar("fog.cols");
@@ -217,7 +221,7 @@ State from_dump(const Dump &dump) {
 	state.rules.retarget_period_ticks = dump.scalar("world.retarget_period_ticks");
 	state.rules.line_check_period_ticks = dump.scalar("world.line_check_period_ticks");
 	const size_t units = state.unit_id.size();
-	for (const std::vector<int32_t> *column : { &state.owner, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.order, &state.order_target, &state.target, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall, &state.stance, &state.exit_left }) {
+	for (const std::vector<int32_t> *column : { &state.owner, &state.type_index, &state.pos_x, &state.pos_y, &state.goal_x, &state.goal_y, &state.order, &state.order_target, &state.target, &state.nav_mode, &state.nav_cell, &state.field, &state.nav_next, &state.best_dist, &state.stall, &state.stance, &state.stagger, &state.exit_left }) {
 		if (column->size() != units) {
 			throw std::runtime_error("a row column of the dump does not have one entry per unit");
 		}
@@ -424,6 +428,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t units) {
 		state.best_dist.push_back(static_cast<int32_t>(stream.next(100)));
 		state.stall.push_back(static_cast<int32_t>(stream.next(5)));
 		state.stance.push_back(row % 3 == 0 ? 1 : 0); // a third of the rows hold (P298)
+		state.stagger.push_back(static_cast<int32_t>(row * 3 + 2)); // another residue than the id's (row 125)
 		state.exit_left.push_back(row % 7 == 3 ? static_cast<int32_t>(1 + row % 5) : 0); // every seventh row is driving out (P794)
 	}
 	return state;

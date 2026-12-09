@@ -72,6 +72,7 @@ func test_a_blind_wave_scouts_finds_the_walls_and_reaches_the_base() -> void:
 	for suffix: String in SUFFIXES:
 		var path: String = "%s%s.tres" % [STEM, suffix]
 		_start(path, BLIND.x, BLIND.y, "normal", false, -1, 0)
+		_tanks_only()
 		for index: int in _crossings.size():
 			_seal_crossing(index)
 		var standing: int = _walls_alive()
@@ -90,6 +91,26 @@ func test_a_blind_wave_scouts_finds_the_walls_and_reaches_the_base() -> void:
 		assert_int(_walls_alive()).override_failure_message(suffix).is_less(standing)
 		if BLIND_SUFFIXES.has(suffix):
 			assert_int(_ai.army.stall_scouts()).override_failure_message(suffix).is_greater(0)
+
+
+## The control's wave is the `TANKS` tanks alone: the scenario's own mobile rows of player 1 (two
+## rifle squads, the units that scout in the run with scouts) leave. With scouts off they would
+## still march with the wave, and a foot squad is another movement class (it crosses the scrub that
+## stops a tank), so it walks its own route to the target; the first one that comes within sight of
+## a wall puts the wall in the AI's view, which is the sight this control says the wave does not
+## have. Where and when it arrives is a matter of its path and of the tick it was ordered on, not of
+## the blindness the case is about, so the control has the tanks alone and the premise (no unit
+## of the wave goes near the walls) does not depend on any line-check phase. The same goes for the
+## units the AI would train meanwhile (a squad that joins the wave late, after about 5000 ticks,
+## walks up to a wall and gives it away): player 1 has no credits and no income, so none comes.
+func _tanks_only() -> void:
+	for row: int in _world.unit_count():
+		var id: int = _world.unit_id[row]
+		if _world.owner[row] == 1 and _world.type_speed[_world.type_index[row]] > 0:
+			_world.hp[row] = 0 if not _tanks.has(id) else _world.hp[row]
+	_world.remove_dead()
+	_world.credits[1] = 0
+	WorldLoad.set_income(_world, 1, 0)
 
 
 ## The scout cell is picked from the view alone: the nearest cell the player has not explored on
