@@ -109,7 +109,11 @@ static func acquire(world: World) -> void:
 ## stagger: the scan turn is on the stagger since row 132), at or after the current tick.
 static func due_tick_for(world: World, id: int) -> int:
 	var period: int = world.retarget_period_ticks
-	var turn: int = world.stagger[world.index_of(id)]
+	var row: int = world.index_of(id)
+	assert(row >= 0, "due_tick_for: no unit with id %d" % id)  # -1 would read the last row.
+	if row < 0:
+		return -1
+	var turn: int = world.stagger[row]
 	return world.tick + (period - (world.tick + turn) % period) % period
 
 

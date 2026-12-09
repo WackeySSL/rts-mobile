@@ -239,6 +239,58 @@ func _scan_turn_world() -> World:
 	return world
 
 
+## ADR 0013 section 4 (division and remainder with a negative operand): a stagger of -3 makes
+## `tick + stagger` negative on ticks 0 to 2, where the truncating `%` gives -3, -2 and -1 and the
+## row is not due; it is due on tick 3 (and 8), in both implementations alike. The scan: the idle
+## rifle squad takes its enemy on tick 3.
+func test_a_negative_stagger_makes_the_scan_turn_tick_3_in_both_implementations() -> void:
+	var rig: RefCounted = Rig.new().setup(_negative_scan_world, Rig.ONLY)
+	assert_array(rig.problems).is_empty()
+	var taken: Array[int] = [-1, -1]
+	for _step: int in 8:
+		assert_str(rig.step()).is_empty()
+		for impl: int in 2:
+			var world: World = rig.worlds[impl]
+			if taken[impl] < 0 and world.target[0] != 0:
+				taken[impl] = world.tick - 1
+	assert_array(taken).is_equal([3, 3])
+
+
+## The engage line check: an attack-moving squad that holds an enemy 4800 away (out of weapon range
+## 4000, inside acquire range 5000) starts its chase on its line-check turn, tick 3 for a stagger
+## of -3 (the id's would be tick 4), and not before, in both implementations alike.
+func test_a_negative_stagger_makes_the_engage_turn_tick_3_in_both_implementations() -> void:
+	var rig: RefCounted = Rig.new().setup(_negative_engage_world, Rig.ONLY)
+	assert_array(rig.problems).is_empty()
+	var chased: Array[int] = [-1, -1]
+	for _step: int in 8:
+		assert_str(rig.step()).is_empty()
+		for impl: int in 2:
+			var world: World = rig.worlds[impl]
+			if chased[impl] < 0 and world.nav_mode[0] == World.NavMode.CHASE:
+				chased[impl] = world.tick - 1
+	assert_array(chased).is_equal([3, 3])
+
+
+func _negative_scan_world() -> World:
+	var world: World = _scan_turn_world()
+	world.stagger[0] = -3
+	return world
+
+
+func _negative_engage_world() -> World:
+	var world: World = WorldRig.data_world()
+	world.add_unit(1, WorldRig.RIFLE, 6000, 6000)
+	world.add_unit(2, WorldRig.RIFLE, 10800, 6000)
+	world.order[0] = World.Order.ATTACK_MOVE
+	world.goal_x[0] = 14000
+	world.goal_y[0] = 6000
+	world.target[0] = 2
+	world.stagger[0] = -3
+	world.stagger[1] = 1
+	return world
+
+
 func _staggered_lattice(salt: int) -> World:
 	var world: World = Worlds.lattice(salt, 24)
 	for row: int in world.unit_count():

@@ -151,7 +151,10 @@ func test_a_state_of_format_12_hashes_to_another_header() -> void:
 
 ## A fixture whose subject (id 2, a rifle squad) has stagger 1 after a filler of the same owner (id
 ## 1, stagger 0): its turn is `(tick + 1) % 5`, so ticks 4 and 9, not the id's 3 and 8. The enemy is
-## 4800 away, inside the acquire range of 5000 (the scan is off: `retarget_period_ticks` is huge).
+## 4800 away, inside the acquire range of 5000. The scan is off: `retarget_period_ticks` is huge,
+## which leaves only the rows of stagger 0 (the filler and the enemy) due, on tick 0, and neither
+## has a candidate in its reach (9800 and 4800 against weapon ranges of 4000), so the subject keeps
+## the target it was given by hand.
 func _subject_world(order: int) -> World:
 	var world: World = Rig.data_world()
 	world.retarget_period_ticks = 1000000
