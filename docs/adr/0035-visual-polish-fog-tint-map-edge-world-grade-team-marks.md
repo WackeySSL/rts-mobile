@@ -109,6 +109,11 @@ exports; `FogLayer` writes it into the colour bytes of every texel at a rebuild,
 reads the same field to tint a dimmed wall (ADR 0053 A6), so there is one source. §5's file stays
 unbuilt. No accepted text changed.
 
+Status note (2026-12-09, the P215 follow-up, lane s7): `GhostMemoryLayer` (the last-seen buildings,
+z 12) now reads the same `FogLayer` (a wired `fog` field) and takes a dimmed wall's colour,
+`IsoAtlas.state_colour(true, explored_alpha, fog_rgb)`, in place of the black `1 - explored_alpha /
+255`, so the ghosts lie under the veil's tint too. No accepted text changed.
+
 ### 2. The map's edge (new; amends ADR 0023 §2's z table)
 - `MapEdge` (a `Sprite2D` or one textured polygon, `game/view/MapEdge.gd`) at z 4, after `FogLayer`
   in the tree, under the iso transform of the fog: one low-resolution mask texture of
