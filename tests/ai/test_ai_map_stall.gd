@@ -105,9 +105,9 @@ func test_a_blind_wave_scouts_finds_the_walls_and_reaches_the_base() -> void:
 ## walks up to a wall and gives it away): player 1 has no credits and no income, so none comes.
 func _tanks_only() -> void:
 	for row: int in _world.unit_count():
-		var id: int = _world.unit_id[row]
-		if _world.owner[row] == 1 and _world.type_speed[_world.type_index[row]] > 0:
-			_world.hp[row] = 0 if not _tanks.has(id) else _world.hp[row]
+		var mobile: bool = _world.type_speed[_world.type_index[row]] > 0
+		if _world.owner[row] == 1 and mobile and not _tanks.has(_world.unit_id[row]):
+			_world.hp[row] = 0
 	_world.remove_dead()
 	_world.credits[1] = 0
 	WorldLoad.set_income(_world, 1, 0)
