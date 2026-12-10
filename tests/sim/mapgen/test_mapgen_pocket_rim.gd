@@ -278,3 +278,55 @@ func test_the_second_pocket_fill_finds_nothing_when_the_repair_wrote_nothing() -
 			assert_array(result.ground).is_equal(was)  # The skipped call would have found nothing,
 			assert_int(budget.visits).is_greater_equal(size * size * 4)  # and cost a round's walks.
 	assert_int(checked).is_greater(0)
+
+
+func test_the_rim_of_a_pocket_is_its_cells_with_a_plateau_cell_among_their_eight_neighbours(
+) -> void:
+	var r: MapGen.Result = _map()
+	_plateau(r)  # x, y 4..13 without its corners.
+	var low: PackedInt32Array = PackedInt32Array()
+	for at: Vector2i in [
+		Vector2i(13, 4), Vector2i(14, 4), Vector2i(14, 5), Vector2i(15, 5), Vector2i(16, 5)
+	]:
+		low.append(at.y * SIZE + at.x)
+	var rim: PackedInt32Array = MapPockets._rim(r, low)
+	# (13, 4): beside (12, 4) and (13, 5). (14, 4): the plateau cell (13, 5) is at a corner only.
+	# (14, 5): beside (13, 5). (15, 5) and (16, 5) are two or more cells from the plateau.
+	var want: PackedInt32Array = PackedInt32Array([4 * SIZE + 13, 4 * SIZE + 14, 5 * SIZE + 14])
+	assert_array(rim).is_equal(want)
+
+
+func test_the_keep_of_a_start_and_of_ore_reaches_two_cells_and_a_frame_one() -> void:
+	var r: MapGen.Result = _map()
+	_put(r.ground, 16, 16, MapFeatures.ORE)
+	var preset: MapGenPresetDef = _preset()
+	var reach: int = maxi(preset.outline.grow_clear, preset.build_reach)
+	assert_int(reach).is_greater_equal(2)
+	for frame: int in [-1, 1]:
+		var keep: PackedByteArray = MapOutline.keep_clear(r, preset, frame)
+		assert_int(keep[16 * SIZE + 16 + reach]).is_equal(1)  # Ore.
+		assert_int(keep[(30 - reach) * SIZE + 1]).is_equal(1)  # A start.
+		assert_int(keep[16 * SIZE + 16 + reach + 1]).is_equal(0)
+	var framed: MapGen.Result = _map()
+	_put(framed.kept, 16, 16, 1)
+	assert_int(MapOutline.keep_clear(framed, preset, 1)[16 * SIZE + 17]).is_equal(1)
+	assert_int(MapOutline.keep_clear(framed, preset, 1)[16 * SIZE + 18]).is_equal(0)
+
+
+func _visits(repaired: bool) -> int:
+	var r: MapGen.Result = _map()
+	r.ore_kind.resize(SIZE * SIZE)
+	_lake(r)
+	for at: Array in [[12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7]]:
+		_put(r.ground, at[0], at[1], MapFeatures.ROCK)  # Rock by the lake: the repair makes water.
+	r.repaired = repaired
+	var budget: MapBudget = MapBudget.make(10000000)
+	MapCheck.run(r, _preset(), _terrain(), _rules(), budget)
+	assert_bool(r.repairs > 0).is_equal(not repaired)
+	return budget.visits
+
+
+func test_the_second_pocket_fill_runs_when_the_repair_wrote_something() -> void:
+	# Without a repair the second fill is skipped; with one it costs at least a round's walks.
+	var skipped: int = _visits(true)
+	assert_int(_visits(false) - skipped).is_greater_equal(SIZE * SIZE * 4)
