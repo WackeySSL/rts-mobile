@@ -673,7 +673,7 @@ body = "When you spend credits, a red minus number shows under your credits and 
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-clock"
 title = "Time and units"
-body = "Where there is room, the pill also shows the match time and your units. The hourglass shows minutes and seconds and stops while the game is paused. The soldier shows how many units you have and the most you may have. Tankers count, and so do squads in a carrier. At the most, a new unit waits in its building until you lose one. On the narrowest phones held upright they are left out."
+body = "Where there is room, the pill also shows the match time and your units. The hourglass shows minutes and seconds and stops while the game is paused. The soldier shows how many units you have and the most you may have. Tankers count, and so do squads in a carrier. At the most, a new unit waits in its building until you lose one. On the narrowest phones held upright, they are left out."
 
 [sub_resource type="Resource" id="e_commander_voice"]
 script = ExtResource("3_ent")
