@@ -92,6 +92,23 @@ describe them; the unit icons, the tab icons and the glyphs stay flat, and the f
 building item icons keep the oblique view they were drawn in until P114 moves their readers (see
 "Icons and glyphs").
 
+### One coherent look and the same-scene check (ADR 0050 section 8, Michael, 2026-11-24)
+All graphics form one whole: units, buildings, terrain, effects, UI icons and item cards. Nothing may
+look random or as if from another game, and one look beats the best single picture: a route that makes
+a better building that does not match the units loses. The same-scene check is the acceptance test
+for every art route and every art batch:
+- `bash scripts/same-scene.sh OUT.png` composes one sheet per PR, headless (`tools/artgen/SameScene.gd`,
+  loaded as the bake loads, no renderer): both factions' units and buildings on the same ground, at
+  every zoom level, a mirror row in which only the team colour differs, and their item cards. The PR
+  attaches it as a screenshot (it is not committed), and Michael judges it by eye.
+- `tests/art/test_same_scene.gd` measures it against the bands in `tools/artgen/same_scene.tres`
+  (frozen by ADR 0050 amendment A8): light order and shadow direction, tone (see "Same-scene
+  saturation"), edge treatment, detail density at zoom 1.0, contact shadow style and the 32 px
+  greyscale read. A route or a batch that fails a band does not merge until it is redone.
+- Pre-rendered terrain and buildings (ADR 0053) go through the same check: their PNG frames load
+  through `TeamRecolour`, and the ground has its own bands in `tools/artgen/same_scene_ground.tres`
+  (ADR 0053 section 8, not frozen).
+
 ## Projection
 ADR 0023 section 1; the canvas's Spec 01. The sim keeps its square grid; only the drawing is
 projected, and the map is never rotated.
@@ -4708,3 +4725,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.138 (ghost fog tint, lane s7, the P215 follow-up; v1.137 is P216's): "Last seen": the ghosts' one dim colour is the dim of a wall under the same fog (`IsoAtlas.state_colour` toward `FogLayer.fog_rgb`, read from the wired `FogLayer`), so a remembered building lies under the veil's blue-grey like the ground and the walls, not under black. Unwired (tests), it is the old black dim. No art file changes. |
 | 2026-12-09 | v1.139 (row 129, art-director; v1.138 is the ghost tint; Michael, 2026-12-09, option (a) of the proof on claude/p645a-shots): the KRITISK flame points of the four 1x1 head towers (Redoubt, Burst Stack, Rail Battery, Sky Needle) move down and out onto the hull-wall base at the plinth edge, `(h, 0, 0.18)`, `(0, h, 0.18)`, `(h, h, 0.18)` in tile units; flame size, count, soot and every other building are unchanged, and no PNG frame changed (model data, the four sheets and the manifest hashes only). Burn-points paragraph amended. |
 | 2026-12-09 | v1.140 (row 147, touch-ux-dev; v1.137 is P216's; Michael, 2026-12-09: "jeg har fortrudt kanten af kortet, det var mindre forstyrrende da det var en skarp kant"): "Map edge" is reverted. `MapEdge` and its mist skirt and inner veil are removed; the ground ends in the sharp edge on the off-map colour #16191D, as before v1.137. The paragraph and the v1.137 row stay as history. No art file changed. |
+| 2026-12-10 | v1.141 (P630b, ADR 0050 sections 4 and 8; v1.140 is row 147's): "Look" gains "One coherent look and the same-scene check" (section 8 as a rule of this file). The `svg-art-style` skill takes section 4's text in its amended form (the sentinel key triad, the team panels at 30 to 65 % from detail 2 and 2 to 12 % below, no fixed faction paint on the map, the detail levels as `ArtDetail` draws them, sheen gradients and the 64 KB frame cap), replacing its old "8-12 %" text. Section 4's "Stand-alone pictures" bullet waits for Michael's yes and is not in. No art changes. |
