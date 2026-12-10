@@ -296,7 +296,7 @@ jobs:
           retention-days: 90
 
   # No checkout and no repository code: it reads the markdown the summarise job made and talks to the issue. Only a push
-  # run and a balance, gate or maps run of `main` post; a custom run, or a run of another branch, keeps the artifact only. Event data
+  # run and a balance, gate, maps or generated run of `main` post; a custom run, or a run of another branch, keeps the artifact only. Event data
   # reaches the scripts only through env.
   post:
     needs: [build, summarise]
