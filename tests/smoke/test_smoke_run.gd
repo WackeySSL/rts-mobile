@@ -748,7 +748,12 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# 9702), so a unit takes a field instead of going IDLE. Hard seed 2 [11, 11, 544] ->
 	# [11, 11, 545], Normal seed 1 [0, 0, 435] -> [0, 0, 417]; Hard seed 1 is unchanged (no firing).
 	# Every stale drop is expired, inside the limit.
-	var cases: Array = [[1, hard, [3, 3, 697]], [2, hard, [11, 11, 545]], [1, NORMAL, [0, 0, 417]]]
+	# Row 144 (the repair turn is the rank among the owner's repairers, `repair_rank`, not the index
+	# in the global `repair_rows`) moved row 100's [3, 3, 697], [11, 11, 545] and [0, 0, 417] to
+	# [8, 7, 737], [4, 4, 521] and [0, 0, 349], as on the tree without row 100: with row 144's
+	# turns row 100's rule fires in none of the three matches. Hard seed 1 has 1 stale drop that is
+	# not expired, inside the limit.
+	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

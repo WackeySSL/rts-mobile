@@ -3,8 +3,10 @@ extends RefCounted
 ## Repair by ground buildings and medics (ADR 0037 sections 5 and 6), ECONOMY after `Carry.run`.
 ## It serves every type with a repair role and no pads (`world.repair_rows`, rebuilt with the other
 ## derived lists); `Air.run` keeps the types with pads, and the two never serve one row.
-## - Staggered: the repairer at index `k` of `repair_rows` acts on ticks with `tick % period ==
-##   k % period` (its type's `repair_period_ticks`), so at most `ceil(R / period)` act per tick.
+## - Staggered per owner, by rank among the owner's repairers (`repair_rank`, row 144): the
+##   repairer of rank `k` acts on ticks with `tick % period == k % period` (its type's
+##   `repair_period_ticks`), so at most `ceil(R_owner / period)` of an owner's act per tick, and
+##   each seat's repairers act on the same ticks whatever the other seats' rows are.
 ## - An acting repairer makes one pass over the rows and never reads `target_grid` (stale by
 ##   ECONOMY). Candidates are own rows, not itself, complete, hurt, whose move class bit is in
 ##   `repair_classes` and that lie within `repair_reach_milli` of its service point: its row
@@ -32,6 +34,7 @@ const FULL_SHARE: int = 1000
 @warning_ignore("integer_division")
 static func run(world: World) -> void:
 	var repairers: PackedInt32Array = world.repair_rows
+	var ranks: PackedInt32Array = world.repair_rank
 	var slot_rows: PackedInt32Array = world.push_x
 	var slot_shares: PackedInt32Array = world.push_y
 	if repairers.is_empty() or slot_rows.is_empty() or slot_shares.is_empty():
@@ -71,7 +74,8 @@ static func run(world: World) -> void:
 		var kind: int = types[row]
 		if leaving[row] > 0 and feet[kind] == 0:
 			continue  # A unit driving out of its doorway repairs after its release (ADR 0060 s. 4).
-		if tick % maxi(1, periods[kind]) != rank % maxi(1, periods[kind]):
+		var own_rank: int = ranks[rank] if rank < ranks.size() else rank
+		if tick % maxi(1, periods[kind]) != own_rank % maxi(1, periods[kind]):
 			continue
 		var gain: int = gains[kind]
 		var slots: int = mini(slot_caps[kind], scratch)

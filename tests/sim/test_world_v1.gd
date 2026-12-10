@@ -428,8 +428,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
 	# P809s type_door_depth_e; P697f field_best, field_stall and field_near;
-	# row 125 stagger and spawned.
-	assert_int(packed.size()).is_equal(224)
+	# row 125 stagger and spawned; row 144 repair_rank.
+	assert_int(packed.size()).is_equal(225)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
 	# field_stall_tiles.
