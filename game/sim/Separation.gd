@@ -26,6 +26,9 @@ const PERCENT: int = 100
 const EQUAL_SHARE: int = 50
 ## The 2 of the formula push `(dx, dy) * (R*R - d2) / (2 * R*R)`: structure, not balance.
 const PAIR_DENOMINATOR: int = 2
+## The centre of the map is at map_w / 2: a point is in the far half when `CENTRE_DIVISOR * x` is
+## above `map_w` (`_lower`).
+const CENTRE_DIVISOR: int = 2
 
 ## For each unit in id order, scans the 3x3 cells around its own, row by row, each cell's list
 ## in ascending id order. It looks at most at `separation_scan` other units of its layer and uses
@@ -42,10 +45,12 @@ const PAIR_DENOMINATOR: int = 2
 ## coincide, so a pair closer than `C = R / separation_coincident_divisor`
 ## (`d2 * divisor^2 < R*R`) gets the fixed push `min(C, separation_push_max)` instead, on each
 ## axis where dx or dy is not 0, signed away from the other unit. A pair on exactly the same
-## point gets it along x only, the lower id towards -x; on a transpose map (T108) a point below the
-## main diagonal (`y > x`) takes the y axis instead, the lower id towards -y: a transpose maps the
-## one pair onto the other, so the two seats' stacks then split as mirror images. At `d = C` the
-## formula takes over, with a larger push.
+## point gets it along x only, the "lower" unit towards -x; on a transpose map (T108) a point below
+## the main diagonal (`y > x`) takes the y axis instead, the lower unit towards -y: a transpose maps
+## the one pair onto the other, so the two seats' stacks then split as mirror images. Which unit is
+## lower is `_lower`'s (row 145, ADR 0008 note 2026-12-09): the per-owner `stagger`, not the row,
+## and on a half-turn map turned over in the far half, so that the two seats' stacks split as half
+## turns of each other. At `d = C` the formula takes over, with a larger push.
 ##
 ## A pair push is split between the two units: each takes its own share of it while it scans
 ## the other. Units in the same state take 50% each; an idle unit next to a moving one takes
@@ -86,6 +91,7 @@ static func run(world: World) -> void:
 	var divisor: int = maxi(world.separation_coincident_divisor, 1)
 	var transpose: bool = world.map_symmetry == MapRelief.SYM_TRANSPOSE
 	var push_max: int = maxi(world.separation_push_max, 0)
+	var flip: bool = world.map_w > 0 and world.map_symmetry == MapRelief.SYM_HALF_TURN
 	var pairs: int = 0
 	push_x.fill(0)
 	push_y.fill(0)
@@ -137,8 +143,13 @@ static func run(world: World) -> void:
 					if d2 == 0:
 						# On a transpose map a point below the main diagonal splits along y: the
 						# mirror image of the same pair above it (T108).
-						var toward: int = -fixed_push if row < other else fixed_push
-						if transpose and y > x:
+						var split_y: bool = transpose and y > x
+						var toward: int = (
+							-fixed_push
+							if _lower(world, row, other, x, y, flip, split_y)
+							else fixed_push
+						)
+						if split_y:
 							pair_y = toward
 						else:
 							pair_x = toward
@@ -159,3 +170,34 @@ static func run(world: World) -> void:
 		push_x[row] = clampi(sum_x, -push_max, push_max)
 		push_y[row] = clampi(sum_y, -push_max, push_max)
 	world.stats[World.Stat.SEP_PAIRS] += pairs
+
+
+## Which of two units on exactly the same point is "lower" (goes to -x, or -y on a transpose map).
+## The key is the per-owner `stagger` (row 145, ADR 0008 note 2026-12-09), which mirror partners
+## share, not the row, whose order is the same in both seats. On a half-turn map (`flip`) the
+## answer is turned over in the far half of the map (`2x > W`, ties by `2y > H`), so a half turn
+## of the map maps "lower to -x" onto "lower to +x". Equal staggers (two owners) fall to the lower
+## owner, and then to the lower row. On a half-turn map the owner comparison takes no flip (an
+## owner's unit is pushed the same way at a point and at its half turn); on a transpose map it is
+## turned over when the pair splits along y (`split_y`), because the transpose swaps the owners'
+## seats and the axis together. Neutral under the two symmetries the game has (half turn,
+## transpose), not in general; a point that is its own mirror (the centre, the diagonal) has no
+## neutral answer and is simply deterministic. The centre is `map_w` and `map_h` over
+## `CENTRE_DIVISOR`, the extent Harvest and the mirror use.
+static func _lower(
+	world: World, row: int, other: int, x: int, y: int, flip: bool, split_y: bool
+) -> bool:
+	var mine: int = world.stagger[row]
+	var theirs: int = world.stagger[other]
+	if mine != theirs:
+		var lower: bool = mine < theirs
+		if flip:
+			var wide: int = world.map_w
+			var high: int = world.map_h
+			var twice_x: int = x * CENTRE_DIVISOR
+			if twice_x > wide or (twice_x == wide and y * CENTRE_DIVISOR > high):
+				lower = not lower
+		return lower
+	if world.owner[row] != world.owner[other]:
+		return (world.owner[row] < world.owner[other]) != split_y
+	return row < other

@@ -37,6 +37,8 @@ namespace separation {
 struct Rows {
 	int64_t count = 0;
 	ArrayView<const int32_t> type_index, pos_x, pos_y, intent_x, intent_y;
+	// World.owner and World.stagger: the key of the tie of two units on one point (row 145, see `lower`).
+	ArrayView<const int32_t> owner, stagger;
 	ArrayView<int32_t> push_x, push_y;
 };
 
@@ -59,6 +61,11 @@ struct Rules {
 	int64_t neighbours = 0, scan = 0, idle_share = 0, push_max = 0, coincident_divisor = 0;
 	// World.map_symmetry == MapRelief.SYM_TRANSPOSE (1): a pair on one point below the main diagonal splits along y (T108).
 	bool transpose = false;
+	// Row 145: a half-turn map with cells (map_symmetry == SYM_HALF_TURN and map_w > 0) turns the tie of two units on one
+	// point over in the far half of the map (2x > map_w, or 2x == map_w and 2y > map_h). map_w and map_h are the map's
+	// extent in milli-tiles (World.map_w and World.map_h).
+	bool half_turn = false;
+	int64_t map_w = 0, map_h = 0;
 };
 
 // Separation.run: writes push_x and push_y of every row (0 for a unit with no neighbour in reach, and for all rows on a grid

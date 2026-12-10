@@ -76,11 +76,13 @@ const TICKS: int = 600
 ## Re-pinned for row 136 (Harvest and Mend turns on the stagger, not the id): perf_bases and
 ## tutorial_basics moved (the runs: test_relief_flat_maps' tables moved with them); the other five
 ## did not. Before: perf_bases 0f31f9bfa95f10fa, tutorial_basics c767a901218a926d.
+## Re-pinned for row 145 (coincident tie on the stagger, not the row): only perf_bases moved (the
+## run: test_relief_flat_maps' tables moved with it), 0fc756fad1057db0 -> 03e1d529870a3393.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "f28168c64e96feb9",
-	"res://data/scenarios/perf_bases.tres": "0fc756fad1057db0",
+	"res://data/scenarios/perf_bases.tres": "03e1d529870a3393",
 	"res://data/scenarios/perf_air.tres": "496f727fee193bde",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "0fef7c8c24a3955f",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",

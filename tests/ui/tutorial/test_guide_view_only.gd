@@ -102,9 +102,13 @@ const GOLDEN_TICKS: int = 1194
 ## Re-pinned for row 136 (Harvest and Mend turns on the stagger, not the id): landscape did not
 ## move; portrait keeps its 1195 ticks and its command words, its hash moved. Before:
 ## -5663669409096148228 portrait.
-const GOLDEN_HASH: int = 4334505647109168223
+## Re-pinned for row 145 (coincident tie: two units on one point split by the stagger, turned
+## over in the far half of a half-turn map, not by the row): both hashes moved, the ticks and the
+## words did not. Before: 4334505647109168223 landscape and -718452511981050037 portrait. With the
+## kernel's tie put back on the row, both runs end in the Before values again.
+const GOLDEN_HASH: int = 217284359390557872
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -718452511981050037
+const GOLDEN_HASH_PORTRAIT: int = 7113951827258090296
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -103,7 +103,7 @@ const TICKS: int = 600
 ## section after the header and the map), as 16 hex digits, on the base commit.
 const REST: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "763a9306196a6707",
-	"res://data/scenarios/perf_bases.tres": "859e7f24d3194e7f",
+	"res://data/scenarios/perf_bases.tres": "6873e27ce9bb5e91",
 	"res://data/scenarios/perf_air.tres": "791892e32669e91f",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "5f00a9da33966a05",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
@@ -121,9 +121,14 @@ const REST: Dictionary[String, String] = {
 ## (35, 33) in perf_air.tres, scenario data only, no rule change): only `perf_air` moved, REST
 ## 3dc2439d267fe84a -> b390dff634e24f4f and ROWS 3730927a089b5639 -> 6502847b7c00ef6c (the rows
 ## of the two stacks and everything the run does after them); the other six did not move.
+## Re-pinned for row 145 (coincident tie: two units on one point split by the stagger, turned over
+## in the far half of a half-turn map, not by the row): only `perf_bases` moved, REST
+## 859e7f24d3194e7f -> 6873e27ce9bb5e91 and ROWS 1563ec684c5ec268 -> a0b8ae5443033fc8 (a tanker pair
+## on a refinery's dock in the far half); the other six did not move. With the tie put back on the
+## row, both are the Before values again.
 const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/perf_arena.tres": "5d0e080ee948755d",
-	"res://data/scenarios/perf_bases.tres": "1563ec684c5ec268",
+	"res://data/scenarios/perf_bases.tres": "a0b8ae5443033fc8",
 	"res://data/scenarios/perf_air.tres": "33d8678bafaad9bf",
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "977c3bad19a1b897",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
