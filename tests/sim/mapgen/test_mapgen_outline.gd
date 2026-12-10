@@ -40,7 +40,7 @@ const ROCK_CELLS_OUTSIDE: int = 573
 ## P826: water 57 -> 60 (river and lake blobs of the re-rolled seeds), raised 188 -> 198 (plateau
 ## blobs); rock held at 58 of 63.
 ## P697c (the re-rolled sample): water 60 -> 41, raised 198 -> 178, rock 63 -> 50.
-const O4_BLOBS: Dictionary[String, int] = {"water": 41, "raised": 178, "rock": 50}
+const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 178, "rock": 50}
 ## Measured O5: water 0, raised 33, rock 4 blobs (before B11b: 1, 36, 7).
 ## P826: water 0 -> 1 (one straight water blob), raised 33 -> 43 (straight plateau blobs); rock
 ## held at 3 of 4.
@@ -401,9 +401,11 @@ func test_a_pocket_by_water_becomes_water_and_one_that_cannot_stays_rock_and_is_
 	assert_int(r.water[4 * size + 6]).is_equal(1)
 	assert_int(r.ground[9 * size + 5]).is_equal(MapFeatures.ROCK)  # An exact block stays rock.
 	assert_int(r.ground[9 * size + 12]).is_equal(MapFeatures.ROCK)  # A lone tip stays rock...
-	assert_int(r.outline_misses).is_equal(1)  # ...and is one miss (its mirror is the same pair).
-	# Charge: the grid once, then the canonical rock cells per sweep (at most 8).
-	assert_int(budget.visits).is_less_equal(size * size + 8 * 12)
+	# ...and counts, with its mirror: two cells of the generator's ground edge count.
+	assert_int(MapPockets.count_misses(r, MapBudget.make(1000000))).is_equal(2)
+	# Charge: the grid twice (rock and drawn ground), then per canonical rock cell and sweep (at
+	# most 8) its visit and up to 5 water tries (about 170 visits).
+	assert_int(budget.visits).is_less_equal(2 * size * size + 8 * 12 * 170)
 	# Without an outline in the preset the repair does nothing.
 	var off: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
 	off.outline = null
@@ -482,7 +484,8 @@ func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
 		"grow_sweeps": 8,
 		"grow_cells_max": 4000,
 		"grow_clear": 6,
-		"grow_woods_permille_max": 1000
+		"grow_woods_permille_max": 1000,
+		"pocket_cells_max": 4000
 	}
 	for key: String in tops:
 		var low: MapOutlineDef = def.duplicate()
@@ -520,7 +523,8 @@ func test_the_pass_charges_at_most_its_bound_on_every_grid_map() -> void:
 	assert_int(worst).is_greater(0)
 
 
-## The pocket repair's charge: the grid once, then the canonical rock cells per sweep (at most 8).
+## The pocket repair's charge: the grid twice, then per canonical rock cell and sweep (at most 8)
+## its visit and up to 5 water tries (about 170 visits).
 func test_the_pocket_repair_charges_at_most_its_bound() -> void:
 	for entry: Array in _grid().slice(0, 54):
 		var preset: MapGenPresetDef = _preset(entry[0], entry[1])
@@ -533,7 +537,7 @@ func test_the_pocket_repair_charges_at_most_its_bound() -> void:
 			rock += 1 if kept and other >= cell else 0
 		var budget: MapBudget = MapBudget.make(10000000)
 		MapOutline.repair_pockets(_copy(result), preset, budget)
-		assert_int(budget.visits).is_less_equal(size * size + 8 * rock)
+		assert_int(budget.visits).is_less_equal(2 * size * size + 8 * 170 * rock)
 		assert_int(budget.visits).is_greater_equal(size * size)
 
 
@@ -687,7 +691,7 @@ func test_the_grid_outline_rules_hold_or_are_counted_as_misses() -> void:
 				if blob["turns"] * 1000 < def.turn_permille_min * blob["edges"]:
 					sums[kind + " O5"] = sums.get(kind + " O5", 0) + 1
 		# A rule broken on water or raised ground is never silent.
-		if violated and result.outline_misses == 0:
+		if violated and result.pass_misses == 0:
 			failed.append(_label(entry) + ": a rule is broken and no miss is counted")
 	print("OUTLINE MEASURED " + str(sums))
 	for kind: String in ["water", "raised", "rock"]:
