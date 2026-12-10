@@ -267,7 +267,15 @@ void Pass::run() {
 						rows_.stall.set(row, 0);
 					} else {
 						rows_.stall.set(row, rows_.stall.get(row) + 1);
-						if (rows_.stall.get(row) >= rules_.stall_ticks) {
+						if (rows_.stall.get(row) >= rules_.stall_ticks && mode == NAV_DIRECT && cell_of(x, y) != rows_.nav_cell.get(row) &&
+								!fixed_math::line_clear(move_cost_, cols, rules_.map_rows, x, y, rows_.goal_x.get(row), rows_.goal_y.get(row), move_class)) {
+							// Row 100 (Movement.integrate): the line was checked from another cell (a push moved the unit off it) and
+							// is blocked from here: no give-up; the check is due on the next tick and the stall starts again. The test
+							// reads the map only and counts no line check.
+							rows_.nav_cell.set(row, CHECK_NOW);
+							rows_.best_dist.set(row, flow::UNREACHED);
+							rows_.stall.set(row, 0);
+						} else if (rows_.stall.get(row) >= rules_.stall_ticks) {
 							rows_.goal_x.set(row, x);
 							rows_.goal_y.set(row, y);
 							rows_.intent_x.set(row, 0);

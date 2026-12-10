@@ -443,7 +443,11 @@ static func _end_order(world: World, row: int) -> void:
 ##   distance to the goal while it is within `stall_range_spacings` of its type's formation
 ##   spacing, or at any distance on a field that names no next tile (the goal is out of its reach,
 ##   and a slot should not be held for it for good). When that has not improved for `stall_ticks`
-##   ticks the unit goes IDLE where it stands, without its intent. ATTACK units (their goal walks
+##   ticks the unit goes IDLE where it stands, without its intent. A DIRECT unit that reaches the
+##   limit in a cell other than the one its line was checked from (`nav_cell`: a push moved it) and
+##   whose line to its goal is blocked from there (`FixedMath.line_clear`, row 100) does not give
+##   up: its check is due on the next tick (CHECK_NOW) and its best distance and stall count start
+##   again. With the line still clear it gives up as before. ATTACK units (their goal walks
 ##   away) and units of speed 0 do not stall, and neither do units that wait for a field or for a
 ##   free slot: they are not the crowd the rule ends.
 ## - A DIRECT unit that the rock stops dead (no x move, no y move) gets its line checked again on
@@ -569,7 +573,22 @@ static func integrate(world: World) -> void:
 						stall_of[row] = 0
 					else:
 						stall_of[row] += 1
-						if stall_of[row] >= stall_ticks:
+						if (
+							stall_of[row] >= stall_ticks
+							and mode == World.NavMode.DIRECT
+							and world.cell_of(x, y) != checked[row]
+							and not FixedMath.line_clear(
+								world, x, y, goal_x[row], goal_y[row], classes[type]
+							)
+						):
+							# Row 100: the line was checked from another cell (a push moved the unit off
+							# it) and is blocked from here: no give-up; the line check is due on the
+							# next tick (it gives the unit a field) and the stall starts again. The
+							# test reads the map only and counts no LINE_CHECKS (INTENTS' check does).
+							checked[row] = CHECK_NOW
+							best_of[row] = FlowField.UNREACHED
+							stall_of[row] = 0
+						elif stall_of[row] >= stall_ticks:
 							goal_x[row] = x
 							goal_y[row] = y
 							intent_x[row] = 0
