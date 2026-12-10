@@ -49,7 +49,7 @@ def verdict(report):
 def render(report, rows, problems):
     out = ["MapGen version %d, %d maps." % (report["version"], len(report["maps"])), ""]
     for kind in sorted({k for k, _ in rows}):
-        out += ["#### %s" % kind, "", "| " + HEADER.replace(" | ", " | ") + " |",
+        out += ["#### %s" % kind, "", "| " + HEADER + " |",
                 "|" + "---|" * (len(HEADER.split(" | "))), ]
         for (k, size), r in sorted(rows.items()):
             if k != kind:

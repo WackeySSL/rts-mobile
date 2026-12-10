@@ -5,7 +5,8 @@ extends RefCounted
 ## count over a sample) and the sweep (run_mapgen_quality.gd). Not a suite.
 ## - ground: a water cell or a rock cell (the terrains whose kit has a `shore` or `edge` kind,
 ##   P656g) whose 8 neighbours differ from it and either lie outside the 37 exact patterns
-##   (`MapOutline.exact_key` is empty: the kit then takes the nearest piece) or get no piece from
+##   (`MapOutline.exact_key` is empty: the kit then takes the nearest piece; a rock cell with only
+##   water beside it is exempt) or get no piece from
 ##   `TerrainKit.edge_key` (a rock cell beside water only has none by design, so only a rock cell
 ##   with a land neighbour counts). The ramp frames and the cells beside them are left out, as in
 ##   tests/view/test_edge_classes.gd (the outline pass leaves them as they are).
@@ -78,7 +79,8 @@ static func _ground_edges(
 		for id: StringName in edges + diagonals:
 			land = land or (id != &"" and id != own and id != PropKit.WATER)
 		var key: StringName = TerrainKit.edge_key(kit_def, own, edges, diagonals, Vector2i(x, y))
-		var outside: bool = MapOutline.exact_key(bits) == &""
+		# A rock cell beside water only has no edge by design: it counts with a land neighbour.
+		var outside: bool = MapOutline.exact_key(bits) == &"" and (own == PropKit.WATER or land)
 		var missing: bool = key == &"" and (own == PropKit.WATER or land)
 		found += int(outside or missing)
 	return found
