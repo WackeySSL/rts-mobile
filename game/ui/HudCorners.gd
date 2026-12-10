@@ -212,13 +212,17 @@ static func place(
 
 ## The readings' room (P618): where a pill asks past `PILL_MAX_DP` (only its clock and count do), it
 ## may grow by up to `READINGS_DP` while the top row up to `edge` keeps what stands or may stand
-## there: the guide tab's square (`TAB_KEEP_DP`), the open side panel's close handle, and sideways
-## the attack toast's whole line (`TOAST_W_DP.x` and a gap; upright it stands under the scope). So
-## the toast, the full map and the tab keep their rules and their room; where the row is short the
-## pill keeps its old width and drops the readings (`EconomyPill`).
+## there: the guide tab's square (`TAB_KEEP_DP`), and sideways the attack toast's whole line
+## (`TOAST_W_DP.x` and a gap; upright it stands under the scope) or, with the side panel open, the
+## panel's close handle instead (the toast then has its own place under the top line). So the toast,
+## the full map and the tab keep their rules and their room, and where the readings fit beside the
+## open panel the pill keeps its rect when the drawer opens (Michael, 2026-11-05). Where the row is
+## short the pill keeps its old width and drops the readings (`EconomyPill`).
 static func _readings_end(wanted: float, edge: float, portrait: bool, side: bool) -> float:
-	var keep: float = TAB_KEEP_DP + (CLOSE_DP if side else 0.0)
-	if not portrait:
+	var keep: float = TAB_KEEP_DP
+	if side:
+		keep += CLOSE_DP
+	elif not portrait:
 		keep += TOAST_W_DP.x + GAP_DP
 	return minf(minf(wanted, PILL_MAX_DP + READINGS_DP), edge - GAP_DP - keep)
 

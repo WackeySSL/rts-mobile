@@ -109,6 +109,7 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"winner",
 				&"build_reach_tiles",
 				&"building_cap",
+				&"unit_cap",
 				&"construct_refund_percent",
 				&"construction_sites_max",
 				&"sell_refund_percent",
