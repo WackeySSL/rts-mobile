@@ -158,6 +158,12 @@ Interactions: any open row in `game/core/AiDriver.gd`, `AiBatch.gd`, `TickJob.gd
 - Stale drops per set at or under half of ADR 0038 §6's bound; above it, the fallback.
 - **`job_p95_ms` under 11.5 ms** on the Perf AI card for `perf_ai_4b` (ADR 0038 §7's P26bz trigger).
 
+*SEAT2-3, 2026-12-10 (sheet row 69):* met in Actions on `main` 462838a6f. The top seat's share is
+500 on cross seeds 1-20 and 530 on the 100-match cross set (fossil-mirror 550, renew-mirror 475 on
+the pooled 40 after ADR 0033 §8's rerun), and every set's stale drops are under half the bound
+(at most 0.08 % a set, 0.42 % a match). The perf item stays open: `perf_ai_4b`'s `job_p95_ms` is
+read from the next device Perf AI card. Numbers and runs: `docs/balance/2026-12-10-p822-seat2-3.md`.
+
 ## Budget
 - Per tick: the mask test is O(n x k), n, k <= 4, no allocation; `held` and the queue arrays are
   reused (`clear()`, not new arrays).

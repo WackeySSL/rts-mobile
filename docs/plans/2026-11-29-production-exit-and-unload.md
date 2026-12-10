@@ -369,6 +369,10 @@ format row lands, while the sim lane builds the drive-out behind `door_depth_mil
   own row. Decided the same day, not open: the generator's odd snap (yes, P815), the name
   `ore_square_cells` (confirmed), the 2 x 2 proof picture (Michael: yes) and the look at P817's
   gate (Michael, still to come).
+  *Closed 2026-12-10 (P822, sheet row 59):* the income proof in Actions shows no seat income gap on
+  any map (cross, top minus bottom per match: Kestrel +0.8 % ± 0.8, Heron -1.1 % ± 2.2, Curlew
+  -0.6 % ± 1.3, on `main` 462838a6f), so no map edit. Numbers, runs and the faction income (for
+  Michael, not tuned): `docs/balance/2026-12-10-p822-seat2-3.md`.
 - **Name screen of Salt Hall and Brine Runner** (answer 7): done 2026-11-29 by web search, as
   ADR 0032 did. No game, unit or building of either name was found (nearest: "Salt Baths of
   Stormfall" in Wolcen, the AirMech unit "Runner", the RTS "Salt the Earth"), and neither is a
