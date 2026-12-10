@@ -1,0 +1,18 @@
+<!-- Mend glyph: white and grey only, tinted at run time (the Mend switch of an own building on the command bar: the building keeps mending itself). -->
+<!-- Shape: one open-ended spanner standing upright with its slotted round head on top, its handle planted on the top face of a low square plate seen in 2:1 projection, a lit top face and grey front faces. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- plate: edge under it, 4 px wide -->
+  <polygon points="22,93 64,78 106,93 106,103 64,118 22,103" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- plate faces: the top face is the lit plane, the two front faces are in shade -->
+  <polygon points="22,93 64,78 106,93 64,108" fill="#FFFFFF"/>
+  <polygon points="22,95 64,110 64,116 22,101" fill="#BFBFBF"/>
+  <polygon points="106,95 64,110 64,116 106,101" fill="#BFBFBF"/>
+  <!-- the spanner, upright, scaled to 0.94 so that its foot meets the plate's top face -->
+  <g transform="translate(3.84 -3.9) scale(0.94)">
+    <path d="M55 10.5 V30 A9 9 0 0 0 73 30 V10.5 A27 27 0 0 1 76 60.7 V100 H52 V60.7 A27 27 0 0 1 55 10.5 Z" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M55 10.5 V30 A9 9 0 0 0 73 30 V10.5 A27 27 0 0 1 76 60.7 V100 H52 V60.7 A27 27 0 0 1 55 10.5 Z" fill="#FFFFFF"/>
+    <!-- shade on the right flank of the handle and the head's lower right -->
+    <path d="M68 62 H76 V100 H68 Z" fill="#BFBFBF"/>
+    <path d="M85 42 A27 27 0 0 1 76 60.7 L68 62 A24 24 0 0 0 82 46 Z" fill="#BFBFBF"/>
+  </g>
+</svg>
