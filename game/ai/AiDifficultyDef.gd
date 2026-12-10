@@ -168,6 +168,11 @@ extends Resource
 ## symmetry) from some walk to none, for a ground move class the player fields (`AiExitGuard`).
 ## 0 = off.
 @export var exit_guard: int = 0
+## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
+## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
+## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first
+## tile there that the known ground accepts. 0 = never (Easy).
+@export var rebuild_hq: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).

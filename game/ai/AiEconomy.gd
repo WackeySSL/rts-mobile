@@ -576,6 +576,16 @@ func _known_ore(view: PlayerView) -> PackedInt32Array:
 	return ore
 
 
+## The Headquarters type of the def (MISSING until the first run resolves it), and the dense
+## set's tile offsets (pairs, ring by ring), for the HQ rebuild (P867).
+func hq_type() -> int:
+	return _hq_type
+
+
+func site_offsets() -> PackedInt32Array:
+	return _dense
+
+
 ## The PLACE of the head at tile (`col`, `line`), and the search state reset for the next head.
 func _placed_at(memory: AiMemory, col: int, line: int, out: Array[Command]) -> void:
 	memory.spent()
@@ -607,8 +617,15 @@ func _slot_tile(view: PlayerView, head: int, slot: int) -> Vector2i:
 ## the base's own frame (`_turns`, `_reflect`): a spiral slot's cell times the stride, or a dense
 ## fallback offset.
 func _frame_tile(view: PlayerView, head: int, cell: Vector2i) -> Vector2i:
+	return frame_from(view, head, cell, _anchor)
+
+
+## `_frame_tile` from `anchor` instead of the census's: the top-left tile of `head` at offset `cell`
+## in the base's own frame (`_turns`, `_reflect`). The HQ rebuild (P867) frames its search from the
+## last Headquarters' origin.
+func frame_from(view: PlayerView, head: int, cell: Vector2i, anchor: Vector2i) -> Vector2i:
 	if _turns <= 0 and not _reflect:
-		return _anchor + cell
+		return anchor + cell
 	var wide: int = view.type_foot_w[head]
 	var tall: int = view.type_foot_h[head]
 	var across: int = view.type_foot_w[_hq_type] if _hq_type != _NONE else wide
@@ -619,7 +636,7 @@ func _frame_tile(view: PlayerView, head: int, cell: Vector2i) -> Vector2i:
 		off = Vector2i(off.y, off.x)
 	off = AiSiteMath.turned(off, _turns)
 	return Vector2i(
-		(_anchor.x * 2 + across + off.x - wide) >> 1, (_anchor.y * 2 + down + off.y - tall) >> 1
+		(anchor.x * 2 + across + off.x - wide) >> 1, (anchor.y * 2 + down + off.y - tall) >> 1
 	)
 
 
