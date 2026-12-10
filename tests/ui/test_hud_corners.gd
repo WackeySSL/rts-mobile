@@ -214,6 +214,13 @@ func test_the_pill_stands_in_the_corner_and_stays_clear_of_the_scope() -> void:
 	assert_float(out[HudCorners.PILL].size.x).is_equal(290.0)
 	shown.pill_width = 900.0
 	out = _place(Rect2(0.0, 0.0, 890.0, 387.0), false, shown)
+	# Past 372 only the readings ask (P618): up to 160 dp more where the top row keeps the toast's
+	# 280 dp line and a gap and the guide tab's 64 dp before the scope: 834 - 8 - 288 - 64 = 474.
+	assert_float(out[HudCorners.PILL].size.x).is_equal(474.0)
+	shown.pill_width = 380.0  # The asked width, when there is room for it.
+	out = _place(Rect2(0.0, 0.0, 890.0, 387.0), false, shown)
+	assert_float(out[HudCorners.PILL].size.x).is_equal(380.0)
+	out = _place(Rect2(0.0, 0.0, 600.0, 387.0), false, shown)  # No room past the old widest.
 	assert_float(out[HudCorners.PILL].size.x).is_equal(HudCorners.PILL_MAX_DP)
 
 

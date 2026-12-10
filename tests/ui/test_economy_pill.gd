@@ -212,7 +212,9 @@ func test_the_numbers_of_a_power_plant_show_where_the_layout_has_room_for_them()
 		assert_bool(_rect("PowerBar").grow(0.5).encloses(text.get_global_rect())).is_true()
 		assert_bool(_node("PowerWord").visible).is_false()
 		assert_float(_pill.size.x).override_failure_message(why).is_greater(UiScale.dp(200.0) + 2.0)
-		assert_float(_pill.size.x).is_less_equal(UiScale.dp(HudCorners.PILL_MAX_DP) + 0.5)
+		# The widest pill: the old 372 dp, and from P618 its clock and count where the row has room.
+		var widest: float = HudCorners.PILL_MAX_DP + HudCorners.READINGS_DP
+		assert_float(_pill.size.x).is_less_equal(UiScale.dp(widest) + 0.5)
 
 
 ## Where the layout has no room the numbers drop (and then the word; the triangle and the red edge
