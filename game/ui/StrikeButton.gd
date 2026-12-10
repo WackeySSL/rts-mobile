@@ -39,8 +39,8 @@ func _init() -> void:
 	var fit: DpMinSize = DpMinSize.new()
 	fit.min_dp = Vector2(SIZE_DP, SIZE_DP)
 	add_child(fit)
-	_time.theme_type_variation = &"ItemCost"
-	_banner.theme_type_variation = &"ItemBanner"
+	_time.theme_type_variation = &"StrikeCost"  # The round plate, not the drawer's square one.
+	_banner.theme_type_variation = &"StrikeBanner"  # The green one.
 	for label: Label in [_time, _banner]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE  # The plate is what the finger finds.
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

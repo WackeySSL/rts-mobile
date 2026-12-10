@@ -203,19 +203,21 @@ static func sash_room_px(card_px: Vector2) -> float:
 	return (card_px.x - 2.0 * end - tall * sin(SASH_RISE_RAD)) / cos(SASH_RISE_RAD)
 
 
-## The theme type of a plate for a state: the ground plate for a card that cannot take an item now
-## (LOCKED, UNAFFORDABLE, FULL), the accent line for a READY building or a type with items queued or
-## building, else the raised plate. Colours only: all of them keep the tile's size.
+## The theme type of a plate for a state: the ground plate for a card whose building is missing
+## (LOCKED), the accent line for a READY building or a type with items queued or building (that
+## wins over UNAFFORDABLE and FULL: an item of its own is in the queue, whatever the bank or the cap
+## says now), the ground plate for the other cards that cannot take an item (UNAFFORDABLE, FULL),
+## else the raised plate. Colours only: the tile keeps its size.
 static func variation_for(
 	of_state: State, count: int, share: float, side_fossil: bool
 ) -> StringName:
-	match of_state:
-		State.LOCKED, State.UNAFFORDABLE, State.FULL:
-			return DIM_VARIATION
-		State.READY:
-			return LIT_FOSSIL_VARIATION if side_fossil else LIT_VARIATION
-	if count > 0 or share > 0.0:
-		return LIT_FOSSIL_VARIATION if side_fossil else LIT_VARIATION
+	var lit: StringName = LIT_FOSSIL_VARIATION if side_fossil else LIT_VARIATION
+	if of_state == State.LOCKED:
+		return DIM_VARIATION
+	if of_state == State.READY or count > 0 or share > 0.0:
+		return lit
+	if of_state == State.UNAFFORDABLE or of_state == State.FULL:
+		return DIM_VARIATION
 	return VARIATION
 
 

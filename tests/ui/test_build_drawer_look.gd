@@ -52,7 +52,17 @@ func test_a_state_resolves_to_its_theme_type() -> void:
 		[ItemTile.State.AVAILABLE, 1, 0.4, ItemTile.LIT_VARIATION, ItemTile.LIT_FOSSIL_VARIATION],
 		[ItemTile.State.READY, 0, 1.0, ItemTile.LIT_VARIATION, ItemTile.LIT_FOSSIL_VARIATION],
 		[ItemTile.State.LOCKED, 0, 0.0, ItemTile.DIM_VARIATION, ItemTile.DIM_VARIATION],
-		[ItemTile.State.UNAFFORDABLE, 3, 0.4, ItemTile.DIM_VARIATION, ItemTile.DIM_VARIATION],
+		[ItemTile.State.UNAFFORDABLE, 0, 0.0, ItemTile.DIM_VARIATION, ItemTile.DIM_VARIATION],
+		[
+			ItemTile.State.UNAFFORDABLE,
+			3,
+			0.4,
+			ItemTile.LIT_VARIATION,
+			ItemTile.LIT_FOSSIL_VARIATION
+		],
+		[ItemTile.State.FULL, 3, 0.0, ItemTile.LIT_VARIATION, ItemTile.LIT_FOSSIL_VARIATION],
+		[ItemTile.State.FULL, 1, 0.4, ItemTile.LIT_VARIATION, ItemTile.LIT_FOSSIL_VARIATION],
+		[ItemTile.State.LOCKED, 2, 0.4, ItemTile.DIM_VARIATION, ItemTile.DIM_VARIATION],
 		[ItemTile.State.FULL, 0, 0.0, ItemTile.DIM_VARIATION, ItemTile.DIM_VARIATION],
 	]
 	for row: Array in cases:
@@ -165,6 +175,43 @@ func test_the_strike_button_keeps_its_old_plates() -> void:
 			_assert_old_rest(_box(theme, state, kind) as StyleBoxFlat, "%s %s" % [kind, state])
 		for state: StringName in [&"pressed", &"hover_pressed"]:
 			_assert_old_open(_box(theme, state, kind) as StyleBoxFlat, "%s %s" % [kind, state])
+
+
+## The strike button's Ready word and time, and the menus' tab rows, keep the boxes of main at
+## f56087505 though the drawer's ItemBanner, ItemCost and SidebarTab are square now.
+func test_the_strike_banner_and_cost_and_the_menu_tabs_keep_their_old_boxes() -> void:
+	var theme: Theme = _theme()
+	var banner: StyleBoxFlat = _box(theme, &"normal", &"StrikeBanner") as StyleBoxFlat
+	assert_that(banner.bg_color).is_equal(OLD_GREEN)
+	for corner: int in SQUARE:
+		assert_int(banner.get_corner_radius(corner as Corner)).is_equal(6)
+	for side: int in SIDES:
+		assert_int(banner.get_border_width(side as Side)).is_equal(0)
+		assert_float(banner.get_content_margin(side as Side)).is_equal(-1.0)
+	assert_that(_font(theme, &"StrikeBanner")).is_equal(Color(0.06, 0.08, 0.11, 1))
+	assert_int(theme.get_font_size(&"font_size", &"ItemBanner")).is_equal(14)
+	var cost: StyleBoxFlat = _box(theme, &"normal", &"StrikeCost") as StyleBoxFlat
+	assert_that(cost.bg_color).is_equal(Color(0.06, 0.08, 0.11, 0.9))
+	for corner: int in SQUARE:
+		assert_int(cost.get_corner_radius(corner as Corner)).is_equal(4)
+	for side: int in SIDES:
+		assert_int(cost.get_border_width(side as Side)).is_equal(0)
+	assert_float(cost.get_content_margin(SIDE_LEFT)).is_equal(4.0)
+	assert_float(cost.get_content_margin(SIDE_RIGHT)).is_equal(4.0)
+	assert_float(cost.get_content_margin(SIDE_TOP)).is_equal(-1.0)
+	assert_float(cost.get_content_margin(SIDE_BOTTOM)).is_equal(-1.0)
+	assert_str(str(theme.get_type_variation_base(&"StrikeCost"))).is_equal("ItemCost")
+	assert_str(str(theme.get_type_variation_base(&"StrikeBanner"))).is_equal("ItemBanner")
+	# The tab rows of the menus: the old rounded plates, and the old icon tints of SidebarTab.
+	assert_str(MenuTabs.TAB_VARIATION).is_equal("MenuRowTab")
+	for state: StringName in [&"normal", &"hover"]:
+		_assert_old_rest(_box(theme, state, &"MenuRowTab") as StyleBoxFlat, "MenuRowTab " + state)
+	for state: StringName in [&"pressed", &"hover_pressed"]:
+		_assert_old_open(_box(theme, state, &"MenuRowTab") as StyleBoxFlat, "MenuRowTab " + state)
+	assert_that(theme.get_color(&"icon_normal_color", &"SidebarTab")).is_equal(
+		Color(0.60392157, 0.64705882, 0.69411765, 1)
+	)
+	assert_that(theme.get_color(&"icon_pressed_color", &"SidebarTab")).is_equal(Color(1, 1, 1, 1))
 
 
 func test_each_tile_state_wears_its_type_and_keeps_its_size_in_both_orientations() -> void:

@@ -43,7 +43,7 @@
 ; anti_aliasing_size (the soft edge, 1 px). Scale a constant in HudTheme.scaled() before putting
 ; one here. An entry that stays in base px is listed in metadata/base_px by its path in this file.
 ; Type variations (DevButton, GuidePrompt, NumberLabel, SelectionPanel, EnemyHealth, PerfCard, SidebarTab, SidebarTabFossil,
-; PowerBar, PowerBarLow, PowerNumber, PowerNumberLow, ItemTile, ItemTileLit, ItemTileLitFossil, ItemTileDim, ItemCost, ItemCostLow, ItemBanner, ItemBannerFossil,
+; PowerBar, PowerBarLow, PowerNumber, PowerNumberLow, ItemTile, ItemTileLit, ItemTileLitFossil, ItemTileDim, ItemCost, ItemCostLow, ItemBanner, ItemBannerFossil, StrikeBanner, StrikeCost, MenuRowTab,
 ; ItemCaption, ItemCaptionWarn, ItemCaptionOn, ItemCaptionDim, OrderLit, ItemSash, StrikeButton, StrikeConfirm, BuildButton, ReadyBadge, HudPanel, CapsButton,
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
@@ -288,6 +288,24 @@ bg_color = Color(0.06, 0.08, 0.11, 0.9)
 ; The "Ready" banner of a tile (ItemBanner): the side's accent as the fill, square (P611; the old green is gone).
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
 bg_color = Color(0.25098039, 0.63921569, 1, 1)
+
+; Pinned for the strike button (StrikeBanner, StrikeCost) and the menus' tab rows (MenuRowTab): the
+; boxes of main at f56087505 before the drawer's look, since the drawer's types are not theirs.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner_strike"]
+bg_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate_round"]
+content_margin_left = 4.0
+content_margin_right = 4.0
+bg_color = Color(0.06, 0.08, 0.11, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner_fossil"]
 bg_color = Color(1, 0.43137255, 0.12156863, 1)
@@ -1531,6 +1549,12 @@ SidebarTab/styles/hover_pressed = SubResource("StyleBoxFlat_tab_bar")
 SidebarTab/styles/normal = SubResource("StyleBoxFlat_tab_rest")
 SidebarTab/styles/pressed = SubResource("StyleBoxFlat_tab_bar")
 ; P611: the open tab's 3 dp bar in the Derrick League's orange (the bar is the accent, the rest as above).
+; The menus' tab rows (MenuTabs.gd) keep the rounded plates of main at f56087505 (the 2 dp side border).
+MenuRowTab/base_type = &"SidebarTab"
+MenuRowTab/styles/hover = SubResource("StyleBoxFlat_tab")
+MenuRowTab/styles/hover_pressed = SubResource("StyleBoxFlat_tab_open")
+MenuRowTab/styles/normal = SubResource("StyleBoxFlat_tab")
+MenuRowTab/styles/pressed = SubResource("StyleBoxFlat_tab_open")
 SidebarTabFossil/base_type = &"SidebarTab"
 SidebarTabFossil/styles/hover_pressed = SubResource("StyleBoxFlat_tab_bar_fossil")
 SidebarTabFossil/styles/pressed = SubResource("StyleBoxFlat_tab_bar_fossil")
@@ -1601,6 +1625,11 @@ ItemBanner/font_sizes/font_size = 14
 ItemBanner/styles/normal = SubResource("StyleBoxFlat_banner")
 ItemBannerFossil/base_type = &"ItemBanner"
 ItemBannerFossil/styles/normal = SubResource("StyleBoxFlat_banner_fossil")
+StrikeBanner/base_type = &"ItemBanner"
+StrikeBanner/colors/font_color = Color(0.06, 0.08, 0.11, 1)
+StrikeBanner/styles/normal = SubResource("StyleBoxFlat_banner_strike")
+StrikeCost/base_type = &"ItemCost"
+StrikeCost/styles/normal = SubResource("StyleBoxFlat_plate_round")
 ItemCaption/base_type = &"Label"
 ItemCaption/colors/font_color = Color(1, 1, 1, 1)
 ItemCaption/font_sizes/font_size = 14

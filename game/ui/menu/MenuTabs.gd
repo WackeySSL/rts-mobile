@@ -13,7 +13,7 @@ extends HBoxContainer
 signal tab_changed(index: int)
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
-const TAB_VARIATION: StringName = &"SidebarTab"
+const TAB_VARIATION: StringName = &"MenuRowTab"  ## SidebarTab with the rounded plates of the menus.
 const WORD_VARIATION: StringName = &"ItemCaption"
 const TAB_DP: float = 56.0  ## An icon over the word needs more than a bare icon's 48 dp.
 const ICON_DP: float = 22.0
