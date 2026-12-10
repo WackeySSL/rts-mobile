@@ -12,7 +12,7 @@ const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 ## P697c: the home field within `ore_home_dist`, every safe field drawn from all the tiles of its
 ## reach that fit. Before: 10 and acef47fab1a022bc.
 const PINNED_VERSION: int = 12
-const PINNED_DIGEST: String = "32168f33d6285e5d"
+const PINNED_DIGEST: String = "ebc6c8a5e43acd8c"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"

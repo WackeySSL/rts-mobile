@@ -8,10 +8,21 @@ const KitFallbacks: GDScript = preload("res://tests/sim/mapgen/support/kit_fallb
 const SIZE: int = 32
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 
+## The symmetry of the crafted maps (half turn unless a test makes it the transpose).
+var _sym: int = MapRelief.SYM_HALF_TURN
+
+
+func _terrain() -> TerrainSetDef:
+	return load("res://data/terrain/standard.tres")
+
+
+func _rules() -> RulesDef:
+	return load("res://data/rules.tres")
+
 
 func _preset() -> MapGenPresetDef:
 	var preset: MapGenPresetDef = load("res://data/mapgen/kestrel_flats.tres").duplicate()
-	preset.symmetry = MapRelief.SYM_HALF_TURN
+	preset.symmetry = _sym
 	preset.outline = preset.outline.duplicate()
 	preset.outline.run_max = 12  # The crafted shapes are bigger than the shipped runs.
 	preset.outline.stair_max = 12
@@ -33,7 +44,7 @@ func _map() -> MapGen.Result:
 
 
 func _put(grid: PackedByteArray, x: int, y: int, value: int) -> void:
-	MapSym.set_byte(grid, SIZE, SIZE, MapRelief.SYM_HALF_TURN, x, y, value)
+	MapSym.set_byte(grid, SIZE, SIZE, _sym, x, y, value)
 
 
 ## A plateau of x, y 4..13 without its corners (mirrored), and a lake of x, y 2..11 beyond.
@@ -65,6 +76,14 @@ func _fill(
 	open.fill(1)
 	var reached: PackedInt32Array = PackedInt32Array()
 	reached.resize(SIZE * SIZE)
+	for cell: int in SIZE * SIZE:  # What shuts the class is neither open nor reached.
+		var ground: int = r.ground[cell]
+		var shut: bool = ground == MapFeatures.ROCK or ground == MapFeatures.HOUSE
+		shut = shut or ground == MapFeatures.WATER
+		shut = shut or (ground == MapFeatures.WOODS and move == World.MoveClass.TRACKED)
+		if shut:
+			open[cell] = 0
+			reached[cell] = -1
 	var held: PackedByteArray = PackedByteArray()
 	held.resize(SIZE * SIZE)
 	for at: Vector2i in cells:
@@ -76,14 +95,19 @@ func _fill(
 		held[MapSym.partner(at.y * SIZE + at.x, SIZE, SIZE, preset.symmetry)] = 1
 	var top: PackedByteArray = MapRelief.derive(r.levels, SIZE, SIZE)
 	var out: PackedStringArray = PackedStringArray()
-	MapPockets.fill(r, preset, open, reached, move, top, held, MapBudget.make(1000000), out)
+	var foot: PackedInt32Array = PackedInt32Array()  # Foot reach, for a tracked fill.
+	if move == World.MoveClass.TRACKED:
+		var walk: PackedByteArray = MapCheck.walk(r, top, _terrain(), World.MoveClass.FOOT)
+		foot = MapCheck.distance(walk, SIZE, r.starts[0])
+	var budget: MapBudget = MapBudget.make(1000000)
+	MapPockets.fill(r, preset, open, reached, move, top, held, foot, budget, out)
 	return out
 
 
 func _mirrored(r: MapGen.Result) -> bool:
 	var same: bool = true
 	for grid: PackedByteArray in [r.ground, r.levels, r.water]:
-		same = same and MapSym.is_symmetric(grid, SIZE, SIZE, MapRelief.SYM_HALF_TURN)
+		same = same and MapSym.is_symmetric(grid, SIZE, SIZE, _sym)
 	return same
 
 
@@ -155,6 +179,10 @@ func test_a_pocket_by_a_lake_becomes_water_when_the_shore_stays_exact() -> void:
 func test_a_lone_pocket_is_rock_and_a_house_it_shuts_in_goes_with_it() -> void:
 	var r: MapGen.Result = _map()
 	_put(r.ground, 20, 20, MapFeatures.HOUSE)
+	for y: int in range(18, 23):  # A wall of rock two cells off the house: nothing reaches inside.
+		for x: int in range(18, 23):
+			if maxi(absi(x - 20), absi(y - 20)) == 2:
+				_put(r.ground, x, y, MapFeatures.ROCK)
 	var ring: Array[Vector2i] = []
 	for step: Vector2i in MapOutline._RING:
 		ring.append(Vector2i(20, 20) + step)
@@ -168,6 +196,71 @@ func test_a_lone_pocket_is_rock_and_a_house_it_shuts_in_goes_with_it() -> void:
 	_put(edge.ground, 20, 20, MapFeatures.HOUSE)
 	_fill(edge, _preset(), [Vector2i(19, 20)])
 	assert_int(_at(edge.ground, 20, 20)).is_equal(MapFeatures.HOUSE)
+
+
+func test_trees_that_foot_units_can_walk_stay_when_a_tracked_pocket_turns_to_rock() -> void:
+	var r: MapGen.Result = _map()
+	for y: int in range(17, 24):  # Woods three cells thick round the pocket cell (20, 20).
+		for x: int in range(17, 24):
+			if x != 20 or y != 20:
+				_put(r.ground, x, y, MapFeatures.WOODS)
+	var terrain: TerrainSetDef = _terrain()
+	var top: PackedByteArray = MapRelief.derive(r.levels, SIZE, SIZE)
+	var open: PackedByteArray = MapCheck.walk(r, top, terrain, World.MoveClass.FOOT)
+	var before: PackedInt32Array = MapCheck.distance(open, SIZE, r.starts[0])
+	# Held by a keep-clear cell, so the pocket falls through to rock.
+	_fill(r, _preset(), [Vector2i(20, 20)], World.MoveClass.TRACKED, [Vector2i(20, 20)])
+	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.ROCK)
+	for at: Vector2i in [Vector2i(19, 20), Vector2i(18, 20), Vector2i(19, 19), Vector2i(21, 21)]:
+		assert_int(_at(r.ground, at.x, at.y)).is_equal(MapFeatures.WOODS)  # Foot units walk it.
+	var after: PackedInt32Array = MapCheck.distance(
+		MapCheck.walk(r, top, terrain, World.MoveClass.FOOT), SIZE, r.starts[0]
+	)
+	for cell: int in SIZE * SIZE:
+		if cell != 20 * SIZE + 20 and cell != 11 * SIZE + 11 and before[cell] >= 0:
+			assert_int(after[cell]).is_greater_equal(0)  # Foot reach is the same.
+
+
+func test_a_keep_clear_tree_or_house_is_never_absorbed() -> void:
+	var r: MapGen.Result = _map()
+	_put(r.ground, 20, 20, MapFeatures.HOUSE)
+	for y: int in range(18, 23):
+		for x: int in range(18, 23):
+			if maxi(absi(x - 20), absi(y - 20)) == 2:
+				_put(r.ground, x, y, MapFeatures.ROCK)
+	var ring: Array[Vector2i] = []
+	for step: Vector2i in MapOutline._RING:
+		ring.append(Vector2i(20, 20) + step)
+	_fill(r, _preset(), ring, World.MoveClass.FOOT, [Vector2i(20, 20)])
+	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.HOUSE)
+
+
+func test_a_preset_without_an_outline_still_generates_every_map() -> void:
+	var terrain: TerrainSetDef = _terrain()
+	var rules: RulesDef = _rules()
+	for type: String in TYPES:
+		var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type).duplicate()
+		preset.outline = null
+		var spec: MapSpec = MapGen.spec_for(5, preset.id, 48)
+		var rng: DetRandom = DetRandom.create(5, DetRandom.STREAM_MAPGEN)
+		var result: MapGen.Result = MapGen.generate(spec, preset, rng, terrain, rules)
+		assert_bool(result.ok).is_true()
+		assert_int(result.outline_misses).is_equal(0)
+
+
+func test_the_transpose_pockets_are_decided_with_their_mirror_across_the_diagonal() -> void:
+	_sym = MapRelief.SYM_TRANSPOSE
+	var woods: MapGen.Result = _map()
+	_put(woods.ground, 21, 10, MapFeatures.WOODS)
+	_fill(woods, _preset(), [Vector2i(20, 10)], World.MoveClass.TRACKED)
+	assert_int(_at(woods.ground, 20, 10)).is_equal(MapFeatures.WOODS)
+	assert_int(_at(woods.ground, 10, 20)).is_equal(MapFeatures.WOODS)  # The partner (y, x).
+	assert_bool(_mirrored(woods)).is_true()
+	var axis: MapGen.Result = _map()  # A pocket across the diagonal is its own mirror.
+	_fill(axis, _preset(), [Vector2i(8, 8), Vector2i(9, 8), Vector2i(9, 9)])
+	for at: Vector2i in [Vector2i(8, 8), Vector2i(9, 8), Vector2i(8, 9), Vector2i(9, 9)]:
+		assert_int(_at(axis.ground, at.x, at.y)).is_equal(MapFeatures.ROCK)
+	assert_bool(_mirrored(axis)).is_true()
 
 
 func test_a_pocket_with_ore_or_a_start_is_reported_and_left_alone() -> void:
@@ -210,8 +303,8 @@ func _missing(r: MapGen.Result) -> int:
 
 func test_the_count_is_both_halves_and_the_kit_counters() -> void:
 	var kit: TerrainKitDef = KitFallbacks.kit()
-	var terrain: TerrainSetDef = load("res://data/terrain/standard.tres")
-	var rules: RulesDef = load("res://data/rules.tres")
+	var terrain: TerrainSetDef = _terrain()
+	var rules: RulesDef = _rules()
 	var seen: int = 0
 	for type: String in TYPES:
 		var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type)
@@ -226,4 +319,4 @@ func test_the_count_is_both_halves_and_the_kit_counters() -> void:
 			)
 			assert_int(result.outline_misses).is_equal(found["ground"])
 			seen += found["ground"]
-	assert_int(seen).is_greater_equal(0)
+	assert_int(seen).is_greater(0)  # These seeds do leave fallbacks, so the equality is not empty.

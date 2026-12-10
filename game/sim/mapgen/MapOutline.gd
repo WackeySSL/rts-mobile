@@ -171,7 +171,7 @@ static func repair_pockets(
 ) -> void:
 	var def: MapOutlineDef = preset.outline
 	var n: int = r.cols
-	if def == null or not budget.charge(n * n):
+	if def == null or not budget.charge(n * n * 2):  # The grid, and the drawn ground.
 		return
 	var rock: PackedByteArray = PackedByteArray()
 	rock.resize(n * n)
@@ -210,7 +210,7 @@ static func repair_pockets(
 					if r.levels[near] == MapRelief.LOW:
 						tries.append(PackedInt32Array([cell, near]))  # alloc-ok
 			for group: PackedInt32Array in tries:
-				if _flood(r, preset, rock, grid, group):
+				if _flood(r, preset, rock, grid, group, budget):
 					changed = true
 					break
 	if not foot.is_empty():
@@ -228,9 +228,12 @@ static func _flood(
 	preset: MapGenPresetDef,
 	rock: PackedByteArray,
 	grid: PackedByteArray,
-	group: PackedInt32Array
+	group: PackedInt32Array,
+	budget: MapBudget
 ) -> bool:
 	var n: int = r.cols
+	if not budget.charge(group.size() * 2 * MapPockets.WINDOW_COST):
+		return false
 	var all: PackedInt32Array = PackedInt32Array()  # alloc-ok
 	for c: int in group:
 		all.append(c)  # alloc-ok

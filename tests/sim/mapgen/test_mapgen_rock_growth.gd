@@ -112,7 +112,7 @@ func test_a_lone_pocket_cell_grows_into_a_blob_inside_the_37_and_stays_symmetric
 	assert_int(r.grown).is_greater(0)
 	assert_int(r.ground[9 * 24 + 12]).is_equal(MapFeatures.ROCK)
 	assert_bool(MapSym.is_symmetric(r.ground, 24, 24, preset.symmetry)).is_true()
-	# Charge: the grid, at most 8 water sweeps of the rock list, then grow sweeps of one try per
+	# Charge: the grids, at most 8 water sweeps of the rock list, then grow sweeps of one try per
 	# anchor (16) per listed cell, the list being the tip and the canonical cells added.
 	var def: MapOutlineDef = _def()
 	var added: int = 0
@@ -129,7 +129,10 @@ func test_a_lone_pocket_cell_grows_into_a_blob_inside_the_37_and_stays_symmetric
 			else 0
 		)
 	var listed: int = 1 + added
-	assert_int(budget.visits).is_less_equal(24 * 24 + 8 * 1 + def.grow_sweeps * 16 * listed)
+	# The drawn ground is charged with the grid (2 x), and up to 5 water tries (about 170 visits)
+	# per sweep of the listed rock.
+	var water: int = 8 * 170 * listed
+	assert_int(budget.visits).is_less_equal(2 * 24 * 24 + water + def.grow_sweeps * 16 * listed)
 
 
 func test_growth_never_covers_houses_ore_starts_or_the_clear_ring_round_them() -> void:

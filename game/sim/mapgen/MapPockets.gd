@@ -22,10 +22,31 @@ extends RefCounted
 const _DX8: Array[int] = [0, 1, 0, -1, 1, 1, -1, -1]
 const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 
+## Visits charged per cell whose 3 x 3 window `MapOutline._clean` reads: the nine cells of the
+## window, the unit the pass's own tries are charged in (`_grow` charges a try per cell).
+const WINDOW_COST: int = 9
+
+
+## One fill call's shared state; `plateau` (raised grid) is made when first needed. `other` is the
+## foot reach when filling the tracked class (empty for foot: whatever tracked units reach, foot
+## units reach).
+class _Fill:
+	extends RefCounted
+	var r: MapGen.Result
+	var preset: MapGenPresetDef
+	var move: int = 0
+	var keep: PackedByteArray
+	var reached: PackedInt32Array
+	var top: PackedByteArray
+	var budget: MapBudget
+	var plateau: PackedByteArray = PackedByteArray()
+	var other: PackedInt32Array = PackedInt32Array()
+
 
 ## Fills the pockets of one movement class (`open` and `reached` are its walk and distance from
 ## start 0). `keep` marks the cells 1 to 3 may not cover. Returns true when it wrote anything.
-## The reason goes to `out` when a pocket holds ore or a start.
+## The reason goes to `out` when a pocket holds ore or a start. Charges the scan, each pocket, the
+## windows it checks and whatever it builds.
 static func fill(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -34,18 +55,26 @@ static func fill(
 	move: int,
 	top: PackedByteArray,
 	keep: PackedByteArray,
+	other: PackedInt32Array,
 	budget: MapBudget,
 	out: PackedStringArray
 ) -> bool:
 	var n: int = r.cols
+	if not budget.charge(n * n):
+		return false
 	var seen: PackedByteArray = PackedByteArray()  # alloc-ok
 	seen.resize(n * n)
 	var wrote: bool = false
 	var raised: bool = false
-	var plateau: PackedByteArray = PackedByteArray()  # alloc-ok
-	plateau.resize(n * n)
-	for c: int in n * n:
-		plateau[c] = 0 if r.levels[c] == MapRelief.LOW else 1
+	var ctx: _Fill = _Fill.new()  # alloc-ok
+	ctx.r = r
+	ctx.preset = preset
+	ctx.move = move
+	ctx.keep = keep
+	ctx.reached = reached
+	ctx.other = other
+	ctx.top = top
+	ctx.budget = budget
 	for cell: int in n * n:
 		if open[cell] == 0 or reached[cell] >= 0 or seen[cell] == 1:
 			continue
@@ -66,13 +95,12 @@ static func fill(
 			continue
 		if low.is_empty():
 			continue  # The inside of a plateau its cliffs cut off holds nothing: it stays.
-		raised = _put(r, preset, low, move, keep, plateau, reached) or raised
+		raised = _put(ctx, low) or raised
 		wrote = true
-	if raised:
+	if raised and budget.charge(n * n):
 		var derived: PackedByteArray = MapRelief.derive(r.levels, n, n)  # alloc-ok
 		for c: int in n * n:
 			top[c] = derived[c]
-		budget.charge(n * n)
 	return wrote
 
 
@@ -110,17 +138,10 @@ static func _group(
 
 ## Writes the pocket `low` (low cells, mirror included) as the first fitting option. True when the
 ## plateau grew (the caller derives the cliffs again).
-static func _put(
-	r: MapGen.Result,
-	preset: MapGenPresetDef,
-	low: PackedInt32Array,
-	move: int,
-	keep: PackedByteArray,
-	plateau_grid: PackedByteArray,
-	reached: PackedInt32Array
-) -> bool:
+static func _put(ctx: _Fill, low: PackedInt32Array) -> bool:
+	var r: MapGen.Result = ctx.r
 	var n: int = r.cols
-	var def: MapOutlineDef = preset.outline
+	var def: MapOutlineDef = ctx.preset.outline
 	var free: bool = def != null and low.size() <= def.pocket_cells_max
 	var plateau: bool = false
 	var scrub: bool = false
@@ -129,7 +150,7 @@ static func _put(
 	for c: int in low:
 		inside[c] = true
 	for c: int in low:
-		free = free and keep[c] == 0 and r.ground[c] != MapFeatures.BRIDGE
+		free = free and ctx.keep[c] == 0 and r.ground[c] != MapFeatures.BRIDGE
 		for dir: int in 4:
 			var x: int = c % n + _DX8[dir]
 			var y: int = c / n + _DY8[dir]
@@ -139,27 +160,46 @@ static func _put(
 			plateau = plateau or r.levels[next] == MapRelief.HIGH
 			scrub = scrub or r.ground[next] == MapFeatures.WOODS
 			wet = wet or (r.ground[next] == MapFeatures.WATER and r.water[next] == 1)
-	if free and plateau and _raise(r, low, plateau_grid, def):
-		return true
-	if free and scrub and move == World.MoveClass.TRACKED:
+	if free and plateau and _plateau_grid(ctx):
+		if ctx.budget.charge(low.size() * WINDOW_COST) and _raise(r, low, ctx.plateau, def):
+			return true
+	if free and scrub and ctx.move == World.MoveClass.TRACKED:
 		for c: int in low:
 			r.ground[c] = MapFeatures.WOODS
 		return false
-	if free and wet and _flood(r, preset, low):
+	if free and wet and ctx.budget.charge(low.size() * WINDOW_COST) and _flood(r, ctx.preset, low):
 		return false
 	for c: int in low:
 		r.ground[c] = MapFeatures.ROCK
-	_absorb(r, low, reached)
+	_absorb(ctx, low)
 	return false
 
 
-## A house or a tree that stands in a rock fill, with no reachable cell beside it, becomes rock too
-## (a hole in the rock is a pattern the kit has no piece for, and nobody sees it).
-static func _absorb(r: MapGen.Result, low: PackedInt32Array, reached: PackedInt32Array) -> void:
+## The raised grid (1 off low ground), made once per fill call. False when the budget ran out.
+static func _plateau_grid(ctx: _Fill) -> bool:
+	var n: int = ctx.r.cols
+	if not ctx.plateau.is_empty():
+		return true
+	if not ctx.budget.charge(n * n):
+		return false
+	ctx.plateau.resize(n * n)
+	for c: int in n * n:
+		ctx.plateau[c] = 0 if ctx.r.levels[c] == MapRelief.LOW else 1
+	return true
+
+
+## A house or a tree that stands in a rock fill, and that no class reaches, nor any cell beside it,
+## becomes rock too (a hole in the rock is a pattern the kit has no piece for, and nobody sees it).
+## Never a keep-clear cell. Reach is judged for both classes, so foot units keep every cell they
+## could walk. Each cell looked at is charged.
+static func _absorb(ctx: _Fill, low: PackedInt32Array) -> void:
+	var r: MapGen.Result = ctx.r
 	var n: int = r.cols
 	var todo: PackedInt32Array = low.duplicate()  # alloc-ok
 	var at: int = 0
 	while at < todo.size():
+		if not ctx.budget.charge(9):
+			return
 		var c: int = todo[at]
 		at += 1
 		for dir: int in 8:
@@ -168,16 +208,17 @@ static func _absorb(r: MapGen.Result, low: PackedInt32Array, reached: PackedInt3
 			if x < 0 or y < 0 or x >= n or y >= n:
 				continue
 			var h: int = y * n + x
-			if (
-				(r.ground[h] != MapFeatures.HOUSE and r.ground[h] != MapFeatures.WOODS)
-				or (r.levels[h] != MapRelief.LOW)
-			):
+			var prop: bool = r.ground[h] == MapFeatures.HOUSE or r.ground[h] == MapFeatures.WOODS
+			if not prop or r.levels[h] != MapRelief.LOW or ctx.keep[h] == 1:
 				continue
 			var shut: bool = true
-			for d2: int in 8:
-				var nx: int = x + _DX8[d2]
-				var ny: int = y + _DY8[d2]
-				shut = shut and (nx < 0 or ny < 0 or nx >= n or ny >= n or reached[ny * n + nx] < 0)
+			for d2: int in 9:
+				var nx: int = x + (_DX8[d2] if d2 < 8 else 0)
+				var ny: int = y + (_DY8[d2] if d2 < 8 else 0)
+				if nx < 0 or ny < 0 or nx >= n or ny >= n:
+					continue
+				shut = shut and ctx.reached[ny * n + nx] < 0
+				shut = shut and (ctx.other.is_empty() or ctx.other[ny * n + nx] < 0)
 			if shut:
 				r.ground[h] = MapFeatures.ROCK
 				todo.append(h)  # alloc-ok
@@ -236,9 +277,10 @@ static func _pinched(r: MapGen.Result, x: int, y: int) -> bool:
 			var c: int = r.levels[(by + 1) * n + bx]
 			var d: int = r.levels[(by + 1) * n + bx + 1]
 			var high: int = MapRelief.HIGH
+			var low: int = MapRelief.LOW
 			if (
-				(a == high and d == high and b == 0 and c == 0)
-				or (b == high and c == high and a == 0 and d == 0)
+				(a == high and d == high and b == low and c == low)
+				or (b == high and c == high and a == low and d == low)
 			):
 				return true
 	return false

@@ -75,8 +75,12 @@ static func _fill_pockets(
 	var size: int = r.cols
 	var filled: bool = true
 	var charged: bool = charge_first
-	var keep: PackedByteArray = MapOutline.keep_clear(r, preset)
-	if not budget.charge(size * size):
+	var keep: PackedByteArray = PackedByteArray()  # alloc-ok
+	if preset.outline == null:
+		keep.resize(size * size)  # No outline pass: no clear zone either (and no pocket options).
+	else:
+		keep = MapOutline.keep_clear(r, preset)
+	if not budget.charge(size * size * 2):
 		out.append("the cell budget ran out")
 		return false
 	while filled:
@@ -85,6 +89,7 @@ static func _fill_pockets(
 			out.append("the cell budget ran out")
 			return false
 		charged = true
+		var foot: PackedInt32Array = PackedInt32Array()  # Foot reach, for the tracked fill.
 		for move: int in _CLASSES:
 			var open: PackedByteArray = walk(r, top, terrain, move)
 			var reached: PackedInt32Array = distance(open, size, r.starts[0])
@@ -92,8 +97,11 @@ static func _fill_pockets(
 				out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
 				return false
 			filled = (
-				MapPockets.fill(r, preset, open, reached, move, top, keep, budget, out) or filled
+				MapPockets.fill(r, preset, open, reached, move, top, keep, foot, budget, out)
+				or filled
 			)
+			if move == World.MoveClass.FOOT:
+				foot = reached
 			if budget.exceeded:
 				out.append("the cell budget ran out")
 				return false
