@@ -245,7 +245,7 @@ body = "A damaged repair building smokes and burns. Badly damaged, its roof and 
 script = ExtResource("3_ent")
 id = &"buildings-mend"
 title = "Mend a building"
-body = "Select your own finished building and tap Mend, the wrench. The building repairs itself and you pay for it from your credits. The button lights up while it mends. It stops by itself at full health, or when you tap Mend again. It waits while you cannot pay. The Headquarters mends for free."
+body = "Select your own finished building and tap Mend, the spanner on a plate. The building repairs itself and you pay for it from your credits. The button lights up while it mends. It stops by itself at full health, or when you tap Mend again. It waits while you cannot pay. The Headquarters mends for free."
 
 [sub_resource type="Resource" id="e35"]
 script = ExtResource("3_ent")

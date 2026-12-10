@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const THEME: String = "res://game/ui/theme.tres"
 const MIN_CONTRAST: float = 4.5
 const MIN_WORD_SP: int = 14
@@ -32,34 +33,41 @@ func after_test() -> void:
 	MenuRig.end()
 
 
-func test_every_key_and_order_button_wears_the_plate_and_a_word_of_the_bar() -> void:
-	await _open()
-	var buttons: Array[Button] = [_bar.find_child("Deselect", true, false) as Button]
-	for order: Dictionary in CommandBar.ORDERS:
-		buttons.append(_bar.order_button(order["id"]))
-	for button: Button in buttons:
-		(
-			assert_str(String(button.theme_type_variation))
-			. override_failure_message(button.name)
-			. is_equal("OrderButton")
+## At the six sizes of ScreenSizes.ALL (landscape and portrait): every key and order button wears
+## the plate and an Order word, and Mend and Repair have their own glyphs.
+func test_every_button_wears_the_plate_and_mend_has_its_own_glyph_at_the_six_sizes() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(size)
+		var buttons: Array[Button] = [_bar.find_child("Deselect", true, false) as Button]
+		for order: Dictionary in CommandBar.ORDERS:
+			buttons.append(_bar.order_button(order["id"]))
+		for button: Button in buttons:
+			var why: String = "%s %s" % [size, button.name]
+			assert_str(String(button.theme_type_variation)).override_failure_message(why).is_equal(
+				"OrderButton"
+			)
+			var word: Label = button.get_node("Face/Word")
+			(
+				assert_array(["OrderWord", "OrderWordDim", "OrderWordOn", "OrderWordWarn"])
+				. override_failure_message(why)
+				. contains([String(word.theme_type_variation)])
+			)
+		var mend: Texture2D = (
+			(_bar.order_button(&"mend").get_node("Face/Glyph") as TextureRect).texture
 		)
-		var word: Label = button.get_node("Face/Word")
-		(
-			assert_array(["OrderWord", "OrderWordDim", "OrderWordOn", "OrderWordWarn"])
-			. override_failure_message(button.name)
-			. contains([String(word.theme_type_variation)])
+		var repair: Texture2D = (
+			(_bar.order_button(&"repair").get_node("Face/Glyph") as TextureRect).texture
 		)
-		assert_int(word.get_theme_font_size(&"font_size")).is_greater_equal(MIN_WORD_SP)
+		assert_str(mend.resource_path).ends_with("icons/glyph_mend.svg")
+		assert_str(repair.resource_path).ends_with("icons/glyph_repair.svg")
 
 
-func test_mend_has_its_own_glyph_and_repair_keeps_the_spanner() -> void:
-	await _open()
-	var mend: Texture2D = (_bar.order_button(&"mend").get_node("Face/Glyph") as TextureRect).texture
-	var repair: Texture2D = (
-		(_bar.order_button(&"repair").get_node("Face/Glyph") as TextureRect).texture
-	)
-	assert_str(mend.resource_path).ends_with("icons/glyph_mend.svg")
-	assert_str(repair.resource_path).ends_with("icons/glyph_repair.svg")
+## The words are at least 14 sp in the theme file itself (a fresh copy: the running theme's sizes
+## are scaled by dp, so they could not fail this).
+func test_the_words_are_at_least_14_sp_in_the_theme_file() -> void:
+	var theme: Theme = ResourceLoader.load(THEME, "", ResourceLoader.CACHE_MODE_IGNORE)
+	for variation: StringName in [&"OrderWord", &"OrderWordDim", &"OrderWordOn", &"OrderWordWarn"]:
+		assert_int(theme.get_font_size(&"font_size", variation)).is_greater_equal(MIN_WORD_SP)
 
 
 func test_each_word_reads_on_its_plate() -> void:
@@ -71,6 +79,9 @@ func test_each_word_reads_on_its_plate() -> void:
 		"dim word": [&"OrderWordDim", &"OrderButton", &"disabled"],
 		"lit word": [&"OrderWordOn", &"OrderLit", &"normal"],
 		"armed Sell": [&"OrderWordWarn", &"OrderButton", &"normal"],
+		"armed Sell hover": [&"OrderWordWarn", &"OrderButton", &"hover"],
+		"armed Sell pressed": [&"OrderWordWarn", &"OrderButton", &"pressed"],
+		"lit word disabled": [&"OrderWordOn", &"OrderLit", &"disabled"],
 	}
 	for why: String in pairs:
 		var pair: Array = pairs[why]
@@ -94,8 +105,11 @@ func test_the_lit_plate_has_a_thick_edge_and_the_rest_a_thin_one() -> void:
 	assert_bool(lit.bg_color.is_equal_approx(rest.bg_color)).is_false()
 
 
-func _open() -> void:
-	get_window().size = Vector2i(1280, 720)
+func _open(size: Vector2i) -> void:
+	if _main != null and is_instance_valid(_main):
+		remove_child(_main)
+		_main.free()
+	get_window().size = size
 	await await_idle_frame()
 	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	var runner: MatchRunner = _main.get_node("MatchRunner")

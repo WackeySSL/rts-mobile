@@ -1520,7 +1520,8 @@ OrderLit/styles/hover = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/hover_pressed = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/normal = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/pressed = SubResource("StyleBoxFlat_order_lit")
-; The command bar's button plate (P610) and its words (the bar keeps its own, so ItemCaption* stay the build drawer's):
+; The command bar's button plate (P610) and its words (the bar keeps its own; ItemCaption stays the build drawer's.
+; ItemCaptionOn and ItemCaptionWarn above are orphaned since P610, left for a follow-up cleanup):
 ; OrderWord is 14 sp Roboto Bold in the text token #E9ECE7; Dim #94A6AB (text_dim, 6.9:1 on the dim plate); On the ok
 ; green #AFC58D; Warn the armed Sell's amber #F5A524, 18 sp. tests/ui/test_command_bar_look.gd pins the contrasts.
 OrderButton/base_type = &"Button"

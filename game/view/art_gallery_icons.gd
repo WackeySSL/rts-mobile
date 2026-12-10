@@ -265,7 +265,8 @@ static func build_hud_page(host: Control, terrain: Dictionary[StringName, Color]
 		var row: Control = pixel_row(
 			panel, row_name, HUD_PAGE_ROW_TOPS[index], HUD_ROW_CENTRES[index]
 		)
-		_icon_grid(row, icons, HUD_GLYPH_DP, icons.size(), false, true, HUD_BAR_GAP_PX)
+		var gap: float = HUD_BAR_GAP_PX if row_name == "Bar" else ICON_GAP_PX
+		_icon_grid(row, icons, HUD_GLYPH_DP, icons.size(), false, true, gap)
 	for index: int in HUD_SMALL_DP.size():
 		var dp: float = HUD_SMALL_DP[index]
 		var row: Control = pixel_row(panel, "Small%d" % int(dp), HUD_SMALL_TOPS[index])
