@@ -151,8 +151,11 @@ const PROJECTILE_ARRAYS: Array[StringName] = [
 ## player (index 0 is neutral and unused), the next four one per player and tab (`player * TABS +
 ## tab`), `queue_type` one per queue slot (`(player * TABS + tab) * queue_slots + slot`) and the
 ## next three (the pending strike, P109) and the last three (`reveal_site`, `reveal` and `upgrades`,
-## ADR 0036 section 3) one per player again. Hashed, one block per array, in the
-## section `players`.
+## ADR 0036 section 3) one per player again. `spawned` (row 125: each owner's spawn count, the
+## source of `stagger`) is the one exception to the per-player size: it holds at least an entry per
+## player, and more when a unit of an owner above `player_count` spawned before prepare(), because
+## prepare() only grows it (row 132), so its block can be longer than its siblings'. Hashed, one
+## block per array, in the section `players`.
 const PLAYER_ARRAYS: Array[StringName] = [
 	&"credits",
 	&"defeated_tick",
