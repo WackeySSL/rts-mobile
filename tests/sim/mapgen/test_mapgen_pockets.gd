@@ -273,6 +273,64 @@ func test_a_pocket_with_ore_or_a_start_is_reported_and_left_alone() -> void:
 	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.ORE)
 
 
+func test_a_pocket_with_a_start_is_reported_and_left_alone() -> void:
+	var r: MapGen.Result = _map()
+	r.starts = PackedInt32Array([20 * SIZE + 20, SIZE + 30])
+	var out: PackedStringArray = _fill(r, _preset(), [Vector2i(20, 20)])
+	assert_int(out.size()).is_equal(1)
+	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.GRASS)  # Not rock.
+	assert_int(_at(r.ground, SIZE - 21, SIZE - 21)).is_equal(MapFeatures.GRASS)
+
+
+func test_a_pocket_of_exactly_the_cap_is_still_filled_as_a_plateau() -> void:
+	var r: MapGen.Result = _map()
+	_plateau(r)
+	var preset: MapGenPresetDef = _preset()
+	preset.outline.pocket_cells_max = 4  # Two cells and their mirrors are four: at the cap.
+	_fill(r, preset, [Vector2i(14, 8), Vector2i(14, 9)])
+	assert_int(_at(r.levels, 14, 8)).is_equal(MapRelief.HIGH)
+	assert_int(_at(r.ground, 14, 8)).is_equal(MapFeatures.GRASS)
+
+
+## The fill order (mutation testing): a pocket that water or woods would also take goes to the
+## plateau first.
+func test_a_plateau_beats_water_and_woods_for_a_pocket_all_three_would_take() -> void:
+	var wet: MapGen.Result = _map()
+	_lake(wet)
+	_fill(wet, _preset(), [Vector2i(12, 6), Vector2i(12, 7)])
+	assert_int(_at(wet.ground, 12, 6)).is_equal(MapFeatures.WATER)  # Water alone takes it.
+	var both: MapGen.Result = _map()
+	_lake(both)
+	for y: int in range(2, 12):  # A plateau east of the pocket, beside the lake.
+		for x: int in range(13, 21):
+			if not ((x == 13 or x == 20) and (y == 2 or y == 11)):
+				_put(both.levels, x, y, MapRelief.HIGH)
+	_fill(both, _preset(), [Vector2i(12, 6), Vector2i(12, 7)])
+	assert_int(_at(both.levels, 12, 6)).is_equal(MapRelief.HIGH)
+	assert_int(_at(both.water, 12, 6)).is_equal(0)
+	var woods: MapGen.Result = _map()
+	_plateau(woods)
+	for y: int in range(7, 11):
+		_put(woods.ground, 15, y, MapFeatures.WOODS)
+	_put(woods.ground, 14, 7, MapFeatures.WOODS)
+	_put(woods.ground, 14, 10, MapFeatures.WOODS)
+	_fill(woods, _preset(), [Vector2i(14, 8), Vector2i(14, 9)], World.MoveClass.TRACKED)
+	assert_int(_at(woods.levels, 14, 8)).is_equal(MapRelief.HIGH)
+	assert_int(_at(woods.ground, 14, 8)).is_equal(MapFeatures.GRASS)
+
+
+## B's water-clean check (mutation testing): a lone rock cell on the shore whose water would be a
+## one-cell bump outside the 37 patterns stays rock.
+func test_a_shore_rock_whose_water_would_break_the_patterns_stays_rock() -> void:
+	var r: MapGen.Result = _map()
+	_lake(r)
+	_put(r.ground, 12, 6, MapFeatures.ROCK)
+	MapOutline.repair_pockets(r, _preset(), MapBudget.make(1000000))
+	assert_int(_at(r.ground, 12, 6)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.water, 12, 6)).is_equal(0)
+	assert_bool(_mirrored(r)).is_true()
+
+
 func test_a_rock_cell_between_water_and_land_is_found_and_turned_to_water() -> void:
 	var preset: MapGenPresetDef = _preset()
 	var r: MapGen.Result = _map()
