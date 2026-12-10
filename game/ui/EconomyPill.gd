@@ -199,8 +199,8 @@ func _ready() -> void:
 	_power_glyph = _fill_area(_power_tap, "PowerTap", "PowerGlyph", "glyph_power")
 	_power_tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_bar()
-	_count_glyph = _fill_reading(_count_area, "Count", COUNT_GLYPH, _count)
-	_clock_glyph = _fill_reading(_clock_area, "Clock", CLOCK_GLYPH, _clock)
+	_count_glyph = _fill_reading(_count_area, "UnitCount", COUNT_GLYPH, _count)
+	_clock_glyph = _fill_reading(_clock_area, "MatchClock", CLOCK_GLYPH, _clock)
 	_clock.slots = CLOCK_SLOTS
 	_clock.set_text(clock_text(0))
 	_count.set_text("0/0")
@@ -536,7 +536,8 @@ func _fill_area(tap: TapArea, area_name: String, glyph_name: String, icon: Strin
 
 
 ## One reading (P618): `<reading_name>Area` holds `<reading_name>Glyph` and the digits `row`
-## (`<reading_name>`, the credits' look). It takes no touch, so it needs no 48 dp.
+## (`<reading_name>`, the credits' look; a name the HUD has once only: the command bar has a
+## "Count"). It takes no touch, so it needs no 48 dp.
 func _fill_reading(
 	area: HBoxContainer, reading_name: String, icon: String, row: DigitRow
 ) -> TextureRect:

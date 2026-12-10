@@ -66,24 +66,24 @@ func test_the_count_is_the_players_moving_rows_and_its_squads_aboard() -> void:
 func test_the_readings_are_written_only_when_they_change() -> void:
 	await _open()
 	_read(30, 2)
-	var clock: int = _row("Clock").writes
-	var count: int = _row("Count").writes
-	assert_str(_row("Clock").text).is_equal("0:02")
-	assert_str(_row("Count").text).is_equal("2/75")
+	var clock: int = _row("MatchClock").writes
+	var count: int = _row("UnitCount").writes
+	assert_str(_row("MatchClock").text).is_equal("0:02")
+	assert_str(_row("UnitCount").text).is_equal("2/75")
 	for _repeat: int in 5:
 		await await_idle_frame()  # Frames at rest.
 	for tick: int in range(31, 45):  # The rest of second 2, the same units.
 		_read(tick, 2)
-	assert_int(_row("Clock").writes).is_equal(clock)
-	assert_int(_row("Count").writes).is_equal(count)
+	assert_int(_row("MatchClock").writes).is_equal(clock)
+	assert_int(_row("UnitCount").writes).is_equal(count)
 	_read(45, 2)
-	assert_str(_row("Clock").text).is_equal("0:03")
-	assert_int(_row("Clock").writes).is_equal(clock + 1)
-	assert_int(_row("Count").writes).is_equal(count)
+	assert_str(_row("MatchClock").text).is_equal("0:03")
+	assert_int(_row("MatchClock").writes).is_equal(clock + 1)
+	assert_int(_row("UnitCount").writes).is_equal(count)
 	_read(46, 3)
-	assert_str(_row("Count").text).is_equal("3/75")
-	assert_int(_row("Count").writes).is_equal(count + 1)
-	assert_int(_row("Clock").writes).is_equal(clock + 1)
+	assert_str(_row("UnitCount").text).is_equal("3/75")
+	assert_int(_row("UnitCount").writes).is_equal(count + 1)
+	assert_int(_row("MatchClock").writes).is_equal(clock + 1)
 
 
 ## At every profile of both orientations: where the readings show they sit inside the pill, after
@@ -99,13 +99,13 @@ func test_the_readings_show_only_where_the_top_row_has_room() -> void:
 		await await_idle_frame()
 		await await_idle_frame()
 		var pill: Rect2 = _pill.get_global_rect()
-		var shown: bool = (_node("ClockArea") as Control).visible
-		assert_bool((_node("CountArea") as Control).visible).is_equal(shown)
+		var shown: bool = (_node("MatchClockArea") as Control).visible
+		assert_bool((_node("UnitCountArea") as Control).visible).is_equal(shown)
 		shown_at[profile] = shown
 		var why: String = "%s: pill %s" % [profile, pill]
 		if shown:
 			var bar: Rect2 = _rect("PowerBar")
-			for area: String in ["CountArea", "ClockArea"]:
+			for area: String in ["UnitCountArea", "MatchClockArea"]:
 				var rect: Rect2 = _rect(area)
 				assert_bool(pill.grow(0.5).encloses(rect)).override_failure_message(why).is_true()
 				assert_float(rect.position.x).override_failure_message(why).is_greater_equal(
@@ -114,7 +114,7 @@ func test_the_readings_show_only_where_the_top_row_has_room() -> void:
 				for other: String in ["Menu", "CreditsTap", "PowerTap"]:
 					var clear: bool = not rect.intersects(_rect(other))
 					assert_bool(clear).override_failure_message("%s %s" % [why, other]).is_true()
-			assert_bool(_rect("CountArea").intersects(_rect("ClockArea"))).is_false()
+			assert_bool(_rect("UnitCountArea").intersects(_rect("MatchClockArea"))).is_false()
 		var wanted: float = _pill.call("_wanted_dp")
 		var planned: Rect2 = _planned(wanted)
 		assert_float(pill.size.x).override_failure_message(why).is_equal_approx(planned.size.x, 0.5)
@@ -127,10 +127,10 @@ func test_the_readings_come_back_when_the_room_does() -> void:
 	await _open()
 	_publish(15)
 	await _turn(&"web_phone_portrait")
-	assert_bool((_node("ClockArea") as Control).visible).is_false()
+	assert_bool((_node("MatchClockArea") as Control).visible).is_false()
 	await _turn(&"android_6in")
-	assert_bool((_node("ClockArea") as Control).visible).is_true()
-	assert_bool((_node("CountArea") as Control).visible).is_true()
+	assert_bool((_node("MatchClockArea") as Control).visible).is_true()
+	assert_bool((_node("UnitCountArea") as Control).visible).is_true()
 
 
 ## The glyphs are the hourglass and the army, tinted from the theme's dim text token.
@@ -138,7 +138,7 @@ func test_the_reading_glyphs_have_their_icons_and_the_dim_text_tint() -> void:
 	await _open()
 	var tint: Color = _pill.get_theme_color(&"text_dim", EconomyPill.TOKENS)
 	var icons: Dictionary[String, String] = {
-		"ClockGlyph": EconomyPill.CLOCK_GLYPH, "CountGlyph": EconomyPill.COUNT_GLYPH
+		"MatchClockGlyph": EconomyPill.CLOCK_GLYPH, "UnitCountGlyph": EconomyPill.COUNT_GLYPH
 	}
 	for glyph: String in icons:
 		var rect: TextureRect = _node(glyph)
