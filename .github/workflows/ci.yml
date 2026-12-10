@@ -177,6 +177,10 @@ jobs:
       - name: Offline test of the AI generated-map report
         run: bash scripts/ci/test-ai-generated-report.sh
 
+      # The map generator quality report (P696b): its table and exit rules on hand-made reports (mapgen-quality.yml sweeps).
+      - name: Offline test of the map generator quality report
+        run: bash scripts/ci/test-mapgen-quality-report.sh
+
       # The render tests' runner (P769): every tests/render/render_*.gd, its case floor and its exits, against a
       # stub Godot (the render job itself runs the real scripts under xvfb).
       - name: Offline test of the render test runner
