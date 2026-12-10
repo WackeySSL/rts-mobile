@@ -85,7 +85,7 @@ func test_the_drawer_fills_its_side_or_its_half_and_its_parts_are_inside_the_saf
 			var panel: float = (back.size.x - (full.end.x - safe.end.x)) / dp
 			assert_float(panel).override_failure_message(why).is_between(311.5, 420.5)
 		# The panel token of ADR 0025 section 13, and the sheet's handle (upright only).
-		assert_str(_hud("Backdrop").theme_type_variation).is_equal("HudPanel")
+		assert_str(_hud("Backdrop").theme_type_variation).is_equal("HudPlate")
 		var handle: Control = _hud("Handle") as Control
 		assert_bool(handle.visible).override_failure_message(why).is_equal(HudLayout.is_portrait())
 		if handle.visible:

@@ -13,11 +13,12 @@ extends HBoxContainer
 signal tab_changed(index: int)
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
-const TAB_VARIATION: StringName = &"SidebarTab"
+const TAB_VARIATION: StringName = &"MenuRowTab"  ## SidebarTab with the rounded plates of the menus.
 const WORD_VARIATION: StringName = &"ItemCaption"
 const TAB_DP: float = 56.0  ## An icon over the word needs more than a bare icon's 48 dp.
 const ICON_DP: float = 22.0
 const BARE_DP: float = 48.0
+const EDGE_DP: float = 2.0  ## Clear room at each side of a tab: the plate's old 2 dp border.
 const WORD_PAD_DP: float = 4.0  ## Clear space each side of a word inside the plate's borders.
 const GAP_DP: float = 2.0
 
@@ -141,10 +142,7 @@ func _fit() -> void:
 		return
 	var gap: int = roundi(UiScale.dp(GAP_DP))
 	add_theme_constant_override("separation", gap)
-	var plate: StyleBoxFlat = (
-		_buttons[0].get_theme_stylebox(&"normal", TAB_VARIATION) as StyleBoxFlat
-	)
-	var edges: float = plate.get_border_width(SIDE_LEFT) + plate.get_border_width(SIDE_RIGHT)
+	var edges: float = 2.0 * roundi(UiScale.dp(EDGE_DP))
 	var bare: float = UiScale.dp(BARE_DP)
 	var named: Array[float] = []
 	var all_named: float = 0.0
