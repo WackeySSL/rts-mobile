@@ -151,16 +151,15 @@ State from_dump(const Dump &dump) {
 	state.rules.coincident_divisor = dump.scalar("world.separation_coincident_divisor");
 	// Row 145: the symmetry and the map's extent, as the binding derives its flags (bind/kernel_separation.cpp).
 	const int64_t symmetry = dump.scalar("world.map_symmetry");
-	const int64_t map_cols = dump.scalar("world.map_cols");
+	state.rules.map_w = dump.scalar("world.map_w");
+	state.rules.map_h = dump.scalar("world.map_h");
 	state.rules.transpose = symmetry == 1;
-	state.rules.half_turn = symmetry == 0 && map_cols > 0;
-	state.rules.map_w = map_cols * 1000;
-	state.rules.map_h = dump.scalar("world.map_rows") * 1000;
+	state.rules.half_turn = symmetry == 0 && state.rules.map_w > 0;
 	state.cols = dump.scalar("sep.cols");
 	state.rows = dump.scalar("sep.rows");
 	state.cell_milli = dump.scalar("sep.cell_milli");
 	const int64_t units = dump.scalar("world.unit_count");
-	if (units_of(state) != units || static_cast<int64_t>(state.type_index.size()) != units) {
+	if (units_of(state) != units || static_cast<int64_t>(state.type_index.size()) != units || static_cast<int64_t>(state.owner.size()) != units || static_cast<int64_t>(state.stagger.size()) != units) {
 		throw std::runtime_error("a row column of the dump does not have one entry per unit");
 	}
 	if (static_cast<int64_t>(state.intent_x.size()) < units || state.intent_y.size() != state.intent_x.size() || state.push_x.size() != state.intent_x.size() || state.push_y.size() != state.intent_x.size()) {

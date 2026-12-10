@@ -34,7 +34,7 @@ const SLOTS: int = 8
 ## TARGETING, which TARGETING reads since P238 and SEPARATION reads (`type_layer_bit`) from P240:
 ## TARGETING's list is 45 since P794 (`exit_left`, ADR 0060 section 5; 44 with
 ## P298's `stance`) and SEPARATION's 22 (T108: `map_symmetry`;
-## 26 with row 145: `owner`, `stagger`, `map_cols`, `map_rows`).
+## 26 with row 145: `owner`, `stagger`, `map_w`, `map_h`).
 ## INTEGRATE's list is 57 (P793: `exit_left`, ADR 0060 section 3; AI1: `again`; P697f:
 ## `map_symmetry`, best_neighbour's transpose tie, and `field_stall_tiles`, `field_best`,
 ## `field_stall` and `field_near`, the field yield) and TARGETING's 48 with P697f's three

@@ -138,14 +138,36 @@ func test_a_transpose_map_has_no_flip_and_keeps_the_axis_swap(
 	assert_array(_pushes(diagonal)).is_equal([LEFT, RIGHT])
 
 
-## With no map cells (map_cols 0) there is no centre: no flip, the lower stagger goes to -x
+## Equal staggers across owners on a transpose map: the lower owner goes -x, and -y below the
+## diagonal with the owner comparison turned over, so that the transpose of a unit's push is the
+## push of its transposed partner (a P1 unit at p and the P1 unit at the transpose of p are the
+## two owners' seats of the same stack). Row 0 is P1's at p, row 1 P2's; rows 2 and 3 are the
+## transposed stack, P2's first, so the staggers tie (0 and 0, 1 and 1) and the owners decide.
+func test_equal_staggers_on_a_transpose_map_turn_the_owner_over_below_the_diagonal(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var above: Vector2i = Vector2i(6000, 2000)
+	var below: Vector2i = Vector2i(above.y, above.x)
+	var world: World = _stack(
+		[1, 2, 2, 1], [above, above, below, below], impl, MapRelief.SYM_TRANSPOSE
+	)
+	assert_array(_pushes(world)).is_equal([LEFT, RIGHT, Vector2i(0, -30), Vector2i(0, 30)])
+	assert_int(world.stagger[0]).is_equal(world.stagger[1])
+	assert_int(world.stagger[2]).is_equal(world.stagger[3])
+	# On the diagonal (its own transpose) the stack splits along x with the owners as they are.
+	var diagonal: Vector2i = Vector2i(4000, 4000)
+	var on_it: World = _stack([1, 2], [diagonal, diagonal], impl, MapRelief.SYM_TRANSPOSE)
+	assert_array(_pushes(on_it)).is_equal([LEFT, RIGHT])
+
+
+## With no map extent (map_w 0) there is no centre: no flip, the lower stagger goes to -x
 ## wherever the pair stands.
 func test_a_world_with_no_map_takes_no_flip(impl: int, _test_parameters := _both()) -> void:
 	var world: World = GridWorld.from_rows(GridWorld.grass(COLS, ROWS))
 	for _unit: int in 2:
 		world.add_unit(1, 0, 15000, 2000)
-	world.map_cols = 0
-	world.map_rows = 0
+	world.map_w = 0
+	world.map_h = 0
 	assert_array(SimImpls.attach(world, impl, SimProbe.Phase.SEPARATION)).is_empty()
 	Rig.separate(world)
 	assert_array(_pushes(world)).is_equal([LEFT, RIGHT])

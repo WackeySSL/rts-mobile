@@ -112,10 +112,10 @@ struct Entry {
 // clang-format off
 #define SIM_CHECKED_TABLE(X) \
 	X(WORLD, max_rows, INT, NONE, 0) \
-	X(WORLD, map_cols, INT, NONE, PH_T | PH_S | PH_I) \
-	X(WORLD, map_rows, INT, NONE, PH_T | PH_S | PH_I) \
-	X(WORLD, map_w, INT, NONE, PH_I) \
-	X(WORLD, map_h, INT, NONE, PH_I) \
+	X(WORLD, map_cols, INT, NONE, PH_T | PH_I) \
+	X(WORLD, map_rows, INT, NONE, PH_T | PH_I) \
+	X(WORLD, map_w, INT, NONE, PH_S | PH_I) \
+	X(WORLD, map_h, INT, NONE, PH_S | PH_I) \
 	X(WORLD, map_version, INT, NONE, PH_I) \
 	X(WORLD, tick, INT, NONE, PH_T | PH_I | PH_G) \
 	X(WORLD, flow_cache_size, INT, NONE, 0) \

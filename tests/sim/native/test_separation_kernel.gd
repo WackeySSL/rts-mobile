@@ -34,8 +34,8 @@ const RULES_PATH: String = "res://data/rules.tres"
 ## What the kernel gets or sets, in table order: the rule ints, the columns of the World that the
 ## pass reads or writes, and the separation grid.
 const SEPARATION_NAMES: Array[String] = [
-	"WORLD.map_cols",
-	"WORLD.map_rows",
+	"WORLD.map_w",
+	"WORLD.map_h",
 	"WORLD.separation_neighbours",
 	"WORLD.separation_scan",
 	"WORLD.separation_idle_share",

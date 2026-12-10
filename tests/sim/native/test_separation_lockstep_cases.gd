@@ -328,7 +328,7 @@ func test_wide_and_tall_maps_match() -> void:
 ## Row 145: stacks of two to four units on one point, over a map of 24 x 20 tiles, with owners 1
 ## and 2 (equal staggers across them), on the centre, on the line x = W / 2, on the transpose
 ## diagonal and either side of it, in both halves of the map, under a half-turn map, a transpose map
-## and a world with no map cells (map_cols 0, no flip): the tie is the stagger's, turned over in the
+## and a world with no map extent (map_w 0, no flip): the tie is the stagger's, turned over in the
 ## far half of the half-turn map, and the kernel agrees with the twin through the run that follows.
 func test_stacks_on_one_point_split_by_stagger_under_every_symmetry() -> void:
 	for symmetry: int in [MapRelief.SYM_HALF_TURN, MapRelief.SYM_TRANSPOSE, -1]:
@@ -338,6 +338,38 @@ func test_stacks_on_one_point_split_by_stagger_under_every_symmetry() -> void:
 		assert_str(rig.once()).override_failure_message(label).is_empty()
 		assert_int(rig.tally()[&"same_point"]).override_failure_message(label).is_greater(20)
 		assert_str(rig.run(40, _send_thirds)).override_failure_message(label).is_empty()
+
+
+## Row 145: on a transpose map, stacks of two owners with equal staggers above the diagonal and
+## their transposes below it (the second stack with the owners' rows the other way round, so that the
+## staggers tie across owners): the owner comparison is turned over where a stack splits along y.
+func test_equal_staggers_across_owners_on_a_transpose_map_match() -> void:
+	var rig: RefCounted = Rig.new().setup(_transpose_ties_world)
+	assert_array(rig.problems).is_empty()
+	assert_str(rig.once()).is_empty()
+	assert_int(rig.tally()[&"same_point"]).is_greater(10)
+	assert_str(rig.run(40, _send_thirds)).is_empty()
+
+
+## Six points above the diagonal of a map of 24 x 20 tiles, a stack of P1 then P2 on each, then the
+## transposed stack of P2 then P1: on each pair the staggers tie across the owners.
+func _transpose_ties_world() -> World:
+	var world: World = _map(24, 20)
+	world.player_count = 2
+	world.map_symmetry = MapRelief.SYM_TRANSPOSE
+	for point: Vector2i in [
+		Vector2i(6000, 2000),
+		Vector2i(9000, 4000),
+		Vector2i(15000, 3000),
+		Vector2i(12000, 11000),
+		Vector2i(19000, 5000),
+		Vector2i(4000, 1000)
+	]:
+		world.add_unit(1, 0, point.x, point.y)
+		world.add_unit(2, 0, point.x, point.y)
+		world.add_unit(2, 0, point.y, point.x)
+		world.add_unit(1, 0, point.y, point.x)
+	return world
 
 
 ## The table at its capacity: 256 tanks (max_rows) in a lattice of 16 x 16 at 450 apart, four more
@@ -648,8 +680,8 @@ func _stacks_world(symmetry: int) -> World:
 			world.add_unit(1 + (at + unit) % 2, 0, point.x, point.y)
 		at += 1
 	if symmetry < 0:
-		world.map_cols = 0
-		world.map_rows = 0
+		world.map_w = 0
+		world.map_h = 0
 	else:
 		world.map_symmetry = symmetry
 	return world

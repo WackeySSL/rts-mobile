@@ -10,6 +10,7 @@ constexpr int64_t BLOCK_SIDE = 3; // Separation.BLOCK_SIDE
 constexpr int64_t PERCENT = 100; // Separation.PERCENT
 constexpr int64_t EQUAL_SHARE = 50; // Separation.EQUAL_SHARE
 constexpr int64_t PAIR_DENOMINATOR = 2; // Separation.PAIR_DENOMINATOR
+constexpr int64_t CENTRE_DIVISOR = 2; // Separation.CENTRE_DIVISOR
 
 // GDScript's clampi: the lower bound is tested first, as in Godot's CLAMP.
 int64_t clamp(int64_t value, int64_t low, int64_t high) {
@@ -22,13 +23,15 @@ int64_t sign(int64_t value) {
 }
 
 // Which of two units on exactly the same point goes to -x (or -y): Separation._lower. The per-owner stagger first, turned over
-// in the far half of a half-turn map; equal staggers (two owners) fall to the lower owner with no flip, then to the lower row.
-bool lower(const Rows &rows, const Rules &rules, int64_t row, int64_t other, int64_t x, int64_t y) {
+// in the far half of a half-turn map; equal staggers (two owners) fall to the lower owner (turned over when a transpose map splits
+// the pair along y), then to the lower row.
+bool lower(const Rows &rows, const Rules &rules, int64_t row, int64_t other, int64_t x, int64_t y, bool split_y) {
 	const int64_t mine = rows.stagger.get(row);
 	const int64_t theirs = rows.stagger.get(other);
 	if (mine != theirs) {
 		bool first = mine < theirs;
-		if (rules.half_turn && (x * 2 > rules.map_w || (x * 2 == rules.map_w && y * 2 > rules.map_h))) {
+		const int64_t twice_x = x * CENTRE_DIVISOR;
+		if (rules.half_turn && (twice_x > rules.map_w || (twice_x == rules.map_w && y * CENTRE_DIVISOR > rules.map_h))) {
 			first = !first;
 		}
 		return first;
@@ -36,7 +39,7 @@ bool lower(const Rows &rows, const Rules &rules, int64_t row, int64_t other, int
 	const int64_t mine_owner = rows.owner.get(row);
 	const int64_t their_owner = rows.owner.get(other);
 	if (mine_owner != their_owner) {
-		return mine_owner < their_owner;
+		return (mine_owner < their_owner) != split_y;
 	}
 	return row < other;
 }
@@ -116,8 +119,9 @@ int64_t run(const Rows &rows, const Types &types, const Grid &grid, const Rules 
 					const int64_t quotient = reach / divisor;
 					const int64_t fixed_push = quotient < push_max ? quotient : push_max;
 					if (d2 == 0) {
-						const int64_t toward = lower(rows, rules, row, other, x, y) ? -fixed_push : fixed_push;
-						if (rules.transpose && y > x) {
+						const bool split_y = rules.transpose && y > x;
+						const int64_t toward = lower(rows, rules, row, other, x, y, split_y) ? -fixed_push : fixed_push;
+						if (split_y) {
 							pair_y = toward;
 						} else {
 							pair_x = toward;

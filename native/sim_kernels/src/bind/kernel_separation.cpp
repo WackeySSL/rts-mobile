@@ -20,7 +20,6 @@ namespace {
 constexpr int64_t STAT_SEP_PAIRS = 2; // World.Stat.SEP_PAIRS
 constexpr int64_t SYM_HALF_TURN = 0; // MapRelief.SYM_HALF_TURN
 constexpr int64_t SYM_TRANSPOSE = 1; // MapRelief.SYM_TRANSPOSE
-constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE
 
 } // namespace
 
@@ -77,11 +76,11 @@ void SimKernels::separation(Object *world) const {
 	rules.push_max = access.int_in(world, ID_WORLD_separation_push_max);
 	rules.coincident_divisor = access.int_in(world, ID_WORLD_separation_coincident_divisor);
 	const int64_t symmetry = access.int_in(world, ID_WORLD_map_symmetry);
-	const int64_t map_cols = access.int_in(world, ID_WORLD_map_cols);
+	const int64_t map_w = access.int_in(world, ID_WORLD_map_w);
 	rules.transpose = symmetry == SYM_TRANSPOSE;
-	rules.half_turn = symmetry == SYM_HALF_TURN && map_cols > 0;
-	rules.map_w = map_cols * MILLI_PER_TILE;
-	rules.map_h = access.int_in(world, ID_WORLD_map_rows) * MILLI_PER_TILE;
+	rules.half_turn = symmetry == SYM_HALF_TURN && map_w > 0;
+	rules.map_w = map_w;
+	rules.map_h = access.int_in(world, ID_WORLD_map_h);
 
 	const int64_t pairs = separation::run(rows, types, cells, rules);
 	stats.view.set(STAT_SEP_PAIRS, stats.view.get(STAT_SEP_PAIRS) + pairs);

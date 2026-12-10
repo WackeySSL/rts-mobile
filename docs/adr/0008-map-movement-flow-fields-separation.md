@@ -504,13 +504,15 @@ Note (2026-12-09, row 145 "coincident tie on the stagger"; amends §4 "Near-coin
 rows 125 and 136, no new STATE_FORMAT): of two units on exactly the same point the "lower" one goes to -x
 (or -y, the T108 branch). Which is lower was the row (the lower id); it is now `Separation._lower`: the
 per-owner `stagger`, then the lower owner, then the row. On a half-turn map with cells the answer is turned
-over in the far half (`2x > map_cols * 1000`, ties by `2y > map_rows * 1000`), so a unit and its half turn
+over in the far half (`2x > map_w`, ties by `2y > map_h`; the extent Harvest and the mirror use), so a unit and its half turn
 split opposite ways and the two seats' stacks (a refinery's two tankers on the dock) stand on exact half turns
 of each other. A transpose map takes the stagger with no flip (the axis swap already mirrors); a map with no
-cells takes no flip. Equal staggers (two owners) go to the lower owner with no flip: P1 is pushed the same way
-at a point and at its mirror. The rule is neutral under the two symmetries the game has, not in general;
+extent (`map_w` 0) takes no flip. Equal staggers (two owners) go to the lower owner. On a half-turn map that
+comparison takes no flip: P1 is pushed the same way at a point and at its half turn. On a transpose map it is
+turned over where the pair splits along y (below the diagonal), because the transpose swaps the seats and the
+axis together. The rule is neutral under the two symmetries the game has, not in general;
 a point that is its own mirror (the centre, the transpose diagonal) is only deterministic. The C++ kernel reads
-`owner`, `stagger`, `map_cols`, `map_rows` and `map_symmetry` for it. Before: a refinery's tankers earned 9800
+`owner`, `stagger`, `map_w`, `map_h` and `map_symmetry` for it. Before: a refinery's tankers earned 9800
 against 9000 at (11, 3) and 10000 against 9000 at (3, 11) for mirrored seats.
 
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
