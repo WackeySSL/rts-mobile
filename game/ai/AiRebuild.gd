@@ -10,9 +10,11 @@ extends RefCounted
 ## production leaves it, and sends every Command through `AiMemory.can_send` and `spent`. It reads
 ## the match only through the view and draws no random number.
 ##
-## A DEPLOY the sim refuses (the vehicle stops in `DEPLOY_REFUSED` with no deploy cell) counts in
-## `_refused`, and the next DEPLOY takes the accepted tile after that many: a spot the known ground
-## allows but the real one does not is passed over, not retried for ever.
+## A DEPLOY the sim refuses on the spot (the vehicle stands in the sent footprint with no deploy
+## cell once the Command has landed) puts that tile in `_refused`, and later DEPLOYs pass over it: a
+## spot the known ground allows but the real one does not is not retried for ever. A DEPLOY the sim
+## drops before the vehicle drives (it was still leaving the factory's door) or one that stopped
+## short of the spot is sent again to the best tile.
 
 ## Commands of the last run, for the suites: vehicles queued and DEPLOYs sent.
 var queued: int = 0
@@ -25,10 +27,12 @@ var _vehicle: int = PlayerView.MISSING
 var _hq: int = PlayerView.MISSING
 ## The last own Headquarters' footprint origin, kept while one stands (-1: none seen yet).
 var _anchor: Vector2i = Vector2i(-1, -1)
-## The vehicle the last DEPLOY went to, the tick it was sent, and the refusals counted for it.
+## The vehicle the last DEPLOY went to, its tile, the tick it lands (-1: judged already), and the
+## tiles refused to that vehicle.
 var _sent_id: int = 0
-var _sent_tick: int = -1
-var _refused: int = 0
+var _sent_tile: Vector2i = Vector2i(-1, -1)
+var _land_tick: int = -1
+var _refused: Array[Vector2i] = []
 ## The census of a run: the complete own vehicles' rows, a complete vehicle factory, the
 ## requirement (reused, so a think allocates nothing once the array has grown).
 var _vehicles: PackedInt32Array = PackedInt32Array()
@@ -124,7 +128,8 @@ func _waiting(view: PlayerView) -> bool:
 
 
 ## DEPLOY of the idle vehicle `row` (not setting up, no deploy cell) to the anchor or the first
-## accepted dense tile after `_refused` accepted ones; nothing while it drives to a spot.
+## accepted dense tile that was not refused to it; nothing while it drives to a spot or while the
+## last DEPLOY has not landed.
 @warning_ignore("integer_division")
 func _deploy(
 	view: PlayerView, memory: AiMemory, economy: AiEconomy, row: int, out: Array[Command]
@@ -132,34 +137,33 @@ func _deploy(
 	var id: int = view.row_id(row)
 	if view.row_deploy_cell(row) != 0:
 		return  # On its way or setting up.
-	if id == _sent_id and view.tick > _sent_tick + view.lag_ticks:
-		_refused += 1  # It was sent and stands again without a spot: the sim refused it.
-	elif id != _sent_id:
-		_refused = 0
-	if id == _sent_id and view.tick <= _sent_tick + view.lag_ticks:
-		return  # The DEPLOY has not landed yet.
-	var skip: int = _refused
+	if id != _sent_id:
+		_sent_id = 0
+		_land_tick = -1
+		_refused.clear()
+	elif _land_tick >= 0:
+		if view.tick <= _land_tick:
+			return  # The DEPLOY has not landed yet.
+		if _on_spot(view, row):
+			_refused.append(_sent_tile)  # It stands on the spot without a cell: the sim refused.
+		_land_tick = -1
 	var tile: Vector2i = Vector2i(-1, -1)
-	if view.deploy_placement(row, _anchor.x, _anchor.y, view.lag_ticks) == Placement.Reason.OK:
-		if skip == 0:
-			tile = _anchor
-		skip -= 1
+	if _accepts(view, row, _anchor):
+		tile = _anchor
 	var offsets: PackedInt32Array = economy.site_offsets()
 	var at: int = 0
 	while tile.x < 0 and at < offsets.size() / 2:
 		var cell: Vector2i = Vector2i(offsets[at * 2], offsets[at * 2 + 1])
 		var spot: Vector2i = economy.frame_from(view, _hq, cell, _anchor)
 		at += 1
-		if view.deploy_placement(row, spot.x, spot.y, view.lag_ticks) != Placement.Reason.OK:
-			continue
-		if skip <= 0:
+		if _accepts(view, row, spot):
 			tile = spot
-		skip -= 1
 	if tile.x < 0 or not memory.can_send():
 		return
 	memory.spent()
 	_sent_id = id
-	_sent_tick = view.tick
+	_sent_tile = tile
+	_land_tick = view.tick + view.lag_ticks
 	deploys += 1
 	out.append(
 		Command.deploy(
@@ -168,6 +172,27 @@ func _deploy(
 			tile.x * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE,
 			tile.y * PlayerView.MILLI_PER_TILE + PlayerView.TILE_CENTRE
 		)
+	)
+
+
+## True when the known ground accepts the Headquarters at `tile` and the sim has not refused it.
+func _accepts(view: PlayerView, row: int, tile: Vector2i) -> bool:
+	return (
+		not _refused.has(tile)
+		and view.deploy_placement(row, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK
+	)
+
+
+## True when the vehicle `row` stands in the footprint of the last DEPLOY's tile.
+@warning_ignore("integer_division")
+func _on_spot(view: PlayerView, row: int) -> bool:
+	var at: Vector2i = view.row_pos(row) / PlayerView.MILLI_PER_TILE
+	var near: Vector2i = at - _sent_tile
+	return (
+		near.x >= 0
+		and near.y >= 0
+		and near.x < view.type_foot_w[_hq]
+		and near.y < view.type_foot_h[_hq]
 	)
 
 

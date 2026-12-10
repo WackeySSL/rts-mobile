@@ -100,10 +100,30 @@ func test_a_taken_origin_sends_it_to_the_first_accepted_tile_and_a_refusal_to_th
 	var first: Vector2i = _tile(_run(rebuild)[0])
 	assert_bool(first == _anchor).is_false()
 	assert_int(view.deploy_placement(row, first.x, first.y)).is_equal(Placement.Reason.OK)
-	_world.tick += 10  # The DEPLOY landed and was refused: the vehicle stands with no spot.
+	_world.tick += 10  # The DEPLOY landed and was refused: the vehicle stands on it with no spot.
+	_park(id, first)
 	var second: Vector2i = _tile(_run(rebuild)[0])
 	assert_bool(second == first).is_false()
 	assert_int(view.deploy_placement(row, second.x, second.y)).is_equal(Placement.Reason.OK)
+	# Refused once, passed over for good: a later refusal of the second leaves the first out too.
+	_world.tick += 10
+	_park(id, second)
+	var third: Vector2i = _tile(_run(rebuild)[0])
+	assert_bool(third == first or third == second).is_false()
+
+
+## A DEPLOY the sim dropped (the vehicle still in the factory's door) or one that stopped short of
+## the spot is no refusal: the next DEPLOY goes to the same tile, the old origin.
+func test_a_dropped_deploy_is_sent_again_to_the_same_tile() -> void:
+	var rebuild: AiRebuild = _rebuild("normal")
+	_run(rebuild)
+	_destroy_hq()
+	_vehicle()
+	assert_that(_tile(_run(rebuild)[0])).is_equal(_anchor)
+	assert_int(_run(rebuild).size()).is_equal(0)  # Not landed yet.
+	for _again: int in 3:
+		_world.tick += 10
+		assert_that(_tile(_run(rebuild)[0])).is_equal(_anchor)
 
 
 ## A vehicle on its way (a deploy cell set) gets no second DEPLOY.
@@ -244,3 +264,10 @@ func _queue_in_world(type: int) -> void:
 @warning_ignore("integer_division")
 func _tile(command: Command) -> Vector2i:
 	return Vector2i(command.target_x / 1000, command.target_y / 1000)
+
+
+## Puts the unit `id` on the centre of `tile`, as if it had driven there and stopped.
+func _park(id: int, tile: Vector2i) -> void:
+	var row: int = _world.index_of(id)
+	_world.pos_x[row] = tile.x * World.MILLI_PER_TILE + World.TILE_CENTRE
+	_world.pos_y[row] = tile.y * World.MILLI_PER_TILE + World.TILE_CENTRE
