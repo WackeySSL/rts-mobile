@@ -34,8 +34,12 @@ extends Resource
 @export var wave_jitter_ticks: int = 300
 ## From this tick every combat unit joins the waves (it ends stalemates).
 @export var all_in_tick: int = 8100
-## A group pulls back below this percent of its launch value, or when the enemy value near it passes
-## this percent of its own. 0 = never.
+## A wave pulls back below this percent of its launch value, or when the enemy value near it
+## passes this percent of its own. 0 = never. Only while the press is off (`press_trade_percent`
+## 0: Easy and the frozen files). With the press on (Normal, Hard) the two only make a beaten wave
+## hold (`AiPress.hold`), `collapse_percent` and `collapse_ratio_percent` below are what pull it
+## home, and `retreat_ratio_percent` still drives the recall of a wave to a threat at the base.
+## From `all_in_tick` no wave is pulled back at all (row 146).
 @export var retreat_percent: int = 25
 @export var retreat_ratio_percent: int = 350
 ## Unit control: a unit under this percent of its hp steps back (0 = never), and groups focus the
@@ -98,11 +102,11 @@ extends Resource
 ## The window round the goal, in percent of the defence radius, whose armed enemy buildings (seen
 ## or remembered) push the assembly point back out of their reach (0: none counted).
 @export var assembly_window_percent: int = 0
-## Press (AI2a, off by default): with `press_trade_percent` above 0 the retreat tests above are
-## dropped (winning or not) and only a collapse pulls the wave home: `collapse_percent` of the
-## launch value left, or the seen foes near it over `collapse_ratio_percent` of it while the wave
-## is not winning the trade (its kills, estimated from the view with `press_sight_margin_milli` off
-## each watcher's sight, under `press_trade_percent` of its losses; `AiPress`). 0 = off.
+## Press (AI2a, off by default): with `press_trade_percent` above 0 the retreat tests above no
+## longer pull the wave home (a beaten wave holds) and only a collapse does: `collapse_percent` of
+## the launch value left, or the seen foes near it over `collapse_ratio_percent` of it while the
+## wave is not winning the trade (its kills, estimated from the view with `press_sight_margin_milli`
+## off each watcher's sight, under `press_trade_percent` of its losses; `AiPress`). 0 = off.
 @export var press_trade_percent: int = 0
 @export var collapse_percent: int = 0
 @export var collapse_ratio_percent: int = 0
