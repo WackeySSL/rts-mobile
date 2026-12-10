@@ -586,6 +586,18 @@ is one of these fields.
   neither field and must play as before (default-off, as P271's rules). A data test names the two
   fields, pins their defaults and asserts Normal's file differs.
 
+  Note (2026-12-10, row 146; changes no accepted text above, the table keeps its history): the
+  `retreat_percent` / `retreat_ratio_percent` row's meaning ("a group pulls back") holds only while
+  the press is off (`press_trade_percent` 0: Easy and the frozen files). Since AI2a, Normal and Hard
+  play with the press on: the two fields only make a beaten wave hold (`AiPress.hold`), and
+  `retreat_ratio_percent` still drives the recall to a threat at the base. What pulls a wave home is
+  the collapse, `collapse_percent` / `collapse_ratio_percent` (Normal 30 / 200, Hard 15 / 175), and
+  from `all_in_tick` nothing pulls a wave back. So Hard's 50 / 300 is not "Hard's retreat". Measured
+  on main 4c6203d91 (balance run 48433882510, ladder-hard): Hard 45 waves, 0 retreats; Normal 66
+  waves, 18 retreats. Hard's first wave needs `wave_first_strength` 7000 and launches at about tick
+  7800-8000, so it is still marching when the all-in at 8100 turns the pull-back off (three traced
+  matches). The lead decided not to tune it (Hard vs Normal stands at 525 / 475).
+
 - **`OpponentDef extends AiDef`** (`game/ai/OpponentDef.gd`; `data/ai/opponent_fossil.tres`,
   `opponent_renew.tres`): one per faction.
   - **Inherited and used:** `id`, `hq_type`, `harvester_type`, `queue_target`, `place_stride_tiles`,
