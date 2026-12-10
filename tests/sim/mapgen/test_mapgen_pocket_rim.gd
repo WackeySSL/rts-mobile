@@ -167,6 +167,7 @@ func test_a_pocket_that_holds_a_bridge_becomes_water_by_a_lake() -> void:
 	_put(high.ground, 14, 8, MapFeatures.BRIDGE)
 	_run(high, _preset(), [Vector2i(14, 8), Vector2i(14, 9)])
 	assert_int(_at(high.levels, 14, 8)).is_equal(MapRelief.LOW)
+	assert_int(_at(high.ground, 14, 8)).is_equal(MapFeatures.ROCK)  # The bridge cell itself.
 	assert_int(_at(high.ground, 14, 9)).is_equal(MapFeatures.ROCK)
 
 
@@ -266,6 +267,8 @@ func test_the_second_pocket_fill_finds_nothing_when_the_repair_wrote_nothing() -
 				continue
 			checked += 1
 			var was: PackedByteArray = result.ground.duplicate()
+			var was_levels: PackedByteArray = result.levels.duplicate()
+			var was_water: PackedByteArray = result.water.duplicate()
 			var size: int = result.cols
 			var top: PackedByteArray = MapRelief.derive(result.levels, size, size)
 			var budget: MapBudget = MapBudget.make(10000000)
@@ -276,6 +279,8 @@ func test_the_second_pocket_fill_finds_nothing_when_the_repair_wrote_nothing() -
 			)
 			assert_bool(done).is_true()
 			assert_array(result.ground).is_equal(was)  # The skipped call would have found nothing,
+			assert_array(result.levels).is_equal(was_levels)
+			assert_array(result.water).is_equal(was_water)
 			assert_int(budget.visits).is_greater_equal(size * size * 4)  # and cost a round's walks.
 	assert_int(checked).is_greater(0)
 
@@ -330,3 +335,55 @@ func test_the_second_pocket_fill_runs_when_the_repair_wrote_something() -> void:
 	# Without a repair the second fill is skipped; with one it costs at least a round's walks.
 	var skipped: int = _visits(true)
 	assert_int(_visits(false) - skipped).is_greater_equal(SIZE * SIZE * 4)
+
+
+func test_a_tree_on_a_rim_cell_that_rises_goes_when_only_the_rim_rises() -> void:
+	var r: MapGen.Result = _map()
+	_plateau(r)
+	_put(r.levels, 9, 9, MapRelief.RAMP)
+	_put(r.ground, 14, 8, MapFeatures.WOODS)  # Foot units walk woods: the pocket holds it.
+	var preset: MapGenPresetDef = _preset()
+	preset.outline.raise_cells_max = 7  # The 8 cells are over the cap: only the rim rises.
+	_run(r, preset, [Vector2i(14, 8), Vector2i(15, 8), Vector2i(14, 9), Vector2i(15, 9)])
+	assert_int(_at(r.levels, 14, 8)).is_equal(MapRelief.HIGH)
+	assert_int(_at(r.ground, 14, 8)).is_equal(MapFeatures.GRASS)
+	assert_int(_at(r.levels, 15, 8)).is_equal(MapRelief.LOW)
+	assert_int(_at(r.ground, 15, 8)).is_equal(MapFeatures.ROCK)
+
+
+func test_a_house_inside_the_rock_of_a_rim_raise_becomes_rock_too() -> void:
+	var r: MapGen.Result = _map()
+	_plateau(r)
+	_put(r.levels, 9, 9, MapRelief.RAMP)
+	_put(r.ground, 15, 9, MapFeatures.HOUSE)  # Shut in by the pocket on every side.
+	var preset: MapGenPresetDef = _preset()
+	preset.outline.raise_cells_max = 7
+	var pocket: Array[Vector2i] = []
+	for y: int in range(8, 11):
+		for x: int in range(14, 17):
+			if x != 15 or y != 9:
+				pocket.append(Vector2i(x, y))
+	_run(r, preset, pocket)
+	assert_int(_at(r.levels, 14, 9)).is_equal(MapRelief.HIGH)  # The rim rose.
+	assert_int(_at(r.levels, 16, 9)).is_equal(MapRelief.LOW)
+	assert_int(_at(r.ground, 16, 9)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 15, 9)).is_equal(MapFeatures.ROCK)  # No hole left in the rock.
+	assert_bool(_mirrored(r)).is_true()
+
+
+func test_the_rim_raise_under_the_transpose_symmetry() -> void:
+	_sym = MapRelief.SYM_TRANSPOSE
+	var r: MapGen.Result = _map()
+	_plateau(r)
+	_put(r.levels, 9, 9, MapRelief.RAMP)
+	var preset: MapGenPresetDef = _preset()
+	preset.outline.raise_cells_max = 7
+	_run(r, preset, [Vector2i(14, 8), Vector2i(15, 8), Vector2i(14, 9), Vector2i(15, 9)])
+	for at: Vector2i in [Vector2i(14, 8), Vector2i(14, 9), Vector2i(8, 14), Vector2i(9, 14)]:
+		assert_int(_at(r.levels, at.x, at.y)).is_equal(MapRelief.HIGH)
+	for at: Vector2i in [Vector2i(15, 8), Vector2i(15, 9), Vector2i(8, 15), Vector2i(9, 15)]:
+		assert_int(_at(r.levels, at.x, at.y)).is_equal(MapRelief.LOW)
+		assert_int(_at(r.ground, at.x, at.y)).is_equal(MapFeatures.ROCK)
+	var mirrored: bool = _mirrored(r)
+	_sym = MapRelief.SYM_HALF_TURN
+	assert_bool(mirrored).is_true()
