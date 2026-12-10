@@ -22,6 +22,13 @@ extends PanelContainer
 ## rect and the scope's corner leave, and what does not fit drops (the numbers, then the word; the
 ## triangle and the red edge stay). That room is never part of the pill's minimum size: a Control
 ## does not shrink below it, so the layout's cap would no longer work.
+## The clock and the unit count (P618, ADR 0049 answer 7 A) follow the power: the match time
+## ("12:48", from the snapshot's tick, so a pause stops it) and the local player's units against the
+## rules' cap ("42/75", mobile rows and squads aboard, as `ProductionSpawn.mobile_rows` counts),
+## each a glyph and fixed digit slots that are written only when the reading changes (the clock once
+## a second, the count when it moves; ADR 0049 section 9). They take no touch. They show only where
+## the top row has room: the pill asks the layout for them, and when the rect it gets is narrower
+## both go and it asks again without them, measured and never by orientation.
 
 signal menu_pressed
 signal low_power_started  ## The power turned low (not on every refresh while it stays low).
@@ -78,6 +85,10 @@ const CHIP_GAIN_VARIATION: StringName = &"EconomyChipGain"
 const PULSE_MS: float = 1400.0
 const PULSE_STEPS: int = 6
 const CHIP_GAP_DP: float = 4.0  ## Between the pill and the chip under its credits.
+const CLOCK_GLYPH: String = "glyph_time"
+const COUNT_GLYPH: String = "glyph_all_army"
+const CLOCK_SLOTS: int = 4  ## "mm:ss": a match of an hour or more widens the clock by a digit once.
+const FIT_SLACK_DP: float = 0.5  ## What rounding may take of the room the readings asked for.
 
 @export var runner: MatchRunner
 @export var safe_area: SafeAreaMargin  ## Its gap is the safe rect's (ADR 0025 section 2).
@@ -125,6 +136,14 @@ var _count_total: float = 1.0  ## Its whole time, as it was when it began.
 var _written: int = 0  ## The number the credits row shows (it starts at "0").
 var _chip_amount: int = 0  ## The change the chip shows, signed.
 var _chip_ms: float = 0.0  ## Frame time left of the chip.
+var _clock_area: HBoxContainer = HBoxContainer.new()  ## The clock's glyph and digits.
+var _clock: DigitRow = DigitRow.new()
+var _clock_glyph: TextureRect
+var _count_area: HBoxContainer = HBoxContainer.new()  ## The unit count's glyph and digits.
+var _count: DigitRow = DigitRow.new()
+var _count_glyph: TextureRect
+var _readings_fit: bool = true  ## The layout gave the clock and the count their room.
+var _reading: Vector3i = Vector3i(-1, -1, -1)  ## Seconds, own units and the cap on screen.
 
 
 ## A part of the pill that takes a tap: a press and a release on it, by the same finger.
@@ -180,6 +199,11 @@ func _ready() -> void:
 	_power_glyph = _fill_area(_power_tap, "PowerTap", "PowerGlyph", "glyph_power")
 	_power_tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_bar()
+	_count_glyph = _fill_reading(_count_area, "UnitCount", COUNT_GLYPH, _count)
+	_clock_glyph = _fill_reading(_clock_area, "MatchClock", CLOCK_GLYPH, _clock)
+	_clock.slots = CLOCK_SLOTS
+	_clock.set_text(clock_text(0))
+	_count.set_text("0/0")
 	_credits.set_text("0")
 	_numbers.set_text("0/0")
 	for tap: TapArea in [_credits_tap, _power_tap]:
@@ -201,6 +225,10 @@ func _notification(what: int) -> void:
 				_bar,
 				_chip,
 				_chip_text,
+				_clock,
+				_clock_area,
+				_count,
+				_count_area,
 				_credits,
 				_credits_tap,
 				_divider,
@@ -250,6 +278,7 @@ func refresh() -> void:
 	if numbers != _shown:
 		_shown = numbers
 		_show(numbers.y, numbers.z)
+	_show_reading(snap, player)
 	if card != null and card.visible:
 		card.show_from(snap, player, _ring.per_minute())
 
@@ -265,6 +294,8 @@ func set_menu_shown(shown: bool) -> void:
 func _show_base() -> void:
 	_credits_tap.visible = feed.base_shown
 	_power_tap.visible = feed.base_shown
+	_clock_area.visible = feed.base_shown and _readings_fit
+	_count_area.visible = feed.base_shown and _readings_fit
 	_pill_min.min_dp = HudCorners.PILL_DP if feed.base_shown else Vector2(0.0, HudCorners.PILL_DP.y)
 	set_menu_shown(_menu.visible)
 	place()
@@ -283,7 +314,9 @@ func place() -> void:
 		return
 	var dp: float = UiScale.base_px_per_dp()
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
-	shown.pill_width = _wanted_dp()
+	var readings_dp: float = _readings_dp()
+	var base_dp: float = _wanted_dp() - (readings_dp if _clock_area.visible else 0.0)
+	shown.pill_width = base_dp + readings_dp if _power_tap.visible else base_dp
 	shown.menu_only = not _power_tap.visible
 	shown.drawer = feed != null and feed.state.is_open(HudState.Unfold.DRAWER)
 	shown.card = card != null and card.visible
@@ -296,6 +329,14 @@ func place() -> void:
 	var rects: Dictionary[StringName, Rect2] = HudCorners.place(
 		safe, HudLayout.is_portrait(), dp, false, shown
 	)
+	var fits: bool = (
+		_power_tap.visible
+		and rects[HudCorners.PILL].size.x >= (shown.pill_width - FIT_SLACK_DP) * dp
+	)
+	if not fits and shown.pill_width != base_dp:
+		shown.pill_width = base_dp
+		rects = HudCorners.place(safe, HudLayout.is_portrait(), dp, false, shown)
+	_fit_readings(fits)
 	position = rects[HudCorners.PILL].position
 	size = rects[HudCorners.PILL].size
 	if shown.card and rects.has(HudCorners.CARD):
@@ -489,6 +530,30 @@ func _fill_area(tap: TapArea, area_name: String, glyph_name: String, icon: Strin
 	tap.name = area_name
 	_min_dp(tap, Vector2(TAP_DP, TAP_DP))
 	_line.add_child(tap)
+	var glyph: TextureRect = _glyph(glyph_name, icon)
+	tap.add_child(glyph)
+	return glyph
+
+
+## One reading (P618): `<reading_name>Area` holds `<reading_name>Glyph` and the digits `row`
+## (`<reading_name>`, the credits' look; a name the HUD has once only: the command bar has a
+## "Count"). It takes no touch, so it needs no 48 dp.
+func _fill_reading(
+	area: HBoxContainer, reading_name: String, icon: String, row: DigitRow
+) -> TextureRect:
+	area.name = reading_name + "Area"
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_line.add_child(area)
+	var glyph: TextureRect = _glyph(reading_name + "Glyph", icon)
+	area.add_child(glyph)
+	row.name = reading_name
+	row.variation = &"NumberLabel"
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	area.add_child(row)
+	return glyph
+
+
+func _glyph(glyph_name: String, icon: String) -> TextureRect:
 	var glyph: TextureRect = TextureRect.new()
 	glyph.name = glyph_name
 	glyph.texture = load(ICON_ART % icon)
@@ -497,8 +562,70 @@ func _fill_area(tap: TapArea, area_name: String, glyph_name: String, icon: Strin
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_min_dp(glyph, Vector2(GLYPH_DP, GLYPH_DP))
-	tap.add_child(glyph)
 	return glyph
+
+
+## The width the clock and the count add to the line, in dp, shown or not.
+func _readings_dp() -> float:
+	var gap: float = _line.get_theme_constant(&"separation")
+	var px: float = 0.0
+	for area: HBoxContainer in [_clock_area, _count_area]:
+		px += area.get_combined_minimum_size().x + gap
+	return px / UiScale.base_px_per_dp()
+
+
+## The clock and the count show when the layout gave them their room (and the base shows). A change
+## moves the line's minimum size, so `place` runs again and asks without (or with) them.
+func _fit_readings(fits: bool) -> void:
+	if fits == _readings_fit and _clock_area.visible == fits:
+		return
+	_readings_fit = fits
+	_clock_area.visible = fits
+	_count_area.visible = fits
+
+
+## The clock and the count from the published snapshot, written only when they change.
+@warning_ignore("integer_division")
+func _show_reading(snap: MatchSnapshot, player: int) -> void:
+	var reading: Vector3i = Vector3i(
+		snap.tick / Sim.TICK_RATE, own_units(snap, player), snap.unit_cap
+	)
+	if reading == _reading:
+		return
+	if reading.x != _reading.x:
+		_clock.set_text(clock_text(reading.x))
+	if reading.z != _reading.z:
+		_count.slots = 2 * str(reading.z).length()  # "n/cap" never wider than "cap/cap".
+		_count.refit()
+	if reading.y != _reading.y or reading.z != _reading.z:
+		_count.set_text("%d/%d" % [reading.y, reading.z])
+	_reading = reading
+
+
+## The match time as the pause card shows it: minutes, then two digits of seconds ("12:48").
+@warning_ignore("integer_division")
+static func clock_text(seconds: int) -> String:
+	return "%d:%02d" % [seconds / 60, seconds % 60]
+
+
+## The units of `player` that count toward the rules' `unit_cap`: its rows that can move (type
+## speed above 0, tankers among them) and its squads aboard a carrier, as the sim counts them
+## (`ProductionSpawn.mobile_rows`). It runs on a new snapshot only (15 times a second at most).
+static func own_units(snap: MatchSnapshot, player: int) -> int:
+	var owners: PackedInt32Array = snap.owner
+	var types: PackedInt32Array = snap.type_index
+	var speeds: PackedInt32Array = snap.type_speed
+	var count: int = 0
+	for row: int in owners.size():
+		if owners[row] == player and speeds[types[row]] > 0:
+			count += 1
+	# A squad boards only a carrier of its own player (`Carry`), so the carrier's owner is the squad's.
+	var carriers: PackedInt32Array = snap.pass_carrier
+	for at: int in mini(snap.pass_count, carriers.size()):
+		var carrier: int = snap.index_of(carriers[at])
+		if carrier >= 0 and owners[carrier] == player:
+			count += 1
+	return count
 
 
 func _build_bar() -> void:
@@ -565,6 +692,8 @@ func _show(made: int, used: int) -> void:
 func _tint() -> void:
 	_credits_glyph.modulate = get_theme_color(&"money", TOKENS)
 	_power_glyph.modulate = get_theme_color(&"danger" if _low else &"money", TOKENS)
+	for glyph: TextureRect in [_clock_glyph, _count_glyph]:
+		glyph.modulate = get_theme_color(&"text_dim", TOKENS)
 
 
 ## The text of the bar changed its size (a number, the theme): the pill asks again, and the text
@@ -595,12 +724,12 @@ func _apply_dp() -> void:
 	_line.add_theme_constant_override(
 		"separation", roundi(UiScale.dp(TIGHT_LINE_GAP_DP if tight else GAP_DP))
 	)
-	for tap: TapArea in [_credits_tap, _power_tap]:
+	for tap: HBoxContainer in [_credits_tap, _power_tap, _clock_area, _count_area]:
 		tap.add_theme_constant_override(
 			"separation", roundi(UiScale.dp(TIGHT_TAP_GAP_DP if tight else GAP_DP))
 		)
 	var glyph_dp: float = TIGHT_GLYPH_DP if tight else GLYPH_DP
-	for glyph: TextureRect in [_credits_glyph, _power_glyph]:
+	for glyph: TextureRect in [_credits_glyph, _power_glyph, _clock_glyph, _count_glyph]:
 		(glyph.get_child(0) as DpMinSize).min_dp = Vector2(glyph_dp, glyph_dp)
 	_divider.visible = _menu.visible and not _is_tight()
 	_menu.add_theme_constant_override("icon_max_width", roundi(UiScale.dp(MENU_ICON_DP)))

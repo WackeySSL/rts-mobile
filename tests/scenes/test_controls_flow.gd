@@ -45,7 +45,7 @@ const EMPTY_BOX_PORTRAIT: Rect2 = Rect2(80, 372, 220, 120)
 ## The middle of a pinch, clear of the tanks and the HUD, above the block: the fingers go 170 px
 ## either side, so flat they stay left of the build sidebar, and upright above the band. The pinch
 ## keeps the world point under it, so the camera centre follows a zoom (and stays in the map).
-const PINCH_CENTRE: Vector2 = Vector2(800, 100)
+const PINCH_CENTRE: Vector2 = Vector2(800, 300)  # Under the top row: the pill grows there (P618).
 const PINCH_CENTRE_PORTRAIT: Vector2 = Vector2(360, 420)
 ## The tanks at the top of the diamond, c + r <= 2 (world y 432 to 480; the next ones are at 504),
 ## and the world rect that holds exactly them, once the box has been raised by the light tank's pick

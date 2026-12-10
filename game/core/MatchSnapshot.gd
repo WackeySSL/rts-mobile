@@ -256,7 +256,8 @@ const NOT_COPIED: Array[StringName] = [
 ## the end of the match (ADR 0018 section
 ## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
 ## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
-## and the map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5).
+## the unit cap the pill's count reads (P618), and the map's symmetry that turns a building's exit
+## and dock for Placement (ADR 0060 section 5).
 ## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
 ## local player.
 const COPIED_SCALARS: Array[StringName] = [
@@ -266,6 +267,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"winner",
 	&"build_reach_tiles",
 	&"building_cap",
+	&"unit_cap",
 	&"construct_refund_percent",
 	&"construction_sites_max",
 	&"sell_refund_percent",
@@ -557,6 +559,7 @@ var reveal: PackedInt32Array = PackedInt32Array()
 ## The rule ints Placement.reason reads (RulesDef).
 var build_reach_tiles: int = 0
 var building_cap: int = 0
+var unit_cap: int = 0  ## The most mobile rows a player may have: the pill's count "n/cap" (P618).
 ## The ramp rule ints (ADR 0055 section 6, RulesDef): the clearance the ghost marks, the widths and
 ## the length a ramp has.
 var ramp_clearance_tiles: int = 0
@@ -718,6 +721,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	winner = world.winner
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
+	unit_cap = world.unit_cap
 	ramp_clearance_tiles = world.ramp_clearance_tiles
 	ramp_width_min = world.ramp_width_min
 	ramp_width_max = world.ramp_width_max

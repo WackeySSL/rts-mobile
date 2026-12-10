@@ -669,6 +669,12 @@ id = &"the-screen-in-battle-credits-flash"
 title = "Credits going up and down"
 body = "When you spend credits, a red minus number shows under your credits and the number counts down. When you earn credits, a green plus number shows. Changes close together add up in one chip."
 
+[sub_resource type="Resource" id="e_battle_clock"]
+script = ExtResource("3_ent")
+id = &"the-screen-in-battle-clock"
+title = "Time and units"
+body = "Where there is room, the pill also shows the match time and your units. The hourglass shows minutes and seconds and stops while the game is paused. The soldier shows how many units you have and the most you may have. Tankers count, and so do squads in a carrier. At the most, a new unit waits in its building until you lose one. On the narrowest phones held upright, they are left out."
+
 [sub_resource type="Resource" id="e_commander_voice"]
 script = ExtResource("3_ent")
 id = &"the-screen-in-battle-commander-voice"
@@ -680,7 +686,7 @@ script = ExtResource("2_sec")
 id = &"the-screen-in-battle"
 title = "The screen in battle"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_commander_voice")])
+entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), SubResource("e87"), SubResource("e88"), SubResource("e_battle_clock"), SubResource("e_commander_voice")])
 
 [sub_resource type="Resource" id="e89"]
 script = ExtResource("3_ent")

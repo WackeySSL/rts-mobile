@@ -25,6 +25,13 @@ const GAP_DP: float = 8.0
 const PILL_DP: Vector2 = Vector2(200.0, 48.0)  ## The pill's least width and its height.
 ## 320 before the menu button (P124), which takes 52 dp of the pill (48 and its divider).
 const PILL_MAX_DP: float = 372.0
+## What the pill's clock and unit count (P618) may add past `PILL_MAX_DP`: two 24 dp glyphs, their
+## gaps, "12:48" and "75/75" in the number face, where the top row keeps its other parts' room
+## (`_readings_end`).
+const READINGS_DP: float = 160.0
+## A 48 dp square and a gap each side: the guide's folded tab (`GuideDock.tab_slot`), which the
+## readings leave free at the end of the top row.
+const TAB_KEEP_DP: float = 64.0
 const SCOPE_DP: float = 56.0
 const BUILD_DP: float = 64.0
 const READY_DP: Vector2 = Vector2(112.0, 48.0)
@@ -165,6 +172,8 @@ static func place(
 	var room: float = minf(PILL_MAX_DP, edge - GAP_DP)
 	var least: float = shown.pill_width if shown.menu_only else PILL_DP.x
 	var pill_w: float = minf(maxf(shown.pill_width, least), room)
+	if not shown.menu_only and shown.pill_width > pill_w:
+		pill_w = maxf(pill_w, _readings_end(shown.pill_width, edge, portrait, side))
 	out[PILL] = Rect2(0.0, 0.0, pill_w, PILL_DP.y)
 	if bar_on:
 		out[BAR] = _bar(w, h, portrait, shown, open, side)
@@ -199,6 +208,23 @@ static func place(
 		var x: float = w - r.position.x - r.size.x if mirror else r.position.x
 		result[key] = Rect2(safe.position + Vector2(x, r.position.y) * dp, r.size * dp)
 	return result
+
+
+## The readings' room (P618): where a pill asks past `PILL_MAX_DP` (only its clock and count do), it
+## may grow by up to `READINGS_DP` while the top row up to `edge` keeps what stands or may stand
+## there: the guide tab's square (`TAB_KEEP_DP`), and sideways the attack toast's whole line
+## (`TOAST_W_DP.x` and a gap; upright it stands under the scope) or, with the side panel open, the
+## panel's close handle instead (the toast then has its own place under the top line). So the toast,
+## the full map and the tab keep their rules and their room, and where the readings fit beside the
+## open panel the pill keeps its rect when the drawer opens (Michael, 2026-11-05). Where the row is
+## short the pill keeps its old width and drops the readings (`EconomyPill`).
+static func _readings_end(wanted: float, edge: float, portrait: bool, side: bool) -> float:
+	var keep: float = TAB_KEEP_DP
+	if side:
+		keep += CLOSE_DP
+	elif not portrait:
+		keep += TOAST_W_DP.x + GAP_DP
+	return minf(minf(wanted, PILL_MAX_DP + READINGS_DP), edge - GAP_DP - keep)
 
 
 ## The enemy sweep's badge (P235): the right column's next part up, a gap above its topmost part
