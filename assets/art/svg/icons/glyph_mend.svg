@@ -7,12 +7,10 @@
   <polygon points="22,93 64,78 106,93 64,108" fill="#FFFFFF"/>
   <polygon points="22,95 64,110 64,116 22,101" fill="#BFBFBF"/>
   <polygon points="106,95 64,110 64,116 106,101" fill="#BFBFBF"/>
-  <!-- the spanner, upright, scaled to 0.94 so that its foot meets the plate's top face -->
-  <g transform="translate(3.84 -3.9) scale(0.94)">
-    <path d="M55 10.5 V30 A9 9 0 0 0 73 30 V10.5 A27 27 0 0 1 76 60.7 V100 H52 V60.7 A27 27 0 0 1 55 10.5 Z" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="8" stroke-linejoin="round"/>
-    <path d="M55 10.5 V30 A9 9 0 0 0 73 30 V10.5 A27 27 0 0 1 76 60.7 V100 H52 V60.7 A27 27 0 0 1 55 10.5 Z" fill="#FFFFFF"/>
-    <!-- shade on the right flank of the handle and the head's lower right -->
-    <path d="M68 62 H76 V100 H68 Z" fill="#BFBFBF"/>
-    <path d="M85 42 A27 27 0 0 1 76 60.7 L68 62 A24 24 0 0 0 82 46 Z" fill="#BFBFBF"/>
-  </g>
+  <!-- the spanner, upright, its foot meeting the plate's top face -->
+  <path d="M55.5 6 V24.3 A8.5 8.5 0 0 0 72.5 24.3 V6 A25.4 25.4 0 0 1 75.3 53.2 V90.1 H52.7 V53.2 A25.4 25.4 0 0 1 55.5 6 Z" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="7.5" stroke-linejoin="round"/>
+  <path d="M55.5 6 V24.3 A8.5 8.5 0 0 0 72.5 24.3 V6 A25.4 25.4 0 0 1 75.3 53.2 V90.1 H52.7 V53.2 A25.4 25.4 0 0 1 55.5 6 Z" fill="#FFFFFF"/>
+  <!-- shade on the right flank of the handle and the head's lower right -->
+  <path d="M67.8 54.4 H75.3 V90.1 H67.8 Z" fill="#BFBFBF"/>
+  <path d="M83.7 35.6 A25.4 25.4 0 0 1 75.3 53.2 L67.8 54.4 A22.6 22.6 0 0 0 80.9 39.3 Z" fill="#BFBFBF"/>
 </svg>
