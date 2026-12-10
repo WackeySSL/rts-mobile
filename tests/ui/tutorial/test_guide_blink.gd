@@ -46,6 +46,16 @@ func test_the_theme_resolves_the_guide_tokens_and_the_see_through_card() -> void
 	var through: StyleBoxFlat = theme.get_stylebox(&"panel", &"GuideCardThrough") as StyleBoxFlat
 	var plate: StyleBoxFlat = theme.get_stylebox(&"panel", &"PauseCard") as StyleBoxFlat
 	assert_float(through.bg_color.a).is_less(plate.bg_color.a)
+	# P612: the see-through card in the objectives panel's look (ADR 0049 section 3, the Treadline
+	# read-out's scrim plate): square, on the ground colour, its token border at 60 %.
+	for corner: int in [CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT]:
+		assert_int(through.get_corner_radius(corner)).is_equal(0)
+	var ground: Color = theme.get_color(&"ground", &"HudTokens")
+	assert_that(Color(through.bg_color, 1.0)).is_equal(ground)
+	var border: Color = theme.get_color(&"border", &"HudTokens")
+	assert_that(Color(through.border_color, 1.0)).is_equal(border)
+	assert_float(through.border_color.a).is_equal_approx(0.6, 0.001)
+	assert_int(through.border_width_left).is_equal(1)
 
 
 ## Stops the engine from stepping the blink and resets it to its start: the tests step it by hand.
