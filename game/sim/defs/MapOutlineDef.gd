@@ -31,6 +31,9 @@ extends Resource
 ## Row 154: the most cells of a pocket (and its mirror) `MapPockets` fills with plateau, woods or
 ## water instead of rock; a larger one (a whole region no start reaches) stays rock.
 @export var pocket_cells_max: int = 400
+## Row 155: the most cells of a pocket (mirror half included, counted as `pocket_cells_max` is) that
+## may rise whole; a larger one may only raise its rim (the cells beside the plateau).
+@export var raise_cells_max: int = 40
 ## O5: turns per 1000 outline edges, least, on a blob of `blob_cells` cells or more.
 @export var turn_permille_min: int = 300
 
@@ -55,6 +58,7 @@ func problems() -> PackedStringArray:
 		"grow_clear": Vector3i(grow_clear, 1, 6),
 		"grow_woods_permille_max": Vector3i(grow_woods_permille_max, 0, 1000),
 		"pocket_cells_max": Vector3i(pocket_cells_max, 0, 4000),
+		"raise_cells_max": Vector3i(raise_cells_max, 0, 4000),
 	}
 	for key: String in spans:
 		var span: Vector3i = spans[key]

@@ -26,6 +26,10 @@ const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 ## window, the unit the pass's own tries are charged in (`_grow` charges a try per cell).
 const WINDOW_COST: int = 9
 
+## The reach of a ramp frame's keep-clear ring: the frame's own ring and nothing wider. Structural
+## (the shape of a frame), not a balance number, so it is not data (rule 5 is for balance).
+const FRAME_REACH: int = 1
+
 
 ## What stays true across the rounds and both calls of one `MapCheck.run`, made when first needed:
 ## the cells options 1 to 3 may not cover (starts, ore and ramp frames do not change while pockets
@@ -119,7 +123,7 @@ static func _keep_clear(
 	if preset.outline == null:
 		cache.keep.resize(n * n)
 	else:
-		cache.keep = MapOutline.keep_clear(r, preset)
+		cache.keep = MapOutline.keep_clear(r, preset, FRAME_REACH)  # A ramp frame needs its ring only.
 	return true
 
 
@@ -165,11 +169,13 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 	var plateau: bool = false
 	var scrub: bool = false
 	var wet: bool = false
+	var span: bool = false  # Holds a bridge: only water may cover it.
 	var inside: Dictionary[int, bool] = {}  # alloc-ok
 	for c: int in low:
 		inside[c] = true
 	for c: int in low:
-		free = free and ctx.cache.keep[c] == 0 and r.ground[c] != MapFeatures.BRIDGE
+		free = free and ctx.cache.keep[c] == 0
+		span = span or r.ground[c] == MapFeatures.BRIDGE
 		for dir: int in 4:
 			var x: int = c % n + _DX8[dir]
 			var y: int = c / n + _DY8[dir]
@@ -179,11 +185,34 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 			plateau = plateau or r.levels[next] == MapRelief.HIGH
 			scrub = scrub or r.ground[next] == MapFeatures.WOODS
 			wet = wet or (r.ground[next] == MapFeatures.WATER and r.water[next] == 1)
-	if free and plateau and _plateau_grid(ctx):
-		if ctx.budget.charge(low.size() * WINDOW_COST) and _raise(r, low, ctx.cache.plateau, def):
+	if free and plateau and not span and _plateau_grid(ctx):
+		var whole: bool = low.size() <= def.raise_cells_max  # A bigger pocket only raises its rim.
+		if (
+			whole
+			and ctx.budget.charge(low.size() * WINDOW_COST)
+			and _raise(r, low, ctx.cache.plateau, def, ctx.budget)
+		):
+			_bare(r, low)
 			_cliffs(ctx, low)
 			return
-	if free and scrub and ctx.move == World.MoveClass.TRACKED:
+		# Refused whole, or over `raise_cells_max`: only the cells beside the plateau rise, the
+		# inside stays rock.
+		var rim: PackedInt32Array = (
+			_rim(r, low) if ctx.budget.charge(low.size() * 8) else PackedInt32Array()
+		)  # alloc-ok
+		var more: bool = not rim.is_empty() and rim.size() < low.size()
+		if more and ctx.budget.charge(rim.size() * WINDOW_COST):
+			if _raise(r, rim, ctx.cache.plateau, def, ctx.budget):
+				_bare(r, rim)
+				_cliffs(ctx, rim)
+				var rocked: PackedInt32Array = PackedInt32Array()  # alloc-ok
+				for c: int in low:
+					if r.levels[c] == MapRelief.LOW:
+						r.ground[c] = MapFeatures.ROCK
+						rocked.append(c)  # alloc-ok
+				_absorb(ctx, rocked)
+				return
+	if free and scrub and not span and ctx.move == World.MoveClass.TRACKED:
 		for c: int in low:
 			r.ground[c] = MapFeatures.WOODS
 		return
@@ -192,6 +221,13 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 	for c: int in low:
 		r.ground[c] = MapFeatures.ROCK
 	_absorb(ctx, low)
+
+
+## Woods are made on low ground only: a tree on a cell that rose goes.
+static func _bare(r: MapGen.Result, raised: PackedInt32Array) -> void:
+	for c: int in raised:
+		if r.ground[c] == MapFeatures.WOODS:
+			r.ground[c] = MapFeatures.GRASS
 
 
 ## Derives `ctx.top` again for the cells raised (`low`) and the cells round them: a plateau cell
@@ -221,6 +257,20 @@ static func _cliffs(ctx: _Fill, low: PackedInt32Array) -> void:
 				):
 					ctx.top[cell] = MapRelief.CLIFF
 	ctx.budget.charge(low.size() * 81)
+
+
+## The cells of `low` with a plateau cell among their 8 neighbours.
+static func _rim(r: MapGen.Result, low: PackedInt32Array) -> PackedInt32Array:
+	var n: int = r.cols
+	var out: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	for c: int in low:
+		for dir: int in 8:
+			var x: int = c % n + _DX8[dir]
+			var y: int = c / n + _DY8[dir]
+			if x >= 0 and y >= 0 and x < n and y < n and r.levels[y * n + x] == MapRelief.HIGH:
+				out.append(c)  # alloc-ok
+				break
+	return out
 
 
 ## The raised grid (1 off low ground), made once per cache. False when the budget ran out.
@@ -272,27 +322,35 @@ static func _absorb(ctx: _Fill, low: PackedInt32Array) -> void:
 				todo.append(h)  # alloc-ok
 
 
-## Raises the cells to plateau when that makes no plateau top (every raised cell, and every
-## plateau cell beside them, keeps a low neighbour: a cliff), no corner touch and keeps the raised
-## outline in the 37 patterns and its runs short (`grid`: 1 on raised ground); else nothing.
+## Raises the cells to plateau when that leaves no plateau top without a ramp, no corner touch, and
+## the raised outline in the 37 patterns with short runs (`grid`: 1 on raised ground); else nothing.
+## A plateau top (a plateau cell with no low neighbour) the raise makes is fine when it joins a top
+## that was there (`MapRelief` asks each group of tops for a ramp, and that one has it).
 static func _raise(
-	r: MapGen.Result, low: PackedInt32Array, grid: PackedByteArray, def: MapOutlineDef
+	r: MapGen.Result,
+	low: PackedInt32Array,
+	grid: PackedByteArray,
+	def: MapOutlineDef,
+	budget: MapBudget
 ) -> bool:
 	var n: int = r.cols
+	var was: Dictionary[int, bool] = {}  # alloc-ok
+	for c: int in low:
+		for d: int in 9:
+			var x: int = c % n + (_DX8[d] if d < 8 else 0)
+			var y: int = c / n + (_DY8[d] if d < 8 else 0)
+			if x >= 0 and y >= 0 and x < n and y < n and not was.has(y * n + x):
+				was[y * n + x] = _top(r, y * n + x)
 	for c: int in low:
 		r.levels[c] = MapRelief.HIGH
 	var ok: bool = true
-	for c: int in low:
-		for dir: int in 8:
-			var x: int = c % n + _DX8[dir]
-			var y: int = c / n + _DY8[dir]
-			if x >= 0 and y >= 0 and x < n and y < n:
-				ok = ok and _cliff(r, y * n + x) and not _pinched(r, x, y)
-		ok = ok and _cliff(r, c) and not _pinched(r, c % n, c / n)
+	for cell: int in was:
+		ok = ok and not _pinched(r, cell % n, cell / n)
 	for c: int in low:
 		grid[c] = 1
 	for c: int in low:
 		ok = ok and MapOutline._clean(grid, n, c, def)  # The outline stays in the patterns.
+	ok = ok and _tops_joined(r, was, budget)  # The dearest check last: only a raise that passed.
 	if not ok:
 		for c: int in low:
 			r.levels[c] = MapRelief.LOW
@@ -300,17 +358,136 @@ static func _raise(
 	return ok
 
 
-## Whether the cell is not plateau, or a plateau cell with a low 8-neighbour.
-static func _cliff(r: MapGen.Result, cell: int) -> bool:
+## Whether every plateau top the raise made (`was`: the window cells, true where one was a top
+## before) is 4-joined, through new tops, to a top that was there and whose group has a ramp (a
+## cell of it beside a RAMP cell, as `MapRelief` asks of every group of tops). One scan finds the
+## new tops beside a ramped old top, one flood spreads from them over the new tops. Charged per
+## cell looked at: the neighbour reads of each scanned and each popped cell, and `_top_of` reads.
+static func _tops_joined(r: MapGen.Result, was: Dictionary[int, bool], budget: MapBudget) -> bool:
+	var n: int = r.cols
+	var tops: Dictionary[int, bool] = {}  # alloc-ok: `_top` of the cells read, levels are fixed here
+	var fresh: Dictionary[int, bool] = {}  # alloc-ok
+	var order: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	for cell: int in was:
+		if not was[cell] and _top_of(r, tops, cell, budget):
+			fresh[cell] = true
+			order.append(cell)  # alloc-ok
+	var ramped: Dictionary[int, bool] = {}  # alloc-ok: the old tops looked at, true with a ramp
+	var joined: Dictionary[int, bool] = {}  # alloc-ok
+	var queue: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	for t: int in order:
+		if not budget.charge(4):
+			return false
+		for dir: int in 4:
+			var x: int = t % n + _DX8[dir]
+			var y: int = t / n + _DY8[dir]
+			if x < 0 or y < 0 or x >= n or y >= n:
+				continue
+			var next: int = y * n + x
+			var old: bool = was[next] if was.has(next) else _top_of(r, tops, next, budget)
+			if (
+				old
+				and _top_of(r, tops, next, budget)
+				and _ramped(r, was, tops, next, ramped, budget)
+			):
+				if not joined.has(t):
+					joined[t] = true
+					queue.append(t)  # alloc-ok
+				break
+	var at: int = 0
+	while at < queue.size():
+		if not budget.charge(4):
+			return false
+		var t: int = queue[at]
+		at += 1
+		for dir: int in 4:
+			var x: int = t % n + _DX8[dir]
+			var y: int = t / n + _DY8[dir]
+			if x < 0 or y < 0 or x >= n or y >= n:
+				continue
+			var next: int = y * n + x
+			if fresh.has(next) and not joined.has(next):
+				joined[next] = true
+				queue.append(next)  # alloc-ok
+	return not budget.exceeded and joined.size() == fresh.size()
+
+
+## Whether the group of old tops (4-joined, not made by this raise) of `cell` has a RAMP cell
+## beside one of its cells; `seen` remembers every cell looked at and the answer for its group. The
+## walk ends at the first ramp: the cells it did not reach are asked again, with the same answer.
+static func _ramped(
+	r: MapGen.Result,
+	was: Dictionary[int, bool],
+	tops: Dictionary[int, bool],
+	cell: int,
+	seen: Dictionary[int, bool],
+	budget: MapBudget
+) -> bool:
+	if seen.has(cell):
+		return seen[cell]
+	var n: int = r.cols
+	var group: PackedInt32Array = PackedInt32Array([cell])  # alloc-ok
+	var found: bool = false
+	var at: int = 0
+	seen[cell] = false
+	while at < group.size() and not found:  # One ramp answers for the whole group.
+		if not budget.charge(4):  # The 4 neighbour levels; `_top_of` charges its own reads.
+			found = false
+			break
+		var c: int = group[at]
+		at += 1
+		for dir: int in 4:
+			var x: int = c % n + _DX8[dir]
+			var y: int = c / n + _DY8[dir]
+			if x < 0 or y < 0 or x >= n or y >= n:
+				continue
+			var next: int = y * n + x
+			found = found or r.levels[next] == MapRelief.RAMP
+			var old: bool = was[next] if was.has(next) else _top_of(r, tops, next, budget)
+			if old and _top_of(r, tops, next, budget) and not seen.has(next):
+				seen[next] = false
+				group.append(next)  # alloc-ok
+	for c: int in group:
+		seen[c] = found
+	return found
+
+
+## `_top` of the cell, read once per `tops` (the memo of one `_tops_joined` call: the levels do not
+## change while it runs). The first read is charged the cells it read (its own level, then each
+## neighbour up to the first low one), a repeat 1.
+static func _top_of(
+	r: MapGen.Result, tops: Dictionary[int, bool], cell: int, budget: MapBudget
+) -> bool:
+	if tops.has(cell):
+		budget.charge(1)
+		return tops[cell]
+	var n: int = r.cols
+	var top: bool = r.levels[cell] == MapRelief.HIGH
+	var reads: int = 1
+	if top:
+		for dir: int in 8:
+			reads += 1
+			var x: int = cell % n + _DX8[dir]
+			var y: int = cell / n + _DY8[dir]
+			if x >= 0 and y >= 0 and x < n and y < n and r.levels[y * n + x] == MapRelief.LOW:
+				top = false
+				break
+	budget.charge(reads)
+	tops[cell] = top
+	return top
+
+
+## Whether the cell is a plateau top: plateau with no low neighbour (what `derive` leaves HIGH).
+static func _top(r: MapGen.Result, cell: int) -> bool:
 	var n: int = r.cols
 	if r.levels[cell] != MapRelief.HIGH:
-		return true
+		return false
 	for dir: int in 8:
 		var x: int = cell % n + _DX8[dir]
 		var y: int = cell / n + _DY8[dir]
 		if x >= 0 and y >= 0 and x < n and y < n and r.levels[y * n + x] == MapRelief.LOW:
-			return true
-	return false
+			return false
+	return true
 
 
 ## Whether two plateau cells meet only at a corner in one of the 2 x 2 blocks of (x, y).
@@ -407,6 +584,26 @@ static func _land(grid: PackedByteArray, n: int, x: int, y: int) -> bool:
 static func rock_missing(grid: PackedByteArray, n: int, x: int, y: int) -> bool:
 	var bits: int = MapOutline.around(grid, n, x, y)
 	return bits != 0 and _land(grid, n, x, y) and not rock_piece(grid, n, x, y, bits)
+
+
+## Rock cells in the 3 x 3 windows of `cells` (each counted once) that the kit counter would count:
+## outside the 37 patterns or without a rock piece, with land beside them.
+static func bad_rock_around(grid: PackedByteArray, n: int, cells: PackedInt32Array) -> int:
+	var seen: Dictionary[int, bool] = {}  # alloc-ok
+	var total: int = 0
+	for c: int in cells:
+		for d: int in 9:
+			var x: int = c % n + (_DX8[d] if d < 8 else 0)
+			var y: int = c / n + (_DY8[d] if d < 8 else 0)
+			if x < 0 or y < 0 or x >= n or y >= n or seen.has(y * n + x):
+				continue
+			seen[y * n + x] = true
+			if grid[y * n + x] != MapFeatures.ROCK:
+				continue
+			var bits: int = MapOutline.around(grid, n, x, y)
+			var bad: bool = MapOutline.exact_key(bits) == &"" or not rock_piece(grid, n, x, y, bits)
+			total += int(bits != 0 and bad and _land(grid, n, x, y))
+	return total
 
 
 ## The ground edge defects of the map, as `kit_fallbacks.gd` counts them: water and rock cells

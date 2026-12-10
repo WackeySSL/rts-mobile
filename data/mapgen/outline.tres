@@ -20,3 +20,4 @@ grow_cells_max = 400
 grow_clear = 2
 grow_woods_permille_max = 100
 pocket_cells_max = 400
+raise_cells_max = 40

@@ -39,15 +39,18 @@ static func run(
 		return out
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
+	var repairs: int = r.repairs
 	if not r.repaired:
 		MapOutline.repair_pockets(r, preset, budget, foot, tracked)
 		r.repaired = true
 	# Growth shuts cells, and a shut diagonal can leave a walkable cell no start reaches (B13): fill
 	# again, which also proves the starts still reach each other.
-	if not _fill_pockets(r, preset, top, terrain, budget, out, true, cache):
+	# (Nothing repaired: the first fill left no pocket and nothing since has made one.)
+	if (
+		r.repairs != repairs
+		and not _fill_pockets(r, preset, top, terrain, budget, out, true, cache)
+	):
 		return out
-	if preset.outline != null:
-		r.outline_misses = MapPockets.count_misses(r, budget)
 	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
 	var from_b: PackedInt32Array = distance(tracked, size, r.starts[1])

@@ -40,12 +40,13 @@ const ROCK_CELLS_OUTSIDE: int = 573
 ## P826: water 57 -> 60 (river and lake blobs of the re-rolled seeds), raised 188 -> 198 (plateau
 ## blobs); rock held at 58 of 63.
 ## P697c (the re-rolled sample): water 60 -> 41, raised 198 -> 178, rock 63 -> 50.
-const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 178, "rock": 50}
+const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 180, "rock": 50}
 ## Measured O5: water 0, raised 33, rock 4 blobs (before B11b: 1, 36, 7).
 ## P826: water 0 -> 1 (one straight water blob), raised 33 -> 43 (straight plateau blobs); rock
 ## held at 3 of 4.
 ## P697c (the re-rolled sample): water 1 -> 2, raised 43 -> 20, rock 4 -> 10.
-const O5_BLOBS: Dictionary[String, int] = {"water": 2, "raised": 20, "rock": 10}
+## Row 155 (pockets raised or flooded at the rim): raised 20 -> 22.
+const O5_BLOBS: Dictionary[String, int] = {"water": 2, "raised": 22, "rock": 10}
 ## The grid's maps that fall back to the flat recipe, counted (P697c): 2 of the 114 since the home
 ## ore field (map_2 sym -1 size 64 seed 5435, map_3 sym 0 size 48 seed 658). Over 360 maps (the
 ## three types at 48, 56 and 64, seeds 1 to 40) the fallbacks went 3 -> 1 with it: the grid's two
@@ -485,7 +486,8 @@ func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
 		"grow_cells_max": 4000,
 		"grow_clear": 6,
 		"grow_woods_permille_max": 1000,
-		"pocket_cells_max": 4000
+		"pocket_cells_max": 4000,
+		"raise_cells_max": 4000
 	}
 	for key: String in tops:
 		var low: MapOutlineDef = def.duplicate()
