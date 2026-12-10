@@ -3,14 +3,19 @@
 # .github/workflows/balance.yml's `shards` job, or the names of the sets that its `summarise` job
 # merges, for the suite in SUITE. tests/project/test_ci_balance_workflow.gd runs this script and pins the table.
 # Usage: bash scripts/ci/balance-plan.sh matrix|sets
-# Env:   SUITE   balance (default), gate, maps or custom
+# Env:   SUITE   balance (default), gate, maps, generated or custom
 #        custom only: LEVELS (default normal,normal), SCENARIOS (default cross), MATCHES (default 20),
 #        SEED_START (default 1), MAP (kestrel, heron, curlew or all; default kestrel)
-# Output: matrix  one line of JSON, {"include":[{set, levels, scenarios, map, seed_start, matches, name}, ...]}
+# Output: matrix  one line of JSON, {"include":[{set, levels, scenarios, map, seed_start, matches, name}, ...]};
+#                 a generated row also has landscape and size, and map "" (run-sim-smoke.sh refuses both)
 #         sets    the set names, space separated; a set's shard reports are build/balance/<set>-*.json
 # Sets:  maps (P554) runs the two later maps, one set each: heron-fords (Heron Fords, map_2) and
 #        curlew-crags (Curlew Crags, map_3), Normal against Normal on `cross`, seeds 1-50 (the first
 #        seeds of the balance sets, none from 1000 up). The report's median length is per map.
+#        generated (P696) is the seed sweep on generated maps: one set per landscape type and size
+#        (gen-<type>-<size>: kestrel, heron, curlew x 48, 56, 64), Normal against Normal on `cross`,
+#        seeds 1-20, which are map seeds 1-10 each from both seats (run-sim-smoke.sh --landscape). 180
+#        matches, dispatch only.
 #        balance runs the five sets of the table below. gate runs the held-out set, seeds 1001-1100. custom
 #        plays one set in shards of at most 25 matches and refuses a seed range that reaches 1000-1100 (1000
 #        bounds the balance sets and the gate plays 1001-1100, which stay unplayed, section 6; the rerun's
@@ -37,6 +42,11 @@ sets=()
 # MAP is kestrel unless given.
 add() {
   rows+=("{\"set\":\"$1\",\"levels\":\"$2\",\"scenarios\":\"$3\",\"map\":\"${6:-kestrel}\",\"seed_start\":$4,\"matches\":$5,\"name\":\"$1-${2/,/-}-$4\"}")
+}
+
+# addgen SET LANDSCAPE SIZE SEED_START MATCHES: one shard of a generated set (P696).
+addgen() {
+  rows+=("{\"set\":\"$1\",\"levels\":\"normal,normal\",\"scenarios\":\"cross\",\"map\":\"\",\"landscape\":\"$2\",\"size\":$3,\"seed_start\":$4,\"matches\":$5,\"name\":\"$1-normal-normal-$4\"}")
 }
 
 bad() {
@@ -66,6 +76,14 @@ case "$suite" in
     for s in 1 26; do
       add heron-fords normal,normal cross "$s" 25 heron
       add curlew-crags normal,normal cross "$s" 25 curlew
+    done
+    ;;
+  generated)
+    for landscape in kestrel heron curlew; do
+      for size in 48 56 64; do
+        sets+=("gen-$landscape-$size")
+        addgen "gen-$landscape-$size" "$landscape" "$size" 1 20
+      done
     done
     ;;
   custom)
@@ -103,7 +121,7 @@ case "$suite" in
       left=$((left - n))
     done
     ;;
-  *) bad "SUITE must be balance, gate, maps or custom" ;;
+  *) bad "SUITE must be balance, gate, maps, generated or custom" ;;
 esac
 
 if [ "$mode" = "sets" ]; then

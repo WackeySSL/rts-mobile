@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## Pins the harness sets of maps 2 and 3 (P554): balance.yml's `maps` suite and its `map` input, the
 ## `map` column of scripts/ci/balance-plan.sh's shard table, and that the files of Heron Fords and
-## Curlew Crags still start the workflow after P509's negated paths. A new suite, because
-## test_ci_balance_workflow.gd is full (gdlint's 20 public methods and the size of that file).
+## Curlew Crags still start the workflow after P509's negated paths; and P696's `generated` suite.
+## A new suite, because test_ci_balance_workflow.gd is full (gdlint's 20 public methods and the size
+## of that file).
 
 const BALANCE: String = "res://.github/workflows/balance.yml"
 const BALANCE_PLAN: String = "res://scripts/ci/balance-plan.sh"
@@ -78,7 +79,7 @@ func test_a_custom_run_takes_a_map_and_refuses_an_unknown_one() -> void:
 ## each shard its row's map: no `${{` in a run block, the new flag after the old ones.
 func test_the_workflow_hands_the_map_from_the_input_to_the_plan_and_the_shard() -> void:
 	var text: String = FileAccess.get_file_as_string(BALANCE)
-	assert_str(text).contains("        options: [balance, gate, maps, custom]")
+	assert_str(text).contains("        options: [balance, gate, maps, generated, custom]")
 	assert_str(text).contains('      map:\n        description: "custom: the map')
 	(
 		assert_str(text)
@@ -97,6 +98,45 @@ func test_the_workflow_hands_the_map_from_the_input_to_the_plan_and_the_shard() 
 	assert_str(text).contains('        default: "20"\n')
 	assert_str(text).contains("        default: normal,normal\n")
 	assert_str(text).contains("        default: cross\n")
+
+
+## P696: the generated suite is one set per landscape type and size, 20 seeds each (map seeds 1-10
+## from both seats), 180 matches; its rows name the landscape and size and no map, and the shard
+## passes them as --landscape/--size, never with --map.
+func test_the_generated_suite_is_one_set_per_type_and_size() -> void:
+	var plan: Dictionary = _plan("SUITE=generated", "matrix")
+	assert_int(plan["code"]).is_equal(0)
+	var rows: Array = _rows(plan["out"])
+	assert_int(rows.size()).is_equal(9)
+	var total: int = 0
+	var sets: Array[String] = []
+	for row: Dictionary in rows:
+		assert_str(row["map"]).is_empty()
+		assert_str(row["levels"]).is_equal("normal,normal")
+		assert_str(row["scenarios"]).is_equal("cross")
+		assert_int(int(row["seed_start"])).is_equal(1)
+		assert_int(int(row["matches"])).is_equal(20)
+		var name: String = "gen-%s-%d" % [row["landscape"], int(row["size"])]
+		assert_str(row["set"]).is_equal(name)
+		assert_str(row["name"]).is_equal(name + "-normal-normal-1")
+		sets.append(name)
+		total += int(row["matches"])
+	assert_int(total).is_equal(180)
+	for landscape: String in ["kestrel", "heron", "curlew"]:
+		for size: int in [48, 56, 64]:
+			assert_array(sets).contains(["gen-%s-%d" % [landscape, size]])
+	assert_str(_plan("SUITE=generated", "sets")["out"]).is_equal(" ".join(sets))
+	# The other suites have no landscape: their rows are as before.
+	for suite: String in ["balance", "gate", "maps", "custom"]:
+		for row: Dictionary in _rows(_plan("SUITE=" + suite, "matrix")["out"]):
+			assert_bool(row.has("landscape")).is_false()
+	var text: String = FileAccess.get_file_as_string(BALANCE)
+	assert_str(text).contains("          LANDSCAPE: ${{ matrix.landscape }}\n")
+	assert_str(text).contains("          SIZE: ${{ matrix.size }}\n")
+	assert_str(text).contains(
+		'--scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --report'
+	)
+	assert_str(text).contains('          if [ -n "$LANDSCAPE" ]; then\n')
 
 
 ## P509 negates the tutorial's files and the catalog; the files of maps 2 and 3 still match a

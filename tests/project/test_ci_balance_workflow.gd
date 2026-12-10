@@ -116,7 +116,9 @@ func test_balance_workflow_runs_on_a_filtered_push_and_by_hand_only() -> void:
 	# The path list's own entries are also at six spaces.
 	inputs = inputs.filter(func(line: String) -> bool: return not line.begins_with("      - "))
 	assert_array(inputs).contains_exactly(BALANCE_INPUTS)
-	assert_array(Array(block)).contains(["        options: [balance, gate, maps, custom]"])
+	assert_array(Array(block)).contains(
+		["        options: [balance, gate, maps, generated, custom]"]
+	)
 	assert_array(Array(block)).contains(["        default: balance"])
 	for line: String in lines:
 		if line.strip_edges().begins_with("#"):
