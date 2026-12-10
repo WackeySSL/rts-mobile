@@ -108,7 +108,7 @@ func test_a_lone_pocket_cell_grows_into_a_blob_inside_the_37_and_stays_symmetric
 	var budget: MapBudget = _repair(r, preset)
 	var rock: PackedByteArray = M.class_grid("rock", r)
 	assert_int(M.outside(rock, _no_fixed(24), 24)).is_equal(0)
-	assert_int(r.outline_misses).is_equal(0)
+	assert_int(MapPockets.count_misses(r, MapBudget.make(1000000))).is_equal(0)
 	assert_int(r.grown).is_greater(0)
 	assert_int(r.ground[9 * 24 + 12]).is_equal(MapFeatures.ROCK)
 	assert_bool(MapSym.is_symmetric(r.ground, 24, 24, preset.symmetry)).is_true()
@@ -143,7 +143,7 @@ func test_growth_never_covers_houses_ore_starts_or_the_clear_ring_round_them() -
 		MapSym.set_byte(r.ground, 24, 24, preset.symmetry, cell % 24, cell / 24, MapFeatures.HOUSE)
 	_repair(r, preset)
 	assert_int(r.grown).is_equal(0)
-	assert_int(r.outline_misses).is_greater(0)
+	assert_int(MapPockets.count_misses(r, MapBudget.make(1000000))).is_greater(0)
 	for cell: int in held:
 		assert_int(r.ground[cell]).is_equal(MapFeatures.HOUSE)
 	# Ore and a start keep rock 2 cells away (the build square and ring 1 behind raised ground).
@@ -188,7 +188,7 @@ func test_growth_cuts_no_walkable_cell_off_the_starts_on_generated_maps() -> voi
 	var checked: int = 0
 	var entries: Array[Array] = []
 	for type: String in TYPES:
-		for map_seed: int in [3, 11, 29, 47, 83]:
+		for map_seed: int in [3, 11, 29, 47, 83, 101, 157, 211, 263, 317]:
 			entries.append([type, -1, 56, map_seed])
 	for entry: Array in entries:
 		var preset: MapGenPresetDef = _preset(entry[0], entry[1])
@@ -242,7 +242,7 @@ func test_growth_that_would_cut_a_one_wide_way_is_refused() -> void:
 	_repair(r, preset)
 	assert_int(r.grown).is_equal(0)
 	assert_int(r.ground[9 * 24 + 12]).is_equal(MapFeatures.GRASS)
-	assert_int(r.outline_misses).is_greater(0)
+	assert_int(MapPockets.count_misses(r, MapBudget.make(1000000))).is_greater(0)
 
 
 func test_growth_stops_before_the_most_cells_not_after() -> void:
@@ -288,14 +288,14 @@ func test_a_blob_may_straddle_the_axis_or_the_diagonal_and_stays_symmetric() -> 
 	var centre: MapGen.Result = _blank(half, 25, 12, 12)  # Its own partner.
 	_repair(centre, half)
 	assert_int(centre.grown).is_greater(0)
-	assert_int(centre.outline_misses).is_equal(0)
+	assert_int(MapPockets.count_misses(centre, MapBudget.make(1000000))).is_equal(0)
 	assert_bool(MapSym.is_symmetric(centre.ground, 25, 25, half.symmetry)).is_true()
 	assert_int(M.outside(M.class_grid("rock", centre), _no_fixed(25), 25)).is_equal(0)
 	var transpose: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_TRANSPOSE)
 	var diagonal: MapGen.Result = _blank(transpose, 24, 9, 9)  # On the diagonal.
 	_repair(diagonal, transpose)
 	assert_int(diagonal.grown).is_greater(0)
-	assert_int(diagonal.outline_misses).is_equal(0)
+	assert_int(MapPockets.count_misses(diagonal, MapBudget.make(1000000))).is_equal(0)
 	assert_bool(MapSym.is_symmetric(diagonal.ground, 24, 24, transpose.symmetry)).is_true()
 	assert_int(M.outside(M.class_grid("rock", diagonal), _no_fixed(24), 24)).is_equal(0)
 

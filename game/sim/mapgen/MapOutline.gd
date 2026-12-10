@@ -158,9 +158,10 @@ static func _low(bits: int) -> int:
 
 ## After the pocket fill: a rock cell outside the 37 patterns becomes water when a 4-neighbour is
 ## water and the water round it stays in the patterns, on no run over `run_max` and on no staircase
-## over `stair_max`, sweep after sweep until none changes (at most 8). One that cannot stays rock
-## and is a miss (a pocket the cliffs or trees enclose). Charge: the grid once, then the canonical
-## rock cells per sweep. Without an outline (`preset.outline` null) nothing is done.
+## over `stair_max`, sweep after sweep until none changes (at most 8). So does a rock cell in the
+## patterns that meets water and land but has no rock piece in the kit (row 154, `rock_missing`).
+## One that cannot stays rock (a pocket the cliffs or trees enclose). Charge: the grid once, then
+## the canonical rock cells per sweep. Without an outline (`preset.outline` null) nothing is done.
 static func repair_pockets(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -179,42 +180,74 @@ static func repair_pockets(
 		rock[cell] = 1 if r.ground[cell] == MapFeatures.ROCK else 0
 		if rock[cell] == 1 and MapSym.partner(cell, n, n, preset.symmetry) >= cell:
 			list.append(cell)  # alloc-ok
+	var grid: PackedByteArray = MapPockets.drawn(r)  # alloc-ok
 	var changed: bool = true
 	for _sweep: int in 8:
 		if not changed or not budget.charge(list.size()):
 			break
 		changed = false
 		for cell: int in list:
-			var other: int = MapSym.partner(cell, n, n, preset.symmetry)
 			if rock[cell] == 0 or r.levels[cell] != MapRelief.LOW:
 				continue
-			if edge_class(rock, n, cell % n, cell / n) != &"":
-				continue
+			var shaped: bool = edge_class(rock, n, cell % n, cell / n) != &""
+			if shaped and not MapPockets.rock_missing(grid, n, cell % n, cell / n):
+				continue  # In the patterns, with a kit piece: it stays.
 			var wet: bool = false
 			for e: int in 4:
 				var x: int = cell % n + _EDGE[e].x
 				var y: int = cell / n + _EDGE[e].y
 				wet = wet or (x >= 0 and y >= 0 and x < n and y < n and r.water[y * n + x] == 1)
-			r.water[cell] = 1 if wet else 0
-			r.water[other] = r.water[cell]
-			if wet and _clean(r.water, n, cell, def) and _clean(r.water, n, other, def):
-				r.ground[cell] = MapFeatures.WATER
-				r.ground[other] = MapFeatures.WATER
-				rock[cell] = 0
-				rock[other] = 0
-				changed = true
-			else:
-				r.water[cell] = 0
-				r.water[other] = 0
+			if not wet:
+				continue
+			var tries: Array[PackedInt32Array] = [PackedInt32Array([cell])]  # alloc-ok
+			# The cell alone, else with a rock neighbour (a 2-cell bump is exact).
+			for e: int in 4:
+				var x: int = cell % n + _EDGE[e].x
+				var y: int = cell / n + _EDGE[e].y
+				var near: int = y * n + x
+				var in_map: bool = x >= 0 and y >= 0 and x < n and y < n
+				if in_map and rock[near] == 1:
+					if r.levels[near] == MapRelief.LOW:
+						tries.append(PackedInt32Array([cell, near]))  # alloc-ok
+			for group: PackedInt32Array in tries:
+				if _flood(r, preset, rock, grid, group):
+					changed = true
+					break
 	if not foot.is_empty():
 		var rock_before: int = rock.count(1)
 		var woods_before: int = r.ground.count(MapFeatures.WOODS)
 		_grow(r, preset, rock, list, [foot.duplicate(), tracked.duplicate()], budget)
 		r.grown += rock.count(1) - rock_before
 		r.grown_woods = woods_before - r.ground.count(MapFeatures.WOODS)
-	for cell: int in list:
-		if rock[cell] == 1 and edge_class(rock, n, cell % n, cell / n) == &"":
-			r.outline_misses += 1
+
+
+## Turns the rock cells `group` (and their mirrors) into water when the water round them stays in
+## the patterns and on short runs; else nothing changes.
+static func _flood(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	rock: PackedByteArray,
+	grid: PackedByteArray,
+	group: PackedInt32Array
+) -> bool:
+	var n: int = r.cols
+	var all: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	for c: int in group:
+		all.append(c)  # alloc-ok
+		all.append(MapSym.partner(c, n, n, preset.symmetry))  # alloc-ok
+	for c: int in all:
+		r.water[c] = 1
+	var clean: bool = true
+	for c: int in all:
+		clean = clean and _clean(r.water, n, c, preset.outline)
+	for c: int in all:
+		if clean:
+			r.ground[c] = MapFeatures.WATER
+			grid[c] = MapFeatures.WATER
+			rock[c] = 0
+		else:
+			r.water[c] = 0
+	return clean
 
 
 ## Grows each rock cell still outside the 37 patterns into a blob of rock, every cell of it exact
@@ -234,7 +267,7 @@ static func _grow(
 	var n: int = r.cols
 	if preset.outline.grow_sweeps == 0:
 		return
-	var keep: PackedByteArray = _keep_clear(r, preset)
+	var keep: PackedByteArray = keep_clear(r, preset)
 	var tries: int = _ROUND.size() + _SQUARE.size()
 	var added: int = 0
 	var woods: int = r.ground.count(MapFeatures.WOODS)
@@ -266,7 +299,7 @@ static func _grow(
 
 ## The cells rock may not cover: within `grow_clear` of a start or an ore cell, a ramp frame cell
 ## and the 4-neighbours of one (`Result.kept`).
-static func _keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByteArray:
+static func keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByteArray:
 	var n: int = r.cols
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(n * n)

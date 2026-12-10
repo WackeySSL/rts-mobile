@@ -45,6 +45,8 @@ static func run(
 	# again, which also proves the starts still reach each other.
 	if not _fill_pockets(r, preset, top, terrain, budget, out, true):
 		return out
+	if preset.outline != null:
+		r.outline_misses = MapPockets.count_misses(r, budget)
 	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
 	var from_b: PackedInt32Array = distance(tracked, size, r.starts[1])
@@ -73,6 +75,10 @@ static func _fill_pockets(
 	var size: int = r.cols
 	var filled: bool = true
 	var charged: bool = charge_first
+	var keep: PackedByteArray = MapOutline.keep_clear(r, preset)
+	if not budget.charge(size * size):
+		out.append("the cell budget ran out")
+		return false
 	while filled:
 		filled = false
 		if charged and not budget.charge(size * size * 4):
@@ -85,27 +91,12 @@ static func _fill_pockets(
 			if reached[r.starts[1]] < 0:
 				out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
 				return false
-			for cell: int in size * size:
-				if open[cell] == 1 and reached[cell] < 0:
-					filled = _fill(r, preset, cell, out) or filled
-	return true
-
-
-## A pocket cell becomes rock (with its mirror) when it is low ground; the map fails when it holds
-## ore or a start. A raised pocket (the inside of a plateau its cliffs cut off) holds nothing the
-## generator places, so it stays. True when it wrote rock.
-static func _fill(
-	r: MapGen.Result, preset: MapGenPresetDef, cell: int, out: PackedStringArray
-) -> bool:
-	if r.ground[cell] == MapFeatures.ORE or r.starts.has(cell):
-		var text: String = "cell %d is an unreachable pocket that holds ore or a start" % cell  # alloc-ok
-		if not out.has(text):  # Once, though each fill round finds it again.
-			out.append(text)
-		return false
-	if r.levels[cell] != MapRelief.LOW:
-		return false
-	r.ground[cell] = MapFeatures.ROCK
-	r.ground[MapSym.partner(cell, r.cols, r.cols, preset.symmetry)] = MapFeatures.ROCK
+			filled = (
+				MapPockets.fill(r, preset, open, reached, move, top, keep, budget, out) or filled
+			)
+			if budget.exceeded:
+				out.append("the cell budget ran out")
+				return false
 	return true
 
 
