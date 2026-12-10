@@ -34,7 +34,8 @@ static func run(
 	if r.starts[1] != MapSym.partner(r.starts[0], size, size, preset.symmetry):
 		out.append("the starts are not partners")
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
-	if not _fill_pockets(r, preset, top, terrain, budget, out, false):
+	var cache: MapPockets.Cache = MapPockets.Cache.new()  # Made when a pocket first needs it.
+	if not _fill_pockets(r, preset, top, terrain, budget, out, false, cache):
 		return out
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
@@ -43,7 +44,7 @@ static func run(
 		r.repaired = true
 	# Growth shuts cells, and a shut diagonal can leave a walkable cell no start reaches (B13): fill
 	# again, which also proves the starts still reach each other.
-	if not _fill_pockets(r, preset, top, terrain, budget, out, true):
+	if not _fill_pockets(r, preset, top, terrain, budget, out, true, cache):
 		return out
 	if preset.outline != null:
 		r.outline_misses = MapPockets.count_misses(r, budget)
@@ -62,7 +63,7 @@ static func run(
 ## the other and leave a new pocket. Each round fills a cell or ends it. The first round of the
 ## first call is inside `run`'s up-front charge; every other round is charged before it
 ## (`charge_first`). False, with the reason in `out`, when the starts cannot reach each other or the
-## budget runs out.
+## budget runs out. `cache` holds what the rounds share (`MapPockets.Cache`).
 static func _fill_pockets(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -70,19 +71,12 @@ static func _fill_pockets(
 	terrain: TerrainSetDef,
 	budget: MapBudget,
 	out: PackedStringArray,
-	charge_first: bool
+	charge_first: bool,
+	cache: MapPockets.Cache
 ) -> bool:
 	var size: int = r.cols
 	var filled: bool = true
 	var charged: bool = charge_first
-	var keep: PackedByteArray = PackedByteArray()  # alloc-ok
-	if preset.outline == null:
-		keep.resize(size * size)  # No outline pass: no clear zone either (and no pocket options).
-	else:
-		keep = MapOutline.keep_clear(r, preset)
-	if not budget.charge(size * size * 2):
-		out.append("the cell budget ran out")
-		return false
 	while filled:
 		filled = false
 		if charged and not budget.charge(size * size * 4):
@@ -96,10 +90,12 @@ static func _fill_pockets(
 			if reached[r.starts[1]] < 0:
 				out.append("the starts cannot reach each other (class %d)" % move)  # alloc-ok
 				return false
-			filled = (
-				MapPockets.fill(r, preset, open, reached, move, top, keep, foot, budget, out)
-				or filled
-			)
+			# A pocket is a walkable cell no start reaches: more unreached cells than closed ones.
+			if reached.count(-1) > open.count(0):
+				filled = (
+					MapPockets.fill(r, preset, open, reached, move, top, cache, foot, budget, out)
+					or filled
+				)
 			if move == World.MoveClass.FOOT:
 				foot = reached
 			if budget.exceeded:

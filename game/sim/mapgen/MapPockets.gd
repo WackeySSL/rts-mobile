@@ -27,7 +27,16 @@ const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 const WINDOW_COST: int = 9
 
 
-## One fill call's shared state; `plateau` (raised grid) is made when first needed. `other` is the
+## What stays true across the rounds and both calls of one `MapCheck.run`, made when first needed:
+## the cells options 1 to 3 may not cover (starts, ore and ramp frames do not change while pockets
+## are filled) and the raised grid (1 off low ground; `_raise` keeps it current).
+class Cache:
+	extends RefCounted
+	var keep: PackedByteArray = PackedByteArray()
+	var plateau: PackedByteArray = PackedByteArray()
+
+
+## One fill call's shared state. `other` is the
 ## foot reach when filling the tracked class (empty for foot: whatever tracked units reach, foot
 ## units reach).
 class _Fill:
@@ -35,16 +44,15 @@ class _Fill:
 	var r: MapGen.Result
 	var preset: MapGenPresetDef
 	var move: int = 0
-	var keep: PackedByteArray
+	var cache: Cache
 	var reached: PackedInt32Array
 	var top: PackedByteArray
 	var budget: MapBudget
-	var plateau: PackedByteArray = PackedByteArray()
 	var other: PackedInt32Array = PackedInt32Array()
 
 
 ## Fills the pockets of one movement class (`open` and `reached` are its walk and distance from
-## start 0). `keep` marks the cells 1 to 3 may not cover. Returns true when it wrote anything.
+## start 0). Returns true when it wrote anything; call it only when a pocket exists.
 ## The reason goes to `out` when a pocket holds ore or a start. Charges the scan, each pocket, the
 ## windows it checks and whatever it builds.
 static func fill(
@@ -54,23 +62,22 @@ static func fill(
 	reached: PackedInt32Array,
 	move: int,
 	top: PackedByteArray,
-	keep: PackedByteArray,
+	cache: Cache,
 	other: PackedInt32Array,
 	budget: MapBudget,
 	out: PackedStringArray
 ) -> bool:
 	var n: int = r.cols
-	if not budget.charge(n * n):
+	if not budget.charge(n * n) or not _keep_clear(r, preset, cache, budget):
 		return false
 	var seen: PackedByteArray = PackedByteArray()  # alloc-ok
 	seen.resize(n * n)
 	var wrote: bool = false
-	var raised: bool = false
 	var ctx: _Fill = _Fill.new()  # alloc-ok
 	ctx.r = r
 	ctx.preset = preset
 	ctx.move = move
-	ctx.keep = keep
+	ctx.cache = cache
 	ctx.reached = reached
 	ctx.other = other
 	ctx.top = top
@@ -95,13 +102,25 @@ static func fill(
 			continue
 		if low.is_empty():
 			continue  # The inside of a plateau its cliffs cut off holds nothing: it stays.
-		raised = _put(ctx, low) or raised
+		_put(ctx, low)
 		wrote = true
-	if raised and budget.charge(n * n):
-		var derived: PackedByteArray = MapRelief.derive(r.levels, n, n)  # alloc-ok
-		for c: int in n * n:
-			top[c] = derived[c]
 	return wrote
+
+
+## The keep-clear cells, made once per cache (none without an outline). False when out of budget.
+static func _keep_clear(
+	r: MapGen.Result, preset: MapGenPresetDef, cache: Cache, budget: MapBudget
+) -> bool:
+	if not cache.keep.is_empty():
+		return true
+	var n: int = r.cols
+	if not budget.charge(n * n * 2):
+		return false
+	if preset.outline == null:
+		cache.keep.resize(n * n)
+	else:
+		cache.keep = MapOutline.keep_clear(r, preset)
+	return true
 
 
 ## The cells of the pocket of `cell` and of its mirror, every level, marked in `seen`.
@@ -136,9 +155,9 @@ static func _group(
 	return group
 
 
-## Writes the pocket `low` (low cells, mirror included) as the first fitting option. True when the
-## plateau grew (the caller derives the cliffs again).
-static func _put(ctx: _Fill, low: PackedInt32Array) -> bool:
+## Writes the pocket `low` (low cells, mirror included) as the first fitting option. When the
+## plateau grew, the cliffs of the cells it touches are derived again.
+static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 	var r: MapGen.Result = ctx.r
 	var n: int = r.cols
 	var def: MapOutlineDef = ctx.preset.outline
@@ -150,7 +169,7 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> bool:
 	for c: int in low:
 		inside[c] = true
 	for c: int in low:
-		free = free and ctx.keep[c] == 0 and r.ground[c] != MapFeatures.BRIDGE
+		free = free and ctx.cache.keep[c] == 0 and r.ground[c] != MapFeatures.BRIDGE
 		for dir: int in 4:
 			var x: int = c % n + _DX8[dir]
 			var y: int = c / n + _DY8[dir]
@@ -161,30 +180,59 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> bool:
 			scrub = scrub or r.ground[next] == MapFeatures.WOODS
 			wet = wet or (r.ground[next] == MapFeatures.WATER and r.water[next] == 1)
 	if free and plateau and _plateau_grid(ctx):
-		if ctx.budget.charge(low.size() * WINDOW_COST) and _raise(r, low, ctx.plateau, def):
-			return true
+		if ctx.budget.charge(low.size() * WINDOW_COST) and _raise(r, low, ctx.cache.plateau, def):
+			_cliffs(ctx, low)
+			return
 	if free and scrub and ctx.move == World.MoveClass.TRACKED:
 		for c: int in low:
 			r.ground[c] = MapFeatures.WOODS
-		return false
+		return
 	if free and wet and ctx.budget.charge(low.size() * WINDOW_COST) and _flood(r, ctx.preset, low):
-		return false
+		return
 	for c: int in low:
 		r.ground[c] = MapFeatures.ROCK
 	_absorb(ctx, low)
-	return false
 
 
-## The raised grid (1 off low ground), made once per fill call. False when the budget ran out.
+## Derives `ctx.top` again for the cells raised (`low`) and the cells round them: a plateau cell
+## with a low neighbour is a cliff, every other cell is its level (what `MapRelief.derive` does).
+static func _cliffs(ctx: _Fill, low: PackedInt32Array) -> void:
+	var r: MapGen.Result = ctx.r
+	var n: int = r.cols
+	for c: int in low:
+		for d1: int in 9:
+			var x: int = c % n + (_DX8[d1] if d1 < 8 else 0)
+			var y: int = c / n + (_DY8[d1] if d1 < 8 else 0)
+			if x < 0 or y < 0 or x >= n or y >= n:
+				continue
+			var cell: int = y * n + x
+			ctx.top[cell] = r.levels[cell]
+			if r.levels[cell] != MapRelief.HIGH:
+				continue
+			for d2: int in 8:
+				var nx: int = x + _DX8[d2]
+				var ny: int = y + _DY8[d2]
+				if (
+					nx >= 0
+					and ny >= 0
+					and nx < n
+					and ny < n
+					and r.levels[ny * n + nx] == MapRelief.LOW
+				):
+					ctx.top[cell] = MapRelief.CLIFF
+	ctx.budget.charge(low.size() * 81)
+
+
+## The raised grid (1 off low ground), made once per cache. False when the budget ran out.
 static func _plateau_grid(ctx: _Fill) -> bool:
 	var n: int = ctx.r.cols
-	if not ctx.plateau.is_empty():
+	if not ctx.cache.plateau.is_empty():
 		return true
 	if not ctx.budget.charge(n * n):
 		return false
-	ctx.plateau.resize(n * n)
+	ctx.cache.plateau.resize(n * n)
 	for c: int in n * n:
-		ctx.plateau[c] = 0 if ctx.r.levels[c] == MapRelief.LOW else 1
+		ctx.cache.plateau[c] = 0 if ctx.r.levels[c] == MapRelief.LOW else 1
 	return true
 
 
@@ -209,7 +257,7 @@ static func _absorb(ctx: _Fill, low: PackedInt32Array) -> void:
 				continue
 			var h: int = y * n + x
 			var prop: bool = r.ground[h] == MapFeatures.HOUSE or r.ground[h] == MapFeatures.WOODS
-			if not prop or r.levels[h] != MapRelief.LOW or ctx.keep[h] == 1:
+			if not prop or r.levels[h] != MapRelief.LOW or ctx.cache.keep[h] == 1:
 				continue
 			var shut: bool = true
 			for d2: int in 9:

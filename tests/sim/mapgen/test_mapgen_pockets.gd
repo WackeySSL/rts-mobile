@@ -100,7 +100,9 @@ func _fill(
 		var walk: PackedByteArray = MapCheck.walk(r, top, _terrain(), World.MoveClass.FOOT)
 		foot = MapCheck.distance(walk, SIZE, r.starts[0])
 	var budget: MapBudget = MapBudget.make(1000000)
-	MapPockets.fill(r, preset, open, reached, move, top, held, foot, budget, out)
+	var cache: MapPockets.Cache = MapPockets.Cache.new()
+	cache.keep = held
+	MapPockets.fill(r, preset, open, reached, move, top, cache, foot, budget, out)
 	return out
 
 

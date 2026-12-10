@@ -17,9 +17,9 @@ const SEEDS_PER_CELL: int = 3
 ## P697c (the home field within `ore_home_dist`, every safe field drawn from all the tiles of its
 ## reach that fit): kestrel_flats 1,051,986 -> 680,104 and map_2 211,042 -> 404,980 (their
 ## attempts re-roll on the moved stream); map_3 unchanged.
-## Row 154 (pockets filled by `MapPockets`, charged, version 12): 680,104 -> 820,547,
-## 404,980 -> 511,858 and 250,434 -> 293,816.
-const PINNED_VISITS: Array[int] = [820547, 511858, 293816]
+## Row 154 (pockets filled by `MapPockets`, charged, version 12): 680,104 -> 764,099,
+## 404,980 -> 455,734 and 250,434 -> 287,544.
+const PINNED_VISITS: Array[int] = [764099, 455734, 287544]
 
 
 func _terrain() -> TerrainSetDef:

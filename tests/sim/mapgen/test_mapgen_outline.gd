@@ -538,7 +538,7 @@ func test_the_pocket_repair_charges_at_most_its_bound() -> void:
 		var budget: MapBudget = MapBudget.make(10000000)
 		MapOutline.repair_pockets(_copy(result), preset, budget)
 		assert_int(budget.visits).is_less_equal(2 * size * size + 8 * 170 * rock)
-		assert_int(budget.visits).is_greater_equal(2 * size * size)
+		assert_int(budget.visits).is_greater_equal(size * size)
 
 
 func _copy(result: MapGen.Result) -> MapGen.Result:

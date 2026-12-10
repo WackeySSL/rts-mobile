@@ -171,7 +171,7 @@ static func repair_pockets(
 ) -> void:
 	var def: MapOutlineDef = preset.outline
 	var n: int = r.cols
-	if def == null or not budget.charge(n * n * 2):  # The grid, and the drawn ground.
+	if def == null or not budget.charge(n * n):
 		return
 	var rock: PackedByteArray = PackedByteArray()
 	rock.resize(n * n)
@@ -180,6 +180,8 @@ static func repair_pockets(
 		rock[cell] = 1 if r.ground[cell] == MapFeatures.ROCK else 0
 		if rock[cell] == 1 and MapSym.partner(cell, n, n, preset.symmetry) >= cell:
 			list.append(cell)  # alloc-ok
+	if list.is_empty() or not budget.charge(n * n):  # No rock: nothing to repair or grow.
+		return
 	var grid: PackedByteArray = MapPockets.drawn(r)  # alloc-ok
 	var changed: bool = true
 	for _sweep: int in 8:
