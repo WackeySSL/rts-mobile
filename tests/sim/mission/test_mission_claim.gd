@@ -171,6 +171,10 @@ func test_a_claimed_row_comes_back_with_its_id_for_the_claimer() -> void:
 ## ECONOMY (on `rows_version`) hold its new row.
 func test_a_claimed_tanker_joins_the_harvester_list() -> void:
 	var world: World = _world(_scenario(3))
+	# The loaded World already holds the derived lists (prepare sums power, which builds them, row
+	# 140), so start from empty ones: the step must rebuild them, whichever phase built them first.
+	world.harvester_rows.clear()
+	world._lists_version = -1
 	assert_bool(world.harvester_rows.has(world.index_of(RIG_ID))).is_false()
 	_place(world, 2, CENTRE + Vector2i(1000, 0))
 	Sim.step(world, [])

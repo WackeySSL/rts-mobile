@@ -159,10 +159,6 @@ func test_the_other_players_low_power_does_not_silence_a_powered_turret() -> voi
 	world.add_unit(2, _type(world, "harvester"), 8500, 5500)  # 4,000 from player 1's turret.
 	world.add_unit(1, _type(world, "harvester"), 14500, 5500)  # 4,000 from player 2's turret.
 	var fired: Dictionary[int, int] = {}
-	# The shortage of a player is first known after the ECONOMY pass of tick 0, so the first step
-	# is not counted: a turret whose scan turn falls on tick 0 would fire before its player's
-	# shortage is known, whatever the turn rule is. The case is about the steady state.
-	_step(world)
 	for _tick: int in 60:
 		_step(world)
 		for shooter: int in _shooters(world):
@@ -197,3 +193,37 @@ func test_a_defence_whose_player_uses_exactly_what_it_makes_fires() -> void:
 	for _tick: int in 60:
 		_step(world)
 		assert_array(_shooters(world)).is_empty()
+
+
+## Row 140: FIRE of tick 0 runs before the first ECONOMY, so the shortage must be known before it.
+## Both turrets have stagger 0 and an enemy in reach; only the unpowered one is silent on tick 0.
+func test_an_unpowered_turret_does_not_fire_on_tick_zero_and_a_powered_one_does() -> void:
+	var world: World = Worlds.open(24, 12)
+	world.add_building(1, _type(world, "power_plant"), 2, 8)
+	var mine: int = world.add_building(1, _type(world, "defence_turret"), 4, 5)
+	var theirs: int = world.add_building(2, _type(world, "defence_turret"), 18, 5)  # No plant.
+	world.add_unit(2, _type(world, "harvester"), 8500, 5500)
+	world.add_unit(1, _type(world, "harvester"), 14500, 5500)
+	for row: int in world.unit_count():
+		world.stagger[row] = 0
+	var fired: Array[int] = []
+	for _tick: int in 20:
+		_step(world)
+		fired.append_array(_shooters(world))
+		if world.tick == 1:
+			assert_array(_shooters(world)).override_failure_message("tick 0").is_equal([mine])
+	assert_bool(fired.has(theirs)).is_false()
+	assert_bool(fired.has(mine)).is_true()
+
+
+## Row 140: prepare() builds the totals with the pass ECONOMY runs, so a loaded scenario shows
+## them before the first step, and one ECONOMY pass over unchanged rows leaves them as they were.
+func test_power_after_prepare_equals_power_after_one_economy_pass() -> void:
+	var scenario: ScenarioDef = load("res://data/scenarios/perf_bases.tres") as ScenarioDef
+	var world: World = World.from_scenario(scenario, DetRandom.create(42, DetRandom.STREAM_SIM))
+	var made: PackedInt32Array = world.power_made.duplicate()
+	var used: PackedInt32Array = world.power_used.duplicate()
+	assert_int(made[1] + made[2]).is_greater(0)
+	Power.run(world)
+	assert_array(world.power_made).is_equal(made)
+	assert_array(world.power_used).is_equal(used)

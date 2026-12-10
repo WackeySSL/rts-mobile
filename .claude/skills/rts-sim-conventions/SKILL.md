@@ -117,7 +117,8 @@ Where this file and an ADR disagree, the ADR wins; fix this file.
   `MEMORY_CHECKS`. Loops go players, tabs, rows by id and ore cells ascending; no Phase 3 rule draws
   a random number. A building placed complete in COMMANDS of tick t (the old path) counts for power
   in t's ECONOMY; a place-first site counts from the end of the PRODUCTION step that completes it;
-  a produced unit enters the grids in t+1.
+  a produced unit enters the grids in t+1. Power is also summed in `prepare()` and at the start of
+  tick 0 (row 140, ADR 0018), so tick 0's FIRE sees a shortage.
 - Ticks of an outcome are stored as `tick + 1` (0 = playing or running). Only a player whose
   `had_producer` is 1 can lose by the producer rule, so unit-only worlds never end on their own.
 - Sim rules give orders as the unit-group commands do (`order`, goal, `group_cell` -1,

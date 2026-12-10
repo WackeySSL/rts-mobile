@@ -731,6 +731,10 @@ static func prepare_world(world: World) -> void:
 	world._map_digest_version = -1  # The grid may be new without a map_version bump.
 	WorldHash.map_digest(world)
 	Upgrades.rebuild(world)
+	# Tick-0 power (row 140): the totals ECONOMY first builds come after FIRE, so a defence of a
+	# player on a shortage would fire once on tick 0 (0 > 0 is no shortage). The same pass ECONOMY
+	# runs, over the rows the scenario spawned before this call.
+	Power.run(world)
 	world.prepared = true
 
 
