@@ -341,8 +341,9 @@ func test_stacks_on_one_point_split_by_stagger_under_every_symmetry() -> void:
 
 
 ## Row 145: on a transpose map, stacks of two owners with equal staggers above the diagonal and
-## their transposes below it (the second stack with the owners' rows the other way round, so that the
-## staggers tie across owners): the owner comparison is turned over where a stack splits along y.
+## their transposes below it (the second stack with the owners' rows the other way round, so that
+## the staggers tie across owners): the owner comparison is turned over where a stack splits along
+## y.
 func test_equal_staggers_across_owners_on_a_transpose_map_match() -> void:
 	var rig: RefCounted = Rig.new().setup(_transpose_ties_world)
 	assert_array(rig.problems).is_empty()
