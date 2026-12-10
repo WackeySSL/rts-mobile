@@ -73,6 +73,12 @@ const VARIATION: StringName = &"ItemTile"
 const COST_VARIATION: StringName = &"ItemCost"
 const COST_LOW_VARIATION: StringName = &"ItemCostLow"
 const BANNER_VARIATION: StringName = &"ItemBanner"
+## The drawer's look (ADR 0049 section 3, P611): the theme types a tile wears by its state, and
+## the Derrick League's twins of the lit tile and of the Ready banner.
+const LIT_VARIATION: StringName = &"ItemTileLit"
+const LIT_FOSSIL_VARIATION: StringName = &"ItemTileLitFossil"
+const DIM_VARIATION: StringName = &"ItemTileDim"
+const BANNER_FOSSIL_VARIATION: StringName = &"ItemBannerFossil"
 const CAPTION_VARIATION: StringName = &"ItemCaption"
 const SASH_VARIATION: StringName = &"ItemSash"
 const LOCK_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_lock.svg")
@@ -87,6 +93,7 @@ var queued: int = 0  ## The items of the type in the queue.
 var progress: float = 0.0  ## The head's progress when it is of the type (0 to 1).
 var slop_dp: float = 12.0  ## `InputSettings.tap_slop_dp`.
 var shakes: int = 0  ## How many times the tile has shaken, for the tests.
+var fossil: bool = false  ## The local side is the Derrick League: the accent is its orange.
 
 var _fit: DpMinSize = DpMinSize.new()  ## The tile's least size: `SIZE_DP`, or `CARD_DP` named.
 var _icon: TextureRect = TextureRect.new()
@@ -194,6 +201,22 @@ static func sash_room_px(card_px: Vector2) -> float:
 	var end: float = UiScale.dp(SASH_END_DP)
 	var tall: float = UiScale.dp(SASH_TEXT_DP)
 	return (card_px.x - 2.0 * end - tall * sin(SASH_RISE_RAD)) / cos(SASH_RISE_RAD)
+
+
+## The theme type of a plate for a state: the ground plate for a card that cannot take an item now
+## (LOCKED, UNAFFORDABLE, FULL), the accent line for a READY building or a type with items queued or
+## building, else the raised plate. Colours only: all of them keep the tile's size.
+static func variation_for(
+	of_state: State, count: int, share: float, side_fossil: bool
+) -> StringName:
+	match of_state:
+		State.LOCKED, State.UNAFFORDABLE, State.FULL:
+			return DIM_VARIATION
+		State.READY:
+			return LIT_FOSSIL_VARIATION if side_fossil else LIT_VARIATION
+	if count > 0 or share > 0.0:
+		return LIT_FOSSIL_VARIATION if side_fossil else LIT_VARIATION
+	return VARIATION
 
 
 func _init() -> void:
@@ -343,6 +366,21 @@ func show_state(new_state: State, count: int, share: float) -> void:
 		COST_LOW_VARIATION if new_state == State.UNAFFORDABLE else COST_VARIATION
 	)
 	_show_word()
+	_restyle()
+
+
+## The side whose accent the tile wears.
+func set_side(side_fossil: bool) -> void:
+	if side_fossil == fossil:
+		return
+	fossil = side_fossil
+	_restyle()
+
+
+## The plate and the banner by the state (`variation_for`); a theme type only, no override.
+func _restyle() -> void:
+	theme_type_variation = variation_for(state, queued, progress, fossil)
+	_banner.theme_type_variation = BANNER_FOSSIL_VARIATION if fossil else BANNER_VARIATION
 
 
 ## A short wiggle: a tap on a tile that cannot take an item.

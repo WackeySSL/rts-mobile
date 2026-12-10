@@ -42,7 +42,7 @@ extends Control
 ## `GhostControls`), LOCKED, FULL at its `owned_max`, UNAFFORDABLE, FULL (a full queue) or
 ## AVAILABLE, in that order. A tap on one that cannot take an item shakes it. Until P120c the READY
 ## card is reached through BUILD and the Structures tab.
-## The look is the inherited theme's (`HudPanel` for the backdrop, `SidebarTab`, `ItemCaption` and
+## The look is the inherited theme's (`HudPlate` for the backdrop, `SidebarTab`, `ItemCaption` and
 ## the `ItemTile` family), the sizes are dp.
 
 ## Emitted when another tab opens, by a tap or by `select_tab`.
@@ -58,8 +58,13 @@ signal zone_changed(top_px: float, height_px: float)
 signal refused(type: int, state: int)
 
 const ICON_ART: String = "res://assets/art/svg/icons/%s.svg"
-const THEME_TYPE: StringName = &"HudPanel"  ## ADR 0025 section 13: the panel token and its edge.
+const THEME_TYPE: StringName = &"HudPlate"  ## The square panel plate of ADR 0049 section 3 (P611).
+const FOSSIL_SIDE: StringName = &"fossil"  ## The faction id whose accent is the orange.
+const TAB_FOSSIL_VARIATION: StringName = &"SidebarTabFossil"
 const TAB_VARIATION: StringName = &"SidebarTab"
+## The room a tab's content keeps clear at each side: the 2 dp edge the plate had before the
+## Treadline look (P611), when its border was that wide; the look's own tab has no side border.
+const TAB_EDGE_DP: float = 2.0
 ## The tab names by `World.Tab`; the icon of a tab is `tab_<name in lower case>`.
 const TAB_NAMES: PackedStringArray = ["Structures", "Infantry", "Vehicles", "Flight", "Research"]
 ## The first tab that shows only while the faction has items on it (P244: Flight, the airfield's;
@@ -122,6 +127,7 @@ var _makers: PackedInt32Array = PackedInt32Array()  ## The type that produces ea
 var _grid_room: MarginContainer = MarginContainer.new()  ## Around the grid: the foot room upright.
 var _grid: GridContainer = GridContainer.new()
 var _tiles: Array[ItemTile] = []
+var _fossil: bool = false  ## The local side is the Derrick League (`_faction`'s id).
 var _faction: int = -1  ## The local player's faction (`type_faction`); -1 until a row shows it.
 var _seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick of the snapshot last read.
 var _built: Vector2i = Vector2i(-1, -1)  ## Match serial and type count the tiles are made for.
@@ -407,6 +413,23 @@ func _build_close() -> void:
 	_close.add_child(_chevron)
 
 
+## The side's accent for the open tab's bar and the tiles' lit line and Ready banner: theme types
+## (`SidebarTabFossil`, `ItemTileLitFossil`, `ItemBannerFossil`), no overrides.
+func _set_side(snap: MatchSnapshot) -> void:
+	var fossil: bool = (
+		_faction >= 0
+		and _faction < snap.faction_ids.size()
+		and snap.faction_ids[_faction] == FOSSIL_SIDE
+	)
+	if fossil == _fossil:
+		return
+	_fossil = fossil
+	for button: Button in _tabs:
+		button.theme_type_variation = TAB_FOSSIL_VARIATION if fossil else TAB_VARIATION
+	for tile: ItemTile in _tiles:
+		tile.set_side(fossil)
+
+
 ## The tabs: an icon over the name each (`tab_<name>`, grey at rest and white when open, from the
 ## theme's `SidebarTab` colours). The open tab is the lighter plate with the thick bar at its foot.
 ## The icon and the name are the tab's own children, so the name takes the 14 sp of `ItemCaption`
@@ -476,6 +499,7 @@ func _refresh_items(snap: MatchSnapshot, player: int) -> void:
 				faction = snap.type_faction[snap.type_index[row]]
 	if faction >= 0 and faction != _faction:  # Kept when the last row of it is gone.
 		_faction = faction
+		_set_side(snap)
 		_show_tab()
 	_producers.resize(World.TABS)
 	_producers.fill(0)
@@ -578,6 +602,9 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 		old.queue_free()
 	_tiles.clear()
 	_faction = -1  # The match's own rows tell it again (`_refresh_items`).
+	_fossil = false
+	for button: Button in _tabs:
+		button.theme_type_variation = TAB_VARIATION
 	_hidden.clear()  # And the mission's closed types.
 	var settings: InputSettings = _input_settings()
 	for type: int in snap.type_tab.size():
@@ -594,6 +621,7 @@ func _build_tiles(snap: MatchSnapshot) -> void:
 			snap.type_names[type]
 		)
 		tile.faction = snap.type_faction[type]
+		tile.fossil = _fossil
 		tile.hold_ms = settings.long_press_ms
 		tile.slop_dp = settings.tap_slop_dp
 		tile.chose.connect(_on_chose.bind(tile))
@@ -659,10 +687,7 @@ func _fit_tabs() -> void:
 		if not _tabs[index].visible:
 			continue
 		shown += 1
-		var plate: StyleBoxFlat = (
-			_tabs[index].get_theme_stylebox(&"normal", TAB_VARIATION) as StyleBoxFlat
-		)
-		edges = plate.get_border_width(SIDE_LEFT) + plate.get_border_width(SIDE_RIGHT)
+		edges = 2.0 * roundi(UiScale.dp(TAB_EDGE_DP))
 		var named_px: float = maxf(
 			TAB_DP * _dp_px, _tab_names[index].get_minimum_size().x + edges + 2.0 * pad_px
 		)
@@ -791,9 +816,9 @@ func _apply_dp() -> void:
 			button.get_theme_stylebox(&"normal", TAB_VARIATION) as StyleBoxFlat
 		)
 		var content: Control = button.get_node("Content")
-		content.offset_left = plate.get_border_width(SIDE_LEFT)
+		content.offset_left = roundi(UiScale.dp(TAB_EDGE_DP))
 		content.offset_top = plate.get_margin(SIDE_TOP)
-		content.offset_right = -plate.get_border_width(SIDE_RIGHT)
+		content.offset_right = -roundi(UiScale.dp(TAB_EDGE_DP))
 		content.offset_bottom = -plate.get_margin(SIDE_BOTTOM)
 	_grab.visible = _portrait
 	_handle.visible = _portrait
@@ -828,7 +853,7 @@ func _apply_dp() -> void:
 func _seat_close() -> void:
 	var home: Node = _grab if _portrait else self
 	if _pull_plate.get_parent() == null:
-		add_child(_pull_plate)  # Behind the handle: the panel's own look (`HudPanel`).
+		add_child(_pull_plate)  # Behind the handle: the panel's own look (`HudPlate`).
 	move_child(_pull_plate, 0)
 	if _close.get_parent() != home:
 		if _close.get_parent() != null:

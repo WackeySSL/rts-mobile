@@ -42,8 +42,8 @@
 ; skew (a shear ratio, the same angle on every screen), corner_detail (a count) and
 ; anti_aliasing_size (the soft edge, 1 px). Scale a constant in HudTheme.scaled() before putting
 ; one here. An entry that stays in base px is listed in metadata/base_px by its path in this file.
-; Type variations (DevButton, GuidePrompt, NumberLabel, SelectionPanel, EnemyHealth, PerfCard, SidebarTab,
-; PowerBar, PowerBarLow, PowerNumber, PowerNumberLow, ItemTile, ItemCost, ItemCostLow, ItemBanner,
+; Type variations (DevButton, GuidePrompt, NumberLabel, SelectionPanel, EnemyHealth, PerfCard, SidebarTab, SidebarTabFossil,
+; PowerBar, PowerBarLow, PowerNumber, PowerNumberLow, ItemTile, ItemTileLit, ItemTileLitFossil, ItemTileDim, ItemCost, ItemCostLow, ItemBanner, ItemBannerFossil,
 ; ItemCaption, ItemCaptionWarn, ItemCaptionOn, ItemCaptionDim, OrderLit, ItemSash, StrikeButton, StrikeConfirm, BuildButton, ReadyBadge, HudPanel, CapsButton,
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
@@ -266,13 +266,6 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.2, 0.2627451, 0.29019608, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_power"]
-bg_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 ; The power bar's fill since P609: the hue of the file's good green (HudTokens ok, #AFC58D, 83.6
 ; degrees) at lightness 0.40, #6D8745, so the white digits read on it (4.0:1) and their dark edge too
 ; (4.6:1); the file's own light green carries white text at only 1.9:1. Square.
@@ -286,15 +279,133 @@ bg_color = Color(0.36078431, 0.44705882, 0.48235294, 1)
 bg_color = Color(1, 0.27058824, 0.37647059, 1)
 
 ; A build item tile (ItemTile) is the tab's plate, and the open tab's while the finger is on it. The cost
-; and the count sit on a dark plate; the "Ready" banner is the power bar's green.
+; and the count sit on a dark plate; the "Ready" banner is the side's accent (P611).
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
 content_margin_left = 4.0
 content_margin_right = 4.0
 bg_color = Color(0.06, 0.08, 0.11, 0.9)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+
+; The "Ready" banner of a tile (ItemBanner): the side's accent as the fill, square (P611; the old green is gone).
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.25098039, 0.63921569, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner_fossil"]
+bg_color = Color(1, 0.43137255, 0.12156863, 1)
+
+; The build drawer in the Treadline look (ADR 0049 section 3, plan P611): square plates, 1 dp lines, the
+; HudTokens' colours (panel_raised, border, touch, ground) and each side's accent (AccentRenew,
+; AccentFossil) typed as values, since a StyleBox cannot read a token; tests/ui/test_build_drawer_look.gd
+; pins them against the tokens. The content margins are the old tab plate's, so no rect moves.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_held"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_lit"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25098039, 0.63921569, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_lit_held"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25098039, 0.63921569, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_lit_fossil"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.43137255, 0.12156863, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_lit_held_fossil"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.43137255, 0.12156863, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_dim"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_rest"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_bar"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_bottom = 3
+border_color = Color(0.25098039, 0.63921569, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_bar_fossil"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_bottom = 3
+border_color = Color(1, 0.43137255, 0.12156863, 1)
 
 ; The scrim over the field behind the result screen and a confirm (ModalFrame.gd, plan P90): the panel
 ; colour at 70 %, so the field shows through and the dialog is plainly on top.
@@ -1415,10 +1526,14 @@ SidebarTab/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
 SidebarTab/colors/icon_normal_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
 SidebarTab/colors/icon_pressed_color = Color(1, 1, 1, 1)
 SidebarTab/styles/focus = SubResource("StyleBoxEmpty_focus")
-SidebarTab/styles/hover = SubResource("StyleBoxFlat_tab")
-SidebarTab/styles/hover_pressed = SubResource("StyleBoxFlat_tab_open")
-SidebarTab/styles/normal = SubResource("StyleBoxFlat_tab")
-SidebarTab/styles/pressed = SubResource("StyleBoxFlat_tab_open")
+SidebarTab/styles/hover = SubResource("StyleBoxFlat_tab_rest")
+SidebarTab/styles/hover_pressed = SubResource("StyleBoxFlat_tab_bar")
+SidebarTab/styles/normal = SubResource("StyleBoxFlat_tab_rest")
+SidebarTab/styles/pressed = SubResource("StyleBoxFlat_tab_bar")
+; P611: the open tab's 3 dp bar in the Derrick League's orange (the bar is the accent, the rest as above).
+SidebarTabFossil/base_type = &"SidebarTab"
+SidebarTabFossil/styles/hover_pressed = SubResource("StyleBoxFlat_tab_bar_fossil")
+SidebarTabFossil/styles/pressed = SubResource("StyleBoxFlat_tab_bar_fossil")
 ; BUILD (BuildButton.gd, ADR 0025 section 4, plan P120c): the grey of its ring while no queue head advances
 ; (stalled). The button draws itself; the colour is read by this type's name.
 BuildButton/base_type = &"Button"
@@ -1452,10 +1567,27 @@ ItemTile/colors/icon = Color(1, 1, 1, 1)
 ItemTile/colors/icon_locked = Color(1, 1, 1, 0.4)
 ItemTile/colors/lock = Color(0.60392157, 0.64705882, 0.69411765, 1)
 ItemTile/colors/stripe = Color(0.96078431, 0.64705882, 0.14117647, 0.55)
-ItemTile/styles/hover = SubResource("StyleBoxFlat_tab")
-ItemTile/styles/hover_pressed = SubResource("StyleBoxFlat_tab_open")
-ItemTile/styles/normal = SubResource("StyleBoxFlat_tab")
-ItemTile/styles/pressed = SubResource("StyleBoxFlat_tab_open")
+ItemTile/styles/hover = SubResource("StyleBoxFlat_tile")
+ItemTile/styles/hover_pressed = SubResource("StyleBoxFlat_tile_held")
+ItemTile/styles/normal = SubResource("StyleBoxFlat_tile")
+ItemTile/styles/pressed = SubResource("StyleBoxFlat_tile_held")
+; P611: a tile with items queued or building, or a finished building, wears the side's accent line
+; (ItemTile.gd picks the variation); a card that cannot take an item now wears the ground plate.
+ItemTileLit/base_type = &"ItemTile"
+ItemTileLit/styles/hover = SubResource("StyleBoxFlat_tile_lit")
+ItemTileLit/styles/hover_pressed = SubResource("StyleBoxFlat_tile_lit_held")
+ItemTileLit/styles/normal = SubResource("StyleBoxFlat_tile_lit")
+ItemTileLit/styles/pressed = SubResource("StyleBoxFlat_tile_lit_held")
+ItemTileLitFossil/base_type = &"ItemTileLit"
+ItemTileLitFossil/styles/hover = SubResource("StyleBoxFlat_tile_lit_fossil")
+ItemTileLitFossil/styles/hover_pressed = SubResource("StyleBoxFlat_tile_lit_held_fossil")
+ItemTileLitFossil/styles/normal = SubResource("StyleBoxFlat_tile_lit_fossil")
+ItemTileLitFossil/styles/pressed = SubResource("StyleBoxFlat_tile_lit_held_fossil")
+ItemTileDim/base_type = &"ItemTile"
+ItemTileDim/styles/hover = SubResource("StyleBoxFlat_tile_dim")
+ItemTileDim/styles/hover_pressed = SubResource("StyleBoxFlat_tile_held")
+ItemTileDim/styles/normal = SubResource("StyleBoxFlat_tile_dim")
+ItemTileDim/styles/pressed = SubResource("StyleBoxFlat_tile_held")
 ItemCost/base_type = &"NumberLabel"
 ItemCost/colors/font_color = Color(1, 1, 1, 1)
 ItemCost/font_sizes/font_size = 18
@@ -1464,9 +1596,11 @@ ItemCost/styles/normal = SubResource("StyleBoxFlat_plate")
 ItemCostLow/base_type = &"ItemCost"
 ItemCostLow/colors/font_color = Color(0.96078431, 0.64705882, 0.14117647, 1)
 ItemBanner/base_type = &"Label"
-ItemBanner/colors/font_color = Color(0.06, 0.08, 0.11, 1)
+ItemBanner/colors/font_color = Color(0.01960784, 0.03529412, 0.04705882, 1)
 ItemBanner/font_sizes/font_size = 14
-ItemBanner/styles/normal = SubResource("StyleBoxFlat_power")
+ItemBanner/styles/normal = SubResource("StyleBoxFlat_banner")
+ItemBannerFossil/base_type = &"ItemBanner"
+ItemBannerFossil/styles/normal = SubResource("StyleBoxFlat_banner_fossil")
 ItemCaption/base_type = &"Label"
 ItemCaption/colors/font_color = Color(1, 1, 1, 1)
 ItemCaption/font_sizes/font_size = 14
@@ -1502,8 +1636,13 @@ StrikeButton/base_type = &"ItemTile"
 StrikeButton/colors/ring_charge = Color(0.9, 0.93, 0.95, 1)
 StrikeButton/colors/ring_ready = Color(0.18823529, 0.64313725, 0.42352941, 1)
 StrikeButton/colors/ring_track = Color(0.3, 0.3, 0.3, 1)
+; P611 pinned: its own plates, the old rounded tab boxes it took from ItemTile before the drawer's look.
 StrikeButton/styles/disabled = SubResource("StyleBoxFlat_tab")
 StrikeButton/styles/focus = SubResource("StyleBoxEmpty_focus")
+StrikeButton/styles/hover = SubResource("StyleBoxFlat_tab")
+StrikeButton/styles/hover_pressed = SubResource("StyleBoxFlat_tab_open")
+StrikeButton/styles/normal = SubResource("StyleBoxFlat_tab")
+StrikeButton/styles/pressed = SubResource("StyleBoxFlat_tab_open")
 StrikeConfirm/base_type = &"StrikeButton"
 StrikeConfirm/colors/icon_hover_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
 StrikeConfirm/colors/icon_hover_pressed_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
