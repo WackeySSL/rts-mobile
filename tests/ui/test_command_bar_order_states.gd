@@ -17,7 +17,7 @@ func test_mend_is_dimmed_with_a_grey_word_at_full_health_and_lit_with_a_plate_wh
 	await _tick()
 	assert_bool(mend.disabled).is_false()
 	assert_str(_word(&"mend").theme_type_variation).is_equal(CommandBar.CAPTION)
-	assert_str(mend.theme_type_variation).is_equal("")
+	assert_str(mend.theme_type_variation).is_equal(CommandBar.PLATE)
 	snap.cargo[row] = 1
 	await _tick()
 	assert_str(mend.theme_type_variation).is_equal(CommandBar.LIT_PLATE)  # Not colour alone.

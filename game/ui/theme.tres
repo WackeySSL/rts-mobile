@@ -197,17 +197,50 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+; A lit order button (P610): a filled dark plate in the ok green (HudTokens/ok #AFC58D) with a thick 3 px edge in it, square
+; like every Treadline plate; the word and glyph are ok green too. A cue that is not colour alone (fill and edge).
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_lit"]
-bg_color = Color(0.09, 0.22, 0.16, 1)
+bg_color = Color(0.14901961, 0.2, 0.10980392, 1)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.18823529, 0.64313725, 0.42352941, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+border_color = Color(0.68627451, 0.77254902, 0.55294118, 1)
+
+; The command bar's order and key plates (P610, STYLE.md "Treadline UI look"): flat and square, 1 px #33434A edge. At rest
+; the raised plate #18262D; pressed and hover the touch plate #23353E (pressed with the dim text colour #94A6AB as edge);
+; dimmed (a disabled order) the panel plate #101A20 with the same edge.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_plate"]
+bg_color = Color(0.094117647, 0.14901961, 0.17647059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_plate_hover"]
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_plate_down"]
+bg_color = Color(0.1372549, 0.20784314, 0.24313725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_plate_dim"]
+bg_color = Color(0.062745098, 0.10196078, 0.1254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_open"]
 content_margin_left = 8.0
@@ -1487,6 +1520,28 @@ OrderLit/styles/hover = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/hover_pressed = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/normal = SubResource("StyleBoxFlat_order_lit")
 OrderLit/styles/pressed = SubResource("StyleBoxFlat_order_lit")
+; The command bar's button plate (P610) and its words (the bar keeps its own; ItemCaption stays the build drawer's.
+; ItemCaptionOn and ItemCaptionWarn above are orphaned since P610, left for a follow-up cleanup):
+; OrderWord is 14 sp Roboto Bold in the text token #E9ECE7; Dim #94A6AB (text_dim, 6.9:1 on the dim plate); On the ok
+; green #AFC58D; Warn the armed Sell's amber #F5A524, 18 sp. tests/ui/test_command_bar_look.gd pins the contrasts.
+OrderButton/base_type = &"Button"
+OrderButton/styles/disabled = SubResource("StyleBoxFlat_order_plate_dim")
+OrderButton/styles/focus = SubResource("StyleBoxEmpty_focus")
+OrderButton/styles/hover = SubResource("StyleBoxFlat_order_plate_hover")
+OrderButton/styles/hover_pressed = SubResource("StyleBoxFlat_order_plate_down")
+OrderButton/styles/normal = SubResource("StyleBoxFlat_order_plate")
+OrderButton/styles/pressed = SubResource("StyleBoxFlat_order_plate_down")
+OrderWord/base_type = &"Label"
+OrderWord/colors/font_color = Color(0.91372549, 0.9254902, 0.90588235, 1)
+OrderWord/font_sizes/font_size = 14
+OrderWord/fonts/font = ExtResource("4_roboto_700")
+OrderWordDim/base_type = &"OrderWord"
+OrderWordDim/colors/font_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
+OrderWordOn/base_type = &"OrderWord"
+OrderWordOn/colors/font_color = Color(0.68627451, 0.77254902, 0.55294118, 1)
+OrderWordWarn/base_type = &"OrderWord"
+OrderWordWarn/colors/font_color = Color(0.96078431, 0.64705882, 0.14117647, 1)
+OrderWordWarn/font_sizes/font_size = 18
 ItemSash/base_type = &"Label"
 ItemSash/colors/band = Color(0.85098039, 0.87843137, 0.90980392, 1)
 ItemSash/colors/edge = Color(0.06, 0.08, 0.11, 1)

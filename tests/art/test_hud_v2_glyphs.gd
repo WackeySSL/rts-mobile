@@ -20,6 +20,7 @@ const HUD_V2_GLYPHS: Array[String] = [
 	"glyph_all_army",
 	"glyph_plus",
 	"glyph_repair",
+	"glyph_mend",
 	"glyph_sell",
 	"glyph_board",
 	"glyph_unload",
@@ -74,8 +75,8 @@ func test_the_eighteen_glyphs_are_the_gallerys_first_three_hud_rows_and_have_fil
 		rows.append_array(IconsPage.HUD_V2_ROWS[row_name])
 	assert_array(rows).is_equal(HUD_V2_GLYPHS)
 	# 14 of ADR 0025 and 0026, 2 of ADR 0037 (P273), 2 of ADR 0036 (P265a), Home (P244),
-	# Mine and Hold (P292).
-	assert_int(HUD_V2_GLYPHS.size()).is_equal(21)
+	# Mine and Hold (P292), Mend (P610).
+	assert_int(HUD_V2_GLYPHS.size()).is_equal(22)
 	for icon: String in HUD_V2_GLYPHS:
 		assert_bool(ResourceLoader.exists(ICON_ART % icon)).override_failure_message(icon).is_true()
 	assert_bool(IconsPage.MAP_GLYPHS.has(MAP_GLYPH)).is_true()

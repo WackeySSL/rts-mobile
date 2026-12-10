@@ -40,8 +40,8 @@ const HUD_GLYPHS: Array[String] = [
 const EMBLEMS: Array[String] = ["glyph_victory", "glyph_defeat", "glyph_draw"]
 ## The build menu's own glyphs (ADR 0024): the Build button's, and the pin, pinned and not.
 const MENU_GLYPHS: Array[String] = ["glyph_menu_open", "glyph_pin", "glyph_pin_off"]
-## The Hud page's rows (STYLE.md): the twenty-one glyphs of ADR 0025, 0026, 0036 and 0037 by
-## the part of the HUD that uses them, then the existing glyphs they stand beside, at 48 dp.
+## The Hud page's rows (STYLE.md): the glyphs of ADR 0025, 0026, 0036 and 0037 and Mend (P610)
+## by the part of the HUD that uses them, then the existing glyphs they stand beside, at 48 dp.
 const HUD_V2_ROWS: Dictionary[String, Array] = {
 	"Bar":
 	[
@@ -50,6 +50,7 @@ const HUD_V2_ROWS: Dictionary[String, Array] = {
 		"glyph_all_army",
 		"glyph_plus",
 		"glyph_repair",
+		"glyph_mend",
 		"glyph_sell",
 		"glyph_board",
 		"glyph_unload",
@@ -155,8 +156,11 @@ const FLAG_GAP_PX: float = 24.0
 const HUD_PAGE_ROW_TOPS: Array[float] = [16.0, 134.0, 252.0, 252.0]
 const HUD_ROW_CENTRES: Array[float] = [0.0, 0.0, -395.0, 207.0]
 const HUD_SMALL_TOPS: Array[float] = [378.0, 450.0]
-## The small rows hold 21 glyphs in one line: at 32 dp a gap under 4 px keeps them inside 1280.
-const HUD_SMALL_GAP_PX: float = 3.0
+## The small rows hold 22 glyphs in one line: at 32 dp a gap of 1 px keeps them inside 1280. The
+## Bar row holds 11 at 48 dp (Mend beside Repair): a 4 px gap keeps it in the 992 px between the
+## corner buttons.
+const HUD_SMALL_GAP_PX: float = 1.0
+const HUD_BAR_GAP_PX: float = 4.0
 const HUD_SITES_TOP: float = 510.0
 const HUD_CAPTION_PX: int = 16
 const HUD_CAPTION_HEIGHT_PX: float = 23.0
@@ -244,7 +248,7 @@ static func _icons_half(
 
 
 ## The Hud page (plan row P118g): the HUD panel's backdrop over the whole page, the rows of
-## `HUD_V2_ROWS` at 48 dp with the name of each glyph under it, the twenty-one new glyphs again at
+## `HUD_V2_ROWS` at 48 dp with the name of each glyph under it, the twenty-two new glyphs again at
 ## each of `HUD_SMALL_DP`, and each faction's vehicle factory with the construction badge and the
 ## offline glyph over it, where a site's badge is seen. Every row is centred, so the page fits at
 ## any base width from 1280.
@@ -261,7 +265,8 @@ static func build_hud_page(host: Control, terrain: Dictionary[StringName, Color]
 		var row: Control = pixel_row(
 			panel, row_name, HUD_PAGE_ROW_TOPS[index], HUD_ROW_CENTRES[index]
 		)
-		_icon_grid(row, icons, HUD_GLYPH_DP, icons.size(), false, true)
+		var gap: float = HUD_BAR_GAP_PX if row_name == "Bar" else ICON_GAP_PX
+		_icon_grid(row, icons, HUD_GLYPH_DP, icons.size(), false, true, gap)
 	for index: int in HUD_SMALL_DP.size():
 		var dp: float = HUD_SMALL_DP[index]
 		var row: Control = pixel_row(panel, "Small%d" % int(dp), HUD_SMALL_TOPS[index])
@@ -339,11 +344,13 @@ static func _icon_grid(
 			row.add_child(tile)
 		row.add_child(icon_rect(icons[i], size_px, at))
 		if captions:
-			row.add_child(_icon_caption(icons[i], at, size_px))
+			row.add_child(_icon_caption(icons[i], at, size_px, gap_px))
 
 
 ## The name of a glyph, centred under it: the file's name without `glyph_`.
-static func _icon_caption(icon: String, at: Vector2, size_px: float) -> Label:
+static func _icon_caption(
+	icon: String, at: Vector2, size_px: float, gap_px: float = ICON_GAP_PX
+) -> Label:
 	var short: String = icon.trim_prefix("glyph_")
 	var label: Label = Label.new()
 	label.name = "Label" + short.to_pascal_case()
@@ -352,7 +359,7 @@ static func _icon_caption(icon: String, at: Vector2, size_px: float) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override(&"font_size", HUD_CAPTION_PX)
 	label.add_theme_color_override(&"font_color", HUD_CAPTION_COLOR)
-	label.size = Vector2(size_px + ICON_GAP_PX, HUD_CAPTION_HEIGHT_PX)
+	label.size = Vector2(size_px + gap_px, HUD_CAPTION_HEIGHT_PX)
 	label.position = at + Vector2((size_px - label.size.x) / 2.0, size_px + 2.0)
 	return label
 
