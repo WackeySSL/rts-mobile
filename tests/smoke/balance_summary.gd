@@ -60,9 +60,10 @@ const GATE_SCENARIOS: String = "cross"
 ## Ticks per minute (15 Hz).
 const TICKS_PER_MINUTE: int = 900
 ## The fields every shard of one set must share; `levels` is compared as an unordered pair.
-## `map` (P554) is compared too; a report from before it has none and merges with its like.
+## `map` (P554) is compared too; a report from before it has none and merges with its like. So are
+## `landscape` and `size` (P696), which only a generated-map run has.
 const MERGE_FIELDS: Array[String] = [
-	"commit", "impl", "ticks_per_match", "scenarios", "levels", "map"
+	"commit", "impl", "ticks_per_match", "scenarios", "levels", "map", "landscape", "size"
 ]
 
 
@@ -194,8 +195,9 @@ static func build(reports: Array[Dictionary], names: Array[String], gate: bool) 
 		"scenarios": reports[0]["scenarios"],
 		"matches": matches,
 	}
-	if reports[0].has("map"):
-		merged["map"] = reports[0]["map"]
+	for field: String in ["map", "landscape", "size"]:
+		if reports[0].has(field):
+			merged[field] = reports[0][field]
 	var rosters: Dictionary[String, Array] = rosters_of(_factions_of(matches))
 	var problem: String = _roster_problem(rosters)
 	if not problem.is_empty():
@@ -285,6 +287,9 @@ static func summarize(
 		flow_most = maxi(flow_most, int(record["flow_full_ticks"]))
 		lengths.append(int(record["ticks"]))
 		var map_id: String = Smoke.map_of_path(String(record.get("scenario", "")))
+		var spec: Dictionary = record.get("map_spec", {})
+		if not spec.is_empty():
+			map_id = "%s-%d" % [spec["type"], int(spec["size"])]  # P696: a generated map.
 		if map_id.is_empty():
 			map_id = "other"
 		if not map_lengths.has(map_id):

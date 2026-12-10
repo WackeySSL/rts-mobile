@@ -10,7 +10,7 @@
 # GDScript reference; the run prints it and the report stores it. Balance runs (many matches) run
 # only in GitHub Actions.
 # Usage: bash scripts/run-sim-smoke.sh [--matches N] [--report PATH] [--seed-start S]
-#          [--levels A,B] [--scenarios KIND] [--map MAP] [--ticks T]
+#          [--levels A,B] [--scenarios KIND] [--map MAP] [--ticks T] [--landscape TYPE] [--size N]
 #   --matches N     number of matches, a positive integer (default 3)
 #   --report PATH   also write a JSON report (schema 2, ADR 0031 section 3) to PATH (parent
 #                   directories are created). A relative PATH is relative to the repository root.
@@ -26,6 +26,13 @@
 #                   under cross). The scenario files are skirmish_<map> and its _mirrored,
 #                   _fossil_mirror and _renew_mirror twins; the report names the map.
 #   --ticks T       the cap per match, a positive integer (default 13500)
+#   --landscape TYPE  a generated map instead of --map's fixed one (P696; never with --map):
+#                   kestrel, heron, curlew (the landscape types kestrel_flats, map_2, map_3) or all
+#                   (in turn by seed, as --map all). The map is GeneratedMatch's, on the kind's
+#                   Kestrel Flats scenario as the template; its seed is (match seed + 1) / 2, so
+#                   under cross seeds 2k-1 and 2k play one map from both seats. The report and each
+#                   match name the landscape, the size and the map's spec.
+#   --size N        the generated map's size, 48, 56 or 64 (default 56); only with --landscape
 #   Numbers have at most 9 digits and no leading zero.
 # Env:   GODOT=<binary> (default: godot); GITHUB_SHA is stored in the report as `commit` (else
 #        "local"). RUN_SIM_SMOKE_SKIP_IMPORT=1 skips the import step when the caller just ran it.
@@ -51,7 +58,7 @@ PATTERN='SCRIPT ERROR|^ERROR:|Parse Error'
 
 usage() {
   echo "usage: bash scripts/run-sim-smoke.sh [--matches N] [--report PATH] [--seed-start S]" \
-    "[--levels A,B] [--scenarios KIND] [--map MAP] [--ticks T]" >&2
+    "[--levels A,B] [--scenarios KIND] [--map MAP] [--ticks T] [--landscape TYPE] [--size N]" >&2
 }
 
 matches=3
@@ -61,6 +68,8 @@ levels=""
 scenarios=""
 map=""
 ticks=""
+landscape=""
+size=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --matches)
@@ -81,7 +90,7 @@ while [ $# -gt 0 ]; do
       report="$2"
       shift 2
       ;;
-    --seed-start | --levels | --scenarios | --map | --ticks)
+    --seed-start | --levels | --scenarios | --map | --ticks | --landscape | --size)
       if [ $# -lt 2 ] || [ -z "$2" ]; then
         echo "run-sim-smoke: $1 needs a value" >&2
         usage
@@ -93,6 +102,8 @@ while [ $# -gt 0 ]; do
         --scenarios) scenarios="$2" ;;
         --map) map="$2" ;;
         --ticks) ticks="$2" ;;
+        --landscape) landscape="$2" ;;
+        --size) size="$2" ;;
       esac
       shift 2
       ;;
@@ -148,6 +159,29 @@ case "$map" in
     ;;
 esac
 
+case "$landscape" in
+  '' | kestrel | heron | curlew | all) ;;
+  *)
+    echo "run-sim-smoke: --landscape must be kestrel, heron, curlew or all, got '${landscape}'" >&2
+    exit 2
+    ;;
+esac
+case "$size" in
+  '' | 48 | 56 | 64) ;;
+  *)
+    echo "run-sim-smoke: --size must be 48, 56 or 64, got '${size}'" >&2
+    exit 2
+    ;;
+esac
+if [ -n "$map" ] && [ -n "$landscape" ]; then
+  echo "run-sim-smoke: --map and --landscape cannot be combined" >&2
+  exit 2
+fi
+if [ -n "$size" ] && [ -z "$landscape" ]; then
+  echo "run-sim-smoke: --size needs --landscape" >&2
+  exit 2
+fi
+
 if ! command -v "$GODOT" >/dev/null 2>&1; then
   echo "run-sim-smoke: GODOT MISSING: '$GODOT' is not on PATH (set GODOT=/path/to/godot)" >&2
   exit 3
@@ -179,6 +213,8 @@ fi
 [ -z "$scenarios" ] || args+=(--scenarios "$scenarios")
 [ -z "$map" ] || args+=(--map "$map")
 [ -z "$ticks" ] || args+=(--ticks "$ticks")
+[ -z "$landscape" ] || args+=(--landscape "$landscape")
+[ -z "$size" ] || args+=(--size "$size")
 
 log="$(mktemp -t sim-smoke.XXXXXX)"
 trap 'rm -f "$log"' EXIT

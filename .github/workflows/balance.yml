@@ -3,7 +3,7 @@ name: Balance run
 # The balance run (P190, ADR 0031 section 5): headless AI-vs-AI matches on the native kernels, in shards, summarised per set
 # and posted as one comment on the open issue labelled `balance`. A development tool that runs on GitHub's machines: players
 # never see it. Never a required check, never on a pull request, no schedule. It starts after a merge that changes the AI, the
-# sim, the data or the native code, and by hand (`workflow_dispatch`: suite balance, gate, maps or custom). The gate run (suite=gate)
+# sim, the data or the native code, and by hand (`workflow_dispatch`: suite balance, gate, maps, generated or custom). The gate run (suite=gate)
 # plays the held-out seeds 1001-1100 on `main` (section 6); a custom run (the tuning PR's "after") keeps its artifact only.
 # A run plays the commit it is dispatched on ("Use workflow from"); there is no ref input, so github.sha is the commit played.
 # scripts/ci/balance-plan.sh owns the shard table and
@@ -40,9 +40,9 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "balance: the five sets; gate: the held-out seeds 1001-1100; maps: Heron Fords and Curlew Crags (map_2, map_3), one set each; custom: one set below (artifact only); gate runs on main only"
+        description: "balance: the five sets; gate: the held-out seeds 1001-1100; maps: Heron Fords and Curlew Crags (map_2, map_3), one set each; generated: the generated-map sweep, a set per landscape type and size (180 matches); custom: one set below (artifact only); gate runs on main only"
         type: choice
-        options: [balance, gate, maps, custom]
+        options: [balance, gate, maps, generated, custom]
         default: balance
       levels:
         description: "custom: the two controllers, like normal,hard (easy, normal, hard, dummy)"
@@ -207,8 +207,15 @@ jobs:
           LEVELS: ${{ matrix.levels }}
           SCENARIOS: ${{ matrix.scenarios }}
           MAP: ${{ matrix.map }}
+          LANDSCAPE: ${{ matrix.landscape }}
+          SIZE: ${{ matrix.size }}
         run: |
-          GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --report "build/balance/$SHARD.json"
+          # A generated set (P696) plays a landscape type and size instead of a fixed map; the two flags never combine.
+          if [ -n "$LANDSCAPE" ]; then
+            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --report "build/balance/$SHARD.json"
+          else
+            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --report "build/balance/$SHARD.json"
+          fi
 
       # The balance run measures the native kernels (ADR 0031 section 1): a shard that fell back to GDScript fails. The
       # report must also name the commit that was built.

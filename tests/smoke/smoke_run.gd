@@ -48,6 +48,21 @@ const MAP_STEMS: Dictionary[String, String] = {
 	"heron": "skirmish_heron_fords",
 	"curlew": "skirmish_curlew_crags",
 }
+## `--landscape` and `--size` (P696): a generated map of a landscape type instead of `--map`'s fixed
+## one, through `GeneratedMatch.scenario_for` (the skirmish's path) on Kestrel Flats' scenario of
+## the kind as the template. The landscape ids are `--map`'s (`all` rotates them by seed); the map
+## seed is `map_seed_of` the match seed, so under `cross` the seeds 2k-1 and 2k play one map from
+## both seats. The size is one of the preset's (48, 56, 64).
+const LANDSCAPE_TYPES: Dictionary[String, String] = {
+	"kestrel": "kestrel_flats",
+	"heron": "map_2",
+	"curlew": "map_3",
+}
+const SIZE_DEFAULT: int = 56
+## Loaded at run time, only with a landscape: it names `GeneratedMatch`, which names the `DetRng`
+## autoload. An `-s` script's preloads compile before the autoloads exist, so a preload of it fails
+## to compile; by `_initialize` they are in the tree and a `load` compiles.
+const LANDSCAPE_SCRIPT: String = "res://tests/smoke/smoke_landscape.gd"
 ## `--scenarios`: `cross` plays the odd seeds on FLATS and the even ones on FLATS_MIRRORED, so each
 ## faction holds each seat in half the matches.
 const KIND_CROSS: String = "cross"
@@ -99,9 +114,13 @@ static func play(
 	kind: String = KIND_CROSS,
 	levels: Array[String] = DEFAULT_LEVELS,
 	drops: Dictionary[int, int] = {},
-	map: String = MAP_KESTREL
+	map: String = MAP_KESTREL,
+	landscape: String = "",
+	size: int = SIZE_DEFAULT
 ) -> Dictionary:
-	var match_setup: Dictionary = start(match_seed, kind, levels, map)
+	var match_setup: Dictionary = start(match_seed, kind, levels, map, landscape, size)
+	if match_setup.is_empty():
+		return {}
 	var world: World = match_setup["world"]
 	var counter: SmokeCount = match_setup["counter"]
 	var controllers: Array[AiController] = match_setup["controllers"]
@@ -112,17 +131,40 @@ static func play(
 		world, match_seed, match_setup["path"], match_setup["seats"], controllers, counter
 	)
 	record["expired_commands"] = expired
+	if not landscape.is_empty():
+		record["map_spec"] = match_setup["map_spec"]
 	return record
 
 
 ## The match of `match_seed` ready to run: `path`, `world` (on the implementation AUTO picks, a
 ## problem of the library is a push_error, which the script's error scan fails), `loop`, `seats`,
-## `controllers` and a `counter` that has read the scenario's rows.
+## `controllers` and a `counter` that has read the scenario's rows. With a `landscape` (P696) the
+## world is the generated map of `size` on the kind's Kestrel Flats template, `path` that template,
+## and `map_spec` the map's type, seed and size; empty when no map is made.
 static func start(
-	match_seed: int, kind: String, levels: Array[String], map: String = MAP_KESTREL
+	match_seed: int,
+	kind: String,
+	levels: Array[String],
+	map: String = MAP_KESTREL,
+	landscape: String = "",
+	size: int = SIZE_DEFAULT
 ) -> Dictionary:
-	var path: String = scenario_path(kind, match_seed, map)
-	var world: World = world_of(match_seed, path)
+	var path: String = scenario_path(kind, match_seed, MAP_KESTREL if landscape != "" else map)
+	var world: World = null
+	var loop: MatchLoop = null
+	var map_spec: Dictionary = {}
+	if landscape.is_empty():
+		world = world_of(match_seed, path)
+	else:
+		var made: Dictionary = (load(LANDSCAPE_SCRIPT) as GDScript).call(
+			"scenario_of", path, match_seed, landscape_type(landscape, match_seed), size
+		)
+		if made.is_empty():
+			return {}
+		var scenario: ScenarioDef = made["scenario"]
+		world = World.from_scenario(scenario, DetRandom.create(match_seed, DetRandom.STREAM_SIM))
+		loop = MatchLoop.create(scenario, path, match_seed, world)
+		map_spec = made["map_spec"]
 	seat_income(world, levels)
 	var problems: Array[String] = attach_impl(world)
 	if not problems.is_empty():
@@ -133,7 +175,8 @@ static func start(
 	return {
 		"path": path,
 		"world": world,
-		"loop": loop_of(world, match_seed, path),
+		"loop": loop if loop != null else loop_of(world, match_seed, path),
+		"map_spec": map_spec,
 		"seats": seats,
 		"controllers": controllers_of(match_seed, path, levels),
 		"counter": counter,
@@ -161,6 +204,20 @@ static func scenario_path(kind: String, match_seed: int, map: String = MAP_KESTR
 ## The map seed `match_seed` plays under the `--map` value `map`: itself, or for `all` the rotation.
 static func map_of_seed(map: String, match_seed: int) -> String:
 	return MAPS[match_seed % MAPS.size()] if map == MAP_ALL else map
+
+
+## The landscape type (`kestrel_flats`, `map_2`, `map_3`) seed `match_seed` plays under the
+## `--landscape` value `landscape`: `all` rotates as `--map all` does, by the map seed, so both
+## seats of one map play the same type.
+static func landscape_type(landscape: String, match_seed: int) -> String:
+	return LANDSCAPE_TYPES[map_of_seed(landscape, map_seed_of(match_seed))]
+
+
+## The map seed of `match_seed` under `--landscape`: seeds 2k-1 and 2k share map k, so `cross`
+## plays each map from both seats.
+@warning_ignore("integer_division")
+static func map_seed_of(match_seed: int) -> int:
+	return (match_seed + 1) / 2
 
 
 ## The map id (kestrel, heron or curlew) of the scenario file at `path`, "" for any other file.
@@ -428,10 +485,12 @@ static func report(
 	seed_start: int = 1,
 	levels: Array[String] = DEFAULT_LEVELS,
 	kind: String = KIND_CROSS,
-	map: String = MAP_KESTREL
+	map: String = MAP_KESTREL,
+	landscape: String = "",
+	size: int = SIZE_DEFAULT
 ) -> Dictionary:
 	var commit: String = OS.get_environment("GITHUB_SHA")
-	return {
+	var data: Dictionary = {
 		"schema": SCHEMA,
 		"status": "ok" if failures(records).is_empty() else "failed",
 		"commit": "local" if commit.is_empty() else commit,
@@ -441,9 +500,13 @@ static func report(
 		"matches_requested": requested,
 		"levels": levels,
 		"scenarios": kind,
-		"map": map,
+		"map": map if landscape.is_empty() else "",
 		"matches": records,
 	}
+	if not landscape.is_empty():
+		data["landscape"] = landscape
+		data["size"] = size
+	return data
 
 
 ## The text of the report file: the JSON of `report` with sorted keys, indented, and a newline at
