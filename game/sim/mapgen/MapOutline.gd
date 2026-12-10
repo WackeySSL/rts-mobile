@@ -224,7 +224,10 @@ static func repair_pockets(
 
 
 ## Turns the rock cells `group` (and their mirrors) into water when the water round them stays in
-## the patterns and on short runs; else nothing changes.
+## the patterns and on short runs, and the rock left behind is no worse: no more rock cells in the
+## windows of the touched cells outside the patterns or without a kit piece than before (a cut
+## that leaves a bar or a tip is refused); else nothing changes. Charged: the water windows, then
+## the rock windows before and after.
 static func _flood(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
@@ -234,7 +237,7 @@ static func _flood(
 	budget: MapBudget
 ) -> bool:
 	var n: int = r.cols
-	if not budget.charge(group.size() * 2 * MapPockets.WINDOW_COST):
+	if not budget.charge(group.size() * 2 * MapPockets.WINDOW_COST * 3):
 		return false
 	var all: PackedInt32Array = PackedInt32Array()  # alloc-ok
 	for c: int in group:
@@ -245,13 +248,19 @@ static func _flood(
 	var clean: bool = true
 	for c: int in all:
 		clean = clean and _clean(r.water, n, c, preset.outline)
+	var before: int = MapPockets.bad_rock_around(grid, n, all) if clean else 0
+	if clean:
+		for c: int in all:
+			grid[c] = MapFeatures.WATER
+		clean = MapPockets.bad_rock_around(grid, n, all) <= before
 	for c: int in all:
 		if clean:
+			r.repairs += 1
 			r.ground[c] = MapFeatures.WATER
-			grid[c] = MapFeatures.WATER
 			rock[c] = 0
 		else:
 			r.water[c] = 0
+			grid[c] = MapFeatures.ROCK
 	return clean
 
 
@@ -302,20 +311,24 @@ static func _grow(
 			return
 
 
-## The cells rock may not cover: within `grow_clear` of a start or an ore cell, a ramp frame cell
-## and the 4-neighbours of one (`Result.kept`).
-static func keep_clear(r: MapGen.Result, preset: MapGenPresetDef) -> PackedByteArray:
+## The cells rock may not cover: within `grow_clear` of a start or an ore cell (the build squares
+## too), and within `frame_reach` of a ramp frame cell (`Result.kept`; negative: the same reach).
+static func keep_clear(
+	r: MapGen.Result, preset: MapGenPresetDef, frame_reach: int = -1
+) -> PackedByteArray:
 	var n: int = r.cols
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(n * n)
 	var reach: int = maxi(preset.outline.grow_clear, preset.build_reach)  # Build squares too.
 	for cell: int in n * n:
 		var held: bool = r.starts.has(cell) or r.ground[cell] == MapFeatures.ORE
-		held = held or (not r.kept.is_empty() and r.kept[cell] == 1)
-		if not held:
+		var around: int = reach if held else -1
+		if not r.kept.is_empty() and r.kept[cell] == 1:
+			around = maxi(around, reach if frame_reach < 0 else frame_reach)
+		if around < 0:
 			continue
-		for dy: int in range(-reach, reach + 1):
-			for dx: int in range(-reach, reach + 1):
+		for dy: int in range(-around, around + 1):
+			for dx: int in range(-around, around + 1):
 				var x: int = cell % n + dx
 				var y: int = cell / n + dy
 				if x >= 0 and y >= 0 and x < n and y < n:
@@ -391,6 +404,7 @@ static func _grow_block(
 			if c <= MapSym.partner(c, n, n, preset.symmetry):
 				list.append(c)  # alloc-ok
 		room[0] -= lost
+		r.repairs += 1
 		return todo.size()
 	for i: int in done:
 		var back: int = todo[i]

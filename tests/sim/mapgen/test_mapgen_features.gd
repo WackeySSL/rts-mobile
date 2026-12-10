@@ -19,7 +19,10 @@ const SEEDS_PER_CELL: int = 3
 ## attempts re-roll on the moved stream); map_3 unchanged.
 ## Row 154 (pockets filled by `MapPockets`, charged, version 12): 680,104 -> 764,099,
 ## 404,980 -> 455,734 and 250,434 -> 287,544.
-const PINNED_VISITS: Array[int] = [764099, 455734, 287544]
+## Row 155 (version 13: the pocket options, B's no-worse rule, the skipped second fill, the count
+## once, a new plateau top joining a ramped top): 764,099 -> 733,548, 455,734 -> 422,487 and
+## 287,544 -> 268,132. With `raise_cells_max` 40 only the second moves: 422,487 -> 432,521.
+const PINNED_VISITS: Array[int] = [733548, 432521, 268132]
 
 
 func _terrain() -> TerrainSetDef:

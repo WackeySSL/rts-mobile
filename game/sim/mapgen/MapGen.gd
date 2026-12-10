@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Moves with every change to the output: the generator code and the preset data together (the
 ## digest test in tests/sim/mapgen pins both). An app generates only its own version.
-const VERSION: int = 12
+const VERSION: int = 13
 
 const REFUSE_VERSION: String = "made with another version of the game"
 
@@ -36,6 +36,9 @@ class Result:
 	## Rock pocket growth (follow-up b): cells of rock added, and the woods cells among them.
 	var grown: int = 0
 	var grown_woods: int = 0
+	## Writes `repair_pockets` made (rock to water, grown blobs): none means a second pocket fill
+	## has nothing to find.
+	var repairs: int = 0
 	## True once `MapCheck.run` has repaired and grown the pockets (B13): a second run on the same
 	## result only checks, so `MapCheck.run` is idempotent.
 	var repaired: bool = false
@@ -99,6 +102,7 @@ static func generate(
 		if result.ok:
 			MapFeatures.apply(result, preset, rng, terrain, budget, MapCheck.gap_of(rules))
 			result.problems = MapCheck.run(result, preset, terrain, rules, budget)
+			_count_misses(result, preset, budget)
 			result.ok = result.problems.is_empty() and not budget.exceeded
 		result.visits = budget.visits
 		attempts += 1
@@ -148,9 +152,16 @@ static func _flat(
 	result.mask.resize(spec.size * spec.size)
 	MapFeatures.apply(result, preset, rng, terrain, budget, MapCheck.gap_of(rules))
 	result.problems = MapCheck.run(result, preset, terrain, rules, budget)
+	_count_misses(result, preset, budget)
 	result.ok = result.problems.is_empty()
 	result.visits = budget.visits
 	return result
+
+
+## The ground edge count of a map that passed its checks, once (an attempt that fails is re-rolled).
+static func _count_misses(result: Result, preset: MapGenPresetDef, budget: MapBudget) -> void:
+	if result.problems.is_empty() and preset.outline != null:
+		result.outline_misses = MapPockets.count_misses(result, budget)
 
 
 ## The landforms of one attempt: noise, blob mask, plateaus, water, ramps and outlines.

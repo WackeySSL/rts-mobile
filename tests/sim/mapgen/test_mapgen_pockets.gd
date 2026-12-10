@@ -335,8 +335,8 @@ func test_a_rock_cell_between_water_and_land_is_found_and_turned_to_water() -> v
 	var preset: MapGenPresetDef = _preset()
 	var r: MapGen.Result = _map()
 	_lake(r)
-	for y: int in range(6, 8):  # A 2 x 2 rock block on the shore: exact, but no rock piece.
-		for x: int in range(12, 14):
+	for y: int in range(6, 8):  # A 3 x 2 rock block on the shore: exact, but no rock piece.
+		for x: int in range(12, 15):
 			_put(r.ground, x, y, MapFeatures.ROCK)
 	var grid: PackedByteArray = MapPockets.drawn(r)
 	assert_bool(MapPockets.rock_missing(grid, SIZE, 12, 6)).is_true()
