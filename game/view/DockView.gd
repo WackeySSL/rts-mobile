@@ -258,8 +258,16 @@ static func _dock_cell(snap: MatchSnapshot, row: int, facing: int) -> int:
 ## Whether bay `bay`'s dock tile is open for `move_class` now, as `World.is_passable` reads it: no
 ## map or no costs count as open, so a hand-built snapshot docks as before; a dock tile off the map
 ## is closed, as the sim's `Harvest.dock_point` takes it (row 127), and so is a pocket no tanker can
-## enter (row 133: none of its 4 neighbours is open; the footprint's own cells are closed in
-## `move_cost`, as `Harvest.dock_enterable` reads them).
+## enter (row 133: none of its 4 neighbours is open).
+## The pocket test passes the dock tile alone as the footprint (`origin` = `tile`, `size` 1x1),
+## where the sim passes the refinery's footprint so that its own cells never count as a way in.
+## The two agree because those cells are 0 in `move_cost` for as long as the refinery stands: a
+## footprint turns passable only in `Buildings.unblock_dead`, the tick the building dies or is
+## sold, and its row leaves `World.remove_dead` that same tick, so `_follow` (on the new
+## `rows_version`, skipping rows of 0 hp) has dropped the bay before a snapshot shows the open
+## cells. Only `World.set_terrain` on a standing refinery's cell (load and tests, never a running
+## match) could open one under a live bay; this would then read it as a way in, the sim would not
+## (row 153).
 @warning_ignore("integer_division")
 func _dock_open(snap: MatchSnapshot, bay: int, move_class: int) -> bool:
 	var cell: int = _bay_cell[bay]

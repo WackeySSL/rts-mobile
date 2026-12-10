@@ -187,3 +187,31 @@ The branches stay as reference: `claude/p697g-refinery-walk` and `claude/p697gh-
 - Moving a refinery once placed.
 - The second refinery's aim (P697g+h showed it does not help).
 - Tanker assignment between fields.
+
+## Row 150 (2026-12-09): the exit guard
+The ai-maps probe of row 149 (Kestrel Flats seed 2, Normal vs Normal) had P1 place `renew_power` on
+the only two-tile exit of a rock-walled corner pocket, after which no ground class walked from
+either Headquarters to the other and both waves sat at `field_unreached`. Row 134's lane guard did
+not see it (it reads the walk to ore, which the pocket still had).
+- `AiDifficultyDef.exit_guard` (1 at easy, normal and hard; 0 in the frozen ai_4b copies): `AiEconomy`
+  places no building other than a refinery where it would take the walk from the own Headquarters'
+  ring to the enemy base estimate from some walk to none, for a ground class its faction's units
+  have (`AiExitGuard`). Only a full cut counts; a longer walk passes (row 139's "lengthens by more
+  than 2 tiles" reshuffled other matches and stays parked).
+- The enemy base estimate is the mirror of the own Headquarters' ring under `map_symmetry`
+  (`AiMemory.mirror`'s rule: half turn (W-1-x, H-1-y), transpose (y, x)); every player knows it, so
+  the fog is not read. Costs are `KnownGround` (terrain and known buildings).
+- The base walks and the corridor (the cells on a shortest walk) are made once per own building
+  count; a footprint that touches no corridor cell leaves a shortest walk whole and is let through
+  without a flood. The safety valve is row 134's: after a dense set's worth of refusals for one head
+  it is placed where it can be.
+- Tests: `tests/ai/test_ai_exit_guard.gd` (half-turn and transpose rigs, off, valve, cache).
+
+## Row 152 (2026-12-10): the exit guard's cache key
+Row 150 kept the base walks and the corridor per (own building count, anchor), so a building of
+another owner newly seen or last seen on the corridor left a stale corridor: a cut it adds could be
+missed, or a flood run for a walk that is already gone. The key now also holds the count of other
+owners' known buildings (seen rows with a footprint plus other owners' last-seen records, counted
+once per view). It is still a count, not a layout, as row 134's lane is. Test:
+`test_a_newly_seen_building_on_the_corridor_makes_the_base_again` (a player 2 plant filling the gap
+makes the base again; the plant in the gap is then no longer refused, as no walk is left to cut).

@@ -675,6 +675,10 @@ var building_rows: PackedInt32Array = PackedInt32Array()
 var harvester_rows: PackedInt32Array = PackedInt32Array()
 var air_rows: PackedInt32Array = PackedInt32Array()
 var repair_rows: PackedInt32Array = PackedInt32Array()  # Role, no pads (ADR 0037 section 5).
+## Per entry of `repair_rows`: the row's rank among its owner's repairers, in row order (row 144),
+## the key of its repair turn, so each seat's repairers act on the same ticks whatever the other
+## seats' rows are.
+var repair_rank: PackedInt32Array = PackedInt32Array()
 ## The researched upgrades' modifiers (`Upgrades.rebuild`): damage percents per player and weapon
 ## (`mod_dealt`) or type (`mod_taken`), and extra ammo per player and type (`mod_ammo`).
 var mod_dealt: PackedInt32Array = PackedInt32Array()

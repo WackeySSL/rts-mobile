@@ -151,6 +151,10 @@ var _lane: AiDockLane = AiDockLane.new()
 ## The known own-kind ore for the lane, read once per `_place` call (`_cuts_lane`); empty: not yet.
 var _lane_ore: PackedInt32Array = PackedInt32Array()
 var _lane_ore_read: bool = false
+## The exit guard (row 150, `AiDifficultyDef.exit_guard`), `AiExitGuard`, and the ground move
+## classes the faction's units have (found once in `_resolve`).
+var _exit: AiExitGuard = AiExitGuard.new()
+var _fielded: PackedInt32Array = PackedInt32Array()
 var _peak: PackedInt32Array = PackedInt32Array()
 var _threat_value: int = 0
 var _keeps_hold: bool = true
@@ -189,6 +193,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._ore_stages = level.ore_stage_aware > 0
 	economy._walk_after_refinery = level.walk_after_refinery > 0
 	economy._lane.cut_max = maxi(level.dock_cut_max, 0)
+	economy._exit.on = level.exit_guard > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
 	for value: int in economy._spiral:
@@ -238,6 +243,8 @@ func _resolve(view: PlayerView) -> void:
 	var faction: int = view.type_faction[_hq_type] if _hq_type != _NONE else _NO_FACTION
 	_add_repair_building(view, faction)
 	var cheapest: int = 0
+	if _exit.on:
+		_find_fielded(view, faction)
 	for type: int in view.type_cost.size():
 		if view.type_tab[type] != PlayerView.Tab.STRUCTURES or view.type_foot_w[type] <= 0:
 			continue
@@ -250,6 +257,30 @@ func _resolve(view: PlayerView) -> void:
 			_refinery_type = type
 		if view.type_produces[type] == PlayerView.Tab.VEHICLES and _factory_type == _NONE:
 			_factory_type = type
+
+
+## `_fielded`: the move classes of the faction's units that move (row 150); the guard keeps only
+## the ones with a walk (`KnownGround` has no ground for the air class), so a flier is passed over.
+func _find_fielded(view: PlayerView, faction: int) -> void:
+	for type: int in view.type_cost.size():
+		if view.type_foot_w[type] > 0 or view.type_speed[type] <= 0:
+			continue
+		if view.type_faction[type] != faction:
+			continue
+		var move_class: int = view.type_move_class[type]
+		if move_class >= 0 and not _fielded.has(move_class):
+			_fielded.append(move_class)
+
+
+## True when the head, no refinery, on `tile` would cut the walk from the Headquarters' ring to the
+## enemy base estimate to none (row 150, `AiExitGuard.cuts`); false while the guard is off.
+@warning_ignore("integer_division")
+func _cuts_exit(view: PlayerView, head: int, tile: Vector2i) -> bool:
+	if not _exit.on or view.is_refinery(head) or _anchor.x < 0 or _hq_type < 0:
+		return false
+	var size: Vector2i = Vector2i(view.type_foot_w[_hq_type], view.type_foot_h[_hq_type])
+	var limit: int = _dense.size() / 2
+	return _exit.cuts(view, head, tile, _anchor, size, _fielded, _buildings, limit)
 
 
 ## `_tech`: a building that produces the FLIGHT (an airfield) or RESEARCH tab, or sweeps the map.
@@ -373,6 +404,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		_dense_resume = 0
 		_dense_now = false
 		_lane.skips = 0
+		_exit.skips = 0
 	_orient(view, memory, view.is_refinery(head))
 	_lane_ore_read = false
 	if (_misses >= slots or _dense_now) and not _dense.is_empty():
@@ -408,7 +440,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 		var line: int = tile.y
 		placement_tries += 1
 		if view.placement(head, col, line, view.lag_ticks) == Placement.Reason.OK:
-			if _cuts_lane(view, head, tile):
+			if _cuts_lane(view, head, tile) or _cuts_exit(view, head, tile):
 				continue
 			if _no_walk(view, head, tile):
 				# A refinery its tankers could not walk to from any known own-kind ore (P697i): the
@@ -445,7 +477,7 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 		var tile: Vector2i = _frame_tile(view, head, Vector2i(_dense[at * 2], _dense[at * 2 + 1]))
 		placement_tries += 1
 		if view.placement(head, tile.x, tile.y, view.lag_ticks) == Placement.Reason.OK:
-			if _cuts_lane(view, head, tile):
+			if _cuts_lane(view, head, tile) or _cuts_exit(view, head, tile):
 				continue
 			memory.spiral_resume = 0
 			_placed_at(memory, tile.x, tile.y, out)
