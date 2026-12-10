@@ -97,7 +97,7 @@ func test_deploy_is_lit_while_its_aim_runs() -> void:
 	assert_str(String(button.theme_type_variation)).is_equal(String(CommandBar.LIT_PLATE))
 	_press_deploy()  # A second tap ends it.
 	assert_bool(button.button_pressed).is_false()
-	assert_str(String(button.theme_type_variation)).is_empty()
+	assert_str(String(button.theme_type_variation)).is_equal(String(CommandBar.PLATE))
 	_press_deploy()
 	_placement.cancel()  # The X.
 	assert_bool(button.button_pressed).is_false()

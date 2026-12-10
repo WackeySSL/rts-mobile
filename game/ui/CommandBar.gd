@@ -28,6 +28,10 @@ extends Control
 ## line, and one arm of `_order` (the tap) and, for a building order, one of `_building_order`
 ## (whether it shows, and its state); `_sync_toggle` and `_fix_width(id)` serve a lit order and a
 ## button with a changing word. There is no Attack button (ADR 0025 answer 4).
+## Look (P610): every key and order button wears the `OrderButton` plate (raised, 1 px edge;
+## pressed, hover and dim states), its word `OrderWord` (14 sp, the floor; the glyph stays 22 dp
+## and the buttons keep P581's sizes), and a lit toggle the green `OrderLit` plate. Mend has
+## `glyph_mend`.
 ## The bar is view and input state: Deselect sends no Command (`PlayerController.deselect`), Stop
 ## sends one STOP (`PlayerController.stop`). Mend (a toggle, lit while the building mends, one MEND)
 ## and Sell show for one own complete building (`BuildingOrders.target`; Sell only for one with a
@@ -63,7 +67,8 @@ const SHAKE_DP: float = 6.0  ## How far a refused Board shakes its face, and for
 const SHAKE_S: float = 0.05
 const PIPS_MAX: int = 8  ## The most pips a chip shows (a fleet's seats are summed).
 const LABEL_MAX_DP: float = 140.0  ## The most a count may ask of the bar.
-const CAPTION: StringName = &"ItemCaption"
+const CAPTION: StringName = &"OrderWord"  ## A button's word, 14 sp (P610).
+const PLATE: StringName = &"OrderButton"  ## A button's plate: raised at rest.
 const NUMBER: StringName = &"NumberLabel"
 const CHIP: StringName = &"SelectionPanel"  ## The backdrop variation of the theme.
 const ENEMY_BAR: StringName = &"EnemyHealth"  ## The amber health bar of an enemy building.
@@ -81,12 +86,12 @@ const ORDERS: Array[Dictionary] = [
 	{"id": &"unload", "glyph": "unload", "label": "UNLOAD", "for": &"carrier"},
 	{"id": &"mine", "glyph": "mine", "label": "MINE", "for": &"layers"},
 	{"id": &"deploy", "glyph": "deploy", "label": "DEPLOY", "for": &"deployer"},
-	{"id": &"mend", "glyph": "repair", "label": "MEND", "for": &"building"},
+	{"id": &"mend", "glyph": "mend", "label": "MEND", "for": &"building"},
 	{"id": &"sell", "glyph": "sell", "label": "SELL", "for": &"building"},
 ]
-const WARN_CAPTION: StringName = &"ItemCaptionWarn"  ## The armed Sell's amber "+N" (18 sp).
-const LIT_CAPTION: StringName = &"ItemCaptionOn"  ## A lit order's green word and glyph.
-const DIM_CAPTION: StringName = &"ItemCaptionDim"  ## A disabled order's grey word and glyph.
+const WARN_CAPTION: StringName = &"OrderWordWarn"  ## The armed Sell's amber "+N" (18 sp).
+const LIT_CAPTION: StringName = &"OrderWordOn"  ## A lit order's green word and glyph.
+const DIM_CAPTION: StringName = &"OrderWordDim"  ## A disabled order's grey word and glyph.
 const LIT_PLATE: StringName = &"OrderLit"  ## A lit toggle's plate: filled, with a thick edge.
 const SELL_PAD_DP: float = 8.0  ## Either side of a button's widest word.
 
@@ -509,6 +514,7 @@ func _local() -> int:
 
 ## A glyph over a word on a button; the faces ignore touches, the button takes them.
 func _face(button: Button, glyph: String, word: String) -> void:
+	button.theme_type_variation = PLATE
 	var face: VBoxContainer = VBoxContainer.new()
 	face.name = "Face"
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -763,7 +769,7 @@ func _needs_process() -> bool:
 func _sync_toggle(button: Button, on: bool, enabled: bool) -> void:
 	button.set_pressed_no_signal(on)
 	button.disabled = not enabled
-	var plate: StringName = LIT_PLATE if on else &""
+	var plate: StringName = LIT_PLATE if on else PLATE
 	if button.theme_type_variation != plate:
 		button.theme_type_variation = plate
 	_paint(button, LIT_CAPTION if on else (CAPTION if enabled else DIM_CAPTION))

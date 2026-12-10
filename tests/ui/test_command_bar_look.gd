@@ -1,0 +1,120 @@
+extends GdUnitTestSuite
+## The command bar's look (plan row P610, STYLE.md "Treadline UI look"): every key and order button
+## wears the `OrderButton` plate, Mend has its own glyph (`glyph_mend`) and Repair keeps
+## `glyph_repair`, the words are at least 14 sp, and each word reads on its plate at 4.5:1 or more
+## (at rest, pressed, hover, dimmed, lit and the armed Sell's amber). Geometry is pinned by
+## test_command_bar_stack.gd, which this row leaves unchanged.
+
+const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
+const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
+const THEME: String = "res://game/ui/theme.tres"
+const MIN_CONTRAST: float = 4.5
+const MIN_WORD_SP: int = 14
+
+var _main: Node2D
+var _window_size_before: Vector2i
+var _bar: CommandBar
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
+
+
+func before_test() -> void:
+	MenuRig.begin()
+
+
+func after_test() -> void:
+	MenuRig.end()
+
+
+func test_every_key_and_order_button_wears_the_plate_and_a_word_of_the_bar() -> void:
+	await _open()
+	var buttons: Array[Button] = [_bar.find_child("Deselect", true, false) as Button]
+	for order: Dictionary in CommandBar.ORDERS:
+		buttons.append(_bar.order_button(order["id"]))
+	for button: Button in buttons:
+		(
+			assert_str(String(button.theme_type_variation))
+			. override_failure_message(button.name)
+			. is_equal("OrderButton")
+		)
+		var word: Label = button.get_node("Face/Word")
+		(
+			assert_array(["OrderWord", "OrderWordDim", "OrderWordOn", "OrderWordWarn"])
+			. override_failure_message(button.name)
+			. contains([String(word.theme_type_variation)])
+		)
+		assert_int(word.get_theme_font_size(&"font_size")).is_greater_equal(MIN_WORD_SP)
+
+
+func test_mend_has_its_own_glyph_and_repair_keeps_the_spanner() -> void:
+	await _open()
+	var mend: Texture2D = (_bar.order_button(&"mend").get_node("Face/Glyph") as TextureRect).texture
+	var repair: Texture2D = (
+		(_bar.order_button(&"repair").get_node("Face/Glyph") as TextureRect).texture
+	)
+	assert_str(mend.resource_path).ends_with("icons/glyph_mend.svg")
+	assert_str(repair.resource_path).ends_with("icons/glyph_repair.svg")
+
+
+func test_each_word_reads_on_its_plate() -> void:
+	var theme: Theme = load(THEME)
+	var pairs: Dictionary[String, Array] = {
+		"word at rest": [&"OrderWord", &"OrderButton", &"normal"],
+		"word hover": [&"OrderWord", &"OrderButton", &"hover"],
+		"word pressed": [&"OrderWord", &"OrderButton", &"pressed"],
+		"dim word": [&"OrderWordDim", &"OrderButton", &"disabled"],
+		"lit word": [&"OrderWordOn", &"OrderLit", &"normal"],
+		"armed Sell": [&"OrderWordWarn", &"OrderButton", &"normal"],
+	}
+	for why: String in pairs:
+		var pair: Array = pairs[why]
+		var word: Color = theme.get_color(&"font_color", pair[0])
+		var plate: StyleBoxFlat = theme.get_stylebox(pair[2], pair[1]) as StyleBoxFlat
+		assert_object(plate).override_failure_message(why).is_not_null()
+		var ratio: float = _contrast(word, plate.bg_color)
+		assert_float(ratio).override_failure_message("%s: %.2f:1" % [why, ratio]).is_greater_equal(
+			MIN_CONTRAST
+		)
+
+
+## The lit plate is more than a colour: a thick edge and a different fill (not colour alone); the
+## unlit plates keep a 1 px edge.
+func test_the_lit_plate_has_a_thick_edge_and_the_rest_a_thin_one() -> void:
+	var theme: Theme = load(THEME)
+	var lit: StyleBoxFlat = theme.get_stylebox(&"normal", &"OrderLit") as StyleBoxFlat
+	var rest: StyleBoxFlat = theme.get_stylebox(&"normal", &"OrderButton") as StyleBoxFlat
+	assert_int(lit.border_width_left).is_greater_equal(3)
+	assert_int(rest.border_width_left).is_equal(1)
+	assert_bool(lit.bg_color.is_equal_approx(rest.bg_color)).is_false()
+
+
+func _open() -> void:
+	get_window().size = Vector2i(1280, 720)
+	await await_idle_frame()
+	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
+	var runner: MatchRunner = _main.get_node("MatchRunner")
+	runner.scenario = Rig.scenario([Rig.spawn(1, "light_tank", 15, 14)] as Array[SpawnDef])
+	runner.paused = true
+	add_child(_main)
+	await await_idle_frame()
+	_bar = _main.get_node("Hud").find_child("CommandBar", true, false) as CommandBar
+
+
+func _luminance(c: Color) -> float:
+	return 0.2126 * _linear(c.r) + 0.7152 * _linear(c.g) + 0.0722 * _linear(c.b)
+
+
+func _linear(channel: float) -> float:
+	return channel / 12.92 if channel <= 0.03928 else pow((channel + 0.055) / 1.055, 2.4)
+
+
+func _contrast(a: Color, b: Color) -> float:
+	var one: float = _luminance(a)
+	var other: float = _luminance(b)
+	return (maxf(one, other) + 0.05) / (minf(one, other) + 0.05)
