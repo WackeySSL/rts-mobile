@@ -269,6 +269,9 @@ func _open(size: Vector2i, with_bore: bool = false) -> void:
 		spawns.append(Rig.spawn(entry[0], entry[1], entry[2], entry[3]))
 	if with_bore:
 		spawns.append(Rig.spawn(1, "fossil_strike", 12, 12))
+	# The space centre draws power, so player 1 needs a plant to stand powered (row 140: the totals
+	# stand on load, and a paused match never steps). Spawned last, so SPACE and BORE keep their ids.
+	spawns.append(Rig.spawn(1, "power_plant", 6, 14))
 	_runner = _main.get_node("MatchRunner")
 	_runner.scenario = Rig.scenario(spawns)
 	_runner.paused = true
