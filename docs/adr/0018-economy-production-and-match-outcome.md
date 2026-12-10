@@ -329,6 +329,16 @@ and is switched on by ECO1s3's round.
   corner cell of a 3x3 footprint from its centre (`range` of at least 2 829, ADR 0017 §1's
   approach point).
 
+## Row 140 note (2026-12-09): power on tick 0
+
+The totals are first summed by ECONOMY, after TARGETING and FIRE, so on tick 0 both were 0 and an
+unpowered defence with stagger 0 fired one volley (0 > 0 is no shortage). `WorldLoad.prepare_world`
+now ends with `Power.run` (the same pass ECONOMY runs, over the rows a scenario spawned before
+prepare), so a loaded match has real totals before its first step; and `Sim.step` runs `Power.run`
+once more at the start of tick 0, because a hand-built World gets its rows after `prepare()`. No
+kernel reads the totals (`Combat.fire` is GDScript only), so there is no C++ change. The totals stay
+derived and out of the hash.
+
 ## Consequences
 - Harvesters, production and defeat are sim rules on hashed state, so AI-vs-AI runs, replays and
   the golden hashes cover them.

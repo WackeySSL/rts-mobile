@@ -53,6 +53,11 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 			_apply(world, command)
 		else:
 			world.dropped_commands += 1
+	# Tick-0 power (row 140): FIRE of tick 0 runs before the first ECONOMY, so the totals must
+	# already stand. prepare() sums them for a loaded scenario; a hand-built World gets its rows
+	# after prepare(), so the first step sums them again (one pass, the same Power.run).
+	if world.tick == 0:
+		Power.run(world)
 	if probe != null:
 		probe.mark(SimProbe.Phase.COMMANDS)
 	# MatchLoop hashes after this step, on the tick this one counts last: no flow slice on that step
