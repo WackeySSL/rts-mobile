@@ -38,6 +38,8 @@ var army: AiArmy = null
 var repairer: AiRepair = null
 ## The hold position manager (P300), slot ARMY after the repairer: the waves' artillery holds.
 var holder: AiHold = null
+## The HQ rebuild (P867), slot ECONOMY between the economy and the production.
+var rebuilder: AiRebuild = null
 ## The superweapon manager (P181), slot INTEL after the intel run (`strikes` is the counter).
 var striker: AiStrikes = null
 ## The mine manager (P295), slot INTEL after the strikes: lays, sweeps and scouts with minelayers.
@@ -70,6 +72,7 @@ static func create(
 	ai.commands_per_think_max = maxi(chosen.commands_per_think_max, 0)
 	ai.economy = AiEconomy.create(def, chosen, player_id)
 	ai.production = AiProduction.create(def, chosen, player_id)
+	ai.rebuilder = AiRebuild.create(chosen, player_id)
 	ai.army = AiArmy.create(def, chosen, player_id)
 	ai.repairer = AiRepair.create(def, chosen)
 	ai.holder = AiHold.create(def, chosen)
@@ -138,6 +141,8 @@ func _take_relief(view: PlayerView) -> void:
 func _run_economy_slot(view: PlayerView, out: Array[Command]) -> void:
 	economy.run(view, memory, rng, out)
 	work += economy.passes
+	# Before production, so the vehicle's price is held back from it (P867).
+	rebuilder.run(view, memory, economy, out)
 	production.run(view, memory, rng, out)
 	work += production.passes
 	# Last, so mending takes only the Commands that production left (plan row P274).

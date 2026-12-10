@@ -81,6 +81,7 @@ const COLUMNS_SITES: Dictionary[String, int] = {
 	"res://game/ai/AiArmy.gd": 2,  # AI1: `_cap_wave` reads its own members' type and hp.
 	"res://game/ai/AiDockLane.gd": 1,  # Row 134: the own rows' type, to find the own refineries.
 	"res://game/ai/AiEconomy.gd": 1,
+	"res://game/ai/AiRebuild.gd": 1,  # P867: the own rows' type, for the HQ, the vehicle, factory.
 	"res://game/ai/AiExitGuard.gd": 1,  # Row 152: the seen rows' type, to count known buildings.
 	"res://game/ai/AiEnemyScan.gd": 1,
 	"res://game/ai/AiIntel.gd": 3,

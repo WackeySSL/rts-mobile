@@ -16,6 +16,7 @@ func copy_from(other: OpponentAi) -> void:
 	intel = other.intel
 	economy = other.economy
 	production = other.production
+	rebuilder = other.rebuilder
 	striker = other.striker
 	# Off (no layer type), so the intel slot's scout tick stays the three managers' alone (P295).
 	miner = AiMines.create(OpponentDef.new(), AiDifficultyDef.new())
