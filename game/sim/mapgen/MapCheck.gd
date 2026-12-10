@@ -83,7 +83,8 @@ static func _fill_pockets(
 			out.append("the cell budget ran out")
 			return false
 		charged = true
-		var foot: PackedInt32Array = PackedInt32Array()  # Foot reach, for the tracked fill.
+		# Foot reach, for the tracked fill: one array a round, and the rounds are few.
+		var foot: PackedInt32Array = PackedInt32Array()  # alloc-ok
 		for move: int in _CLASSES:
 			var open: PackedByteArray = walk(r, top, terrain, move)
 			var reached: PackedInt32Array = distance(open, size, r.starts[0])
