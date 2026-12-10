@@ -1010,12 +1010,18 @@ id = &"the-computer-opponent-wave"
 title = "Waves"
 body = "On Normal and Hard, an attacking group that has lost too much pulls back home and comes again with the next wave. Hard also pulls back single damaged units and fires at your weakest unit first."
 
+[sub_resource type="Resource" id="e136b"]
+script = ExtResource("3_ent")
+id = &"the-computer-opponent-rebuild"
+title = "Rebuilding"
+body = "On Normal and Hard, when you destroy the computer's Headquarters, it builds an HQ vehicle and sets up a new Headquarters where the old one stood, or close by, as long as it still has a vehicle factory and a radar. Easy never does."
+
 [sub_resource type="Resource" id="s16"]
 script = ExtResource("2_sec")
 id = &"the-computer-opponent"
 title = "The computer opponent"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e133"), SubResource("e134"), SubResource("e135"), SubResource("e136")])
+entries = Array[ExtResource("3_ent")]([SubResource("e133"), SubResource("e134"), SubResource("e135"), SubResource("e136"), SubResource("e136b")])
 
 [sub_resource type="Resource" id="e137"]
 script = ExtResource("3_ent")
