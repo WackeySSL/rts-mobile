@@ -1,0 +1,121 @@
+name: Map generator quality
+
+# The map generator's quality sweep (plan row P696 part b, ADR 0055 section 12): for each landscape type (one job per
+# type) and size, seeds 1..N each make a map with the preset's own symmetry. The report
+# (scripts/ci/mapgen-quality-report.py) gives per type and size the maps, the fallback-recipe maps, the MapCheck
+# problems, the asymmetric maps, the kit fallbacks (total, maps with any, split into ground edges, ramps and props),
+# the outline misses, the largest cell visits against the budget and the most re-rolls. It REPORTS the counts: the job
+# fails only on an invalid or asymmetric map or a crash, never on a fallback count (no 0-gate yet). Never a required
+# check, and never run in a session beyond a tiny argument (CLAUDE.md, Token budget). No native build: the generator
+# is GDScript only.
+on:
+  pull_request:
+    paths:
+      - "game/sim/mapgen/**"
+      - "data/mapgen/**"
+      - "assets/art/terrain/kit.tres"
+      - "game/view/TerrainKit*.gd"
+      - "game/view/RampKit.gd"
+      - "game/view/PropKit.gd"
+      - "tests/sim/mapgen/run_mapgen_quality.gd"
+      - "tests/sim/mapgen/support/kit_fallbacks.gd"
+      - "scripts/run-mapgen-quality.sh"
+      - "scripts/ci/mapgen-quality-report.py"
+      - ".github/workflows/mapgen-quality.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds 1..N per type and size (1 to 1000)"
+        type: string
+        default: "200"
+      sizes:
+        description: "Map sizes, a comma list of 48, 56 and 64"
+        type: string
+        default: "48,56,64"
+
+permissions: {}
+
+# A newer push to the same branch replaces the run in progress: only the newest commit's report matters.
+concurrency:
+  group: mapgen-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [kestrel_flats, map_2, map_3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Checked before anything is installed, so a bad input fails at once.
+      - name: Read the inputs
+        id: inputs
+        env:
+          SEEDS: ${{ inputs.seeds || '200' }}
+          SIZES: ${{ inputs.sizes || '48,56,64' }}
+        run: |
+          case "$SEEDS" in
+            [1-9] | [1-9][0-9] | [1-9][0-9][0-9] | 1000) echo "seeds=$SEEDS" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::seeds must be 1 to 1000, got '$SEEDS'"; exit 1 ;;
+          esac
+          for size in ${SIZES//,/ }; do
+            case "$size" in
+              48 | 56 | 64) ;;
+              *) echo "::error::sizes must be a comma list of 48, 56 and 64, got '$SIZES'"; exit 1 ;;
+            esac
+          done
+          echo "sizes=$SIZES" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Godot editor and web export templates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/opt/godot-${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
+
+      - name: Install Godot (editor + web no-threads templates only)
+        run: bash scripts/ci/install-godot.sh
+
+      - name: Make the maps (run-mapgen-quality.sh)
+        env:
+          TYPE: ${{ matrix.type }}
+          SEEDS: ${{ steps.inputs.outputs.seeds }}
+          SIZES: ${{ steps.inputs.outputs.sizes }}
+        run: >-
+          bash scripts/run-mapgen-quality.sh --types "$TYPE" --sizes "$SIZES" --seeds "$SEEDS"
+          --report "build/mapgen-quality/$TYPE.json"
+
+      # Exit 1 only for an invalid or asymmetric map: the fallback counts are information.
+      - name: Report (mapgen-quality-report.py)
+        env:
+          TYPE: ${{ matrix.type }}
+        run: |
+          code=0
+          python3 -I scripts/ci/mapgen-quality-report.py "build/mapgen-quality/$TYPE.json" --out "build/mapgen-quality/$TYPE.md" || code=$?
+          { echo "### Map generator quality: $TYPE"; echo; cat "build/mapgen-quality/$TYPE.md"; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mapgen-quality-${{ matrix.type }}-${{ github.sha }}
+          path: build/mapgen-quality/
+          if-no-files-found: warn
+          retention-days: 30
