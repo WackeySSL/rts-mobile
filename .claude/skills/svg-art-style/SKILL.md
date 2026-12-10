@@ -49,12 +49,15 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
   weathered rust #6E5D50, dark iron #3B3F39, lamp warm white #FFF1D6, olive #7D8562.
 - Lumen Accord: ceramic #D5DBDC, graphite #414A51, titanium #8A9398, glass #B4C8CF, blue-grey
   #7D8B96, status light mint #A8F5B0.
-- Team zones are painted only in the faction's **key triad** (light, mid, dark): Derrick League
-  #FF9446 #E8681F #B04B12, Lumen Accord #62D6EE #1FA6C8 #137C99. At match start the bake replaces
-  those six exact hex strings with each player's triad (eight triads: Signal, Arktisk, Karmin,
-  Kobolt, Guld, Magenta, Sne, Kul; player 1 Signal, player 2 Arktisk by default).
-- **Key band** (a `tests/art` check): no other colour in a faction's frames may have an HSV hue
-  within 20° of one of its key colours and a saturation of at least 0.30. Greys and muted
+- Team colour is painted only in the **sentinel key triad** (material `team`, the same in both
+  factions; STYLE.md owns the values, "The sentinel key triad"), which the bake replaces with each
+  player's triad at match start (eight triads, STYLE.md "Triads"; defaults in STYLE.md). Each
+  faction also has a fixed colour material (`faction`: Ironward orange, Facet blue) that the bake
+  never changes; it is for the item cards and the HUD accents only, and no model paints it on the
+  map, because a fixed orange or blue part would read as a team colour in a mirror match (ADR 0050
+  section 4 as amended, A2).
+- **Key band** (a `tests/art` check): no other colour in a frame may have an HSV hue within 20° of
+  the sentinel's hue and a saturation of at least 0.30. Greys and muted
   materials (saturation below 0.30) are fine at any hue.
 - Terrain: grass #5E7D4A / #6F8F57, dirt #8A6F4D, rock #6E6A66, water #2E5E7E / #3C7396: the base
   colours that `MapView` and the gallery keep (P52's cross-file facts); the iso ground diamonds and
@@ -67,7 +70,11 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
 ## Drawing rules
 - Faces are flat-shaded from the one light (Spec §02): top lightest, left side middle, right side
   darkest, a thin light edge on top edges. Edges are a dark shade of their own material, not one
-  outline colour.
+  outline colour. A generated model's `detail` (0-3, `tools/artgen/ArtDetail.gd`) dresses those
+  faces without changing the three tones: 1 adds panel seams; 2 adds cell tints, bolts on small
+  faces, the model's decals and metal sheen; 3 adds bevel edges and contact bands. Units target
+  detail 2. Every extra on a team face is black or white at some opacity (STYLE.md "Detail levels",
+  ADR 0050 sections 1 and 4).
 - Cast shadows are separate frames: every volume projected onto the ground away from the
   light, black at 35 % opacity as one group, about 0.8 x the height long, over a soft
   occlusion pad and a thin contact line round the base (stepped shapes in one `g` with group
@@ -75,9 +82,20 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
   triad under the hull, so it is baked per player (ADR 0035 §4, P204). No shadow inside a hull
   or turret frame.
 - The silhouette must be identifiable at 32 px in greyscale. No detail thinner than 2 px at 2x.
-- Team colour covers about 8-12 % of the visible surface as bands, cranes, stripes and light
-  strips, never large team plates. The team pad under a unit is a mark on the ground in its
-  shadow frame, not part of the model; the 8-12 % counts model frames only.
+- Team share (ADR 0050 section 4 as amended, A3): from detail 2 the large panels wear the team
+  colour, 30-65 % of the default view in the key band (25-75 % in every direction where a suite
+  bands every direction). Below detail 2 the team marker is 2-12 % (bands, cranes, stripes, light
+  strips, a rimmed plate with a white inner line and a dark rim). The sides are told apart by shape
+  (heavy steel boxes against low faceted wedges), not by a fixed colour. The team pad under a unit
+  is a mark on the ground in its shadow frame, not part of the model; the share counts model frames
+  only.
+- **One coherent look** (ADR 0050 section 8): units, buildings, terrain, effects, UI icons and item
+  cards form one whole; nothing may look random or from another game, and one look beats the best
+  single picture. The same-scene check (`bash scripts/same-scene.sh`, bands in
+  `tools/artgen/same_scene.tres`, `tests/art/test_same_scene.gd`) is the acceptance test for every
+  art route and batch: light order and shadow direction, tone, edges, detail density, contact
+  shadow and the 32 px greyscale read. Every art PR attaches its same-scene sheet as a screenshot
+  (not committed) for Michael to judge; a batch that fails a band does not merge until it is redone.
 - Life (ADR 0027): poses are model poses (`walk` 4 and `idle` 2 frames per squad direction, a
   building's `anim` at most 16 frames cropped to the moving element), never edited frames; shadows
   are not posed. Life effects (`svg/fx/life_atlas.svg`, `svg/fx/strike_atlas.svg`) carry no team
@@ -96,8 +114,10 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
 
 ## Technical rules
 - One drawing per file with `width`, `height` and `viewBox="0 0 W H"` set to the canvas.
-- Generated frames use only polygons and `g` with group opacity, with fixed decimals and a fixed
-  order, so two runs give identical bytes; a `tests/art` case regenerates every model in memory and
+- Generated frames use polygons, `g` with group opacity, and at detail 2 and up `linearGradient`
+  in `defs` for metal sheen (ids `s0`, `s1` … in first use, two stops from the material's ladder,
+  never a key colour, never in a shadow frame or a mask), with fixed decimals and a fixed order, so
+  two runs give identical bytes; a `tests/art` case regenerates every model in memory and
   fails on any difference from the committed files. Edit the model and regenerate, never the frame.
 - Hand-drawn files may use: path, rect, circle, ellipse, polygon, polyline, line, g, defs,
   linearGradient, radialGradient, clipPath, and use referencing only `href="#id"` in the same
@@ -105,7 +125,8 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
   everything under a gradient-filled mask).
 - Not allowed: pattern (ThorVG in 4.7.2 renders none), text, image, filter, foreignObject,
   external href, style blocks, scripts.
-- At most 28 KB per file; integer or one-decimal coordinates in hand-drawn files.
+- At most 28 KB per hand-drawn file, 64 KB per generated unit frame (and 600 polygons per unit
+  hull); integer or one-decimal coordinates in hand-drawn files.
 - Naming (ADR 0023 §5): `assets/art/iso/<faction>/<category>/<type_id>_<part>_d<NN>.svg`, with
   `faction` `fossil` or `renew`, `category` `veh`, `inf`, `bld` or `fx`, `part` `hull`, `turret`,
   `head`, `shadow`, `walk`, `idle` or `anim`; a building's body and shadow carry no direction
