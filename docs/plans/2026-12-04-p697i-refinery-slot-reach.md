@@ -206,3 +206,12 @@ not see it (it reads the walk to ore, which the pocket still had).
   without a flood. The safety valve is row 134's: after a dense set's worth of refusals for one head
   it is placed where it can be.
 - Tests: `tests/ai/test_ai_exit_guard.gd` (half-turn and transpose rigs, off, valve, cache).
+
+## Row 152 (2026-12-10): the exit guard's cache key
+Row 150 kept the base walks and the corridor per (own building count, anchor), so a building of
+another owner newly seen or last seen on the corridor left a stale corridor: a cut it adds could be
+missed, or a flood run for a walk that is already gone. The key now also holds the count of other
+owners' known buildings (seen rows with a footprint plus other owners' last-seen records, counted
+once per view). It is still a count, not a layout, as row 134's lane is. Test:
+`test_a_newly_seen_building_on_the_corridor_makes_the_base_again` (a player 2 plant filling the gap
+makes the base again; the plant in the gap is then no longer refused, as no walk is left to cut).

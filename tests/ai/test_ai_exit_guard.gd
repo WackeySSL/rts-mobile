@@ -126,6 +126,29 @@ func test_the_base_is_made_once_per_rows_change() -> void:
 	assert_int(economy._exit.bases_made).is_equal(2)
 
 
+## Row 152: a building of another owner newly seen on the corridor makes the base again, though
+## the own count and the anchor hold. A player 2 plant filling the whole gap leaves no walk, so the
+## plant in the gap cuts nothing more and is not refused; a stale corridor would still refuse it.
+func test_a_newly_seen_building_on_the_corridor_makes_the_base_again() -> void:
+	var spots: Array[Vector2i] = _spots(MapRelief.SYM_HALF_TURN)
+	var world: World = _world(MapRelief.SYM_HALF_TURN)
+	var plant: int = AiRig.type_of(world, "power_plant")
+	var economy: AiEconomy = _ready_economy(world)
+	assert_bool(economy._cuts_exit(PlayerView.of(world, 1), plant, spots[3])).is_true()
+	assert_int(economy._exit.bases_made).is_equal(1)
+	economy._exit.skips = 0
+	AiRig.give(world, 2, "power_plant", spots[2].x, spots[2].y)
+	FogUpdate.run(world)
+	var view: PlayerView = PlayerView.of(world, 1)
+	assert_int(view.seen_rows.size()).is_greater(0)
+	assert_bool(economy._cuts_exit(view, plant, spots[3])).is_false()
+	assert_int(economy._exit.bases_made).is_equal(2)
+	assert_int(economy._exit.skips).is_equal(0)
+	for _try: int in 3:
+		economy._cuts_exit(PlayerView.of(world, 1), plant, spots[3])
+	assert_int(economy._exit.bases_made).is_equal(2)
+
+
 ## The mirror of the Headquarters' ring under each symmetry, and a transpose map that is not
 ## square (no estimate, so no refusal).
 func test_the_enemy_estimate_is_the_mirror_of_the_ring() -> void:
