@@ -136,8 +136,12 @@ golden_hex = PackedStringArray("89d0cfaaed66512d", "1f8184257d211d40", "10e5856b
 ; Re-pinned for row 136 (Harvest and Mend turns: `(tick + stagger) % period`, not the id) on the base arena only (its harvesters mine, unload and
 ; resume; the perf arena and the air arena have none, so they did not move): every checkpoint moves. Twin and kernel end on the same hashes.
 ; Before: a383040abe3e2acb b1f2620a4d4a3e4c 71052d3775dfb858 5698c0575fc12eb5 b7a12494e48f4c01 d3b70672c6c2f471
+; Re-pinned for row 145 (coincident tie: two units on one point split by the stagger, turned over in the far half of a half-turn map, not by the row) on the
+; base arena only (a refinery's tanker pair on its dock stands in the far half for the second seat): the first checkpoint holds, the other five move. Twin and
+; kernel end on the same hashes, and with the tie put back on the row in both they end on the Before values.
+; Before: 6d2e62df00b1d4fd 8ae6475852ce9b26 d9e0761cf56573ce 400434db29941588 e68070c7d3f92dc6 1064fb9adf5d8128
 bases_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
-bases_golden_hex = PackedStringArray("6d2e62df00b1d4fd", "8ae6475852ce9b26", "d9e0761cf56573ce", "400434db29941588", "e68070c7d3f92dc6", "1064fb9adf5d8128")
+bases_golden_hex = PackedStringArray("6d2e62df00b1d4fd", "46b06fa1ee2f688b", "1ffd869d3e79aae4", "64b7e9362a1ab0e7", "713c1c4cd8b070d4", "2e902640e2a80b6c")
 ; The air arena (plan P253, ADR 0013 section 1): perf_air.tres on its frozen defs. Twin and kernel end on the same hashes.
 ; Re-pinned for P697f (STATE_FORMAT 12), the same reason as the arena's above. Twin and kernel end on the same hashes.
 ; Before: 5e5d511dd9da92da 7c795085524d61de d0bddb9c978a690b e8c88943bc1e27bc a44319a7ef6963a2 ca6afb2c52c7c148
