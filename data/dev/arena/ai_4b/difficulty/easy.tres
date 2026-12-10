@@ -61,5 +61,4 @@ medic_per_squads = 0
 repair_wave_retreat = 0
 walk_after_refinery = 0
 dock_cut_max = 0
-rebuild_hq = 0
 exit_guard = 0
