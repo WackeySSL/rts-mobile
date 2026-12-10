@@ -109,6 +109,13 @@ for every art route and every art batch:
   through `TeamRecolour`, and the ground has its own bands in `tools/artgen/same_scene_ground.tres`
   (ADR 0053 section 8, not frozen).
 
+### Stand-alone pictures (ADR 0050 section 4, Michael, 2026-12-10)
+Units on the map are generator SVG; terrain, buildings and effect flipbooks are PNG pre-rendered by
+`tools/prerender/` from our own 3D models (ADR 0053). Any other PNG is a stand-alone picture: menu
+and loading backdrops, portraits and store art, never on the map. Those may be made with Figma's own
+AI features under ADR 0051 (the CREDITS marking, the resemblance screen; never a plugin's AI,
+community files or shared libraries), and must sit right with the UI tokens.
+
 ## Projection
 ADR 0023 section 1; the canvas's Spec 01. The sim keeps its square grid; only the drawing is
 projected, and the map is never rotated.
@@ -4726,3 +4733,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-09 | v1.139 (row 129, art-director; v1.138 is the ghost tint; Michael, 2026-12-09, option (a) of the proof on claude/p645a-shots): the KRITISK flame points of the four 1x1 head towers (Redoubt, Burst Stack, Rail Battery, Sky Needle) move down and out onto the hull-wall base at the plinth edge, `(h, 0, 0.18)`, `(0, h, 0.18)`, `(h, h, 0.18)` in tile units; flame size, count, soot and every other building are unchanged, and no PNG frame changed (model data, the four sheets and the manifest hashes only). Burn-points paragraph amended. |
 | 2026-12-09 | v1.140 (row 147, touch-ux-dev; v1.137 is P216's; Michael, 2026-12-09: "jeg har fortrudt kanten af kortet, det var mindre forstyrrende da det var en skarp kant"): "Map edge" is reverted. `MapEdge` and its mist skirt and inner veil are removed; the ground ends in the sharp edge on the off-map colour #16191D, as before v1.137. The paragraph and the v1.137 row stay as history. No art file changed. |
 | 2026-12-10 | v1.141 (P630b, ADR 0050 sections 4 and 8; v1.140 is row 147's): "Look" gains "One coherent look and the same-scene check" (section 8 as a rule of this file). The `svg-art-style` skill takes section 4's text in its amended form (the sentinel key triad, the team panels at 30 to 65 % from detail 2 and 2 to 12 % below, no fixed faction paint on the map, the detail levels as `ArtDetail` draws them, sheen gradients and the 64 KB frame cap), replacing its old "8-12 %" text. Section 4's "Stand-alone pictures" bullet waits for Michael's yes and is not in. No art changes. |
+| 2026-12-10 | v1.142 (P630b follow-up, ADR 0050 section 4; v1.141 is P630b's; Michael, 2026-12-10): "Look" gains "Stand-alone pictures", the bullet P630b left out, in the wording that fits ADR 0053: units on the map are generator SVG, terrain, buildings and effect flipbooks are PNG pre-rendered from our own 3D models, and any other PNG is a stand-alone picture (menu and loading backdrops, portraits, store art; never on the map) that may be made with Figma's own AI under ADR 0051. The `svg-art-style` skill gets the same bullet. No art changes. |
