@@ -158,6 +158,12 @@ extends Resource
 ## refinery's dock off the known own-kind ore, or lengthen that walk by more than this many tenths
 ## of a tile (10 a straight tile step, 14 a diagonal one). 0 = off.
 @export var dock_cut_max: int = 0
+## The exit guard (plan row 150; 0 by default like the fields above, so the frozen files play as
+## before): above 0, `AiEconomy` places no building other than a refinery where it would cut the
+## walk from the own Headquarters' ring to the enemy base estimate (its mirror under the map's
+## symmetry) from some walk to none, for a ground move class the player fields (`AiExitGuard`).
+## 0 = off.
+@export var exit_guard: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).
