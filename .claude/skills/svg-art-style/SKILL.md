@@ -96,6 +96,12 @@ buildings) stay while `BuildSidebar` reads them. New art follows this file.
   art route and batch: light order and shadow direction, tone, edges, detail density, contact
   shadow and the 32 px greyscale read. Every art PR attaches its same-scene sheet as a screenshot
   (not committed) for Michael to judge; a batch that fails a band does not merge until it is redone.
+- **Stand-alone pictures** (ADR 0050 section 4, Michael, 2026-12-10): "Units on the map are
+  generator SVG; terrain, buildings and effect flipbooks are PNG pre-rendered by `tools/prerender/`
+  from our own 3D models (ADR 0053). Any other PNG is a stand-alone picture: menu and loading
+  backdrops, portraits and store art, never on the map. Those may be made with Figma's own AI
+  features under ADR 0051 (the CREDITS marking, the resemblance screen; never a plugin's AI,
+  community files or shared libraries), and must sit right with the UI tokens."
 - Life (ADR 0027): poses are model poses (`walk` 4 and `idle` 2 frames per squad direction, a
   building's `anim` at most 16 frames cropped to the moving element), never edited frames; shadows
   are not posed. Life effects (`svg/fx/life_atlas.svg`, `svg/fx/strike_atlas.svg`) carry no team
