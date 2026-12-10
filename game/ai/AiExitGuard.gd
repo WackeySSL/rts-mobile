@@ -14,10 +14,12 @@ extends RefCounted
 ## `PlayerView`, keeps no Resource and draws no random number.
 ##
 ## The base walk and its corridor (every cell on a shortest walk, `home + away == base`) are made
-## once per `key` (the own building count and the anchor; a count is the key, not a layout, as
-## row 134's lane is) and kept. A footprint that touches no corridor cell leaves one shortest walk
-## whole, so it cannot cut anything and needs no flood; one that does is closed in the known costs
-## and the walk is taken again, per fielded class whose base walk reached.
+## once per `key` (the own building count, the count of other owners' known buildings, seen or
+## last seen, and the anchor; a count is the key, not a layout, as row 134's lane is) and kept, so
+## a building newly seen on the corridor makes them again (row 152). A footprint that touches no
+## corridor cell leaves one shortest walk whole, so it cannot cut anything and needs no flood; one
+## that does is closed in the known costs and the walk is taken again, per fielded class whose base
+## walk reached.
 
 ## True when the guard is on (`exit_guard` above 0).
 var on: bool = false
@@ -28,7 +30,10 @@ var skips: int = 0
 var bases_made: int = 0
 var floods: int = 0
 
-var _for: Vector3i = Vector3i(-1, -1, -1)
+var _for: Vector4i = Vector4i(-1, -1, -1, -1)
+## The other owners' known building count, counted once per view (`_others_of`).
+var _others: int = 0
+var _others_view: int = 0
 var _home: PackedInt32Array = PackedInt32Array()
 var _away: PackedInt32Array = PackedInt32Array()
 ## The fielded classes whose base walk reached, their known costs (one array each) and the corridor
@@ -139,7 +144,7 @@ static func _reach(ground: PackedInt32Array, cells: PackedInt32Array) -> int:
 func _make(
 	view: PlayerView, anchor: Vector2i, hq_size: Vector2i, fielded: PackedInt32Array, count: int
 ) -> void:
-	var key: Vector3i = Vector3i(count, anchor.x, anchor.y)
+	var key: Vector4i = Vector4i(count, _others_of(view), anchor.x, anchor.y)
 	if key == _for:
 		return
 	_for = key
@@ -170,3 +175,25 @@ func _make(
 				_corridor[cell] = 1
 		_classes.append(move_class)
 		_costs.append(costs)
+
+
+## The buildings of other owners the player knows: seen rows with a footprint and last-seen
+## records of other owners (a building both seen and last seen counts twice; it is a key, not a
+## census). Counted once per view: a view lives one think.
+func _others_of(view: PlayerView) -> int:
+	var id: int = view.get_instance_id()
+	if id == _others_view:
+		return _others
+	_others_view = id
+	_others = 0
+	var foot_w: PackedInt32Array = view.type_foot_w
+	var type_col: PackedInt32Array = view.columns()[PlayerView.Column.TYPE]
+	for row: int in view.seen_rows:
+		var type: int = type_col[row]
+		if type >= 0 and type < foot_w.size() and foot_w[type] > 0:
+			_others += 1
+	for record: int in view.ghost_count:
+		var type: int = view.ghost_type[record]
+		if view.ghost_owner[record] != view.player and type >= 0 and type < foot_w.size():
+			_others += 1 if foot_w[type] > 0 else 0
+	return _others
