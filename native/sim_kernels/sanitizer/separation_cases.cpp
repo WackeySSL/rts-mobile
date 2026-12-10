@@ -35,7 +35,7 @@ constexpr int64_t HUGE_DIVISOR = 1518; // the largest divisor for that reach
 struct State {
 	separation::Rules rules;
 	int64_t cols = 0, rows = 0, cell_milli = 1000;
-	std::vector<int32_t> type_index, pos_x, pos_y, intent_x, intent_y, push_x, push_y, radius, layer_bit, head, next;
+	std::vector<int32_t> type_index, owner, stagger, pos_x, pos_y, intent_x, intent_y, push_x, push_y, radius, layer_bit, head, next;
 };
 
 int64_t units_of(const State &state) {
@@ -65,6 +65,8 @@ int64_t call(State &state) {
 	separation::Rows rows;
 	rows.count = units_of(state);
 	rows.type_index = cview(state.type_index);
+	rows.owner = cview(state.owner);
+	rows.stagger = cview(state.stagger);
 	rows.pos_x = cview(state.pos_x);
 	rows.pos_y = cview(state.pos_y);
 	rows.intent_x = cview(state.intent_x);
@@ -122,6 +124,8 @@ State from_dump(const Dump &dump) {
 		std::vector<int32_t> State::*column;
 	} columns[] = {
 		{ "world.type_index", &State::type_index },
+		{ "world.owner", &State::owner },
+		{ "world.stagger", &State::stagger },
 		{ "world.pos_x", &State::pos_x },
 		{ "world.pos_y", &State::pos_y },
 		{ "world.intent_x", &State::intent_x },
@@ -145,6 +149,13 @@ State from_dump(const Dump &dump) {
 	state.rules.idle_share = dump.scalar("world.separation_idle_share");
 	state.rules.push_max = dump.scalar("world.separation_push_max");
 	state.rules.coincident_divisor = dump.scalar("world.separation_coincident_divisor");
+	// Row 145: the symmetry and the map's extent, as the binding derives its flags (bind/kernel_separation.cpp).
+	const int64_t symmetry = dump.scalar("world.map_symmetry");
+	const int64_t map_cols = dump.scalar("world.map_cols");
+	state.rules.transpose = symmetry == 1;
+	state.rules.half_turn = symmetry == 0 && map_cols > 0;
+	state.rules.map_w = map_cols * 1000;
+	state.rules.map_h = dump.scalar("world.map_rows") * 1000;
 	state.cols = dump.scalar("sep.cols");
 	state.rows = dump.scalar("sep.rows");
 	state.cell_milli = dump.scalar("sep.cell_milli");
@@ -245,6 +256,8 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t units) {
 	for (int64_t row = 0; row < units; row++) {
 		const size_t at = static_cast<size_t>(row);
 		state.type_index.push_back(static_cast<int32_t>(stream.next(4)));
+		state.owner.push_back(static_cast<int32_t>(stream.next(3))); // the neutral 0 and two players
+		state.stagger.push_back(static_cast<int32_t>(stream.next(6))); // small, so that the staggers of two owners tie
 		if (row > 0 && row % 5 == 0) {
 			const size_t earlier = static_cast<size_t>(stream.next(row));
 			state.pos_x.push_back(state.pos_x[earlier] + static_cast<int32_t>(stream.next(8) - 3));
@@ -275,6 +288,10 @@ void random_scenes(Tally &tally) {
 				state.rules.idle_share = stream.next(130) - 15;
 				state.rules.push_max = stream.next(210) - 10;
 				state.rules.coincident_divisor = stream.next(14) - 3;
+				state.rules.transpose = stream.next(4) == 0;
+				state.rules.half_turn = !state.rules.transpose && stream.next(4) != 0;
+				state.rules.map_w = state.rules.half_turn ? state.cols * 1000 : stream.next(5) - 2;
+				state.rules.map_h = state.rules.half_turn ? state.rows * 1000 : stream.next(5) - 2;
 				play(state, tally, "random");
 			}
 		}
@@ -454,8 +471,54 @@ void layers(Tally &tally) {
 	play(short_table, tally, "short layer table");
 }
 
+// Row 145: units stacked on the same points, across the centre and the diagonal of the map, with owners and staggers that
+// tie, are negative or sit at the ends of int32, under every symmetry and with a map extent that is 0, negative or huge. The
+// pass must end in range, and (the answer needing no second implementation) the two units of a stack must be pushed
+// apart along one axis, one each way, whatever the key.
+void ties(Tally &tally) {
+	const int32_t keys[] = { 0, 1, 5, -3, INT32_MAX, INT32_MIN };
+	const int64_t extents[] = { 0, 1, -64000, 64000, INT64_MAX, INT64_MIN };
+	for (const int64_t extent : extents) {
+		for (const int mode : { 0, 1, 2 }) { // half turn, transpose, no symmetry
+			State state;
+			state.cols = state.rows = 64;
+			state.radius = { 400 };
+			state.layer_bit = { LAYER_GROUND };
+			state.rules = { 8, 16, 75, 60, 4 };
+			state.rules.half_turn = mode == 0;
+			state.rules.transpose = mode == 1;
+			state.rules.map_w = state.rules.map_h = extent;
+			state.head.assign(static_cast<size_t>(state.cols * state.rows), -1);
+			// Stacks of two on the points of a line through the centre of a 64 x 64 map, on the diagonal, and off both.
+			const int32_t points[][2] = { { 32000, 32000 }, { 32000, 12500 }, { 32000, 51500 }, { 6500, 12500 }, { 57500, 51500 }, { 12500, 6500 }, { 51500, 57500 }, { 20000, 20000 }, { 0, 0 }, { 63999, 63999 } };
+			size_t at = 0;
+			for (const auto &point : points) {
+				for (int unit = 0; unit < 2; unit++, at++) {
+					state.type_index.push_back(0);
+					state.owner.push_back(static_cast<int32_t>(at % 3));
+					state.stagger.push_back(keys[(at / 2 + static_cast<size_t>(unit) * (at % 2)) % std::size(keys)]);
+					state.pos_x.push_back(point[0]);
+					state.pos_y.push_back(point[1]);
+				}
+			}
+			for (std::vector<int32_t> *column : { &state.push_x, &state.push_y, &state.intent_x, &state.intent_y, &state.next }) {
+				column->assign(state.pos_x.size() + 8, column == &state.next ? -1 : 0);
+			}
+			play(state, tally, "ties");
+			for (size_t stack = 0; stack + 1 < state.pos_x.size(); stack += 2) {
+				const bool x_split = state.push_x[stack] == -state.push_x[stack + 1] && state.push_x[stack] != 0 && state.push_y[stack] == 0 && state.push_y[stack + 1] == 0;
+				const bool y_split = state.push_y[stack] == -state.push_y[stack + 1] && state.push_y[stack] != 0 && state.push_x[stack] == 0 && state.push_x[stack + 1] == 0;
+				if (!x_split && !y_split) {
+					throw Finding("separation: ties: the stack " + std::to_string(stack / 2) + " was not split in two opposite pushes");
+				}
+			}
+		}
+	}
+}
+
 void crafted(Tally &tally) {
 	layers(tally);
+	ties(tally);
 	random_scenes(tally);
 	no_cells(tally);
 	range_edges(tally);

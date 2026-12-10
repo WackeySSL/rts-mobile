@@ -34,6 +34,8 @@ const RULES_PATH: String = "res://data/rules.tres"
 ## What the kernel gets or sets, in table order: the rule ints, the columns of the World that the
 ## pass reads or writes, and the separation grid.
 const SEPARATION_NAMES: Array[String] = [
+	"WORLD.map_cols",
+	"WORLD.map_rows",
 	"WORLD.separation_neighbours",
 	"WORLD.separation_scan",
 	"WORLD.separation_idle_share",
@@ -41,9 +43,11 @@ const SEPARATION_NAMES: Array[String] = [
 	"WORLD.separation_coincident_divisor",
 	"WORLD.map_symmetry",
 	"WORLD.unit_id",
+	"WORLD.owner",
 	"WORLD.type_index",
 	"WORLD.pos_x",
 	"WORLD.pos_y",
+	"WORLD.stagger",
 	"WORLD.intent_x",
 	"WORLD.intent_y",
 	"WORLD.push_x",
@@ -366,6 +370,8 @@ func _wide_world(radius: int, divisor: int) -> World:
 ## Tanks of radius 500 on the map of COLS x ROWS tiles, with `divisor` as the rule and the cap
 ## lifted to 1000: a pair 500 apart, a pair 999 apart (the farthest overlap) and a pair on one
 ## point, each alone.
+## The pair on one point stands in the near half of the map: the far half turns its split over (row
+## 145), and this case is about the divisor, not about the side.
 func _squads(divisor: int) -> World:
 	var world: World = _tanks(
 		[
@@ -373,8 +379,8 @@ func _squads(divisor: int) -> World:
 			Vector2i(2500, 2000),
 			Vector2i(8000, 2000),
 			Vector2i(8999, 2000),
-			Vector2i(14000, 5000),
-			Vector2i(14000, 5000)
+			Vector2i(4000, 5000),
+			Vector2i(4000, 5000)
 		]
 	)
 	world.type_radius[0] = 500

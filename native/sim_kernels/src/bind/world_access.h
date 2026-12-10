@@ -112,8 +112,8 @@ struct Entry {
 // clang-format off
 #define SIM_CHECKED_TABLE(X) \
 	X(WORLD, max_rows, INT, NONE, 0) \
-	X(WORLD, map_cols, INT, NONE, PH_T | PH_I) \
-	X(WORLD, map_rows, INT, NONE, PH_T | PH_I) \
+	X(WORLD, map_cols, INT, NONE, PH_T | PH_S | PH_I) \
+	X(WORLD, map_rows, INT, NONE, PH_T | PH_S | PH_I) \
 	X(WORLD, map_w, INT, NONE, PH_I) \
 	X(WORLD, map_h, INT, NONE, PH_I) \
 	X(WORLD, map_version, INT, NONE, PH_I) \
@@ -134,7 +134,7 @@ struct Entry {
 	X(WORLD, separation_coincident_divisor, INT, NONE, PH_S) \
 	X(WORLD, map_symmetry, INT, NONE, PH_S | PH_I) \
 	X(WORLD, unit_id, I32, ROWS_CAP, PH_ALL) \
-	X(WORLD, owner, I32, ROWS, PH_T | PH_G) \
+	X(WORLD, owner, I32, ROWS, PH_T | PH_S | PH_G) \
 	X(WORLD, type_index, I32, ROWS, PH_T | PH_S | PH_I | PH_G) \
 	X(WORLD, pos_x, I32, ROWS, PH_T | PH_S | PH_I | PH_G) \
 	X(WORLD, pos_y, I32, ROWS, PH_T | PH_S | PH_I | PH_G) \
@@ -143,7 +143,7 @@ struct Entry {
 	X(WORLD, group_cell, I32, ROWS, PH_I) \
 	X(WORLD, order, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, stance, I32, ROWS, PH_T) \
-	X(WORLD, stagger, I32, ROWS, PH_T) \
+	X(WORLD, stagger, I32, ROWS, PH_T | PH_S) \
 	X(WORLD, exit_left, I32, ROWS, PH_T | PH_I) \
 	X(WORLD, hp, I32, ROWS, 0) \
 	X(WORLD, order_target, I32, ROWS, PH_T) \

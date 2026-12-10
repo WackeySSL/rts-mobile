@@ -54,7 +54,8 @@ extends SceneTree
 ## The SEPARATION kernel (P39n) reads the unit_id, type_index, pos_x, pos_y, intent_x, intent_y,
 ## push_x and push_y records of the INTEGRATE kernel, and adds, in _write_separation:
 ##   world.separation_neighbours, .separation_scan, .separation_idle_share, .separation_push_max,
-##   .separation_coincident_divisor, sep.cols, sep.rows, sep.cell_milli (S); world.type_radius,
+##   .separation_coincident_divisor, .map_symmetry (row 145), sep.cols, sep.rows, sep.cell_milli
+##   (S); world.type_radius,
 ##   sep.head, sep.next (I). The sep.* records are a grid built afresh from the dumped positions
 ##   (the World's own grid is the one the step before moved the units off), so that its lists
 ##   match the units the way the next tick's GRIDS phase makes them.
@@ -125,7 +126,8 @@ const SEPARATION_SCALARS: Array[StringName] = [
 	&"separation_scan",
 	&"separation_idle_share",
 	&"separation_push_max",
-	&"separation_coincident_divisor"
+	&"separation_coincident_divisor",
+	&"map_symmetry"
 ]
 ## The World columns and tables that the TARGETING kernel reads or writes, beyond those of the
 ## INTEGRATE records.

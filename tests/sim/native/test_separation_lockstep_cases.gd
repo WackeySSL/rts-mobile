@@ -325,6 +325,21 @@ func test_wide_and_tall_maps_match() -> void:
 		assert_int(rig.tally()[&"hit_capped"]).override_failure_message(label).is_greater(0)
 
 
+## Row 145: stacks of two to four units on one point, over a map of 24 x 20 tiles, with owners 1
+## and 2 (equal staggers across them), on the centre, on the line x = W / 2, on the transpose
+## diagonal and either side of it, in both halves of the map, under a half-turn map, a transpose map
+## and a world with no map cells (map_cols 0, no flip): the tie is the stagger's, turned over in the
+## far half of the half-turn map, and the kernel agrees with the twin through the run that follows.
+func test_stacks_on_one_point_split_by_stagger_under_every_symmetry() -> void:
+	for symmetry: int in [MapRelief.SYM_HALF_TURN, MapRelief.SYM_TRANSPOSE, -1]:
+		var rig: RefCounted = Rig.new().setup(_stacks_world.bind(symmetry))
+		var label: String = "symmetry %d" % symmetry
+		assert_array(rig.problems).is_empty()
+		assert_str(rig.once()).override_failure_message(label).is_empty()
+		assert_int(rig.tally()[&"same_point"]).override_failure_message(label).is_greater(20)
+		assert_str(rig.run(40, _send_thirds)).override_failure_message(label).is_empty()
+
+
 ## The table at its capacity: 256 tanks (max_rows) in a lattice of 16 x 16 at 450 apart, four more
 ## refused by add_unit. The kernel's views end exactly at the last row. Then the same table with
 ## the units standing on 9 points only, 28 or 29 on each (the caps stop every row long before the
@@ -620,6 +635,45 @@ func _clusters_world(size: Vector2i) -> World:
 			1, 0, along if size.x >= size.y else across, across if size.x >= size.y else along
 		)
 	return world
+
+
+## Stacks of two to four units on the points of `_stack_points()`, owners 1 and 2 alternating by
+## stack and by unit; `symmetry` -1 is a world with no map cells.
+func _stacks_world(symmetry: int) -> World:
+	var world: World = _map(24, 20)
+	world.player_count = 2
+	var at: int = 0
+	for point: Vector2i in _stack_points():
+		for unit: int in 2 + at % 3:
+			world.add_unit(1 + (at + unit) % 2, 0, point.x, point.y)
+		at += 1
+	if symmetry < 0:
+		world.map_cols = 0
+		world.map_rows = 0
+	else:
+		world.map_symmetry = symmetry
+	return world
+
+
+## The centre (12000, 10000), the line x = 12000 either side of it, the transpose diagonal, points
+## off it either side, and the half turn of three of them.
+func _stack_points() -> Array[Vector2i]:
+	var points: Array[Vector2i] = [
+		Vector2i(12000, 10000),
+		Vector2i(12000, 9000),
+		Vector2i(12000, 11000),
+		Vector2i(6000, 6000),
+		Vector2i(18000, 18000),
+		Vector2i(4000, 14000),
+		Vector2i(14000, 4000),
+		Vector2i(5000, 3000),
+		Vector2i(19000, 17000),
+		Vector2i(20500, 2500),
+		Vector2i(3500, 17500),
+		Vector2i(9000, 12500),
+		Vector2i(15000, 7500)
+	]
+	return points
 
 
 ## 256 tanks in a lattice of 16 x 16 at 450, or with `stacked` on nine points 300 apart.

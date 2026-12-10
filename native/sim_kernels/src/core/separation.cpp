@@ -21,6 +21,26 @@ int64_t sign(int64_t value) {
 	return value > 0 ? 1 : (value < 0 ? -1 : 0);
 }
 
+// Which of two units on exactly the same point goes to -x (or -y): Separation._lower. The per-owner stagger first, turned over
+// in the far half of a half-turn map; equal staggers (two owners) fall to the lower owner with no flip, then to the lower row.
+bool lower(const Rows &rows, const Rules &rules, int64_t row, int64_t other, int64_t x, int64_t y) {
+	const int64_t mine = rows.stagger.get(row);
+	const int64_t theirs = rows.stagger.get(other);
+	if (mine != theirs) {
+		bool first = mine < theirs;
+		if (rules.half_turn && (x * 2 > rules.map_w || (x * 2 == rules.map_w && y * 2 > rules.map_h))) {
+			first = !first;
+		}
+		return first;
+	}
+	const int64_t mine_owner = rows.owner.get(row);
+	const int64_t their_owner = rows.owner.get(other);
+	if (mine_owner != their_owner) {
+		return mine_owner < their_owner;
+	}
+	return row < other;
+}
+
 } // namespace
 
 int64_t run(const Rows &rows, const Types &types, const Grid &grid, const Rules &rules) {
@@ -96,7 +116,7 @@ int64_t run(const Rows &rows, const Types &types, const Grid &grid, const Rules 
 					const int64_t quotient = reach / divisor;
 					const int64_t fixed_push = quotient < push_max ? quotient : push_max;
 					if (d2 == 0) {
-						const int64_t toward = row < other ? -fixed_push : fixed_push;
+						const int64_t toward = lower(rows, rules, row, other, x, y) ? -fixed_push : fixed_push;
 						if (rules.transpose && y > x) {
 							pair_y = toward;
 						} else {

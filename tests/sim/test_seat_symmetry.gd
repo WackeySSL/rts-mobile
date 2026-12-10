@@ -12,8 +12,6 @@ const MAP_PATH: String = "res://data/maps/kestrel_flats.tres"
 const ONE_LOAD: int = 500
 const SIDE: int = 64
 const SIDE_MILLI: int = 63999
-## Half the gap the separation of two coincident spawns leaves between a refinery's tankers.
-const APART: int = 30
 
 
 func test_the_map_is_its_own_half_turn() -> void:
@@ -288,25 +286,12 @@ func _harvest(origin: Vector2i) -> Vector2i:
 	var second: int = world.index_of(world.add_building(2, type, turned.x, turned.y))
 	for row: int in [first, first, second, second]:
 		assert_bool(ProductionSpawn.spawn_free(world, row)).is_true()
-	# The tankers start on mirrored points, each of player 2 exactly the half turn of its partner of
-	# player 1, and they share their stagger (the rows are the two tankers of each seat, spawned in
-	# the same order): row `second` 's first tanker mirrors the first of player 1, the second the
-	# second. Coincident spawns are split by row order in Separation (the lower row goes to -x for
-	# both seats), so with the plain spawns the partners of one seat were the half turns of the
-	# other's in swapped order, with swapped stagger and loop order. Before row 136 the parity of the
-	# ids hid it; with the stagger the original setup ended 9800 against 9000 at (11, 3), and
-	# 10000 against 9000 at (3, 11), where the two seats' cells run empty on one tick (1369) and the
-	# tanker that comes later in the loop sees it one tick earlier. Row 145 (Separation and spawn
-	# made half-turn neutral) fixes the source; until then the setup is explicit.
-	var tankers: Array[int] = [first_tanker(world, 1), first_tanker(world, 2)]
-	world.pos_x[tankers[0]] -= APART  # The spawns share one point: apart, on the axis they split on.
-	world.pos_x[tankers[0] + 1] += APART
-	for at: int in 2:
-		var mine: int = tankers[0] + at
-		var theirs: int = tankers[1] + at
-		world.pos_x[theirs] = SIDE * 1000 - world.pos_x[mine]
-		world.pos_y[theirs] = SIDE * 1000 - world.pos_y[mine]
-		assert_int(world.stagger[theirs]).is_equal(world.stagger[mine])
+	# The tankers of one seat spawn on the one dock point. Separation splits them by the per-owner
+	# stagger, turned over in the far half of a half-turn map (row 145), so the tankers of the two
+	# seats stand on exact half turns of each other after the first split.
+	_assert_mirrored(
+		world, func(x: int, y: int) -> Vector2i: return Vector2i(SIDE * 1000 - x, SIDE * 1000 - y)
+	)
 	var none: Array[Command] = []
 	for _tick: int in 3000:
 		Sim.step(world, none)
@@ -378,10 +363,33 @@ func _harvest_transposed(origin: Vector2i) -> Vector2i:
 	var second: int = world.index_of(world.add_building(2, type, origin.y, origin.x))
 	for row: int in [first, first, second, second]:
 		assert_bool(ProductionSpawn.spawn_free(world, row)).is_true()
+	_assert_mirrored(world, func(x: int, y: int) -> Vector2i: return Vector2i(y, x))
 	var none: Array[Command] = []
 	for _tick: int in 3000:
 		Sim.step(world, none)
 	return Vector2i(world.stat_harvested[1], world.stat_harvested[2])
+
+
+## After one tick, player 2's two tankers stand on `mirror` of the points of player 1's, in the same
+## order and with the same stagger (row 145: the tie of two units on one point is the stagger's,
+## not the row's).
+func _assert_mirrored(world: World, mirror: Callable) -> void:
+	var none: Array[Command] = []
+	Sim.step(world, none)
+	var mine: int = first_tanker(world, 1)
+	var theirs: int = first_tanker(world, 2)
+	for at: int in 2:
+		var turned: Vector2i = mirror.call(world.pos_x[mine + at], world.pos_y[mine + at])
+		assert_int(world.stagger[theirs + at]).is_equal(world.stagger[mine + at])
+		assert_int(world.pos_x[theirs + at]).override_failure_message("tanker %d x" % at).is_equal(
+			turned.x
+		)
+		assert_int(world.pos_y[theirs + at]).override_failure_message("tanker %d y" % at).is_equal(
+			turned.y
+		)
+	var first_point: Vector2i = Vector2i(world.pos_x[mine], world.pos_y[mine])
+	var second_point: Vector2i = Vector2i(world.pos_x[mine + 1], world.pos_y[mine + 1])
+	assert_object(first_point).is_not_equal(second_point)  # Split, on the axis the map's rule picks.
 
 
 ## `Buildings.facing` of the centre of tile (`column`, `row`) on the 64 x 64 map.

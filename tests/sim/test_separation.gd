@@ -203,6 +203,8 @@ func test_an_idle_unit_takes_75_percent_against_a_moving_one(
 ## 65 each, cut to 60; two neighbours 700 away on the same point give 41 each, so 82 together, cut
 ## to 60 (their own push on each other, 30 along x, and the 41 of the first unit stay); the same
 ## on the y axis at the positive end (neighbours above) and at the negative end (neighbours below).
+## Every stack stands in the near half of the map, where the lower stagger goes to -x (the far half
+## turns the tie over: row 145, test_separation_tie.gd).
 func test_the_push_is_clamped_to_60_per_axis(impl: int, _test_parameters := _both()) -> void:
 	var world: World = _in(_tanks([Vector2i(5000, 4000), Vector2i(5600, 4000)]), impl)
 	Rig.separate(world)
@@ -216,9 +218,9 @@ func test_the_push_is_clamped_to_60_per_axis(impl: int, _test_parameters := _bot
 				Vector2i(9000, 4000),
 				Vector2i(9000, 3300),
 				Vector2i(9000, 3300),
-				Vector2i(13000, 4000),
-				Vector2i(13000, 4700),
-				Vector2i(13000, 4700),
+				Vector2i(7000, 4000),
+				Vector2i(7000, 4700),
+				Vector2i(7000, 4700),
 			]
 		),
 		impl

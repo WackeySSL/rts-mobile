@@ -141,6 +141,8 @@ Where this file and an ADR disagree, the ADR wins; fix this file.
   tick), `Harvest` (look, MINE, UNLOAD, resume) and `Mend` (row 136) use it; the `nav_next` refresh
   still uses the id (a follow-up row).
   A flow field is used only when the straight line is blocked.
+  Two units on exactly the same point are split by `stagger` too (`Separation._lower`, row 145;
+  turned over in the far half of a half-turn map, no flip on transpose), not by the row.
 - Flow fields per (goal cell, movement class, `map_version`): integer Dijkstra, time-sliced by
   `flow_cells_per_tick` (every working field takes an equal share each round, the odd cells going to
   the lowest slots; request order decides nothing, row 99, ADR 0008 §3's note), double-buffered (units read `cost`

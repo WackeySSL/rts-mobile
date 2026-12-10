@@ -33,7 +33,8 @@ const SLOTS: int = 8
 ## section 13) declared `type_layer_bit` for TARGETING and SEPARATION and `weapon_targets` for
 ## TARGETING, which TARGETING reads since P238 and SEPARATION reads (`type_layer_bit`) from P240:
 ## TARGETING's list is 45 since P794 (`exit_left`, ADR 0060 section 5; 44 with
-## P298's `stance`) and SEPARATION's 22 (T108: `map_symmetry`).
+## P298's `stance`) and SEPARATION's 22 (T108: `map_symmetry`;
+## 26 with row 145: `owner`, `stagger`, `map_cols`, `map_rows`).
 ## INTEGRATE's list is 57 (P793: `exit_left`, ADR 0060 section 3; AI1: `again`; P697f:
 ## `map_symmetry`, best_neighbour's transpose tie, and `field_stall_tiles`, `field_best`,
 ## `field_stall` and `field_near`, the field yield) and TARGETING's 48 with P697f's three
@@ -43,7 +44,7 @@ const SLOTS: int = 8
 ## columns, which a completed field restarts).
 ## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 49, 5: 22, 6: 57, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 49, 5: 26, 6: 57, 10: 30}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -139,7 +140,7 @@ const PHASES_OF: Dictionary[String, Array] = {
 	"WORLD.type_move_class": [3, 6],
 	"WORLD.type_layer_bit": [3, 5],
 	"WORLD.stance": [3],
-	"WORLD.stagger": [3],
+	"WORLD.stagger": [3, 5],
 	"WORLD.exit_left": [3, 6],
 	"WORLD.weapon_targets": [3],
 	"FLOW.requests": [1, 6],

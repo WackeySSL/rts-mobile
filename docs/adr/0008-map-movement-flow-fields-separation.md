@@ -413,7 +413,8 @@ Measurements (Godot 4.7.2 headless, 2026-10-11, Xeon cloud VM; mock code, not th
     `C = R / separation_coincident_divisor` (rules, 4; 200 for two tanks, 150 for two squads), a
     pair with `d2 * divisor * divisor < R * R` (closer than `C`) gets the pair push
     `min(C, separation_push_max)` on each axis where `dx` or `dy` is not 0, signed away from the
-    other unit. A pair on exactly the same point gets it along x only, the lower id towards -x.
+    other unit. A pair on exactly the same point gets it along x only, the lower unit towards -x (the lower stagger,
+    row 145 note).
     With the starting values that is 60 per tick for the pair (30 each when the shares are
     equal), and at `d = C` the formula takes over with a larger push (93 for two tanks), so no
     distance below contact has a zero push except through truncation right at contact.
@@ -498,6 +499,19 @@ UNLOAD, the IDLE resume) and `Mend.run` move from `(tick + id)` to `(tick + stag
 only (no kernel exists for either). Buildings take a `stagger` like units, from the same per-owner
 counter. Still on `id`: the `nav_next` refresh turn; `Repair` keys on the index in `repair_rows`
 (a load-spreading scheme, left as it is).
+
+Note (2026-12-09, row 145 "coincident tie on the stagger"; amends §4 "Near-coincident pairs"; follows
+rows 125 and 136, no new STATE_FORMAT): of two units on exactly the same point the "lower" one goes to -x
+(or -y, the T108 branch). Which is lower was the row (the lower id); it is now `Separation._lower`: the
+per-owner `stagger`, then the lower owner, then the row. On a half-turn map with cells the answer is turned
+over in the far half (`2x > map_cols * 1000`, ties by `2y > map_rows * 1000`), so a unit and its half turn
+split opposite ways and the two seats' stacks (a refinery's two tankers on the dock) stand on exact half turns
+of each other. A transpose map takes the stagger with no flip (the axis swap already mirrors); a map with no
+cells takes no flip. Equal staggers (two owners) go to the lower owner with no flip: P1 is pushed the same way
+at a point and at its mirror. The rule is neutral under the two symmetries the game has, not in general;
+a point that is its own mirror (the centre, the transpose diagonal) is only deterministic. The C++ kernel reads
+`owner`, `stagger`, `map_cols`, `map_rows` and `map_symmetry` for it. Before: a refinery's tankers earned 9800
+against 9000 at (11, 3) and 10000 against 9000 at (3, 11) for mirrored seats.
 
 Note (2026-11-29, P810, ADR 0060 §3; the text above stays as accepted): a unit leaving its
 producer (`exit_left > 0`) steps through the producer's own footprint without the destination

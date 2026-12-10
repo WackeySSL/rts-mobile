@@ -18,7 +18,9 @@ using namespace world_access;
 namespace {
 
 constexpr int64_t STAT_SEP_PAIRS = 2; // World.Stat.SEP_PAIRS
+constexpr int64_t SYM_HALF_TURN = 0; // MapRelief.SYM_HALF_TURN
 constexpr int64_t SYM_TRANSPOSE = 1; // MapRelief.SYM_TRANSPOSE
+constexpr int64_t MILLI_PER_TILE = 1000; // World.MILLI_PER_TILE
 
 } // namespace
 
@@ -36,6 +38,8 @@ void SimKernels::separation(Object *world) const {
 	const Borrowed<const int32_t> type_index = access.read_i32(world, ID_WORLD_type_index);
 	const Borrowed<const int32_t> type_radius = access.read_i32(world, ID_WORLD_type_radius);
 	const Borrowed<const int32_t> type_layer_bit = access.read_i32(world, ID_WORLD_type_layer_bit);
+	const Borrowed<const int32_t> owner = access.read_i32(world, ID_WORLD_owner);
+	const Borrowed<const int32_t> stagger = access.read_i32(world, ID_WORLD_stagger);
 	const Borrowed<const int32_t> pos_x = access.read_i32(world, ID_WORLD_pos_x);
 	const Borrowed<const int32_t> pos_y = access.read_i32(world, ID_WORLD_pos_y);
 	const Borrowed<const int32_t> intent_x = access.read_i32(world, ID_WORLD_intent_x);
@@ -49,6 +53,8 @@ void SimKernels::separation(Object *world) const {
 	separation::Rows rows;
 	rows.count = unit_id.view.size();
 	rows.type_index = type_index.view;
+	rows.owner = owner.view;
+	rows.stagger = stagger.view;
 	rows.pos_x = pos_x.view;
 	rows.pos_y = pos_y.view;
 	rows.intent_x = intent_x.view;
@@ -70,7 +76,12 @@ void SimKernels::separation(Object *world) const {
 	rules.idle_share = access.int_in(world, ID_WORLD_separation_idle_share);
 	rules.push_max = access.int_in(world, ID_WORLD_separation_push_max);
 	rules.coincident_divisor = access.int_in(world, ID_WORLD_separation_coincident_divisor);
-	rules.transpose = access.int_in(world, ID_WORLD_map_symmetry) == SYM_TRANSPOSE;
+	const int64_t symmetry = access.int_in(world, ID_WORLD_map_symmetry);
+	const int64_t map_cols = access.int_in(world, ID_WORLD_map_cols);
+	rules.transpose = symmetry == SYM_TRANSPOSE;
+	rules.half_turn = symmetry == SYM_HALF_TURN && map_cols > 0;
+	rules.map_w = map_cols * MILLI_PER_TILE;
+	rules.map_h = access.int_in(world, ID_WORLD_map_rows) * MILLI_PER_TILE;
 
 	const int64_t pairs = separation::run(rows, types, cells, rules);
 	stats.view.set(STAT_SEP_PAIRS, stats.view.get(STAT_SEP_PAIRS) + pairs);
