@@ -22,6 +22,11 @@ all_in_tick = 12600
 ; P895: Easy's all-in stays unit by unit.
 all_in_batch_value = 0
 all_in_batch_ticks = 0
+; P895b: Easy never regroups.
+regroup_percent = 0
+regroup_tiles = 0
+regroup_ticks = 0
+regroup_cooldown_ticks = 0
 retreat_percent = 0
 retreat_ratio_percent = 0
 unit_retreat_hp_percent = 0

@@ -69,8 +69,9 @@ var focuses: int = 0
 var assembly: AiAssembly = AiAssembly.new()
 var press: AiPress = AiPress.new()
 ## The wave's siege (AI2b), made in `create`.
-## The all-in's batches (P895), made in `create`.
+## The all-in's batches (P895) and the regroup of a strung-out front (P895b), made in `create`.
 var batch: AiAllInBatch = null
+var regroup: AiRegroup = null
 var siege: AiSiege = AiSiege.new()
 
 ## Joiners no order has named yet (ascending), and scratch lists kept between runs.
@@ -126,6 +127,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army._stall = AiStall.create(def)
 	army.assembly = AiAssembly.create(level)
 	army.batch = AiAllInBatch.create(level)
+	army.regroup = AiRegroup.create(level)
 	army.press = AiPress.create(level)
 	army.siege = AiSiege.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
@@ -535,14 +537,13 @@ func _wave_holds_army(memory: AiMemory) -> bool:
 func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: bool) -> void:
 	if not all_in and _pull_back(view, memory, out):
 		return
-	# The press counts and watches after the pull-back and recall reads, so its tests never starve
-	# them (AI2a).
+	# The press counts and watches after the pull-back and recall reads: no starved tests (AI2a).
 	press.track(self, view, memory, _wave_at)
 	if all_in:
 		AiAssembly.clear(memory)  # The all-in rushes: no assembly point.
 	# Hard's focus fire waits while the wave assembles: an ATTACK from the point would pull it into
-	# the defences before it has gathered (AI2a).
-	var assembling: bool = memory.assembly_tick != AiMemory.NONE
+	# the defences before it has gathered (AI2a). A regroup's hold (P895b) counts as one.
+	var assembling: bool = memory.assembly_tick != AiMemory.NONE or regroup.hold(self, view, memory)
 	var focused: bool = focus_fire and not assembling and _focus(view, memory, out, WAVE)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
@@ -550,7 +551,7 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 		focused = siege.run(self, view, memory, out, goal)
 	if memory.has_base_estimate():
 		var stopped: bool = _wave_units > 0 and _wave_idle >= _wave_units
-		target = assembly.leg(view, memory, _aim(view, memory, target), stopped)
+		target = regroup.leg(assembly.leg(view, memory, _aim(view, memory, target), stopped))
 	var wave: PackedInt32Array = _members(memory, true, WAVE)
 	if (
 		not focused

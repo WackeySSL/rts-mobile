@@ -49,6 +49,10 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
 	"all_in_batch_value": 0,  # P895, so the frozen files join the all-in as before.
 	"all_in_batch_ticks": 0,  # P895.
+	"regroup_percent": 0,  # P895b, so the frozen files never regroup.
+	"regroup_tiles": 0,  # P895b, so the frozen files never regroup.
+	"regroup_ticks": 0,  # P895b, so the frozen files never regroup.
+	"regroup_cooldown_ticks": 0,  # P895b, so the frozen files never regroup.
 	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.

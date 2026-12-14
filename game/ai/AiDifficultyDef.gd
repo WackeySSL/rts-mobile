@@ -39,6 +39,14 @@ extends Resource
 ## by hp), or once `all_in_batch_ticks` have passed since the last batch. Both 0: every think.
 @export var all_in_batch_value: int = 0
 @export var all_in_batch_ticks: int = 0
+## The regroup of a strung-out front (plan row P895b, `AiRegroup`; 0 by default, so the frozen files
+## play as before): a wave that reached the base with under `regroup_percent` of its value within
+## `regroup_tiles` of its goal holds `regroup_tiles` beyond the defences' reach until that share has
+## gathered or `regroup_ticks` have passed; the next hold waits `regroup_cooldown_ticks`. 0 = off.
+@export var regroup_percent: int = 0
+@export var regroup_tiles: int = 0
+@export var regroup_ticks: int = 0
+@export var regroup_cooldown_ticks: int = 0
 ## A wave pulls back below this percent of its launch value, or when the enemy value near it
 ## passes this percent of its own. 0 = never. Only while the press is off (`press_trade_percent`
 ## 0: Easy and the frozen files). With the press on (Normal, Hard) the two only make a beaten wave

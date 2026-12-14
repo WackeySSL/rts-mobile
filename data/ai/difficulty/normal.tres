@@ -21,6 +21,11 @@ all_in_tick = 8100
 ; P895: no batches on Normal; both seats waiting at home blunted each other's finish (the tuning set's timeouts nearly doubled, Michael's lead 2026-12-14).
 all_in_batch_value = 0
 all_in_batch_ticks = 0
+; P895b starting values for the balance run, no source yet.
+regroup_percent = 50
+regroup_tiles = 6
+regroup_ticks = 450
+regroup_cooldown_ticks = 900
 retreat_percent = 25
 retreat_ratio_percent = 350
 unit_retreat_hp_percent = 0
