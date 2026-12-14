@@ -398,6 +398,11 @@ func _skirmish_picker() -> MenuScreen:
 		option.info = "One line about this value."
 		option.pips = index % 3 + 1
 		picker.options.append(option)
+	# The MAP picker's SIZE row (P698), with every size the data could offer.
+	picker.choices_caption = "SIZE"
+	for size: String in ["SMALL", "MEDIUM", "LARGE"]:
+		picker.choices.append(SkirmishPicker.Option.make(StringName(size.to_lower()), size))
+	picker.choice = &"medium"
 	return picker
 
 

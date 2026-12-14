@@ -15,13 +15,17 @@ extends MenuScreen
 ## takes the height the rest leaves, so nothing scrolls. The slot under the steppers holds Phase 6's
 ## `StartCreditsOffer` (P433), which owns every ad call; none lives here. It is a menu: no Command,
 ## no sim.
-## Each map row is a landscape type (ADR 0055 section 13, P695b), while
-## `GeneratedMatch.skirmish_enabled` is on (off until P698): the screen draws one map seed when
-## it opens (from the flow's `seed_source`, outside the sim), the picture shows the map of that seed
-## for the chosen landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec
-## goes into the `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). A landscape with
-## no preset or a refused spec starts the fixed scenario. The map code label, the size choice and
-## "New map" are P698's.
+## Each map row is a landscape type (ADR 0055 section 13, P695b; on since P698, which took the
+## three fixed maps out of the skirmish): the screen draws one map seed when it opens (from the
+## flow's `seed_source`, outside the sim), the picture shows the map of that seed for the chosen
+## landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec goes into the
+## `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). Under the picture stand the map
+## code (`MapCode`, to show and share) and NEW MAP, which draws a fresh seed. The map's size is
+## chosen in the MAP picker's SIZE row from the catalog's `size_ids` (Michael, 2026-12-14: MEDIUM
+## and LARGE, 56 and 64; SMALL, 48, waits for row P697b), and the summary line names it (P698, the
+## lead's option A: no fourth stepper row). A
+## seed whose map is refused is passed over for the next one (`usable_spec`, at most `SEED_TRIES`);
+## a landscape with no preset, or no usable seed in reach, starts the template's own map.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const FlowScript: GDScript = preload("res://game/ui/menu/menu_flow_service.gd")
@@ -36,9 +40,14 @@ const PANES_DP: float = 500.0  ## The room at which the two panes stand side by 
 const PANES_MAX_DP: float = 760.0  ## taking at most this width.
 const LEFT_SHARE: float = 0.36  ## The left pane's share of the width, between these two.
 const LEFT_MIN_DP: float = 176.0
+## The right pane's least width (the steppers' words fit it at the floor phones): the left pane
+## widens for the code line only while the right keeps this much.
+const RIGHT_MIN_DP: float = 336.0
 const LEFT_MAX_DP: float = 320.0
 const PREVIEW_MIN_DP: float = 96.0  ## The picture's side: at least, at most.
 const PREVIEW_MAX_DP: float = 320.0
+## Seeds tried, one after another, before the template's own map is played (P698).
+const SEED_TRIES: int = 8
 const OPPONENT_PATH: String = "res://data/ai/opponent_%s.tres"
 const LEVEL_PATH: String = "res://data/ai/difficulty/%s.tres"
 const KIND_MAP: StringName = &"map"
@@ -47,6 +56,14 @@ const FOSSIL: StringName = &"fossil"
 const RENEW: StringName = &"renew"
 const SIDES: Array[StringName] = [FOSSIL, RENEW]
 const LEVELS: Array[StringName] = [&"easy", &"normal", &"hard"]
+## The map sizes, in the order of a preset's `sizes` (ADR 0055 question 10 A: 48, 56, 64); the
+## catalog's `size_ids` says which the MAP picker offers.
+const SIZES_IDS: Array[StringName] = [&"small", &"medium", &"large"]
+const SIZE_TEXT: Dictionary[StringName, StringName] = {
+	&"small": MapSelectText.SIZE_SMALL,
+	&"medium": MapSelectText.SIZE_MEDIUM,
+	&"large": MapSelectText.SIZE_LARGE,
+}
 const SIDE_TEXT: Dictionary[StringName, StringName] = {
 	FOSSIL: MapSelectText.SIDE_FOSSIL, RENEW: MapSelectText.SIDE_RENEW
 }
@@ -69,16 +86,24 @@ var offer: StartCreditsOffer
 var map_id: StringName = &""
 var side: StringName = FOSSIL
 var level: StringName = &"normal"
+var map_size: StringName = &"medium"  ## One of the catalog's `size_ids`.
 
 var _progression: ProgressionScript
 var _flow: FlowScript
 var _steppers: Dictionary[StringName, MenuStepper] = {}  ## &"side", &"map", &"level".
-var _map_seed: int = 0  ## Drawn when the screen opens: the map START plays and the preview shows.
+## The player's map seed: drawn when the screen opens and by NEW MAP, and nothing else moves it. The
+## map played is the first usable one from it (`_spec`), so a size or side whose map passes over a
+## refused seed never changes the seed of the others.
+var _map_seed: int = 0
+var _spec: MapSpec = null  ## The usable spec of the current choice (null: the template's map).
 var _title: Label
 var _summary: Label
 var _slot: PanelContainer
 var _preview: TextureRect
 var _preview_dim: Panel
+var _code_row: BoxContainer
+var _code: Label
+var _new_map: Button
 var _aspect: float = 1.0
 var _start: Button
 var _starting: bool = false
@@ -98,6 +123,10 @@ func _ready() -> void:
 		_map_seed = int(_flow.seed_source.call()) & MapCode.SEED_MAX
 	if catalog == null:
 		catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	if offered_sizes().has(catalog.default_size):
+		map_size = catalog.default_size
+	elif not offered_sizes().is_empty():
+		map_size = offered_sizes()[0]
 	_body = BoxContainer.new()
 	column.add_child(_body)
 	_left = VBoxContainer.new()
@@ -107,6 +136,7 @@ func _ready() -> void:
 	_body.add_child(_right)
 	_title = _label(_left, tr(MapSelectText.TITLE), &"CapsTitle")
 	_build_preview(_left)
+	_build_code_row(_left)
 	_summary = _label(_left, "", &"MenuLockNote")
 	_rows = VBoxContainer.new()
 	_right.add_child(_rows)
@@ -177,18 +207,77 @@ static func make_setup(
 	return setup
 
 
-## The generated map of the chosen landscape (the preset's middle size), or null while generated
-## skirmishes are off, or when the choice has no preset or the spec is refused: the fixed scenario
-## is played then.
+## The generated map START plays (the one the picture and the code show), or null while generated
+## skirmishes are off, or when the choice has no preset or no usable seed: the template's map then.
 func map_spec() -> MapSpec:
-	return spec_for(map_id, _map_seed)
+	return _spec
 
 
-static func spec_for(map: StringName, map_seed: int) -> MapSpec:
+## The sizes the MAP picker offers: the catalog's `size_ids` that are known sizes.
+func offered_sizes() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in catalog.size_ids:
+		if SIZES_IDS.has(id):
+			out.append(id)
+	return out
+
+
+## The size the choice makes, in tiles (0 when the landscape has no preset).
+func size_tiles() -> int:
+	return tiles_of(map_id, map_size)
+
+
+## The tiles of size `size_id` of landscape `map`: the preset's size at that place (0 for none).
+static func tiles_of(map: StringName, size_id: StringName) -> int:
+	var preset: MapGenPresetDef = GeneratedMatch.preset_of(map)
+	var at: int = SIZES_IDS.find(size_id)
+	if preset == null or at < 0 or at >= preset.sizes.size():
+		return 0
+	return preset.sizes[at]
+
+
+## The seed of the map the screen shows and START plays (after any refused seeds were passed over),
+## or the player's seed when the template's own map is played.
+func map_seed() -> int:
+	return _spec.map_seed if _spec != null else _map_seed
+
+
+## NEW MAP: a fresh seed from the flow (outside the sim), then the first usable one from it.
+func new_map() -> void:
+	if _starting:
+		return
+	_map_seed = int(_flow.seed_source.call()) & MapCode.SEED_MAX
+	_refresh()
+
+
+## The spec of landscape `map` from `map_seed` at `size` tiles (0: the preset's middle size), or
+## null while generated skirmishes are off, or when it has no preset or is refused.
+static func spec_for(map: StringName, map_seed: int, size: int = 0) -> MapSpec:
 	if not GeneratedMatch.skirmish_enabled:
 		return null
 	var spec: MapSpec = GeneratedMatch.default_spec(map, map_seed)
+	if spec != null and size > 0:
+		spec = MapGen.spec_for(map_seed, map, size)
 	return spec if spec != null and GeneratedMatch.problems(spec).is_empty() else null
+
+
+## The first spec from `map_seed` on (at most `SEED_TRIES` seeds) whose map is made in the template
+## of `map` for `player_side` (its picture is built on the way, `MapPreview.makes_map`), or null
+## when generated skirmishes are off, the landscape has no preset or no seed in reach makes a map.
+static func usable_spec(
+	maps: MapCatalog, map: StringName, player_side: StringName, map_seed: int, size: int = 0
+) -> MapSpec:
+	var opponent_side: StringName = RENEW if player_side == FOSSIL else FOSSIL
+	var path: String = maps.scenario_path(map, player_side, opponent_side)
+	if path.is_empty():
+		return null
+	for step: int in SEED_TRIES:
+		var spec: MapSpec = spec_for(map, (map_seed + step) & MapCode.SEED_MAX, size)
+		if spec == null:
+			return null
+		if MapPreview.makes_map(path, spec):
+			return spec
+	return null
 
 
 ## Whether the player's rank opens `id` of `kind` (ADR 0045); everything but a map or level is open.
@@ -268,7 +357,22 @@ func _open_picker(key: StringName) -> void:
 	for id: StringName in _ids(key):
 		picker.options.append(_option(key, id))
 	picker.picked.connect(_on_picked.bind(key, stack))
+	if key == &"map":
+		picker.choices_caption = tr(MapSelectText.CAP_SIZE)
+		for id: StringName in offered_sizes():
+			picker.choices.append(SkirmishPicker.Option.make(id, tr(SIZE_TEXT[id])))
+		picker.choice = map_size
+		picker.chose.connect(_on_size.bind(picker))
 	stack.push(picker)
+
+
+## A size in the MAP picker: the choice follows it, and so do the tiles' pictures.
+func _on_size(id: StringName, picker: SkirmishPicker) -> void:
+	map_size = id
+	_refresh()
+	picker.show_choice(id)
+	for map: StringName in catalog.map_ids():
+		picker.set_art(map, _map_art(map))
 
 
 ## The tile of one value: its picture (a side's emblem and tank on its team wash, a map's
@@ -285,14 +389,20 @@ func _option(key: StringName, id: StringName) -> SkirmishPicker.Option:
 			option.icon = CardArt.of(TANKS[id])
 			option.team = TRIAD_OF[id]
 		&"map":
-			var opponent: StringName = RENEW if side == FOSSIL else FOSSIL
-			var path: String = catalog.scenario_path(id, side, opponent)
-			option.art = (
-				MapPreview.texture_for_spec(path, spec_for(id, _map_seed)) if path != "" else null
-			)
+			option.art = _map_art(id)
 		_:
 			option.pips = LEVELS.find(id) + 1
 	return option
+
+
+## The picture of landscape `id` at the chosen size from the shown seed, for the chosen side.
+func _map_art(id: StringName) -> Texture2D:
+	var opponent: StringName = RENEW if side == FOSSIL else FOSSIL
+	var path: String = catalog.scenario_path(id, side, opponent)
+	if path == "":
+		return null
+	var spec: MapSpec = usable_spec(catalog, id, side, _map_seed, tiles_of(id, map_size))
+	return MapPreview.texture_for_spec(path, spec)
 
 
 func _on_picked(id: StringName, key: StringName, stack: MenuStack) -> void:
@@ -345,7 +455,7 @@ func _apply() -> void:
 	if _two:
 		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
 	var gap: int = roundi(UiScale.dp(GAP_DP))
-	for box: BoxContainer in [_body, _left, _right, _rows]:
+	for box: BoxContainer in [_body, _left, _right, _rows, _code_row]:
 		box.add_theme_constant_override("separation", gap)
 	_left.custom_minimum_size.x = _left_width() if _two else 0.0
 	_left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _two else Control.SIZE_EXPAND_FILL
@@ -363,9 +473,25 @@ func _apply() -> void:
 	_fit_later()
 
 
+## The left pane's width: its share of the column, widened to hold the code beside NEW MAP (P698)
+## where the right pane keeps `RIGHT_MIN_DP`.
 func _left_width() -> float:
-	var width: float = column.custom_minimum_size.x * LEFT_SHARE
+	var room: float = column.custom_minimum_size.x
+	var width: float = room * LEFT_SHARE
+	var need: float = _code_line_px()
+	if need > width and room - UiScale.dp(GAP_DP) - need >= UiScale.dp(RIGHT_MIN_DP):
+		width = need
 	return clampf(width, UiScale.dp(LEFT_MIN_DP), UiScale.dp(LEFT_MAX_DP))
+
+
+## The width of the code beside NEW MAP (0 while the line is hidden).
+func _code_line_px() -> float:
+	if _code_row == null or not _code_row.visible:
+		return 0.0
+	var font: Font = _code.get_theme_font("font")
+	var size: int = _code.get_theme_font_size("font_size")
+	var text: float = font.get_string_size(_code.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+	return ceilf(text) + UiScale.dp(GAP_DP) + _new_map.get_combined_minimum_size().x
 
 
 func _fit_later() -> void:
@@ -379,6 +505,10 @@ func _fit() -> void:
 		return
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
+	_stack_code_row(wide)
+	# Where the code stands over NEW MAP (the narrowest pane) the summary makes way: the steppers
+	# name the side, map and level, and the MAP picker the size (lead, 2026-12-14, option A).
+	_summary.visible = not (_code_row.visible and _code_row.vertical)
 	var font: Font = _summary.get_theme_font("font")
 	var size: int = _summary.get_theme_font_size("font_size")
 	var block: float = (
@@ -387,7 +517,11 @@ func _fit() -> void:
 	var count: float = roundf(block / font.get_height(size))
 	var lines: float = block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
 	_summary.custom_minimum_size.y = lines
+	if not _summary.visible:
+		lines = -gap  # No line and no gap above it.
 	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
+	if _code_row.visible:
+		others += _code_row.get_combined_minimum_size().y + gap
 	if not _two:
 		others += _right.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size
@@ -397,6 +531,15 @@ func _fit() -> void:
 	var want: Vector2 = Vector2(high * _aspect, high)
 	if not want.is_equal_approx(_preview.custom_minimum_size):
 		_preview.custom_minimum_size = want
+
+
+## The code over NEW MAP when the pane's width `wide` does not hold the code beside the button.
+func _stack_code_row(wide: float) -> void:
+	var need: float = _code_line_px()
+	_code_row.vertical = need > wide + 0.5
+	_code.custom_minimum_size.x = maxf(
+		need - UiScale.dp(GAP_DP) - _new_map.get_combined_minimum_size().x, 0.0
+	)
 
 
 ## The map's picture: a framed panel holding the image, a dimming layer (shown for a locked map).
@@ -421,12 +564,44 @@ func _build_preview(parent: Control) -> void:
 	_slot.add_child(_preview_dim)
 
 
+## The line under the picture: the map code (to show and share; entering one is a later step, ADR
+## 0055 question 13) and NEW MAP; the code stands over the button where the pane is too narrow for
+## both, so it is never cut. Hidden while maps are not generated (no preset, or generated skirmishes
+## off); with no usable seed in reach only the code hides, and NEW MAP stays to draw the next seed.
+func _build_code_row(parent: Control) -> void:
+	_code_row = BoxContainer.new()
+	_code_row.name = &"MapCodeRow"
+	parent.add_child(_code_row)
+	_code = Label.new()
+	_code.name = &"MapCode"
+	_code.theme_type_variation = &"MenuEyebrow"
+	_code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_code_row.add_child(_code)
+	_new_map = Button.new()
+	_new_map.name = &"NewMapButton"
+	_new_map.theme_type_variation = &"MenuItem"
+	_new_map.text = tr(MapSelectText.NEW_MAP)
+	var floor_dp: DpMinSize = DpMinSize.new()
+	floor_dp.min_dp = BUTTON_DP
+	_new_map.add_child(floor_dp)
+	_new_map.pressed.connect(new_map)
+	_code_row.add_child(_new_map)
+
+
 ## Shows the picture of the chosen map for the chosen side (the team colours follow the side).
 func _show_preview() -> void:
 	var opponent_side: StringName = RENEW if side == FOSSIL else FOSSIL
 	var path: String = catalog.scenario_path(map_id, side, opponent_side)
+	_spec = usable_spec(catalog, map_id, side, _map_seed, size_tiles())
+	# The line stands while maps are generated, so NEW MAP can leave a run of refused seeds; the
+	# code only while there is a generated map to name.
+	_code_row.visible = spec_for(map_id, _map_seed, size_tiles()) != null
+	_code.visible = _spec != null
+	_code.text = MapCode.encode(_spec) if _spec != null else ""
+	_new_map.disabled = _starting
 	var texture: ImageTexture = (
-		MapPreview.texture_for_spec(path, map_spec()) if not path.is_empty() else null
+		MapPreview.texture_for_spec(path, _spec) if not path.is_empty() else null
 	)
 	_preview.texture = texture
 	_aspect = 1.0 if texture == null else float(texture.get_width()) / texture.get_height()
@@ -446,7 +621,13 @@ func _refresh() -> void:
 	for key: StringName in _steppers:
 		_steppers[key].set_count(_ids(key).size())
 	_show_preview()
-	_summary.text = tr(MapSelectText.SUMMARY) % [side_word, map_word, level_word]
+	if _spec != null:
+		var size_word: String = tr(SIZE_TEXT[map_size])
+		_summary.text = (
+			tr(MapSelectText.SUMMARY_SIZED) % [side_word, map_word, size_word, level_word]
+		)
+	else:
+		_summary.text = tr(MapSelectText.SUMMARY) % [side_word, map_word, level_word]
 	_start.disabled = _starting or not _can_start()
 	UiWait.hold(_start, _starting)
 	_start.text = tr(MapSelectText.STARTING if _starting else MapSelectText.START)

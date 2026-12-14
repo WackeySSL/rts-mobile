@@ -236,6 +236,53 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
 
 
+## P893c: the perf arena's switch holds back the props alone (NO_PROPS: a fog change does not bring
+## them back) or every piece (NONE: the row nodes hide), and ALL shows them as the fog says again.
+func test_the_perf_show_holds_back_the_props_or_every_piece_and_gives_them_back() -> void:
+	_make(true)
+	var low: int = 1 * 10 + 1  # (1, 1), low woods.
+	var house: int = 1 * 10 + 7  # (7, 1), a low house.
+	var high: int = 5 * 10 + 3  # (3, 5), woods on the plateau.
+	_layer.perf_show = WallLayer.PerfShow.NO_PROPS
+	var props: int = 0
+	var relief_shown: int = 0
+	for cell: int in 10 * PROP_ROWS.size():  # Every piece of the map: props back, the rest drawn.
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			var prop: bool = _is_prop(sprite["key"])
+			assert_bool(sprite["visible"]).override_failure_message(str(sprite["key"])).is_equal(
+				not prop
+			)
+			props += int(prop)
+			relief_shown += int(not prop)
+	assert_int(props).is_greater(0)
+	assert_int(relief_shown).is_greater(0)  # The plateau and its cliffs still draw.
+	var cells: Array[Vector2i] = [Vector2i(1, 1), Vector2i(7, 1), Vector2i(3, 5)]
+	FogRig.flip(_runner.snapshot, 1, cells, false)  # Dim: a state write, props stay back.
+	_runner.ticked.emit(_runner.snapshot.tick)
+	for cell: int in [low, house, high]:
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			if _is_prop(sprite["key"]):
+				assert_bool(sprite["visible"]).is_false()
+	_layer.perf_show = WallLayer.PerfShow.NONE
+	assert_bool(_layer._rows.is_empty()).is_false()
+	for node: Node2D in _layer._rows.values() + _layer._grounds.values():
+		assert_bool(node.visible).is_false()
+	_layer.perf_show = WallLayer.PerfShow.ALL
+	for node: Node2D in _layer._rows.values() + _layer._grounds.values():
+		assert_bool(node.visible).is_true()
+	for cell: int in [low, house, high]:
+		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_bool(sprite["visible"]).is_true()
+			assert_that(sprite["colour"]).is_equal(
+				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			)
+
+
+func _is_prop(key: StringName) -> bool:
+	return String(key).begins_with("scrub/") or String(key).begins_with("house/")
+
+
 func test_props_add_no_raised_neighbour_so_no_face_turns_toward_a_wood() -> void:
 	_make(true)
 	# (1, 3) is low ground in front of the low woods: nothing is drawn there and no prop is solid.
