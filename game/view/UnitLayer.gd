@@ -93,6 +93,7 @@ var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
 var _owners: PackedInt32Array = PackedInt32Array()  ## Owner of rig `i` as dressed (B36: a CLAIM).
 var _rigs: Array[Node2D] = []  ## Null for a building.
+var _cargo_rows: PackedInt32Array = PackedInt32Array()  ## Rows whose rig has a cargo bar (P893a).
 var _live: int = 0  ## The rigs that are not null.
 ## Hull, Turret and Shadow of rig `i` at 3i, 3i + 1 and 3i + 2; null for a type without a turret.
 var _layers: Array[Sprite2D] = []
@@ -153,7 +154,7 @@ func _process(delta: float) -> void:
 		_update_rigs(snap, delta)
 		_kick_rigs(snap)
 		_write_damage()
-		TankerCargo.follow_all(snap, _rigs, _dp_px, camera, world_sort)
+		TankerCargo.follow_all(snap, _rigs, _cargo_rows, _dp_px, camera, world_sort)
 		if not _ringed.is_empty() and camera.zoom.x != _ring_zoom:
 			_refresh_rings(snap)
 
@@ -304,6 +305,10 @@ func _sync_rigs() -> MatchSnapshot:
 		_serial = snap.match_serial
 		_rows_version = snap.rows_version
 		_merge(snap)
+		_cargo_rows.clear()  # The rigs moved: list the tankers' again.
+		for row: int in _rigs.size():
+			if _rigs[row] != null and (_rigs[row] as Rig).cargo != null:
+				_cargo_rows.append(row)
 	if snap.tick != _hp_tick:
 		_note_hits(snap)
 	return snap
@@ -546,7 +551,7 @@ func _new_rig(
 	TankerCargo.clear(rig.cargo)
 	if rig.silhouette != null:
 		rig.silhouette.reset()  # Out of the pool: its cell is read again, the sprites hide.
-	_lift_rig(rig, 0)  # A rig out of the pool may stand on high ground still.
+	rig.lift_to(0)  # A rig out of the pool may stand on high ground still.
 	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
 	rig.hull_kick = Vector2.ZERO
 	rig.brace = DeployView.NONE
@@ -633,40 +638,8 @@ func _new_ring(row: int) -> Ring:
 		rig.ring.position = rig.shift
 		rig.add_child(rig.ring)
 		rig.move_child(rig.ring, mini(1, rig.get_child_count() - 1))
-		_ring_z(rig)
+		rig.ring_z()
 	return rig.ring
-
-
-## Moves rig `rig` to lift `lift` (true when it goes from low to lifted or back); its parts keep
-## their place to the ground point. A lifted rig's shadow and ring sort at z 0, a low one's at 2, 3.
-func _lift_rig(rig: Rig, lift: int) -> bool:
-	if rig.lift == lift:
-		return false
-	var shift: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift)))
-	var delta: Vector2 = shift - rig.shift
-	var changed: bool = (lift > 0) != (rig.lift > 0)
-	rig.lift = lift
-	rig.shift = shift
-	for sprite: Sprite2D in rig.sprites:
-		if sprite != null:
-			sprite.position += delta
-	if rig.ring != null:
-		rig.ring.position += delta
-	if rig.marker != null:
-		rig.marker.position += delta
-	if changed:
-		if rig.sprites[SHADOW] != null:
-			rig.sprites[SHADOW].z_index = 0 if lift > 0 else WorldSort.Z_SHADOW - WorldSort.Z_SORT
-		_ring_z(rig)
-	return changed
-
-
-## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted.
-func _ring_z(rig: Rig) -> void:
-	if rig.ring == null:
-		return
-	rig.ring.z_as_relative = rig.lift > 0
-	rig.ring.z_index = 0 if rig.lift > 0 else WorldSort.Z_RING
 
 
 func _resize_rings() -> void:  # dp changes with the window.
@@ -731,17 +704,22 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var field: ReliefField = world_sort.relief
 	var lifting: bool = not field.flat()
 	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
+	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	for row: int in rigs.size():
 		if rigs[row] == null:
 			continue  # A building: BuildingLayer draws it.
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-		var at: Vector2 = from.lerp(to, alpha) + docks.offset_px(row, from.lerp(to, alpha))
+		var at: Vector2 = from.lerp(to, alpha)
+		if docking[row] != 0:
+			at += docks.offset_px(row, at)
 		var lift: int = 0
-		if lifting:
-			lift = field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
-			if _lift_rig(rigs[row] as Rig, lift):
+		if lifting:  # A standing rig reads its last lift again (P893a).
+			lift = (rigs[row] as Rig).lift_between(
+				field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
+			)
+			if (rigs[row] as Rig).lift_to(lift):
 				RigShadow.show(world_sort, rigs[row], _sheets[row], _heading[row], owners[row])
 		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 		if rigs[row].position != sorted_at:
@@ -772,13 +750,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var walking: bool = moved > 0 and 4 * moved >= speed * speed
 		if walking:
 			_aim[row] = atan2(float(moved_y), float(moved_x))
-		_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
+		if docking[row] != 0:
+			_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
 		if fold >= 0:
 			_aim[row] = DeployView.heading_rad(life)  # An HQ vehicle turns to set up.
 		var posed: RigLife.Pose = (rigs[row] as Rig).pose
 		if posed.quarter > 0:  # A squad with poses (P142).
 			var hull: Sprite2D = layers[row * PARTS + HULL]
-			_poses.step(
+			if _poses.step(
 				row,
 				posed,
 				(rigs[row] as Rig).idle,
@@ -786,7 +765,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				moved,
 				walking,
 				shown and view.has_point(at)
-			)
+			):
+				(rigs[row] as Rig).touch()
 		var stands: bool = (  # A vehicle that stood still with no target is idle.
 			moved == 0
 			and targets[row] == 0
@@ -853,6 +833,7 @@ func _show_hull(row: int, owner_id: int) -> void:
 	_frames[row * 2] = dir
 	var at: int = row * PARTS
 	var rig: Rig = _rigs[row] as Rig
+	rig.touch()  # The Hull's frame and the Turret's mount change.
 	_poses.turn(rig.pose, _layers[at + HULL], sheet, dir, owner_id)
 	if rig.damage != null:  # The overlays follow the hull's frame (P161).
 		var followed: int = VehicleDamage.follow(rig.damage, dir, life.damage_loose, rig.visible)
@@ -873,6 +854,7 @@ func _show_brace(row: int, owner_id: int, step: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var was: int = rig.brace
 	rig.brace = step
+	rig.touch()
 	var sheet: IsoSheetDef = _sheets[row]
 	var hull: Sprite2D = _layers[row * PARTS + HULL]
 	if sheet == null or hull == null:
@@ -903,6 +885,7 @@ func _show_turret(row: int, owner_id: int) -> void:
 	if dir == _frames[row * 2 + 1]:  # The turret is the second part.
 		return
 	_frames[row * 2 + 1] = dir
+	(_rigs[row] as Rig).touch()
 	world_sort.show_frame(_layers[row * PARTS + TURRET], sheet, PART_NAMES[TURRET], dir, owner_id)
 
 
@@ -971,6 +954,8 @@ func _kick_rigs(snap: MatchSnapshot) -> void:
 func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var at: int = row * PARTS
+	if hull_offset != rig.hull_kick or turret_offset != rig.turret_kick:
+		rig.touch()
 	if hull_offset != rig.hull_kick and _layers[at + HULL] != null:  # A sheet may lack the Hull.
 		rig.hull_kick = hull_offset
 		_layers[at + HULL].position = hull_offset + rig.idle.shake + rig.shift
@@ -987,6 +972,7 @@ func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void
 func _apply_idle(row: int, changed: int, owner_id: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var at: int = row * PARTS
+	rig.touch()
 	if (changed & RigLife.CHANGED_SHAKE) != 0:
 		if _layers[at + HULL] != null:
 			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake + rig.shift
