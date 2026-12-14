@@ -141,17 +141,36 @@ static func _birth(world: World, player: int, type: int, producer: int, turned: 
 ## (ADR 0018 section 3), and returns true; false when the building's type gives none (no
 ## `type_free_unit`, or a dock of (0, 0), the tile that means "none") or the unit has to be left out
 ## by the holds of `spawn`: nothing is held or owed, so no later tick makes up for it. The unit
-## appears at the dock, turned to the building's facing (Buildings.facing; the walk of `exit_tile`
-## starts there, so a closed dock hands it to the next open ring tile) and a harvester gets `home`
-## set to the building's id, which SEEK and RETURN read (Harvest).
+## appears at the dock point its tankers unload at (`Harvest._dock`, P697b): the dock turned to the
+## building's facing, or, when that tile is closed or a pocket no tanker can leave (row 133), the
+## first enterable tile of the ring; with no open ring tile there is no unit, as before. A
+## harvester gets `home` set to the building's id, which SEEK and RETURN read (Harvest).
 static func spawn_free(world: World, building: int) -> bool:
 	var kind: int = world.type_index[building]
 	var free: int = world.type_free_unit[kind]
 	var dock: Vector2i = Vector2i(world.type_dock_x[kind], world.type_dock_y[kind])
-	if free < 0 or dock == Vector2i.ZERO:
+	if free < 0 or dock == Vector2i.ZERO or _held(world, world.owner[building]):
 		return false
-	dock = Buildings.turned_at(world, building, dock)
-	if not _spawn_from(world, world.owner[building], free, building, dock):
+	var move_class: int = world.type_move_class[free]
+	var origin: Vector2i = Buildings.footprint_origin(world, building)
+	var cols: int = world.map_cols
+	var lines: int = world.map_rows
+	var point: Vector3i = Harvest.dock_point(
+		origin,
+		Vector2i(world.type_foot_w[kind], world.type_foot_h[kind]),
+		Buildings.turned_at(world, building, dock),
+		Buildings.walks_back(world, building),
+		world.move_cost,
+		move_class,
+		cols,
+		lines
+	)
+	# An open dock is one tile looked at, as the exit walk counts it.
+	world.stats[World.Stat.EXIT_SCANNED] += maxi(point.z, 1)
+	var tile: Vector2i = Vector2i(point.x, point.y)
+	if not open_at(world.move_cost, move_class, cols, lines, tile.y * cols + tile.x):
+		return false  # No open ring tile: `dock_point` kept the closed dock.
+	if not _place_new(world, world.owner[building], free, tile):
 		return false
 	if world.type_harvest[free] > 0:
 		world.home[world.unit_id.size() - 1] = world.unit_id[building]
@@ -159,13 +178,24 @@ static func spawn_free(world: World, building: int) -> bool:
 
 
 ## The holds, the walk from the offset `start` of `producer`'s footprint, `add_unit` and the first
-## order: what `spawn` and `spawn_free` share.
+## order (`spawn`).
 static func _spawn_from(
 	world: World, player: int, type: int, producer: int, start: Vector2i
 ) -> bool:
-	if world.unit_id.size() >= world.max_rows or mobile_rows(world, player) >= world.unit_cap:
+	if _held(world, player):
 		return false
-	var tile: Vector2i = tile_from(world, producer, world.type_move_class[type], start)
+	return _place_new(
+		world, player, type, tile_from(world, producer, world.type_move_class[type], start)
+	)
+
+
+## The holds of `spawn` and `spawn_free`: `max_rows` rows, or `unit_cap` mobile rows of `player`.
+static func _held(world: World, player: int) -> bool:
+	return world.unit_id.size() >= world.max_rows or mobile_rows(world, player) >= world.unit_cap
+
+
+## `add_unit` on `tile` and the first order; false for a tile x below 0 or a refused row.
+static func _place_new(world: World, player: int, type: int, tile: Vector2i) -> bool:
 	if tile.x < 0:
 		return false
 	var id: int = world.add_unit(

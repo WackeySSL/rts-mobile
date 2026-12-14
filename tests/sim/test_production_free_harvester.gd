@@ -108,6 +108,34 @@ func test_a_closed_dock_hands_the_harvester_to_the_next_open_ring_tile() -> void
 	assert_int(world.stats[World.Stat.EXIT_SCANNED]).is_equal(2)
 
 
+## P697b: the dock is open but a pocket (rock on its three sides outside the footprint, row 133):
+## the free harvester appears on the dock point the tankers unload at (the first enterable ring
+## tile), never in the pocket, which before it could not leave (kestrel_flats 48 seed 3).
+func test_a_dock_in_a_pocket_hands_the_harvester_to_the_enterable_dock_point() -> void:
+	var world: World = _ready_world([Vector2i(10, 6), Vector2i(9, 5), Vector2i(9, 7)])
+	var id: int = _place(world)
+	var rows: Array[int] = _homed(world, id)
+	assert_array(rows).has_size(1)
+	var tile: Vector2i = Vector2i(world.pos_x[rows[0]], world.pos_y[rows[0]]) / 1000
+	assert_bool(tile == Vector2i(9, 6)).is_false()
+	var origin: Vector2i = world.footprint_origin(world.index_of(id))
+	var cols: int = world.map_cols
+	var lines: int = world.map_rows
+	var mc: int = world.type_move_class[world.type_index[rows[0]]]
+	(
+		assert_bool(
+			Harvest.dock_enterable(tile, origin, Vector2i(3, 3), world.move_cost, mc, cols, lines)
+		)
+		. is_true()
+	)
+	# The tile the tankers unload at: the harvester stands on it.
+	var dock: Vector2i = Harvest._dock(world, world.index_of(id), mc) / 1000
+	assert_that(tile).is_equal(dock)
+	# The walk before P697b took the pocket.
+	var old: Vector2i = ProductionSpawn.tile_from(world, world.index_of(id), mc, Vector2i(3, 1))
+	assert_that(old).is_equal(Vector2i(9, 6))
+
+
 ## A ring with no open tile leaves the refinery without a harvester: it is placed, and nothing is
 ## owed when a tile opens later.
 func test_a_refinery_with_no_open_ring_tile_comes_without_a_harvester() -> void:
