@@ -87,6 +87,9 @@ class Shown:
 
 	var pill_width: float = 0.0  ## The pill's content width; 0 is its least.
 	var menu_only: bool = false  ## No base (B37): the pill is its menu button, no wider.
+	## The room the open full map leaves the pill in the top row (dp from the safe left; 0: no cap).
+	## The pill narrows to it and its readings step out (P619a, Michael 2026-12-14).
+	var pill_room: float = 0.0
 	var bar: bool = false  ## The command bar (a selection, or the slot a mode keeps).
 	var bar_width: float = 0.0  ## Content width; 0 is the least.
 	var bar_tall: bool = true  ## The bar is `BAR_DP.y` high (else `BAR_SHORT_DP`).
@@ -177,6 +180,8 @@ static func place(
 	var pill_w: float = minf(maxf(shown.pill_width, least), room)
 	if not shown.menu_only and shown.pill_width > pill_w:
 		pill_w = maxf(pill_w, _readings_end(shown.pill_width, edge, portrait, side))
+	if shown.pill_room > 0.0:  # The open full map stands beside it in the top row (P619a).
+		pill_w = minf(pill_w, shown.pill_room)
 	out[PILL] = Rect2(0.0, 0.0, pill_w, PILL_DP.y)
 	if bar_on:
 		out[BAR] = _bar(w, h, portrait, shown, open, side)

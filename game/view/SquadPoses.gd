@@ -74,7 +74,7 @@ func begin(
 ## more), the idle record to the idle clock and, for a rig inside the view rect (`in_view`), the
 ## Hull to the walk frame of the ground covered, an idle frame or the standing hull. It is written
 ## only when the pose or frame changes: a new pose writes the offset and the region, a new frame
-## the region.
+## the region. True when it wrote the Hull (its silhouette copies it again, P893a).
 func step(
 	row: int,
 	pose: RigLife.Pose,
@@ -83,7 +83,7 @@ func step(
 	moved: int,
 	walking: bool,
 	in_view: bool
-) -> void:
+) -> bool:
 	var at: int = row * RigLife.WALK_INTS
 	RigLife.travel_step(_walk, at, _tick, moved, walking, pose.stride)
 	var idle_frame: int = rig_life.pose_step(
@@ -95,7 +95,7 @@ func step(
 		pose.frames[RigLife.POSE_IDLE]
 	)
 	if not in_view:
-		return
+		return false
 	var want: int = RigLife.POSE_HULL
 	var frame: int = 0
 	if walking:
@@ -105,12 +105,13 @@ func step(
 		want = RigLife.POSE_IDLE
 		frame = idle_frame
 	if want == pose.shown and frame == pose.frame:
-		return
+		return false
 	if want != pose.shown:
 		pose.shown = want
 	pose.frame = frame
 	world_sort.show_base(hull, pose.bases[want], frame)
 	rig_life.writes += 1
+	return true
 
 
 ## Turns the Hull to the new direction `dir` (`d<NN>`): the bases of the poses for it, and the frame

@@ -162,10 +162,10 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
 - [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
   Michael's look check per row
-- [ ] HQ vehicle and extra Headquarters (ADR 0063, accepted 2026-11-30;
+- [x] HQ vehicle and extra Headquarters (ADR 0063, accepted 2026-11-30;
   `docs/plans/2026-11-30-hq-vehicle.md`, rows P850-P868): build, deploy anywhere free, more than one
   HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look
-  checks
+  checks (proof: `docs/proof/p868-hq-vehicle-proof.md`, P868)
 - [ ] Every menu fits one screen at 640x360 and 360x640 dp, no scrolling (Michael, 2026-12-07)
   (ADR 0066, accepted 2026-12-07; `docs/plans/2026-12-07-no-scroll-menus.md`, rows NS1-NS23):
   levels, tabs and pages with `‹ n / N ›`; the licence texts are the one exception and scroll with an
