@@ -233,3 +233,204 @@ func test_the_first_shot_of_a_target_turns_the_turret_to_the_shots_line_at_once(
 	assert_vector(tip - pivot).is_equal_approx(
 		line - Vector2(0.0, DATA.muzzle_barrel[&"heavy_tank"].y), Vector2(0.5, 0.5)
 	)
+
+
+## Writes shell `id` into `slot` as the sim launches it: new in this tick, at the shooter's point.
+func _new_shell(
+	slot: int, id: int, from: Vector2i, to: Vector2i, weapon: int, owner_id: int = 1
+) -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.proj_id[slot] = id
+	snap.prev_proj_id[slot] = 0
+	snap.proj_owner[slot] = owner_id
+	snap.proj_weapon[slot] = weapon
+	snap.proj_x[slot] = from.x
+	snap.proj_y[slot] = from.y
+	snap.prev_proj_x[slot] = from.x
+	snap.prev_proj_y[slot] = from.y
+	snap.proj_aim_x[slot] = to.x
+	snap.proj_aim_y[slot] = to.y
+	snap.proj_ticks[slot] = 5
+
+
+## The shell of `slot` one tick on, shown at alpha 0 (where it starts).
+func _show_next_tick(slot: int, from: Vector2i, tick: int) -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.prev_proj_id[slot] = snap.proj_id[slot]
+	snap.proj_x[slot] = from.x + 600
+	snap.proj_y[slot] = from.y + 200
+	Rig.at(_runner, tick, 0.0)
+	_projectiles._process(0.0)
+
+
+## The heavy tank's point with its hull facing east (what it still does after the removal).
+func _expected_muzzle_east(shooter: int, from: Vector2i, to: Vector2i, lift: float) -> Vector2:
+	var snap: MatchSnapshot = _runner.snapshot
+	var sheet: IsoSheetDef = _buildings.world_sort.sheet(
+		snap.type_ids[snap.type_index[snap.index_of(shooter)]]
+	)
+	return Muzzle.point(
+		from.x,
+		from.y,
+		to.x,
+		to.y,
+		Muzzle.barrel(DATA, sheet.art_id, lift),
+		sheet.mount(UnitLayer.D_EAST) * WorldSort.ART_SCALE,
+		0.0
+	)
+
+
+func _expected_muzzle(shooter: int, from: Vector2i, to: Vector2i, lift: float) -> Vector2:
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = snap.index_of(shooter)
+	return Muzzle.point(
+		from.x,
+		from.y,
+		to.x,
+		to.y,
+		Muzzle.barrel(DATA, Muzzle.art_id(_buildings.world_sort, snap, row), lift),
+		Muzzle.mount_of(_buildings.world_sort, _units, snap, row),
+		0.0
+	)
+
+
+## The tick of the stale-rows cases: the light tank (row 0) dies and every row after it moves up
+## one, so the enemy tank stands on the row of the unit before it, whose heading in the unit
+## layer's lists is not its own until the rows are merged. Returns the shot's two points.
+func _tick_with_a_removal_and_a_shot() -> Array[Vector2i]:
+	var before: int = _runner.snapshot.index_of(Rig.ENEMY_TANK)
+	_units._heading[before - 1] = 2.0  # Where the enemy tank will stand: another hull's.
+	_runner.world.hp[_runner.world.index_of(Rig.LIGHT)] = 0
+	_runner.run_ticks(1)
+	var snap: MatchSnapshot = _runner.snapshot
+	assert_int(snap.index_of(Rig.LIGHT)).is_equal(-1)
+	assert_int(snap.index_of(Rig.ENEMY_TANK)).is_equal(before - 1)
+	var from: Vector2i = Rig.position_of(_runner, Rig.ENEMY_TANK)
+	var to: Vector2i = from + Vector2i(3000, 1000)
+	Rig.deliver(_runner, Effects.shot(from, to, 0, Rig.ENEMY_TANK, 99), START)
+	return [from, to]
+
+
+func test_a_flash_in_a_tick_that_removed_a_unit_uses_the_shooters_own_hull_frame() -> void:
+	# Nothing else syncs the unit layer's rows before the effects layer's `ticked` handler here.
+	_runner.ticked.disconnect(_air._on_ticked)
+	_runner.ticked.disconnect(_effects._on_ticked)
+	var shot: Array[Vector2i] = _tick_with_a_removal_and_a_shot()
+	_effects._on_ticked(START)  # The tick's handler, before the unit layer's frame.
+	_effects._process(0.0)
+	var expected: Vector2 = _expected_muzzle_east(Rig.ENEMY_TANK, shot[0], shot[1], 14.0)
+	assert_vector(_effects.flashes.origin(1)).is_equal_approx(expected, Vector2(0.01, 0.01))
+	# A row past the end of the layer's lists is the unit layer's answer too, not an error.
+	assert_float(_units.heading(9999)).is_equal(0.0)
+
+
+func test_the_smoke_in_a_tick_that_removed_a_unit_uses_the_shooters_own_hull_frame() -> void:
+	_runner.ticked.disconnect(_air._on_ticked)
+	_runner.ticked.disconnect(_effects._on_ticked)
+	var shot: Array[Vector2i] = _tick_with_a_removal_and_a_shot()
+	var puffs: PuffFx = _air.puffs()
+	puffs.build(_runner.snapshot, _buildings.world_sort)
+	puffs.read(_life)
+	var everywhere: Rect2 = Rect2(-1.0e6, -1.0e6, 2.0e6, 2.0e6)
+	puffs.emit(
+		_runner.snapshot, _life, everywhere, _buildings, _units, Transform2D.IDENTITY, 1, true
+	)
+	var expected: Vector2 = _expected_muzzle_east(Rig.ENEMY_TANK, shot[0], shot[1], 14.0)
+	assert_int(puffs.ring.count()).is_equal(1)
+	assert_vector(puffs.ring.puff_at(0)).is_equal_approx(expected, Vector2(0.01, 0.01))
+
+
+func test_the_shell_of_a_tick_that_removed_a_unit_starts_at_the_same_point() -> void:
+	var shot: Array[Vector2i] = _tick_with_a_removal_and_a_shot()
+	_units._process(0.0)
+	_new_shell(0, 7, shot[0], shot[1], 0, 2)
+	_projectiles._process(0.0)
+	_show_next_tick(0, shot[0], START + 1)
+	assert_vector(_projectiles.quad_position(0)).is_equal_approx(
+		_expected_muzzle_east(Rig.ENEMY_TANK, shot[0], shot[1], 14.0), Vector2(0.01, 0.01)
+	)
+
+
+func test_a_shell_takes_the_shot_of_its_own_aim_and_owner_not_another_at_the_same_point() -> void:
+	var from: Vector2i = Rig.position_of(_runner, Rig.HEAVY)
+	var west: Vector2i = from + Vector2i(-3000, 0)
+	var east: Vector2i = from + Vector2i(3000, 0)
+	# Two shooters of the same weapon on one point fire in opposite directions in one tick.
+	var events: PackedInt32Array = Effects.shot(from, west, 0, Rig.HEAVY, 98)
+	events.append_array(Effects.shot(from, east, 0, Rig.LIGHT, 99))
+	Rig.deliver(_runner, events, START)
+	_units._process(0.0)
+	_new_shell(0, 7, from, east, 0)
+	_projectiles._process(0.0)
+	_show_next_tick(0, from, START + 1)
+	var expected: Vector2 = _expected_muzzle(Rig.LIGHT, from, east, 14.0)
+	assert_vector(_projectiles.quad_position(0)).is_equal_approx(expected, Vector2(0.01, 0.01))
+	# And the same shell with the other aim starts at the other barrel's tip.
+	Rig.deliver(_runner, events, START + 2)
+	_new_shell(1, 8, from, west, 0)
+	_projectiles._process(0.0)
+	_show_next_tick(1, from, START + 3)
+	var other: Vector2 = _expected_muzzle(Rig.HEAVY, from, west, 14.0)
+	var found: bool = false
+	for index: int in _projectiles.active_count():
+		if _projectiles.quad_slot(index) == 1:
+			found = true
+			assert_vector(_projectiles.quad_position(index)).is_equal_approx(
+				other, Vector2(0.01, 0.01)
+			)
+	assert_bool(found).is_true()
+
+
+func test_a_new_shell_is_looked_up_once_not_in_every_frame_of_its_tick() -> void:
+	var from: Vector2i = Rig.position_of(_runner, Rig.HEAVY)
+	var to: Vector2i = from + Vector2i(3000, 1000)
+	Rig.deliver(_runner, Effects.shot(from, to, 0, Rig.HEAVY, 99), START)
+	_new_shell(0, 7, from, to, 0)
+	_projectiles._process(0.0)
+	assert_int(_projectiles._mz_seen[0]).is_equal(7)
+	_runner.snapshot.events = PackedInt32Array()  # A second frame of the tick finds no events:
+	_projectiles._process(0.0)  # it must not look again (and lose the note).
+	_show_next_tick(0, from, START + 1)
+	assert_vector(_projectiles.quad_position(0)).is_equal_approx(
+		_expected_muzzle(Rig.HEAVY, from, to, 14.0), Vector2(0.01, 0.01)
+	)
+
+
+func test_the_launch_offset_has_a_ground_part_for_the_shadow_and_a_height_part() -> void:
+	var from: Vector2i = Rig.position_of(_runner, Rig.HEAVY)
+	var to: Vector2i = from + Vector2i(3000, 1000)
+	Rig.deliver(_runner, Effects.shot(from, to, 0, Rig.HEAVY, 99), START)
+	_units._process(0.0)
+	_new_shell(0, 7, from, to, 0)
+	_projectiles._process(0.0)
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = snap.index_of(Rig.HEAVY)
+	var barrel: Vector2 = DATA.muzzle_barrel[&"heavy_tank"]
+	var mount: Vector2 = Muzzle.mount_of(_buildings.world_sort, _units, snap, row)
+	var ground: Vector2 = IsoProjection.ground_to_px(from.x, from.y)
+	var on_ground: Vector2 = Muzzle.ground_end(from.x, from.y, to.x, to.y, barrel.x) - ground
+	assert_vector(_projectiles._mz_off[0]).is_equal_approx(
+		on_ground + Vector2(mount.x, 0.0), Vector2(0.01, 0.01)
+	)
+	# Together they are the whole way from the sim's start (lifted by the muzzle height) to the tip.
+	var total: Vector2 = _projectiles._mz_off[0] + Vector2(0.0, _projectiles._mz_up[0])
+	var lift: float = SpriteLift.muzzle_lift_px(
+		snap.weapon_ids, 0, _buildings.world_sort.muzzle_px(0)
+	)
+	var start: Vector2 = ground - Vector2(0.0, lift)
+	assert_vector(start + total).is_equal_approx(
+		_expected_muzzle(Rig.HEAVY, from, to, 14.0), Vector2(0.01, 0.01)
+	)
+
+
+func test_the_barrel_row_is_looked_up_by_the_art_a_type_wears() -> void:
+	var sort: WorldSort = _buildings.world_sort
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = snap.index_of(Rig.HEAVY)
+	assert_str(Muzzle.art_id(sort, snap, row)).is_equal("heavy_tank")
+	assert_str(Muzzle.art_id(sort, snap, -1)).is_equal("")
+	sort._art_alias[&"heavy_tank"] = &"light_tank"  # A type that wears another's art.
+	assert_str(Muzzle.art_id(sort, snap, row)).is_equal("light_tank")
+	assert_vector(Muzzle.barrel(DATA, Muzzle.art_id(sort, snap, row), 1.0)).is_equal_approx(
+		DATA.muzzle_barrel[&"light_tank"], Vector2(0.0001, 0.0001)
+	)

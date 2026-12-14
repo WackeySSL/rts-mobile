@@ -22,17 +22,33 @@ static func barrel(life: LifeSettings, type_id: StringName, fallback_rise: float
 	return row if row != null else Vector2(life.muzzle_default_tiles, fallback_rise)
 
 
+## The art id of the shooter in row `row` (the barrel table's key, as the sheet lookup resolves
+## it: a type that wears another's art has that one's barrel); `&""` for no row.
+static func art_id(world_sort: WorldSort, snap: MatchSnapshot, row: int) -> StringName:
+	if row < 0:
+		return &""
+	var type_id: StringName = snap.type_ids[snap.type_index[row]]
+	var sheet: IsoSheetDef = world_sort.sheet(type_id) if world_sort != null else null
+	return sheet.art_id if sheet != null else type_id
+
+
+## The screen point of the ground under the barrel's end (`tiles` along the bearing), px: the
+## part of the muzzle that lies on the ground, which a shell's shadow follows.
+static func ground_end(sx: int, sy: int, tx: int, ty: int, tiles: float) -> Vector2:
+	var bearing: float = atan2(float(ty - sy), float(tx - sx))
+	var reach: float = minf(tiles * 1000.0, Vector2(tx - sx, ty - sy).length())
+	return IsoProjection.ground_to_px(
+		sx + roundi(cos(bearing) * reach), sy + roundi(sin(bearing) * reach)
+	)
+
+
 ## The screen point (world px, zoom 1) of the muzzle of a shooter at (`sx`, `sy`) milli-tiles
 ## aiming at (`tx`, `ty`): `barrel` as `barrel()` gives it, `mount` the pivot's offset from the
 ## ground point (`mount_of`, px), `relief` the lift of the ground under the shooter (px).
 static func point(
 	sx: int, sy: int, tx: int, ty: int, barrel_of: Vector2, mount: Vector2, relief: float
 ) -> Vector2:
-	var bearing: float = atan2(float(ty - sy), float(tx - sx))
-	var reach: float = minf(barrel_of.x * 1000.0, Vector2(tx - sx, ty - sy).length())  # Not past it.
-	var end: Vector2 = IsoProjection.ground_to_px(
-		sx + roundi(cos(bearing) * reach), sy + roundi(sin(bearing) * reach)
-	)
+	var end: Vector2 = ground_end(sx, sy, tx, ty, barrel_of.x)
 	return end + mount - Vector2(0.0, barrel_of.y + relief)
 
 

@@ -158,6 +158,8 @@ func emit(
 	var events: PackedInt32Array = snap.events
 	var speeds: PackedInt32Array = snap.weapon_projectile_speed
 	if not reduced and life.muzzle_smoke_ms > 0:
+		if units != null:  # Its rows follow this snapshot (a unit gone or new in this tick).
+			units.sync_rows()
 		for at: int in range(0, events.size(), World.EVENT_STRIDE):
 			if events[at] != World.Event.SHOT:
 				continue
@@ -190,7 +192,7 @@ func _muzzle(
 		sheet_px = world_sort.muzzle_px(weapon)
 	var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
 	var row: int = snap.index_of(events[at + 1])
-	var type_id: StringName = snap.type_ids[snap.type_index[row]] if row >= 0 else &""
+	var type_id: StringName = Muzzle.art_id(world_sort, snap, row)
 	var relief: float = (
 		float(world_sort.relief.lift_at(events[at + 2], events[at + 3]))
 		if world_sort != null

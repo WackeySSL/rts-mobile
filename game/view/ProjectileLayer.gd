@@ -141,7 +141,9 @@ var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
 var _mz_id: PackedInt32Array = PackedInt32Array()  ## The shell whose launch offset slot `i` holds.
 var _mz_born: PackedInt32Array = PackedInt32Array()  ## The tick its slot first showed it.
-var _mz_off: PackedVector2Array = PackedVector2Array()  ## Muzzle point minus the sim's start, px.
+var _mz_seen: PackedInt32Array = PackedInt32Array()  ## The shell looked up for slot `i`.
+var _mz_off: PackedVector2Array = PackedVector2Array()  ## Muzzle less sim start, ground part.
+var _mz_up: PackedFloat32Array = PackedFloat32Array()  ## Its height part (screen y), px.
 ## The missiles' exhausts of the frame (P883), planned beside the quads, painted by `EffectsLayer`.
 var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
 ## The missiles' smoke trails (P884): a ring per slot, planned beside the quads, painted by `_draw`.
@@ -329,7 +331,9 @@ func _plan() -> void:
 				_arc.launch(
 					slot, id, weapon if weapon < weapon_count else -1, ticks[slot], range_px
 				)
-			_note_launch(slot, id, snap, weapon, field)
+			if _mz_seen[slot] != id:  # Once for each new shell, not once for each frame of its tick.
+				_mz_seen[slot] = id
+				_note_launch(slot, id, snap, weapon, field)
 			continue  # No heading yet.
 		var kind: int = _weapon_kind[weapon] if weapon < weapon_count else _shell
 		var from_x: int = prev_x[slot]
@@ -342,14 +346,17 @@ func _plan() -> void:
 		var place: Vector2 = IsoProjection.ground_to_px(from_x, from_y).lerp(
 			IsoProjection.ground_to_px(to_x, to_y), alpha
 		)
-		var start: Vector2 = Vector2.ZERO  # P896: it leaves the muzzle, then joins the sim's path.
+		var start: Vector2 = Vector2.ZERO  # P896: it leaves the muzzle, then joins the sim's path:
+		var up: float = 0.0  # the ground part moves its shadow with it, the height part only the shell.
 		if _mz_id[slot] == id:
 			var t: float = (
 				(float(snap.tick - _mz_born[slot] - 1) + alpha)
 				/ float(maxi(settings.muzzle_blend_ticks, 1))
 			)
-			start = _mz_off[slot] * (1.0 - clampf(t, 0.0, 1.0))
-		place.x += start.x
+			var rest: float = 1.0 - clampf(t, 0.0, 1.0)
+			start = _mz_off[slot] * rest
+			up = _mz_up[slot] * rest
+		place += start
 		geometry[out] = place.x
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
 		var muzzle: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
@@ -367,7 +374,7 @@ func _plan() -> void:
 			ground -= _glided(
 				slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha)
 			)
-		var y: float = ground - muzzle - high + start.y
+		var y: float = ground - muzzle - high + up
 		geometry[out + 1] = y
 		geometry[out + 3] = high
 		var shadow: Vector2 = (
@@ -429,24 +436,32 @@ func _note_launch(slot: int, id: int, snap: MatchSnapshot, weapon: int, field: R
 			or events[at + 5] != weapon
 			or events[at + 2] != x
 			or events[at + 3] != y
+			or events[at + 6] != snap.proj_aim_x[slot]
+			or events[at + 7] != snap.proj_aim_y[slot]
 		):
 			continue
+		if unit_layer != null:  # Its rows follow this snapshot, for the hull frame of the mount.
+			unit_layer.sync_rows()
 		var row: int = snap.index_of(events[at + 1])
+		if row >= 0 and snap.owner[row] != snap.proj_owner[slot]:
+			continue  # Another shooter's shot at the same point and aim.
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
 		var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
-		var type_id: StringName = snap.type_ids[snap.type_index[row]] if row >= 0 else &""
 		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 		var relief: float = float(field.lift_at(x, y)) if field != null else 0.0
+		var barrel: Vector2 = Muzzle.barrel(settings, Muzzle.art_id(world_sort, snap, row), lift)
+		var mount: Vector2 = Muzzle.mount_of(world_sort, unit_layer, snap, row)
 		var muzzle: Vector2 = Muzzle.point(
-			x,
-			y,
-			events[at + 6],
-			events[at + 7],
-			Muzzle.barrel(settings, type_id, lift),
-			Muzzle.mount_of(world_sort, unit_layer, snap, row),
-			relief
+			x, y, events[at + 6], events[at + 7], barrel, mount, relief
 		)
-		_mz_off[slot] = muzzle - (IsoProjection.ground_to_px(x, y) - Vector2(0.0, lift + relief))
+		var ground: Vector2 = IsoProjection.ground_to_px(x, y)
+		var on_ground: Vector2 = (
+			Muzzle.ground_end(x, y, events[at + 6], events[at + 7], barrel.x)
+			- ground
+			+ Vector2(mount.x, 0.0)
+		)
+		_mz_off[slot] = on_ground
+		_mz_up[slot] = (muzzle - (ground - Vector2(0.0, lift + relief)) - on_ground).y
 		_mz_born[slot] = snap.tick
 		_mz_id[slot] = id
 		return
@@ -553,6 +568,8 @@ func _grow(slots: int) -> void:
 	_mz_id.resize(slots)
 	_mz_born.resize(slots)
 	_mz_off.resize(slots)
+	_mz_up.resize(slots)
+	_mz_seen.resize(slots)
 	_exhaust.ensure(slots)
 	_trail.ensure(slots, (life if life != null else DEFAULT_LIFE).proj_trail_points)
 	shells.ensure(slots)

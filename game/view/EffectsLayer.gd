@@ -473,6 +473,8 @@ func _on_ticked(_tick: int) -> void:
 	var events: PackedInt32Array = snap.events
 	var now: int = int(LifeClock.tick_ms(snap.tick))
 	_look_salt = snap.tick
+	if unit_layer != null:  # Its rows follow this snapshot: a unit gone or new in this tick.
+		unit_layer.sync_rows()
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
 		var kind: int = events[at]
 		_look_id = events[at + 1]  # The shooter, the shell, the unit or the mine.
@@ -571,8 +573,7 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 	var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, _sheet_muzzle_px(weapon))
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 	var row: int = snap.index_of(events[at + 1])
-	var type_id: StringName = snap.type_ids[snap.type_index[row]] if row >= 0 else &""
-	var barrel: Vector2 = Muzzle.barrel(settings, type_id, lift)
+	var barrel: Vector2 = Muzzle.barrel(settings, Muzzle.art_id(world_sort, snap, row), lift)
 	var shooter: Vector2 = _lifted(shooter_at, lift)
 	var target: Vector2 = _lifted(target_at, lift)
 	var muzzle: Vector2 = Muzzle.point(

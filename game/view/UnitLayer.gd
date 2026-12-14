@@ -180,7 +180,7 @@ func rig(row: int) -> Node2D:
 ## The grid angles (radians, east on the grid 0) that the hull and the turret of row `row` show now:
 ## the eased ones, whose 16 steps are the frames. No sync.
 func heading(row: int) -> float:
-	return _heading[row]
+	return _heading[row] if row >= 0 and row < _heading.size() else 0.0
 
 
 func turret_angle(row: int) -> float:
