@@ -101,8 +101,8 @@ turned in every state, so an out pair is out both ways. The aim walk and the eco
    - P618b, pending Michael's answer: the pill keeps its corner (position and height), and the
      readings step out while the drawer needs the row and come back on close.
    - These profiles' aim walk and economy card stay in the gate.
-3. **The guide card at the 640 x 360 dp phone.** Never in the sweep's gate; reported here; fix rows
-   **P619b** (sideways) and **P619c** (upright). The sweep at the four smallest profiles (counts are
+3. **The guide card at the 640 x 360 dp phone.** Out of the sweep's gate at first; fix rows
+   **P619b** (sideways) and **P619c** (upright); in the gate since P619b. The sweep at the four smallest profiles (counts are
    beat states: a beat, its unfold and whether something is selected):
 
    | Profile | Prompt scrolls | Card outside its dock | Card or tab covers a HUD part |
@@ -122,6 +122,27 @@ turned in every state, so an out pair is out both ways. The aim walk and the eco
      counts while it is not faded, shown or not). With that rule the four profiles give no
      "covers" line under the pause menu; what is left (the scroll, the card outside its dock and
      basics/low-power over the drawer, all with the drawer open or sideways) is P619b's.
+   - P619b (Michael, 2026-12-14, "guide-kort 60 % og rulning ok"; ADR 0048 note):
+     - Below 400 dp of safe height the card may take 60 % of it.
+     - The prompt may scroll there.
+     - The card never stands outside its dock, and folds to its tab where the dock would leave the
+       prompt not one line.
+     - The four profiles are now in the sweep's gate: no card outside its dock and no covered
+       part, the drawer's close handle included. Their scrolls and folds are counted:
+
+     | Profile | P619 at 45 %: scrolls | 45 % with the fold: scrolls / folds | 60 % (P619b): scrolls / folds |
+     | --- | --- | --- | --- |
+     | `smallest`, sideways | 27 | 14 / 13 | 11 / 1 |
+     | `smallest_portrait` | 1 | 1 / 0 | 1 / 0 |
+     | `smallest_cut`, sideways | 51 | 28 / 33 | 47 / 3 |
+     | `smallest_cut_portrait` | 4 | 3 / 1 | 3 / 1 |
+
+     - A fold is a state where the dock would leave the prompt not one line, so the card folds to
+       its tab. At 45 % many states fold; at 60 % nearly all open and scroll instead.
+
+     At `smallest_cut` sideways the dock is only about 204 dp wide (the reserved map slot and the
+     sweep's warning line), so the card stays in its narrow form. A wider dock there needs a rule
+     change (the width options W1-W3 sent to Michael), not a taller one.
 
 ## The view-only check
 
