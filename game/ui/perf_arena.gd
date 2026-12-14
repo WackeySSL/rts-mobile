@@ -63,8 +63,19 @@ const MODE_NO_BARS: String = "no bars"
 ## Hides the projectile layer and the effects layer.
 const MODE_NO_EFFECTS: String = "no effects"
 const MODE_RIGS_ONLY: String = "rigs only"
+## P893c: the relief's trees and houses held back (`WallLayer.PerfShow.NO_PROPS`), or every piece
+## the wall layer draws: walls, plateaus, cliffs, ramps and props (`PerfShow.NONE`). The silhouette
+## mask and the fog states still run, so a card isolates the drawing.
+const MODE_NO_PROPS: String = "no props"
+const MODE_NO_RELIEF: String = "no relief"
 const MODES: PackedStringArray = [
-	MODE_ALL, MODE_NO_FOG, MODE_NO_BARS, MODE_NO_EFFECTS, MODE_RIGS_ONLY
+	MODE_ALL,
+	MODE_NO_FOG,
+	MODE_NO_BARS,
+	MODE_NO_EFFECTS,
+	MODE_RIGS_ONLY,
+	MODE_NO_PROPS,
+	MODE_NO_RELIEF
 ]
 const LAYERS_TEXT: String = "Layers: %s"
 const GAP_DP: float = 8.0
@@ -269,6 +280,13 @@ func set_layer_mode(mode: String) -> void:
 	var shots: bool = mode != MODE_NO_EFFECTS and not rigs_only
 	projectile_layer.visible = shots
 	effects_layer.visible = shots
+	if wall_layer != null:
+		var show: int = WallLayer.PerfShow.ALL
+		if mode == MODE_NO_PROPS:
+			show = WallLayer.PerfShow.NO_PROPS
+		elif mode == MODE_NO_RELIEF:
+			show = WallLayer.PerfShow.NONE
+		wall_layer.perf_show = show
 	layers_button.text = LAYERS_TEXT % mode
 
 
