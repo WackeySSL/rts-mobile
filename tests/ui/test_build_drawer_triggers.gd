@@ -511,13 +511,15 @@ func test_a_finger_down_when_the_drawer_folds_swipes_nothing_when_it_opens_again
 		TouchEvents.release(get_viewport(), 0, from + toward * far)
 
 
-## The pill stays where it is while the drawer is open (Michael, 2026-11-05) and the two do not
-## overlap, at every size. A tap on the pill opens the economy card, which closes the drawer.
+## The pill stays in its corner while the drawer is open (Michael, 2026-11-05) and the two do not
+## overlap, at every size: its position and its height are kept. Its width may shrink where its
+## clock and count step out beside the open panel (P618b; the 6-inch phone sideways). A tap on the
+## pill opens the economy card, which closes the drawer.
 func test_the_pill_stays_while_the_drawer_is_open_and_clear_of_it() -> void:
 	var screens: Array[Array] = []
 	for size: Vector2i in ScreenSizes.ALL:
 		screens.append([size, null])
-	for profile: StringName in [&"web_phone_small", &"web_phone_portrait"]:  # The narrowest.
+	for profile: StringName in [&"web_phone_small", &"web_phone_portrait", &"android_6in"]:
 		var metrics: UiMetrics = UiProfiles.by_name(profile)
 		screens.append([metrics.window_size, metrics])
 	for screen: Array in screens:
@@ -529,7 +531,14 @@ func test_the_pill_stays_while_the_drawer_is_open_and_clear_of_it() -> void:
 		_sidebar.open()
 		await _settle()
 		assert_bool(pill.is_visible_in_tree()).override_failure_message(why).is_true()
-		assert_bool(pill.get_global_rect() == before).override_failure_message(why).is_true()
+		var after: Rect2 = pill.get_global_rect()
+		var kept: bool = after.position == before.position and after.size.y == before.size.y
+		(
+			assert_bool(kept)
+			. override_failure_message("%s: %s, was %s" % [why, after, before])
+			. is_true()
+		)
+		assert_float(after.size.x).override_failure_message(why).is_less_equal(before.size.x)
 		var drawer: Rect2 = _rect_of("Backdrop")
 		(
 			assert_bool(pill.get_global_rect().intersects(drawer))

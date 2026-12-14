@@ -133,6 +133,32 @@ func test_the_readings_come_back_when_the_room_does() -> void:
 	assert_bool((_node("UnitCountArea") as Control).visible).is_true()
 
 
+## P618b: on the 6-inch phone sideways the readings do not fit beside the open drawer's panel
+## (548 - 8 - 48 - 64 = 428 dp left, they need 453). The drawer opens: they step out and the pill
+## keeps its corner and its height. It closes: they come back and the pill is the one it was.
+func test_the_readings_step_out_beside_the_open_drawer_and_come_back_on_close() -> void:
+	await _open()
+	_publish(15)
+	await _settle()
+	var sidebar: BuildSidebar = _node("BuildSidebar") as BuildSidebar
+	assert_bool((_node("MatchClockArea") as Control).visible).is_true()
+	var before: Rect2 = _pill.get_global_rect()
+	sidebar.open()
+	await _settle()
+	var open_rect: Rect2 = _pill.get_global_rect()
+	assert_bool((_node("MatchClockArea") as Control).visible).is_false()
+	assert_bool((_node("UnitCountArea") as Control).visible).is_false()
+	assert_that(open_rect.position).is_equal(before.position)
+	assert_float(open_rect.size.y).is_equal(before.size.y)
+	assert_float(open_rect.size.x).is_less(before.size.x)
+	assert_bool(open_rect.intersects(_rect("Backdrop"))).is_false()
+	sidebar.collapse()
+	await _settle()
+	assert_bool((_node("MatchClockArea") as Control).visible).is_true()
+	assert_bool((_node("UnitCountArea") as Control).visible).is_true()
+	assert_that(_pill.get_global_rect()).is_equal(before)
+
+
 ## The glyphs are the hourglass and the army, tinted from the theme's dim text token.
 func test_the_reading_glyphs_have_their_icons_and_the_dim_text_tint() -> void:
 	await _open()
@@ -196,6 +222,12 @@ func _row(row_name: String) -> DigitRow:
 
 func _rect(node_name: String) -> Rect2:
 	return (_node(node_name) as Control).get_global_rect()
+
+
+## The drawer's slide and the layout's deferred places settle in a few frames.
+func _settle() -> void:
+	for _frame: int in 6:
+		await await_idle_frame()
 
 
 ## Every device profile, landscape and then portrait.

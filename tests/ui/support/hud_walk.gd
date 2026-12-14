@@ -100,7 +100,11 @@ static func walk_battle(suite: GdUnitTestSuite, main: Node2D, visit: Callable) -
 	await frames(suite)
 	suite.assert_bool(state(main).is_open(HudState.Unfold.DRAWER)).is_true()
 	var pill: Control = hud(main, "EconomyPill")  # P120e: the pill stays in its corner.
-	suite.assert_that(pill.get_global_rect()).is_equal(pill_rect)
+	var open_rect: Rect2 = pill.get_global_rect()
+	# Its corner and height; its width may shrink where its clock and count step out (P618b).
+	suite.assert_that(open_rect.position).is_equal(pill_rect.position)
+	suite.assert_float(open_rect.size.y).is_equal(pill_rect.size.y)
+	suite.assert_float(open_rect.size.x).is_less_equal(pill_rect.size.x)
 	suite.assert_bool(pill.is_visible_in_tree() and pill.modulate.a == 1.0).is_true()
 	# A tab other than the default one, so that a turn that reset the tab would be seen.
 	await tap(suite, sidebar.find_child("TabInfantry", true, false) as Control)
