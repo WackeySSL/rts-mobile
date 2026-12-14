@@ -307,18 +307,26 @@ func test_the_focus_search_skips_a_target_the_group_cannot_hit() -> void:
 	assert_int(AiEnemyScan.weakest(view, ids, Vector2i(10000, 9500), 5000, 0, 0, 99).x).is_equal(-1)
 
 
-func test_the_shipped_orders_carry_no_air_or_space_tech_until_the_ai_uses_it() -> void:
+## P251: the standard and strong orders build the airfield right after the radar (ADR 0036
+## section 14); the weak one (Easy, no aircraft) none. The engineering and space centres stay out
+## until the AI uses them (P252, P295b).
+func test_the_shipped_orders_carry_the_airfield_after_the_radar_and_no_other_tech() -> void:
 	for faction: String in Rig.FACTIONS:
-		var tech: Array[StringName] = [
-			StringName(faction + "_airfield"),
-			StringName(faction + "_engineering"),
-			StringName(faction + "_space")
+		var field: StringName = StringName(faction + "_airfield")
+		var other: Array[StringName] = [
+			StringName(faction + "_engineering"), StringName(faction + "_space")
 		]
-		for order: AiBuildOrderDef in Rig.def_of(faction).build_orders:
+		var radar: StringName = StringName(faction + "_radar")
+		var orders: Array[AiBuildOrderDef] = Rig.def_of(faction).build_orders
+		for tier: int in orders.size():
+			var steps: Array[StringName] = orders[tier].steps
 			(
-				assert_array(order.steps.filter(func(id: StringName) -> bool: return tech.has(id)))
+				assert_array(steps.filter(func(id: StringName) -> bool: return other.has(id)))
 				. is_empty()
 			)
+			assert_int(steps.count(field)).is_equal(0 if tier == 0 else 1)
+			if tier > 0:
+				assert_int(steps.find(field)).is_equal(steps.find(radar) + 1)
 
 
 func test_every_air_and_tech_type_the_defs_name_is_a_type_of_the_shipped_roster() -> void:
