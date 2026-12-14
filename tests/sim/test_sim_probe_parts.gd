@@ -5,33 +5,7 @@ extends GdUnitTestSuite
 
 const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 const TICKS: int = 40
-
-
-## Logs every call: phases as "m<id>", parts as "p<id>", spans as "s" and "e<id>". It reads the
-## world's line-check count at the TARGETING and INTENTS marks (a test may; the real probes never
-## see the World), so the checks Movement made are told from Targeting's.
-class PartLog:
-	extends SimProbe
-	var calls: Array[String] = []
-	var world: World
-	var movement_checks: int = 0
-	var _at_targeting: int = 0
-
-	func mark(phase: int) -> void:
-		calls.append("m%d" % phase)
-		if phase == SimProbe.Phase.TARGETING:
-			_at_targeting = world.stats[World.Stat.LINE_CHECKS]
-		elif phase == SimProbe.Phase.INTENTS:
-			movement_checks = world.stats[World.Stat.LINE_CHECKS] - _at_targeting
-
-	func part(id: int) -> void:
-		calls.append("p%d" % id)
-
-	func span_begin() -> void:
-		calls.append("s")
-
-	func span_end(id: int) -> void:
-		calls.append("e%d" % id)
+const PartLog: GDScript = preload("res://tests/sim/support/part_log_probe.gd")
 
 
 func _world() -> World:
@@ -48,7 +22,7 @@ func test_the_parts_come_in_order_once_a_tick_and_each_line_check_is_one_span() 
 	var world: World = _world()
 	var loop: MatchLoop = _loop(world)
 	var none: Array[Command] = []
-	var log: PartLog = PartLog.new()
+	var log: SimProbe = PartLog.new()
 	log.world = world
 	var spans: int = 0
 	for _tick: int in TICKS:
