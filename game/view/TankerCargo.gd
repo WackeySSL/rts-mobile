@@ -54,22 +54,28 @@ static func make(rig: Node2D) -> TankerCargo:
 
 
 ## Brings the bar of every tanker rig of `rigs` (null for a building) up to the snapshot `snap`, at
-## the world px of a dp (`dp_px` base px over the zoom of `camera`, if any). A rig that was pooled
-## and taken by another tanker shows that tanker's load in the frame it is taken, so no bar keeps
-## the last unit's. Writes only what changed.
+## the world px of a dp (`dp_px` base px over the zoom of `camera`, if any). `rows` lists the rows
+## whose rig holds a bar (plan P893a: `UnitLayer` lists them when its rigs change, so a frame walks
+## no other rig). A rig that was pooled and taken by another tanker shows that tanker's load in the
+## frame it is taken, so no bar keeps the last unit's. Writes only what changed.
 static func follow_all(
-	snap: MatchSnapshot, rigs: Array[Node2D], dp_px: float, camera: Camera2D, world_sort: WorldSort
+	snap: MatchSnapshot,
+	rigs: Array[Node2D],
+	rows: PackedInt32Array,
+	dp_px: float,
+	camera: Camera2D,
+	world_sort: WorldSort
 ) -> void:
 	var unit: float = dp_px / (camera.zoom.x if camera != null else 1.0)
-	for row: int in rigs.size():
+	var types: PackedInt32Array = snap.type_index
+	var cargo: PackedInt32Array = snap.cargo
+	var harvest: PackedInt32Array = snap.type_harvest
+	for row: int in rows:
 		var rig: UnitLayer.Rig = rigs[row] as UnitLayer.Rig
-		if rig != null and rig.cargo != null:
-			var type: int = snap.type_index[row]
-			var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-			var ring: float = RingSize.semi_px(sheet, unit) * IsoProjection.GROUND_FLATTEN
-			rig.cargo.follow(
-				snap.cargo[row], snap.type_harvest[type], unit, ring + GAP_DP * unit + rig.shift.y
-			)
+		var type: int = types[row]
+		var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
+		var ring: float = RingSize.semi_px(sheet, unit) * IsoProjection.GROUND_FLATTEN
+		rig.cargo.follow(cargo[row], harvest[type], unit, ring + GAP_DP * unit + rig.shift.y)
 
 
 ## Shows `cargo` of `capacity` at `unit` world px a dp. Writes only what changed.

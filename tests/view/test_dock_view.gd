@@ -17,7 +17,7 @@ const SHEETS: Array[String] = [
 const MODEL: ArtModel = preload("res://assets/art/models/fossil/refinery.tres")
 const DOCK: Vector2i = Vector2i(1, 3)  ## `data/units/refinery.tres`' dock, south side.
 const FRAME_PATH: Array[String] = [
-	"begin", "offset_px", "heading", "_bay_of", "_dock_open", "is_docked"
+	"begin", "_list_rows", "offset_px", "heading", "_bay_of", "_dock_open", "is_docked"
 ]
 const ALLOCATING: Array[String] = [
 	"Array(",
