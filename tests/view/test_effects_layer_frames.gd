@@ -191,7 +191,8 @@ func test_draw_paints_the_plan_and_paints_nothing_once_the_last_effect_is_gone()
 	assert_int(_layer.drawn_lines()).is_equal(0)
 	assert_int(_layer.drawn_quads()).is_equal(1)
 	assert_int(_layer.flashes.drawn()).is_equal(0)  # The frame that clears them redraws too.
-	_now_ms = 1600  # The last one goes: a frame with nothing planned redraws too.
+	# The last one goes (the puff lives 500 ms since P894): a frame with nothing planned redraws too.
+	_now_ms = 600
 	_layer._process(0.0)
 	await await_idle_frame()
 	assert_int(_layer.drawn_lines() + _layer.drawn_quads()).is_equal(0)

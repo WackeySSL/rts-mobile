@@ -11,7 +11,7 @@ const Buildings: GDScript = preload("res://tests/view/support/building_rig.gd")
 const DATA: LifeSettings = preload("res://data/life_settings.tres")
 const START: int = 100
 const TRAIL: int = DamageFx.Style.TRAIL
-const SOOT: int = DamageFx.Style.SOOT
+const SOOT: int = DamageFx.Style.SOOT_CAR  ## P891: a vehicle keeps the old soot look.
 const FIRE_CAR: int = DamageFx.Style.FIRE_CAR
 const SPARK: int = DamageFx.Style.SPARK
 

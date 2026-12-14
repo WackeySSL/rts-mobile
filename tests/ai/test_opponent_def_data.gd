@@ -47,7 +47,14 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
 	"rebuild_hq": 0,  # P867, so the frozen files never rebuild.
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
+	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
+	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
+	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.
+	"air_guard": 0,  # P251, so the frozen files keep their aircraft on the pads.
+	"air_escort": 0,  # P251, so the frozen files keep their aircraft on the pads.
 }
+## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: Hard's escort).
+const _HARD_ONLY: Array[String] = ["air_escort"]
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
 ]
@@ -173,12 +180,12 @@ func test_the_script_defaults_of_a_level_are_normals_file() -> void:
 
 func test_the_off_by_default_fields_default_off_and_normals_file_turns_them_on() -> void:
 	var fresh: AiDifficultyDef = AiDifficultyDef.new()
-	var normal: AiDifficultyDef = Rig.level_of("normal")
 	for field: String in _OFF_BY_DEFAULT:
 		assert_int(fresh.get(field)).is_equal(_OFF_BY_DEFAULT[field])
+		var level: String = "hard" if field in _HARD_ONLY else "normal"
 		(
-			assert_bool(normal.get(field) != _OFF_BY_DEFAULT[field])
-			. override_failure_message("Normal's %s equals its default" % field)
+			assert_bool(Rig.level_of(level).get(field) != _OFF_BY_DEFAULT[field])
+			. override_failure_message("%s's %s equals its default" % [level, field])
 			. is_true()
 		)
 

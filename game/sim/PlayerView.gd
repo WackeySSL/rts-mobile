@@ -17,7 +17,8 @@ extends RefCounted
 ##   take. It is only good for the tick the view was made on (the table compacts when a row dies).
 ## - Per-row getters. The public columns (`row_id`, `row_owner`, `row_type`, `row_pos`, `row_hp`,
 ##   `row_build_left`: a seen site is visible state, ADR 0026 section 8) of an own or a seen row;
-##   the own columns (`row_order`, `row_home`, and `row_mend`, an own building's repair switch, ADR
+##   the own columns (`row_order`, `row_home`, `row_ammo_short`, the shots an own aircraft lacks,
+##   P251, and `row_mend`, an own building's repair switch, ADR
 ##   0037 section 4; `_row_harvest_mode` is private, no game code reads it) of an own row only. Any
 ##   other row, a row index outside the table and an own column of an enemy row all answer MISSING
 ##   (`row_pos` as (MISSING, MISSING)), as if the row did not exist. `row_of(id)` is the way back
@@ -316,6 +317,10 @@ var _build_left: PackedInt32Array = PackedInt32Array()
 var _order: PackedInt32Array = PackedInt32Array()
 var _harvest_mode: PackedInt32Array = PackedInt32Array()
 var _home: PackedInt32Array = PackedInt32Array()
+var _ammo: PackedInt32Array = PackedInt32Array()
+## The shot caps (`type_ammo`) and the player's slice of `mod_ammo`, for `row_ammo_short`.
+var _type_ammo: PackedInt32Array = PackedInt32Array()
+var _mod_ammo: PackedInt32Array = PackedInt32Array()
 var _ready_tick: PackedInt32Array = PackedInt32Array()
 var _offline_until: PackedInt32Array = PackedInt32Array()
 var _cargo: PackedInt32Array = PackedInt32Array()
@@ -441,6 +446,18 @@ func _row_harvest_mode(row: int) -> int:
 
 func row_home(row: int) -> int:
 	return _home[row] if _level(row) == _OWN else MISSING
+
+
+## The shots an own row lacks of its cap (`type_ammo` plus the player's `mod_ammo`, as `Air` counts
+## it), 0 when full or for a type with no cap; MISSING for a row that is not the player's own.
+func row_ammo_short(row: int) -> int:
+	if _level(row) != _OWN:
+		return MISSING
+	var type: int = _type[row]
+	var cap: int = _entry(_type_ammo, type)
+	if cap <= 0:
+		return 0
+	return maxi(cap + _entry(_mod_ammo, type) - _ammo[row], 0)
 
 
 ## The stamp from which an own strike building may fire, and the stamp until which an own building
@@ -776,6 +793,9 @@ func _take_player(world: World) -> void:
 	rally_x = world.rally_x.slice(first, first + TABS)
 	rally_y = world.rally_y.slice(first, first + TABS)
 	var types: int = world.type_ids.size()
+	_type_ammo = world.type_ammo.duplicate()
+	if (player + 1) * types <= world.mod_ammo.size():
+		_mod_ammo = world.mod_ammo.slice(player * types, (player + 1) * types)
 	if (player + 1) * types <= world.mission_allowed.size():
 		_allowed = world.mission_allowed.slice(player * types, (player + 1) * types)
 
@@ -881,6 +901,7 @@ func _take_rows(world: World) -> void:
 	_order = world.order.duplicate()
 	_harvest_mode = world.harvest_mode.duplicate()
 	_home = world.home.duplicate()
+	_ammo = world.ammo.duplicate()
 	_ready_tick = world.ready_tick.duplicate()
 	_offline_until = world.offline_until.duplicate()
 	_cargo = world.cargo.duplicate()
