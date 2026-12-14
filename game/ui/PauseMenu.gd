@@ -133,6 +133,7 @@ var _mission: MissionPause  ## A mission's checklist in its place (P710b).
 var _checklist: VBoxContainer
 var _hidden: Dictionary[Control, Color] = {}  ## The HUD controls hidden while PAUSE shows.
 var _time: Label
+var _code: Label  ## A generated map's code (P698), under the title; hidden for a fixed map.
 var _lost: Label
 var _resume: Button
 var _vibration: Button
@@ -254,6 +255,9 @@ func _build_card() -> void:
 	_title.name = &"CardTitle"
 	_title.label_variation = &"CapsTitle"
 	words.add_child(_title)
+	_code = add_label(words, "", &"PauseMuted")
+	_code.name = &"MapCode"
+	_code.visible = false
 	var item: HBoxContainer = HBoxContainer.new()
 	_loose.append(item)
 	rows.add_child(item)
@@ -420,11 +424,13 @@ func _fill_card() -> void:
 	var scenario: ScenarioDef = runner.scenario
 	var source: String = scenario.map.resource_path if scenario.map != null else ""
 	_title.text = source.get_file().get_basename().capitalize().to_upper()
-	# A generated map has no file: the card names its landscape (P698), never nothing.
+	# A generated map has no file: the card names its landscape and shows its code (P698).
 	var spec: MapSpec = runner.map_spec
 	var preset: MapGenPresetDef = GeneratedMatch.preset_of(spec.type) if spec != null else null
 	if preset != null:
 		_title.text = preset.title.to_upper()
+	_code.text = MapCode.encode(spec) if preset != null else ""
+	_code.visible = _code.text != ""
 	_kicker.text = KICKER
 	_objective.text = OBJECTIVE
 	var lesson: TutorialLessonDef = _lesson_def()
