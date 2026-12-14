@@ -11,7 +11,7 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const PATH: String = "res://data/life_settings.tres"
 ## Flash, tracer, puff, burst, fade (`EffectsLayer.Kind`): STYLE.md's lifetimes, but the puff's and
 ## the burst's are the flipbooks' (P765).
-const LIFETIMES: Array[int] = [100, 120, 1600, 2600, 700]
+const LIFETIMES: Array[int] = [100, 120, 500, 1400, 700]
 
 var _runners: Array[MatchRunner] = []
 var _layers: Array[EffectsLayer] = []

@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## P765 (ADR 0059, plan row P765): a burst draws the `explosion_smoke` flipbook and a shell's puff
 ## the `dust` flipbook, a cell chosen by the effect's age (`floor(age / life * 16)`, as `FxRing`
 ## picks a once-over-the-life frame), the cell's base anchor on the ground point (the smoke rises
-## from it), their lifetimes the flipbooks' (1600 and 2600 ms of match time), and reduced effects
+## from it), their lifetimes the flipbooks' (500 and 1400 ms, P894), and reduced effects
 ## keep the bursts. The ring (`capacity`, 416 since P888, 320 from P765) is held against the busiest
 ## fights of the repo: perf_bases, perf_air and perf_arena. The plan is read through `quad_*`,
 ## painted one for one.
@@ -42,8 +42,18 @@ func after_test() -> void:
 func test_a_burst_shows_the_smoke_cell_of_its_age_first_middle_and_last() -> void:
 	var page: FxPage = FxPage.shared()
 	_tick_with(Rig.died(AT, _type(&"light_tank")))
-	# floor(age / 2600 * 16): 0 at birth, 8 at 1300 ms, 15 in the last 163 ms.
-	for case: Array in [[0, 0], [162, 0], [163, 1], [1300, 8], [2437, 14], [2438, 15], [2599, 15]]:
+	# floor(age / 1400 * 16) (P894): 0 at birth, 8 at 700 ms, 15 in the last 87 ms.
+	for case: Array in [
+		[0, 0],
+		[87, 0],
+		[88, 1],
+		[700, 8],
+		[1224, 13],
+		[1225, 14],
+		[1312, 14],
+		[1313, 15],
+		[1399, 15]
+	]:
 		_at(case[0])
 		var note: String = "age %d ms" % case[0]
 		assert_int(_layer.quad_count()).override_failure_message(note).is_equal(1)
@@ -52,22 +62,22 @@ func test_a_burst_shows_the_smoke_cell_of_its_age_first_middle_and_last() -> voi
 			page.frame_region(SMOKE, case[1])
 		)
 	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(SMOKE, 15))
-	_at(2600)
+	_at(1400)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
 func test_a_shells_puff_is_the_dust_cell_of_its_age() -> void:
 	var page: FxPage = FxPage.shared()
 	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))
-	# floor(age / 1600 * 16): a cell every 100 ms.
-	for case: Array in [[0, 0], [99, 0], [100, 1], [800, 8], [1500, 15], [1599, 15]]:
+	# floor(age / 500 * 16) (P894): a cell every 31.25 ms.
+	for case: Array in [[0, 0], [31, 0], [32, 1], [250, 8], [468, 14], [469, 15], [499, 15]]:
 		_at(case[0])
 		var note: String = "age %d ms" % case[0]
 		assert_bool(Rig.is_dust(_layer, 0)).override_failure_message(note).is_true()
 		assert_that(_layer.quad_region(0)).override_failure_message(note).is_equal(
 			page.frame_region(DUST, case[1])
 		)
-	_at(1600)
+	_at(500)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
@@ -241,20 +251,20 @@ func _late_fill(kind: StringName) -> float:
 
 func test_the_lifetimes_are_the_flipbooks_in_data_and_in_the_layer() -> void:
 	var settings: LifeSettings = load(LIFE) as LifeSettings
-	assert_int(settings.impact_life_ms).is_equal(1600)
-	assert_int(settings.blast_life_ms).is_equal(2600)
-	assert_int(settings.impact_hold_ms).is_equal(800)
-	assert_int(settings.blast_hold_ms).is_equal(1200)
-	assert_int(_layer.hold_ms(EffectsLayer.Kind.PUFF)).is_equal(800)
-	assert_int(_layer.hold_ms(EffectsLayer.Kind.BURST)).is_equal(1200)
-	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.PUFF)).is_equal(1600)
-	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.BURST)).is_equal(2600)
+	assert_int(settings.impact_life_ms).is_equal(500)
+	assert_int(settings.blast_life_ms).is_equal(1400)
+	assert_int(settings.impact_hold_ms).is_equal(0)
+	assert_int(settings.blast_hold_ms).is_equal(300)
+	assert_int(_layer.hold_ms(EffectsLayer.Kind.PUFF)).is_equal(0)
+	assert_int(_layer.hold_ms(EffectsLayer.Kind.BURST)).is_equal(300)
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.PUFF)).is_equal(500)
+	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.BURST)).is_equal(1400)
 	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.FLASH)).is_equal(100)  # The rest are STYLE.md's.
 	assert_int(_layer.lifetime_ms(EffectsLayer.Kind.FADE)).is_equal(700)
 	_tick_with(Rig.died(AT, _type(&"light_tank")))
-	_at(2599)
+	_at(1399)
 	assert_int(_layer.active_count()).is_equal(1)
-	_at(2600)
+	_at(1400)
 	assert_int(_layer.active_count()).is_equal(0)
 
 
@@ -274,14 +284,14 @@ func test_reduced_effects_keep_the_smoke_and_the_dust() -> void:
 	_now_ms = 0
 	_tick_with(Rig.died(AT, _type(&"light_tank")))
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()
-	_at(2000)
+	_at(1300)
 	assert_bool(Rig.is_smoke(_layer, 0)).is_true()  # And it plays its whole life.
 
 
 func test_the_draw_reads_the_cell_of_the_plan_from_the_page() -> void:
 	var page: FxPage = FxPage.shared()
 	_tick_with(Rig.died(AT, _type(&"light_tank")))
-	_at(1300)
+	_at(700)
 	var cell: Rect2 = _layer._cell(EffectsLayer.REGION_SMOKE, 0)
 	assert_that(cell).is_equal(page.frame_region(SMOKE, 8))
 	_at(0)
@@ -290,7 +300,7 @@ func test_the_draw_reads_the_cell_of_the_plan_from_the_page() -> void:
 	_runner.snapshot.tick += 60  # 4 s of match time: the burst is gone.
 	_now_ms = 0
 	_tick_with(Rig.impact(AT, _weapon(&"tank_cannon"), 3, 7))
-	_at(800)
+	_at(250)
 	assert_bool(Rig.is_dust(_layer, 0)).is_true()
 	assert_that(_layer._cell(EffectsLayer.REGION_DUST, 0)).is_equal(page.frame_region(DUST, 8))
 	assert_that(_layer._cell(EffectsLayer.REGION_DUST, 0)).is_not_equal(page.frame_region(SMOKE, 8))

@@ -50,7 +50,7 @@ func test_a_rupture_landing_on_seen_ground_bursts_and_leaves_a_crater_of_its_rad
 	assert_int(_layer.active_count()).is_equal(1)
 	_at(200)
 	assert_int(_layer.quad_count()).is_equal(1)
-	assert_that(_layer.quad_region(0)).is_equal(FxPage.shared().frame_region(&"explosion_smoke", 1))
+	assert_that(_layer.quad_region(0)).is_equal(FxPage.shared().frame_region(&"explosion_smoke", 2))
 	var side: float = 2.0 * IsoProjection.ellipse_px(radius).x  # The whole damage circle.
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)
 	var rect: Rect2 = _layer.quad_rect(0)

@@ -16,7 +16,11 @@ extends RefCounted
 ## collapse) smokes and glows with embers where the building stood. A puff is born when the cycle of
 ## its kind turns over, from a phase of its own per building, point and kind (`LifeClock.pick`), so
 ## a run is the same on every device. Sites, squads and sources outside the view rect grown by a
-## tile emit nothing; a blackout does not stop a fire. `reduced` keeps smoke, fire and glow and
+## tile emit nothing; a blackout does not stop a fire. A building's smoke and soot rise
+## `damage_smoke_rise_px` and start at `damage_smoke_alpha`, fewer and higher than before so the
+## building stays readable under them (P891, Michael 2026-12-14); a vehicle's soot (`SOOT_CAR`) and
+## exhaust keep `damage_rise_px` and `emit_alpha`, as do the crater smoke, fire, sparks and embers.
+## `reduced` keeps smoke, fire and glow and
 ## drops sparks, embers and the crater's smoke. A glow is steady: one per burning point, and the
 ## flame it lights is born with it: a point has a grid of `span` ticks (`ceil(damage_emit_ms[fire] x
 ## 15 / 1000)`, 8) with a phase of its own, and on every grid tick the fire (or the jet, at a
@@ -41,6 +45,7 @@ enum Style {
 	GLOW_FAINT,
 	TRAIL,
 	CRATER_SMOKE,
+	SOOT_CAR,  ## A burning vehicle's soot: the pre-P891 look (`soot_car` rates, `damage_rise_px`).
 }
 const KINDS: Array[StringName] = [
 	&"smoke", &"soot", &"fire", &"spark", &"jet", &"ember", &"glow", &"exhaust"
@@ -257,13 +262,16 @@ func read(life: LifeSettings) -> void:
 	var flame: Vector2 = Vector2(life.emit_flame_from, life.emit_flame_to)
 	var a: float = life.emit_alpha
 	var rise: float = life.damage_rise_px
+	var lift: float = life.damage_smoke_rise_px  # P891: a building's smoke and soot only.
+	var thin: float = life.damage_smoke_alpha
 	var drift: float = life.emit_drift_px
 	var big: float = life.damage_fire_scale
 	var one: Vector2 = Vector2.ONE
 	var smoke: Vector2 = ring.flip_grow(K_SMOKE, grown)  # A flipbook swells by itself: no growth.
 	var soot: Vector2 = ring.flip_grow(K_SOOT, grown)
-	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(rise, drift), smoke, a, false)
-	_style(Style.SOOT, K_SOOT, &"soot", Vector2(rise, drift), soot, a, false)
+	_style(Style.SMOKE, K_SMOKE, &"smoke", Vector2(lift, drift), smoke, thin, false)
+	_style(Style.SOOT, K_SOOT, &"soot", Vector2(lift, drift), soot, thin, false)
+	_style(Style.SOOT_CAR, K_SOOT, &"soot_car", Vector2(rise, drift), soot, a, false)
 	_style(Style.CRATER_SMOKE, K_SMOKE, &"crater_smoke", Vector2(rise, drift), smoke, a, false)
 	if _smoke_baked:  # Darker than the pale strip: SKADET's cue. The life sprite is dark already.
 		ring.set_tint(Style.SMOKE, life.damage_smoke_tint)
@@ -417,7 +425,7 @@ func _drive(
 	if stage == 1:
 		_cloud(Style.TRAIL, id, spot, snap.tick, 0)
 		return
-	_cloud(Style.SOOT, id, spot, snap.tick, 0)
+	_cloud(Style.SOOT_CAR, id, spot, snap.tick, 0)
 	if _due(Style.FIRE, id, 1, snap.tick):
 		_birth(Style.FIRE_CAR, spot, snap.tick, id, -1)
 	if not life.reduced:
