@@ -136,7 +136,7 @@ func test_the_card_of_a_generated_map_names_its_landscape() -> void:
 	for line: Node in _menu().find_children("*", "TickerLabel", true, false):
 		texts.append((line as TickerLabel).text)
 	assert_array(texts).contains(["SKIRMISH", "HIGH GROUND"])
-	assert_array(texts).contains([MapCode.encode(_runner().map_spec)])  # The code at the foot.
+	assert_array(texts).contains([MapCode.encode(_runner().map_spec)])  # The code under the title.
 	assert_array(texts).not_contains(["KESTREL FLATS"])
 
 
