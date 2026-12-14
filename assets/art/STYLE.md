@@ -3447,7 +3447,10 @@ so it never covers a neighbour north of the building. Its width W is 24 dp for t
 and 56 dp for a 3x3 building, 6 dp high, which a footprint holds at zoom 0.75 on the 6-inch phone
 (1x1 is 27 dp wide there, 2x2 54 dp, 3x3 82 dp); edge, notch and fill follow the class table by
 owner (own plain #30A46C, enemy notched #F5A524), and the density rule below holds (selected, or hit
-within 3000 ms; none for a building the fog hides). The selection frame goes round the whole sprite
+within 3000 ms; none for a building the fog hides), and one more for buildings (P890, v1.146): a
+complete building under its max hp shows its bar all the time, own and enemy, so how damaged a
+building is can always be seen; a site, whose hp rises as it is built, keeps the selected-or-hit
+rule, and a building at full hp shows none unless selected or just hit. The selection frame goes round the whole sprite
 box, roof included (question 2 = A), and the offline glyph sits on the roof's centre, the footprint's
 centre lifted by the rise. The bar band of the layer is P84's: this row only sizes the bar.
 
@@ -3478,7 +3481,8 @@ rects, enemy bars are notched (Michael's answer 3, see Open points):
   ring does not set it: its 18 dp floor put each bar on the unit above in a formation. The bar may
   cover the unit's own barrel or the inner edge of its ring (z 110 is above both).
 - Density: a bar shows for a unit that is selected (at any hp) or was hit within the last 3000 ms
-  (frame clock, `hit_time_ms`). No bar otherwise, and none for a unit the fog hides.
+  (frame clock, `hit_time_ms`). No bar otherwise, and none for a unit the fog hides. A complete
+  building under its max hp also shows it all the time (P890, see Buildings above).
 
 Overlap (P34b, scratch render and sweep): each class at its own formation spacing, 900 milli for squads
 and 1200 milli for tanks and mixed groups (a group spaces by its largest `type_spacing`, so tanks
@@ -4739,3 +4743,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-10 | v1.143 (P610a, art-director; v1.142 is the P630b follow-up's): `glyph_mend.svg`, the Mend order's own glyph (an upright spanner on a low square plate), so that it no longer borrows `glyph_repair`'s bare diagonal spanner. White, #BFBFBF shade, #4D4D4D edge, 128 px, imported at scale 1.0; not wired into the command bar yet (P610 wires it in v1.144). |
 | 2026-12-10 | v1.144 (P610, touch-ux-dev; v1.143 is P610a's): the command bar's look. `CommandBar` uses `glyph_mend` for Mend (Repair keeps `glyph_repair`); the gallery's Hud page shows it in the Bar row, an eleventh glyph at a 4 px gap, the small rows at a 1 px gap for 22. Every key and order button wears a flat raised plate (`OrderButton`, #18262D, 1 px #33434A edge, square; pressed and hover #23353E; dim #101A20), words `OrderWord*` at 14 sp, and the lit toggle is `OrderLit` in the ok green. No art file changed. |
 | 2026-12-14 | v1.145 (P891 and P894, art-director, no new art; v1.144 is P610's): the smoke of damage and of combat is fewer, shorter and higher so units and buildings stay readable (Michael, 2026-12-14). Data in `data/life_settings.tres`: a building's soot 800 ms / 1600 ms, smoke 700 ms, new `damage_smoke_rise_px` 64 and `damage_smoke_alpha` 0.6 (a burning vehicle's soot keeps the old look as `soot_car`); `impact_life_ms` 500 and `impact_hold_ms` 0, `blast_life_ms` 1400 and `blast_hold_ms` 300, `muzzle_smoke_ms` 300 (its 10 px rise and drift now happen in 300 ms, so the puff climbs faster as well as ending sooner) ("Life effects", "Combat effects"). Look to be approved by Michael on the phone preview |
+| 2026-12-14 | v1.146 (P890, Michael's request "Man skal altid kunne se hvor skadet en bygning er"): "Health bars". A complete building under its max hp shows its bar all the time, own and enemy (the fog rule is unchanged: none for a building the fog hides); a site keeps the selected-or-hit rule, since its hp rises as it is built; a building at full hp and every unit keep the old rule. No art file changed. |

@@ -215,9 +215,11 @@ static func place(
 ## there: the guide tab's square (`TAB_KEEP_DP`), and sideways the attack toast's whole line
 ## (`TOAST_W_DP.x` and a gap; upright it stands under the scope) or, with the side panel open, the
 ## panel's close handle instead (the toast then has its own place under the top line). So the toast,
-## the full map and the tab keep their rules and their room, and where the readings fit beside the
-## open panel the pill keeps its rect when the drawer opens (Michael, 2026-11-05). Where the row is
-## short the pill keeps its old width and drops the readings (`EconomyPill`).
+## the full map and the tab keep their rules and their room. Where the row is short the pill keeps
+## its old width and drops the readings (`EconomyPill`). So the pill keeps its corner when the
+## drawer opens (Michael, 2026-11-05): where the readings do not fit beside the open panel (about
+## 915 dp wide sideways: 548 - 8 - 48 - 64 = 428 dp left, they need 453) they step out and the
+## pill narrows, and they come back when the drawer closes (P618b).
 static func _readings_end(wanted: float, edge: float, portrait: bool, side: bool) -> float:
 	var keep: float = TAB_KEEP_DP
 	if side:

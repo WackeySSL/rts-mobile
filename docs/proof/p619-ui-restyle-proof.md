@@ -74,9 +74,9 @@ card only in its own step). "out" = the pair is out of that walk's gate (see bel
 | Pause menu (its buttons) | ok, out at 4 | - | - |
 | Economy card | - | - | ok at all 8, both ways |
 
-Each pair's line is in the suite's output ("P619 SCAN ..."). The battle walk gates 4 pairs:
-`smallest`, `web_phone_small`, `web_tablet` and `desktop`. It leaves out 4: `smallest_cut`,
-`android_6in`, `notch_design` and `review_phone`. A pair is walked from its sideways profile and
+Each pair's line is in the suite's output ("P619 SCAN ..."). The battle walk gates 7 pairs: all but
+`smallest_cut`. P619 left out `android_6in`, `notch_design` and `review_phone` too; P618b put them
+back (case 2). A pair is walked from its sideways profile and
 turned in every state, so an out pair is out both ways. The aim walk and the economy card gate all
 8 pairs.
 
@@ -91,18 +91,20 @@ turned in every state, so an out pair is out both ways. The aim walk and the eco
      it arrived with or after the restyle. A wider pill is the likely cause.
    - Shot: `hud-smallest_cut-full-map-pinned.png` on `claude/p619-shots`.
 2. **The pill narrows when the drawer opens sideways at about 915 dp wide** (`android_6in`,
-   `notch_design`, `review_phone`). Out of the battle walk's gate; fix row **P618b**.
+   `notch_design`, `review_phone`). Fixed by row **P618b**.
    - With the readings the pill is 453 dp. Beside the open side panel P618 keeps the guide tab's
      square and the panel's handle free: 548 − 8 − 48 − 64 = 428 dp < 453. So the clock and count
      step out and the pill narrows to 293 dp. Its corner and height stay.
    - The walk's P120e check ("the pill keeps its rect") fails.
    - P618 had said they "still fit on every tested size". That held for the six window sizes on the
      engine's metrics (`test_hud_walk`, `test_build_drawer_triggers`), but not on these profiles.
-   - P618b, pending Michael's answer: the pill keeps its corner (position and height), and the
-     readings step out while the drawer needs the row and come back on close.
-   - These profiles' aim walk and economy card stay in the gate.
+   - P618b (Michael, 2026-12-14: the pill may narrow while the drawer is open): the pill keeps its
+     corner (position and height), and the readings step out while the drawer needs the row and
+     come back on close. The walk's P120e check now compares position and height, and the three
+     profiles are back in the battle walk's gate.
 3. **The guide card at the 640 x 360 dp phone.** Out of the sweep's gate at first; fix rows
-   **P619b** (sideways) and **P619c** (upright); in the gate since P619b. The sweep at the four smallest profiles (counts are
+   **P619b** (sideways) and **P619c** (upright); in the gate since P619b. The sweep at the four
+   smallest profiles (counts are
    beat states: a beat, its unfold and whether something is selected):
 
    | Profile | Prompt scrolls | Card outside its dock | Card or tab covers a HUD part |
