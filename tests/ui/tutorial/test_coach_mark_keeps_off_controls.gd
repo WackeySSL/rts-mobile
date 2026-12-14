@@ -39,6 +39,13 @@ const TABS: int = 5
 const TOLERANCE_PX: float = 0.5
 ## Real phones of ui_profiles.gd run besides the six sizes; only these may fold the card to its tab.
 const EXTRA_PROFILES: Array[StringName] = [&"web_phone_small", &"web_phone_portrait"]
+## The smallest phone, 640 x 360 dp and turned, with and without its camera cutout (P619b): in the
+## gate, but its prompt may scroll and its card may fold to its tab (Michael, 2026-12-14, ADR 0048
+## note); the scrolls and the folds are counted ("SHORT_SCROLLS", "SHORT_FOLDS"), and the proof doc
+## quotes them.
+const SHORT_PROFILES: Array[StringName] = [
+	&"smallest", &"smallest_portrait", &"smallest_cut", &"smallest_cut_portrait"
+]
 ## Kinds a player ends with a gesture on the map, which folds the drawer (HudState.map_gesture).
 const MAP_KINDS: Array[TutorialConditions.Kind] = [
 	TutorialConditions.Kind.SELECTED,
@@ -73,6 +80,10 @@ var _unfolds: int = 0
 var _over: int = 0
 var _pushes: int = 0
 var _parts_now: Dictionary[StringName, Rect2] = {}
+## The short profiles in the sweep (P619b), each with its name, and their scrolling states.
+var _shorts: Dictionary[UiMetrics, StringName] = {}
+var _short_scrolls: Dictionary[StringName, int] = {}
+var _short_folds: Dictionary[StringName, int] = {}
 
 
 func before() -> void:
@@ -113,6 +124,12 @@ func test_the_card_covers_no_control_the_beat_needs_in_any_lesson_at_the_six_siz
 	for profile_name: StringName in EXTRA_PROFILES:
 		extras.append(UiProfiles.by_name(profile_name))
 	profiles.append_array(extras)
+	_shorts.clear()
+	for profile_name: StringName in SHORT_PROFILES:
+		_shorts[UiProfiles.by_name(profile_name)] = profile_name
+	profiles.append_array(_shorts.keys())
+	_short_scrolls.clear()
+	_short_folds.clear()
 	_folds = 0
 	_tabs = 0
 	_unfolds = 0
@@ -123,7 +140,7 @@ func test_the_card_covers_no_control_the_beat_needs_in_any_lesson_at_the_six_siz
 	var found: Array[String] = []
 	for lesson: TutorialLessonDef in lessons:
 		for profile: UiMetrics in profiles:
-			var strict: bool = not extras.has(profile)
+			var strict: bool = not extras.has(profile) and not _shorts.has(profile)
 			await _open(lesson, profile)
 			var carried: Dictionary = {
 				"unfold": HudState.Unfold.NONE, "tab": 0, "select": false, "groups": 0
@@ -151,6 +168,7 @@ func test_the_card_covers_no_control_the_beat_needs_in_any_lesson_at_the_six_siz
 	for line: String in found:
 		print("SWEEP ", line)
 	print("FOLDS ", _folds, " TABS ", _tabs, " OVER_CAP ", _over, " PUSHES ", _pushes)
+	print("SHORT_SCROLLS ", _short_scrolls, " SHORT_FOLDS ", _short_folds)
 	assert_int(_tabs).override_failure_message("no folded tab was exercised").is_greater(100)
 	assert_int(_unfolds).override_failure_message("no unfold was exercised").is_greater(100)
 	assert_array(found).override_failure_message("\n".join(found)).is_empty()
@@ -351,6 +369,8 @@ func _checks(
 	var dock: Rect2 = _mark.dock_rect()
 	if not GuideDock.has_room(dock, dp):
 		_folds += 1
+		if _shorts.has(profile):
+			_short_folds[_shorts[profile]] = _short_folds.get(_shorts[profile], 0) + 1
 		if strict:
 			lines.append("%s: no room for the card, it folds to its tab" % label)
 		lines.append_array(_tab_checks(label, dock))
@@ -358,7 +378,11 @@ func _checks(
 	var card: Rect2 = _mark.card_rect()
 	if _mark.prompt_scrolls():
 		_over += 1
-		lines.append("%s: the prompt scrolls, the dock is %s high" % [label, dock.size.y])
+		if _shorts.has(profile):  # Allowed below 400 dp of safe height (P619b): counted only.
+			var short: StringName = _shorts[profile]
+			_short_scrolls[short] = _short_scrolls.get(short, 0) + 1
+		else:
+			lines.append("%s: the prompt scrolls, the dock is %s high" % [label, dock.size.y])
 	if not dock.grow(TOLERANCE_PX).encloses(card):
 		lines.append("%s: the card %s is outside the dock %s" % [label, card, dock])
 	for part: StringName in [&"Skip", &"Next"]:  # The card's own buttons stand on its panel.
