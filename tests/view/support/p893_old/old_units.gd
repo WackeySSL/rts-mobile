@@ -10,13 +10,19 @@ func _init() -> void:
 	docks = OldDocks.new()
 
 
+## A rig with the old silhouettes from the moment it is made, so even its first step (in
+## `_merge`'s `_update_rigs`, inside `_sync_rigs`) and every step after a pooled take's `reset`
+## run the old code.
+func _make_rig(kind: int) -> Rig:
+	var rig: Rig = super(kind)
+	if rig.silhouette != null:
+		rig.silhouette = OldSilhouette.of(rig.silhouette)
+	return rig
+
+
 func _process(delta: float) -> void:
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap != null:
-		for node: Node2D in _rigs:
-			var rig: Rig = node as Rig
-			if rig != null and rig.silhouette != null and not rig.silhouette is OldSilhouette:
-				rig.silhouette = OldSilhouette.of(rig.silhouette)
 		_update_rigs(snap, delta)
 		_kick_rigs(snap)
 		_write_damage()

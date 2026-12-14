@@ -8,9 +8,14 @@ extends GdUnitTestSuite
 ## - a rig walking along a raised wall (near cells, silhouettes), up a ramp and onto a plateau
 ##   (relief), standing, turning its turret to a target, kicked by a shot, and an enemy rig shown
 ##   and hidden by the fog (cuts 1 and 2);
-## - a tanker docking at its refinery, unloading and leaving, the sim's own ticks (cut 3);
+## - a tanker docking at its refinery, unloading and leaving while a unit of a row before it dies
+##   (the rows move under the dock state), the sim's own ticks (cut 3);
 ## - a door opening, holding for a leaving unit and closing (cut 4);
-## - an HQ vehicle setting up, its rise and the swap, the sim's own ticks (cut 4).
+## - an HQ vehicle setting up, its rise and the swap, the sim's own ticks (cut 4);
+## - by a wall: a squad walking in its poses, an HQ vehicle bracing (its Hull dressed again), and a
+##   rig that goes to the pool when its tank dies and comes out for a new tank there (cut 1).
+## The old stack's rigs carry the old silhouettes from the moment they are made, so the first step
+## (inside `_merge`) and the first after a pooled rig's `reset` are compared too.
 ## And a rig whose parts do not change makes no silhouette write in a frame (cut 1).
 
 const OldUnits: GDScript = preload("res://tests/view/support/p893_old/old_units.gd")
@@ -27,6 +32,7 @@ const ALPHAS: Array[float] = [0.0, 0.4, 0.8]  ## The frames of a tick.
 const DELTA: float = 1.0 / 60.0
 const WALKER: int = 0  ## controls_test's tank 1, row 0, at (8.5, 18.5) left of the wall at (9, 18).
 const RED_ROW: int = 30  ## Tank 31 at (34.5, 10.5), in the fog, by the wall at (35, 10).
+const CONTROLS_MAP: String = "res://data/maps/controls_test.tres"
 const COLS: int = 48  ## controls_test's map.
 const ROWS: int = 48
 
@@ -167,15 +173,19 @@ func test_a_standing_rig_by_a_wall_makes_no_silhouette_write_in_a_frame() -> voi
 func test_a_tanker_docking_unloading_and_leaving_draws_the_same_picture() -> void:
 	var spawns: Array[SpawnDef] = [Rig.spawn(1, "refinery", 4, 4)]
 	spawns.append(Rig.spawn(2, "renew_refinery", 20, 4))
+	spawns.append(Rig.spawn(1, "light_tank", 10, 10))  # Dies while the tanker is docked.
 	spawns.append(Rig.spawn(1, "harvester", 4, 20))
 	spawns.append(Rig.spawn(2, "renew_tanker", 20, 20))
-	spawns.append(Rig.spawn(1, "light_tank", 10, 10))
+	spawns.append(Rig.spawn(1, "light_tank", 12, 10))
 	_runner = auto_free(Rig.runner(Rig.scenario(spawns)))
 	_old = _stack(true, false, true)
 	_new = _stack(false, false, true)
 	_play_frame()
 	var world: World = _runner.world
 	var tanker: int = Rig.row_of(_runner.snapshot, &"harvester")
+	var tanker_id: int = world.unit_id[tanker]
+	var victim: int = world.unit_id[Rig.row_of(_runner.snapshot, &"light_tank")]
+	assert_int(victim).is_less(tanker_id)  # Its row is before the tanker's: the rows move.
 	var bay: Vector2i = _new.units.docks.bay_point(0)
 	world.pos_x[tanker] = bay.x
 	world.pos_y[tanker] = bay.y + 400
@@ -183,16 +193,89 @@ func test_a_tanker_docking_unloading_and_leaving_draws_the_same_picture() -> voi
 	world.harvest_mode[tanker] = World.HarvestMode.UNLOAD
 	world.home[tanker] = world.unit_id[Rig.row_of(_runner.snapshot, &"refinery")]
 	var docked: int = 0
+	var docked_at_death: bool = false
 	var steps: Dictionary[int, bool] = {}
-	for _tick: int in 90:
+	for tick: int in 90:
+		if tick == 2:  # Blending in: the rows compact and the dock state follows by unit id.
+			docked_at_death = _new.units.docks.is_docked(_runner.snapshot.index_of(tanker_id))
+			world.hp[world.unit_id.find(victim)] = 0
 		_runner.run_ticks(1)
+		var row: int = _runner.snapshot.index_of(tanker_id)
+		if tick == 2:  # The new rows under the tick the frames last saw: the relist by rows alone.
+			Recoil.at(_runner, _runner.snapshot.tick - 1, ALPHAS[ALPHAS.size() - 1])
+			_play_frame()
 		for alpha: float in ALPHAS:
 			Recoil.at(_runner, _runner.snapshot.tick, alpha)
 			_play_frame()
-			docked += 1 if _new.units.docks.is_docked(tanker) else 0
-			steps[(_new.units.rig(tanker) as UnitLayer.Rig).cargo.steps] = true
+			docked += 1 if _new.units.docks.is_docked(row) else 0
+			steps[(_new.units.rig(row) as UnitLayer.Rig).cargo.steps] = true
+	assert_bool(docked_at_death).is_true()
+	assert_int(_runner.snapshot.index_of(victim)).is_equal(-1)
 	assert_int(docked).is_greater(0)
 	assert_int(steps.size()).is_greater(1)  # It unloaded: the bar stepped down.
+
+
+func test_a_squad_a_bracing_hq_vehicle_and_a_pooled_rig_by_walls_draw_the_same_picture() -> void:
+	var spawns: Array[SpawnDef] = [
+		Rig.spawn(1, "light_tank", 10, 10),  # Dies; a new tank takes its pooled rig there.
+		Rig.spawn(1, "rifle_squad", 13, 10),  # Walks east along the wall, in its poses.
+		Rig.spawn(1, "fossil_hq_vehicle", 20, 10),  # Sets up by the wall.
+	]
+	var scenario: ScenarioDef = Rig.scenario(spawns)
+	scenario.map = load(CONTROLS_MAP) as MapDef  # A map whose terrain has rock.
+	_runner = auto_free(Rig.runner(scenario))
+	var world: World = _runner.world
+	var rock: int = world.terrain_ids.find(&"rock")
+	for col: int in range(6, 26):
+		world.set_terrain(11 * world.map_cols + col, rock)
+	_runner.run_ticks(1)
+	_old = _stack(true, true, true)
+	_new = _stack(false, true, true)
+	_play_frame()
+	var tank_id: int = world.unit_id[Rig.row_of(_runner.snapshot, &"light_tank")]
+	var tank_type: int = world.type_index[world.unit_id.find(tank_id)]
+	var squad_id: int = world.unit_id[Rig.row_of(_runner.snapshot, &"rifle_squad")]
+	var hq: int = Rig.row_of(_runner.snapshot, &"fossil_hq_vehicle")
+	var hq_id: int = world.unit_id[hq]
+	CommandQueue.submit(Command.move(1, PackedInt32Array([squad_id]), 17500, 10500))
+	var type: int = world.type_index[hq]
+	var side: int = world.type_foot_w[world.type_deploys_to[type]]
+	var spot: Vector2i = Vector2i(19, 8)  # The footprint's front row is 10, by the wall in 11.
+	world.pos_x[hq] = spot.x * 1000 + side * 500
+	world.pos_y[hq] = spot.y * 1000 + side * 500 + 500
+	world.order[hq] = World.Order.IDLE
+	world.carry_mode[hq] = Deploy.DEPLOYING
+	world.deploy_cell[hq] = spot.y * world.map_cols + spot.x + 1
+	world.ready_tick[hq] = world.tick + 1 + world.type_deploy_ticks[type]
+	Buildings.block(world, spot.x, spot.y, side, side)
+	var seen: Dictionary[StringName, bool] = {}
+	var made: int = -1
+	var new_id: int = 0
+	for tick: int in 30:
+		if tick == 4:
+			world.hp[world.unit_id.find(tank_id)] = 0
+		if tick == 6:  # Into the pool at tick 5, out of it for the new tank here.
+			made = _new.units.rigs_made()
+			new_id = world.add_unit(1, tank_type, 10500, 10500)
+		_runner.run_ticks(1)
+		var snap: MatchSnapshot = _runner.snapshot
+		for alpha: float in ALPHAS:
+			Recoil.at(_runner, snap.tick, alpha)
+			_play_frame()
+			_note_seen(seen, &"squad", snap.index_of(squad_id))
+			_note_seen(seen, &"tank", snap.index_of(tank_id))
+			_note_seen(seen, &"new tank", snap.index_of(new_id) if new_id > 0 else -1)
+			var braced: int = snap.index_of(hq_id)
+			if braced >= 0 and (_new.units.rig(braced) as UnitLayer.Rig).brace >= 0:
+				_note_seen(seen, &"bracing hq", braced)
+	# The case covers what it says: each rig showed its silhouette, the squad walked in its poses,
+	# the HQ vehicle braced by the wall, and the new tank's rig came out of the pool.
+	for name: StringName in [&"squad", &"tank", &"new tank", &"bracing hq"]:
+		assert_bool(seen.has(name)).override_failure_message(String(name)).is_true()
+	assert_int(new_id).is_greater(0)
+	assert_int(_new.units.rigs_made()).is_equal(made)
+	var squad: int = _runner.snapshot.index_of(squad_id)
+	assert_int(_runner.snapshot.pos_x[squad]).is_greater(14000)
 
 
 func test_a_door_opening_holding_and_closing_draws_the_same_picture() -> void:
@@ -373,6 +456,15 @@ func _play_frame() -> void:
 			)
 			break
 	fail(note)
+
+
+## Notes `name` in `seen` while row `row`'s rig in the new stack shows its silhouette.
+func _note_seen(seen: Dictionary[StringName, bool], name: StringName, row: int) -> void:
+	if row < 0:
+		return
+	var rig: UnitLayer.Rig = _new.units.rig(row) as UnitLayer.Rig
+	if rig != null and rig.silhouette != null and rig.silhouette.on:
+		seen[name] = true
 
 
 ## The node path just before value `at` of `state`, for a failure message.
