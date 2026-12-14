@@ -26,6 +26,7 @@ const QUIET: int = 2
 const S: Dictionary = {  ## The styles of DamageFx, by name.
 	"smoke": DamageFx.Style.SMOKE,
 	"soot": DamageFx.Style.SOOT,
+	"soot_car": DamageFx.Style.SOOT_CAR,
 	"fire": DamageFx.Style.FIRE,
 	"fire_big": DamageFx.Style.FIRE_BIG,
 	"fire_car": DamageFx.Style.FIRE_CAR,

@@ -13,8 +13,11 @@ extends Node2D
 ## A row with a footprint is a building (P115): its bar is the width of its footprint (24, 40 and
 ## 56 dp for 1x1, 2x2 and 3x3, STYLE.md "Health bars"), centred on its footprint centre, and stands
 ## the sheet's `bar_lift_px` above it (`building_layer.bar_lift_px`). It shows for the same few
-## seconds after a hit and while the building is selected (`building_layer.is_selected`, P115b), and
-## only while `building_layer.is_shown`: an enemy building whose footprint the fog hides has none.
+## seconds after a hit and while the building is selected (`building_layer.is_selected`, P115b),
+## and all the time while a complete building (`build_left` 0) is under its max hp (P890, own and
+## enemy alike: how damaged a building is can always be seen); a site, whose hp rises as it is
+## built, keeps the selected-or-hit rule. Every building bar shows only while
+## `building_layer.is_shown`: an enemy building whose footprint the fog hides has none.
 ## A selected building also gets its frame (P115b, ADR 0023 section 3): four brackets round the
 ## silhouette box (`building_layer.frame_box`), each arm FRAME_THICK_DP thick and at most
 ## FRAME_ARM_DP long, white with a dark edge for an own building and the enemy bar's colour for an
@@ -373,6 +376,7 @@ func _plan() -> void:
 	var prev_y: PackedInt32Array = snap.prev_pos_y
 	var cur_x: PackedInt32Array = snap.pos_x
 	var cur_y: PackedInt32Array = snap.pos_y
+	var sites: PackedInt32Array = snap.build_left
 	var geometry: PackedFloat32Array = _geometry
 	var colors: PackedColorArray = _colors
 	var field: ReliefField = unit_layer.world_sort.relief  # A bar rides its unit up a plateau.
@@ -383,10 +387,13 @@ func _plan() -> void:
 			or (not chosen.is_empty() and building_layer.is_selected(row))
 			or (air_layer != null and air_layer.is_ringed(snap.unit_id[row]))
 		)
-		if not (selected or (hit >= 0 and hit >= recent_since)):
-			continue
 		var type: int = types[row]
 		var building: bool = WorldSort.is_building(snap, type)
+		# P890: a complete building under its max hp shows its bar all the time (a site's hp
+		# rises as it is built, so a site keeps the selected-or-hit rule).
+		var damaged: bool = building and sites[row] == 0 and hps[row] < max_hps[type]
+		if not (selected or damaged or (hit >= 0 and hit >= recent_since)):
+			continue
 		if building:
 			if building_layer == null or not building_layer.is_shown(row):
 				continue  # No layer to say, or the fog hides the footprint.
