@@ -29,13 +29,13 @@ func after() -> void:
 
 
 func before_test() -> void:
-	GeneratedMatch.skirmish_enabled = true  # The P695b wiring; off in the app until P698.
+	GeneratedMatch.skirmish_enabled = true  # The app default since P698; a test may turn it off.
 	_progression = FakeRank.new()
 	_flow = FakeFlow.new()
 
 
 func after_test() -> void:
-	GeneratedMatch.skirmish_enabled = false
+	GeneratedMatch.skirmish_enabled = true
 	UiScale.clear_override()
 	if _menu != null:
 		remove_child(_menu)
@@ -312,8 +312,10 @@ func test_each_opening_draws_a_fresh_map_seed_from_the_flows_source() -> void:
 func test_a_choice_with_no_preset_starts_the_fixed_scenario() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	_screen.map_id = &"no_such_landscape"
+	_screen._refresh()
 	assert_object(_screen.map_spec()).is_null()
 	_screen.map_id = &"kestrel_flats"
+	_screen._refresh()
 	assert_object(_screen.map_spec()).is_not_null()
 
 

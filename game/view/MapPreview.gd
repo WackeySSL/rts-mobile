@@ -31,6 +31,8 @@ static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, ImageTexture] = {}
 ## Keys of the generated pictures in `_textures`, oldest first.
 static var _spec_keys: Array[String] = []
+## Keys (as in `_textures`) of specs that were refused or made no map, so asking again is free.
+static var _refused: Dictionary[String, bool] = {}
 
 
 ## The kept image of the scenario file at `path` (built on first ask), null when the file has no
@@ -66,9 +68,14 @@ static func texture_for_spec(path: String, spec: MapSpec) -> ImageTexture:
 	if code.is_empty():
 		return texture_for(path)
 	var key: String = "%s@%s" % [code, path]
+	if _refused.has(key):
+		return texture_for(path)
 	if not _textures.has(key):
 		var image: Image = _spec_image(path, spec)
 		if image == null:
+			if _refused.size() >= SPEC_KEPT_MAX:
+				_refused.clear()
+			_refused[key] = true
 			return texture_for(path)
 		while _spec_keys.size() >= SPEC_KEPT_MAX:
 			var oldest: String = _spec_keys.pop_front()
@@ -78,11 +85,22 @@ static func texture_for_spec(path: String, spec: MapSpec) -> ImageTexture:
 	return _textures[key]
 
 
+## Whether `spec` makes a map in the template at `path` (P698): its picture is built (and kept) on
+## the first ask, so the map select's check costs nothing more than its picture.
+static func makes_map(path: String, spec: MapSpec) -> bool:
+	var code: String = MapCode.encode(spec) if spec != null else ""
+	if code.is_empty() or not ResourceLoader.exists(path):
+		return false
+	texture_for_spec(path, spec)
+	return _textures.has("%s@%s" % [code, path])
+
+
 ## Drops the kept pictures (tests).
 static func forget() -> void:
 	_images.clear()
 	_textures.clear()
 	_spec_keys.clear()
+	_refused.clear()
 
 
 static func _spec_image(path: String, spec: MapSpec) -> Image:

@@ -1,0 +1,268 @@
+extends GdUnitTestSuite
+## P698: players get the generated maps. The Skirmish screen plays a generated map by default (the
+## three fixed maps left the catalog's skirmish; their files stay as templates); under the picture
+## stand the map code and NEW MAP; the MAP picker holds the SIZE row (SMALL, MEDIUM, LARGE), whose
+## choice the summary names; a template that makes no map falls back to its own map; the tutorial's
+## first skirmish is a generated map too.
+
+const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
+const FakeRank: GDScript = preload("res://tests/ui/support/fake_rank_progression.gd")
+const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
+const PlayLevelStub: GDScript = preload("res://tests/ui/menu/support/play_level_stub.gd")
+const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
+const KESTREL: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const BAD_TEMPLATE: String = "user://p698_no_map_template.tres"
+const TOLERANCE_PX: float = 0.5
+
+var _window_size_before: Vector2i
+var _menu: Control
+var _stack: MenuStack
+var _screen: MapSelect
+var _progression: Node
+var _flow: Node
+var _seeds: Array[int] = []
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
+	if FileAccess.file_exists(BAD_TEMPLATE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(BAD_TEMPLATE))
+
+
+func before_test() -> void:
+	_progression = FakeRank.new()
+	_flow = FakeFlow.new()
+	_seeds = [31, 7, 12]
+	_flow.seed_source = func() -> int: return _seeds.pop_front() if not _seeds.is_empty() else 99
+
+
+func after_test() -> void:
+	GeneratedMatch.skirmish_enabled = true
+	UiScale.clear_override()
+	if _menu != null:
+		remove_child(_menu)
+		_menu.free()
+		_menu = null
+	for node: Node in [_progression, _flow]:
+		if is_instance_valid(node):
+			node.free()
+
+
+func test_generated_maps_are_the_default_and_the_code_names_the_map_start_plays() -> void:
+	assert_bool(GeneratedMatch.skirmish_enabled).is_true()
+	await _open(UiProfiles.all()[&"desktop"])
+	var spec: MapSpec = _screen.map_spec()
+	assert_object(spec).is_not_null()
+	assert_int(spec.map_seed).is_equal(31)
+	assert_int(spec.size).is_equal(56)  # MEDIUM, the preset's middle size.
+	assert_bool(_screen._code_row.visible).is_true()
+	assert_str(_screen._code.text).is_equal(MapCode.encode(spec))
+	assert_bool(GeneratedMatch.same_spec(MapCode.decode(_screen._code.text), spec)).is_true()
+	assert_str(_screen._new_map.text).is_equal("NEW MAP")
+	_screen._start.pressed.emit()
+	await await_idle_frame()
+	assert_bool(GeneratedMatch.same_spec((_flow.started[0] as MatchSetup).map_spec, spec)).is_true()
+	_flow.release.emit()
+
+
+func test_new_map_draws_a_fresh_seed_and_start_plays_it() -> void:
+	await _open(UiProfiles.all()[&"desktop"])
+	var before_code: String = _screen._code.text
+	var before_picture: Texture2D = _screen._preview.texture
+	_screen._new_map.pressed.emit()
+	assert_int(_screen.map_spec().map_seed).is_equal(7)
+	assert_str(_screen._code.text).is_not_equal(before_code)
+	assert_str(_screen._code.text).is_equal(MapCode.encode(_screen.map_spec()))
+	assert_object(_screen._preview.texture).is_not_same(before_picture)
+	# A side or level change keeps the map; another landscape keeps the seed.
+	_screen._steppers[&"level"].prev.pressed.emit()
+	assert_int(_screen.map_spec().map_seed).is_equal(7)
+	_screen._start.pressed.emit()
+	await await_idle_frame()
+	var setup: MatchSetup = _flow.started[0]
+	assert_int(setup.map_spec.map_seed).is_equal(7)
+	assert_bool(GeneratedMatch.same_spec(setup.map_spec, _screen.map_spec())).is_true()
+	# While the match starts NEW MAP does nothing.
+	_screen._new_map.pressed.emit()
+	assert_int(_screen.map_spec().map_seed).is_equal(7)
+	assert_bool(_screen._new_map.disabled).is_true()
+	_flow.release.emit()
+
+
+func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> void:
+	await _open(UiProfiles.smallest_phone()[&"smallest"])
+	var picker: SkirmishPicker = await _tap_value(&"map")
+	assert_array(picker.choice_buttons.keys()).is_equal(MapSelect.SIZES_IDS)
+	assert_str(picker.choice_buttons[&"medium"].text).is_equal("✓ MEDIUM")
+	assert_str(picker.choice_buttons[&"small"].text).is_equal("SMALL")
+	assert_str(picker.choice_buttons[&"medium"].theme_type_variation).is_equal("MenuItemOn")
+	var picture: Texture2D = picker._arts[&"kestrel_flats"].texture
+	picker.choice_buttons[&"large"].pressed.emit()
+	await _settle()
+	# The picker stays; LARGE is marked; the tiles show the large maps.
+	assert_object(_stack.current()).is_same(picker)
+	assert_str(picker.choice_buttons[&"large"].text).is_equal("✓ LARGE")
+	assert_str(picker.choice_buttons[&"medium"].text).is_equal("MEDIUM")
+	assert_object(picker._arts[&"kestrel_flats"].texture).is_not_same(picture)
+	assert_int(_screen.map_spec().size).is_equal(64)
+	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · LARGE · NORMAL")
+	picker.choice_buttons[&"small"].pressed.emit()
+	assert_int(_screen.map_spec().size).is_equal(48)
+	assert_int(_screen.map_spec().map_seed).is_equal(31)  # The size keeps the seed.
+	# Every size button is a full touch target inside the safe area.
+	var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
+	for button: Button in picker.choice_buttons.values():
+		var rect: Rect2 = button.get_global_rect()
+		assert_float(rect.size.y).is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
+		assert_bool(safe.encloses(rect)).is_true()
+	# The other pickers have no size row.
+	_stack.pop()
+	await _settle()
+	for key: StringName in [&"side", &"level"]:
+		var other: SkirmishPicker = await _tap_value(key)
+		assert_bool(other.choice_buttons.is_empty()).is_true()
+		_stack.pop()
+		await _settle()
+
+
+func test_the_size_words_come_from_the_presets_sizes() -> void:
+	for id: StringName in [&"kestrel_flats", &"map_2", &"map_3"]:
+		var preset: MapGenPresetDef = GeneratedMatch.preset_of(id)
+		for index: int in MapSelect.SIZES_IDS.size():
+			assert_int(MapSelect.tiles_of(id, MapSelect.SIZES_IDS[index])).is_equal(
+				preset.sizes[index]
+			)
+	assert_int(MapSelect.tiles_of(&"no_such_landscape", &"small")).is_equal(0)
+
+
+func test_a_template_that_makes_no_map_plays_its_own_map_with_no_code() -> void:
+	var template: ScenarioDef = (load(KESTREL) as ScenarioDef).duplicate() as ScenarioDef
+	template.local_player = 3  # No third start: `GeneratedMatch.scenario_for` refuses it.
+	assert_int(ResourceSaver.save(template, BAD_TEMPLATE)).is_equal(OK)
+	var catalog: MapCatalog = MapCatalog.new()
+	var row: Dictionary = {
+		MapCatalog.KEY_PATH: BAD_TEMPLATE,
+		MapCatalog.KEY_PLAYER: &"fossil",
+		MapCatalog.KEY_OPPONENT: &"renew",
+	}
+	(
+		catalog
+		. entries
+		. append(
+			{
+				MapCatalog.KEY_ID: &"kestrel_flats",
+				MapCatalog.KEY_TITLE: "Open Plains",
+				MapCatalog.KEY_SCENARIOS: [row],
+			}
+		)
+	)
+	assert_object(MapSelect.usable_spec(catalog, &"kestrel_flats", &"fossil", 31)).is_null()
+	await _open(UiProfiles.all()[&"desktop"], catalog)
+	assert_object(_screen.map_spec()).is_null()
+	assert_bool(_screen._code_row.visible).is_false()
+	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · NORMAL")
+	var setup: MatchSetup = _screen.build_setup()
+	assert_object(setup.map_spec).is_null()
+	assert_str(setup.scenario_path).is_equal(BAD_TEMPLATE)
+
+
+func test_with_generated_maps_off_there_is_no_code_row() -> void:
+	GeneratedMatch.skirmish_enabled = false
+	await _open(UiProfiles.all()[&"desktop"])
+	assert_object(_screen.map_spec()).is_null()
+	assert_bool(_screen._code_row.visible).is_false()
+
+
+func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
+	var setup: MatchSetup = TutorialStart.first_match_setup(31)
+	assert_object(setup).is_not_null()
+	assert_object(setup.map_spec).is_not_null()
+	assert_str(String(setup.map_spec.type)).is_equal("kestrel_flats")
+	assert_int(setup.map_spec.map_seed).is_equal(31)
+
+
+func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
+	var profiles: Array[UiMetrics] = []
+	for group: Dictionary[StringName, UiMetrics] in [
+		UiProfiles.all(), UiProfiles.portrait(), UiProfiles.smallest_phone()
+	]:
+		for profile_name: StringName in group:
+			if profile_name == &"web_phone_small":
+				continue  # Its own row (lead, 2026-12-14): the right pane was over before P698.
+			profiles.append(group[profile_name])
+	for profile: UiMetrics in profiles:
+		await _open(profile)
+		var label: String = str(profile.window_size)
+		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
+		var button: Rect2 = _screen._new_map.get_global_rect()
+		assert_float(button.size.y).override_failure_message(label).is_greater_equal(
+			UiScale.dp(48.0) - TOLERANCE_PX
+		)
+		assert_bool(safe.encloses(button)).override_failure_message(label).is_true()
+		var code: Label = _screen._code
+		var font: Font = code.get_theme_font("font")
+		var full: float = (
+			font
+			. get_string_size(
+				code.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, code.get_theme_font_size("font_size")
+			)
+			. x
+		)
+		# The whole code is shown, never trimmed, and it stands under the picture.
+		assert_float(code.size.x).override_failure_message(label).is_greater_equal(full - 1.0)
+		(
+			assert_float(code.get_global_rect().position.y)
+			. override_failure_message(label)
+			. is_greater_equal(_screen._slot.get_global_rect().end.y - TOLERANCE_PX)
+		)
+		(
+			assert_float(_screen._preview.custom_minimum_size.y)
+			. override_failure_message(label)
+			. is_greater_equal(UiScale.dp(MapSelect.PREVIEW_MIN_DP) - TOLERANCE_PX)
+		)
+		_close()
+		UiScale.clear_override()
+
+
+func _open(profile: UiMetrics, catalog: MapCatalog = null) -> void:
+	UiScale.set_override(profile)
+	get_window().size = profile.window_size
+	await await_idle_frame()
+	_menu = (load(MENU_SCENE) as PackedScene).instantiate()
+	add_child(_menu)
+	_stack = _menu.get_node("MenuStack") as MenuStack
+	_stack.slide_ms = 0
+	_screen = MapSelect.new()
+	_screen.progression = _progression
+	_screen.flow = _flow
+	_screen.catalog = catalog if catalog != null else load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	_stack.push(PlayLevelStub.new())
+	_stack.push(_screen)
+	await _settle()
+
+
+func _close() -> void:
+	if _menu != null:
+		remove_child(_menu)
+		_menu.free()
+		_menu = null
+
+
+func _tap_value(key: StringName) -> SkirmishPicker:
+	_screen._steppers[key].value.pressed.emit()
+	await _settle()
+	return _stack.current() as SkirmishPicker
+
+
+func _settle() -> void:
+	for _frame: int in range(4):
+		await await_idle_frame()

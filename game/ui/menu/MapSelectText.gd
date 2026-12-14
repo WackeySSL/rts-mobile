@@ -12,8 +12,18 @@ const HELP_SIDE: StringName = &"MAPSEL_HELP_SIDE"
 const HELP_MAP: StringName = &"MAPSEL_HELP_MAP"
 const HELP_LEVEL: StringName = &"MAPSEL_HELP_LEVEL"
 const SUMMARY: StringName = &"MAPSEL_SUMMARY"
+## The summary of a generated map: side, landscape, size, level (P698).
+const SUMMARY_SIZED: StringName = &"MAPSEL_SUMMARY_SIZED"
+## The MAP picker's size row (P698): its word and the three sizes.
+const CAP_SIZE: StringName = &"MAPSEL_CAP_SIZE"
+const SIZE_SMALL: StringName = &"MAPSEL_SIZE_SMALL"
+const SIZE_MEDIUM: StringName = &"MAPSEL_SIZE_MEDIUM"
+const SIZE_LARGE: StringName = &"MAPSEL_SIZE_LARGE"
 const LOCK_NOTE: StringName = &"MAPSEL_LOCK_NOTE"
 const START: StringName = &"MAPSEL_START"
+## The button under the map's picture that draws a fresh map seed (P698).
+## Translator note: a short button word; the map code stands beside it.
+const NEW_MAP: StringName = &"MAPSEL_NEW_MAP"
 ## Shared with the result screen's Play again: shown while the next match is prepared.
 ## Translator note: keep it about as short as PLAY AGAIN; a longer text is trimmed with "…".
 const STARTING: StringName = &"MAPSEL_STARTING"
@@ -41,8 +51,14 @@ const ENGLISH: Dictionary[StringName, String] = {
 	HELP_MAP: "Select map",
 	HELP_LEVEL: "Select level",
 	SUMMARY: "%s · %s · %s",
+	SUMMARY_SIZED: "%s · %s · %s · %s",
+	CAP_SIZE: "SIZE",
+	SIZE_SMALL: "SMALL",
+	SIZE_MEDIUM: "MEDIUM",
+	SIZE_LARGE: "LARGE",
 	LOCK_NOTE: "RANK %d",
 	START: "START BATTLE",
+	NEW_MAP: "NEW MAP",
 	STARTING: "STARTING…",
 	SIDE_FOSSIL: "IRONWARD",
 	SIDE_RENEW: "FACET",
@@ -51,9 +67,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	HARD: "HARD",
 	PITCH_FOSSIL: "Oil, steel and heavy armour. Slow to move, hard to break.",
 	PITCH_RENEW: "Glass, wind and sun. Fast, precise and fragile.",
-	INFO_KESTREL: "Open flats.",
-	INFO_HERON: "River valley, two fords.",
-	INFO_CURLEW: "Highland, three passes.",
+	INFO_KESTREL: "Open ground, scattered woods. A new map each time.",
+	INFO_HERON: "A river with bridges and fords. A new map each time.",
+	INFO_CURLEW: "High ground, ramps and cliffs. A new map each time.",
 	INFO_EASY: "Slow, small waves.",
 	INFO_NORMAL: "Scouts, mixed armies.",
 	INFO_HARD: "Sharp unit control.",

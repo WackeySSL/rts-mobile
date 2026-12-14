@@ -51,7 +51,9 @@ static func first_match_setup(map_seed: int) -> MatchSetup:
 	if maps == null or maps.map_ids().is_empty():
 		return null
 	var map: StringName = maps.map_ids()[0]
-	var spec: MapSpec = MapSelect.spec_for(map, map_seed & MapCode.SEED_MAX)
+	var spec: MapSpec = MapSelect.usable_spec(
+		maps, map, MapSelect.FOSSIL, map_seed & MapCode.SEED_MAX
+	)
 	return MapSelect.make_setup(maps, map, MapSelect.FOSSIL, &"easy", spec)
 
 

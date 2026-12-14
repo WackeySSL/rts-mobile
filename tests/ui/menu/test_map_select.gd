@@ -75,7 +75,7 @@ func test_layout_at_the_six_sizes() -> void:
 		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
 			TOLERANCE_PX
 		)
-		# Three steppers of three targets each; START is the footer's.
+		# Three steppers of three targets each and NEW MAP; START is the footer's.
 		var shown: int = 0
 		for button: Button in _buttons():
 			shown += 1
@@ -91,7 +91,7 @@ func test_layout_at_the_six_sizes() -> void:
 			assert_float(rect.x).override_failure_message(label).is_greater_equal(
 				UiScale.dp(48.0) - TOLERANCE_PX
 			)
-		assert_int(shown).override_failure_message(label).is_equal(9)
+		assert_int(shown).override_failure_message(label).is_equal(10)
 		(
 			assert_float(_screen.slot.get_global_rect().end.y)
 			. override_failure_message(label)
@@ -121,7 +121,7 @@ func test_locks_follow_the_rank() -> void:
 	assert_bool(_steppers(&"map").is_locked()).is_true()
 	assert_str(_steppers(&"map").note_label.text).is_equal("RANK 2")
 	assert_str(_steppers(&"map").name_label.theme_type_variation).is_equal("MenuOptionNameLocked")
-	assert_str(_steppers(&"map").name_label.text).is_equal("HERON FORDS")
+	assert_str(_steppers(&"map").name_label.text).is_equal("RIVER VALLEY")
 	assert_bool(_screen._preview_dim.visible).is_true()
 	assert_bool(_screen._start.disabled).is_true()
 	_press_next(&"map")
@@ -153,7 +153,7 @@ func test_locks_follow_the_rank() -> void:
 	_press_next(&"map")
 	assert_str(String(_screen.map_id)).is_equal("map_2")
 	assert_bool(_steppers(&"map").is_locked()).is_false()
-	assert_str(_screen._summary.text).is_equal("FACET · HERON FORDS · NORMAL")
+	assert_str(_screen._summary.text).is_equal("FACET · RIVER VALLEY · MEDIUM · NORMAL")
 
 
 func test_a_locked_start_sends_nothing() -> void:
@@ -300,9 +300,9 @@ func test_a_refused_start_keeps_the_button_live() -> void:
 
 func test_the_catalog_lists_all_maps_and_pins_their_scenario_files() -> void:
 	assert_array(_catalog.map_ids()).is_equal([&"kestrel_flats", &"map_2", &"map_3"])
-	assert_str(_catalog.title(&"kestrel_flats")).is_equal("Kestrel Flats")
-	assert_str(_catalog.title(&"map_2")).is_equal("Heron Fords")
-	assert_str(_catalog.title(&"map_3")).is_equal("Curlew Crags")
+	assert_str(_catalog.title(&"kestrel_flats")).is_equal("Open Plains")
+	assert_str(_catalog.title(&"map_2")).is_equal("River Valley")
+	assert_str(_catalog.title(&"map_3")).is_equal("Highlands")
 	var stems: Array[String] = [
 		"skirmish_kestrel_flats", "skirmish_heron_fords", "skirmish_curlew_crags"
 	]
