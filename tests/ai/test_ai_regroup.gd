@@ -47,6 +47,12 @@ func test_no_hold_while_the_front_holds_the_share() -> void:
 	assert_bool(_hold(1000)).is_false()
 
 
+func test_a_unit_just_outside_the_regroup_tiles_is_not_in_the_front() -> void:
+	_strung(1)
+	_place(_wave.slice(2), TARGET + Vector2i(TILES + 1, 0))  # The tank, 7 tiles off: not front.
+	assert_bool(_hold(1000)).is_true()
+
+
 func test_a_strung_out_front_holds_on_the_line_back_from_the_goal() -> void:
 	_strung(1)  # One squad (100) near the goal, the rest (1200) far back.
 	assert_bool(_hold(1000)).is_true()
