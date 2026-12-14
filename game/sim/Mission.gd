@@ -66,7 +66,7 @@ extends RefCounted
 ## - COLLECT: the local player's `stat_harvested` since the start; `mission_obj_start` holds the
 ##   total at the start (not a tick) for this kind. DONE at `amount`.
 ## - BUILD: the local player's complete rows of the type (`build_left` 0); DONE at `count`.
-## - KEEP_GROUP: the group's members alive; FAILED below `count`.
+## - KEEP_GROUP: the group's members alive; FAILED below `count`; an ACTIVE BONUS is DONE at a win.
 ## - TIME_LIMIT: the ticks since the start; FAILED when the tick passes start + ticks.
 ## - AREA_LOST: the ticks an enemy has held the area in a row (an enemy's unit and none of the local
 ##   player's; contested pauses, anything else sets it back to 0); FAILED at `ticks`.
@@ -77,7 +77,8 @@ extends RefCounted
 ##   type, else any unit) and never cleared; DONE at all bits.
 ## - PLANT (P723): the targets whose charge has gone off (see Charges); DONE at `count`.
 ## - CLAIM (P724): the group's members that are CLAIMED (see Claims); DONE at `count`.
-## - UNSEEN (P723): 1 when the watcher sees a living LIVE or CLAIMED member (`seen`), FAILED then.
+## - UNSEEN (P723): 1 when the watcher sees a living LIVE or CLAIMED member (`seen`), FAILED then;
+##   an ACTIVE BONUS is DONE at a win.
 ## A unit is a row whose type has no footprint; an enemy is any player but the local one and
 ## neutral 0. A member is alive when it is EXTRACTED, CLAIMED with its re-inserted row's hp above 0
 ## (P724b: a claimed vehicle that dies is lost; ids are never reused, so a removed row's id maps to
@@ -101,6 +102,9 @@ extends RefCounted
 ## the local player the winner and every other player still playing defeated; a loss makes the
 ## enemy the winner (player 2, or 1 when the local player is 2) and the local player defeated. Both
 ## write `match_end_tick` = tick + 1, as `Outcome.run` does, which then returns at once.
+## At a win (here, or `Outcome.run`'s for the local player) `MissionActions.close_bonuses` checks
+## each ACTIVE BONUS of a kind that only fails (KEEP_GROUP, UNSEEN) once more and makes it DONE if
+## it holds (P892), so the snapshot, `bonus_done` and the result card agree. A loss does not.
 
 const OBJ: int = MissionLoad.Obj.STRIDE
 const AREA: int = MissionLoad.Area.STRIDE
@@ -150,7 +154,7 @@ static func check(world: World) -> int:
 	var states: PackedInt32Array = world.mission_obj_state
 	for objective: int in states.size():
 		if states[objective] == MissionObjectiveDef.State.ACTIVE:
-			cost += _check_objective(world, objective)
+			cost += check_objective(world, objective)
 	_end_test(world)
 	return cost
 
@@ -406,7 +410,7 @@ static func _row_pass(world: World) -> int:
 
 
 ## One active objective's step (see the header); returns its member lookups.
-static func _check_objective(world: World, objective: int) -> int:
+static func check_objective(world: World, objective: int) -> int:
 	var at: int = objective * OBJ
 	var record: PackedInt32Array = world.mission_objectives
 	var kind: int = record[at + MissionLoad.Obj.KIND]
@@ -538,6 +542,7 @@ static func end_match(world: World, won: bool) -> void:
 	var local: int = world.mission_player
 	var defeated: PackedInt32Array = world.defeated_tick
 	if won:
+		MissionActions.close_bonuses(world)
 		world.winner = local
 		for player: int in range(1, defeated.size()):
 			if player != local and defeated[player] == 0:
