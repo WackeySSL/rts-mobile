@@ -20,6 +20,15 @@ func test_a_raid_takes_the_target_with_the_fewest_anti_air_before_the_dearest() 
 	assert_int(sent[0].target_id).is_equal(plant)
 
 
+func test_on_a_tie_of_anti_air_and_value_the_lower_id_is_the_target() -> void:
+	var world: World = _air_base()
+	var first: int = AiRig.give(world, 2, "power_plant", 20, 30)
+	AiRig.give(world, 2, "power_plant", 30, 20)
+	AiRig.give(world, 2, "fossil_aa", 24, 24)  # The dearer Headquarters is guarded.
+	_bombers(world, 2)
+	assert_int(_think(world, "normal")[0].target_id).is_equal(first)
+
+
 func test_without_anti_air_the_dearest_building_is_the_target() -> void:
 	var world: World = _air_base()
 	AiRig.give(world, 2, "power_plant", 20, 30)
@@ -38,6 +47,14 @@ func test_no_raid_with_too_few_bombers_or_one_short_of_ammo_or_one_out() -> void
 	assert_int(_think(world, "normal").size()).is_equal(0)
 	world.ammo[row] += 1
 	assert_int(_think(world, "normal").size()).is_equal(1)
+	# A bomber under the retreat share, or one not idle (flying home), is not ready.
+	var other: int = world.index_of(ids[0])
+	world.hp[other] = world.type_max_hp[world.type_index[other]] * 30 / 100
+	assert_int(_think(world, "normal").size()).is_equal(0)
+	world.hp[other] = world.type_max_hp[world.type_index[other]]
+	world.order[other] = World.Order.MOVE
+	assert_int(_think(world, "normal").size()).is_equal(0)
+	world.order[other] = World.Order.IDLE
 	# A third and fourth bomber are ready, but one of the first two is still out.
 	_bombers(world, 2)
 	world.order[row] = World.Order.ATTACK
@@ -154,6 +171,8 @@ func test_the_view_tells_an_own_aircraft_its_missing_shots_and_nobody_else() -> 
 	assert_int(PlayerView.of(world, 1).row_ammo_short(enemy)).is_equal(PlayerView.MISSING)
 	# A fighter has no shot cap: never short.
 	var fighter: int = world.index_of(_fighters(world, 1)[0])
+	assert_int(PlayerView.of(world, 1).row_ammo_short(fighter)).is_equal(0)
+	world.mod_ammo[1 * world.type_ids.size() + world.type_index[fighter]] = 2  # Still no cap.
 	assert_int(PlayerView.of(world, 1).row_ammo_short(fighter)).is_equal(0)
 	# An upgrade's extra shots raise the cap (`mod_ammo`, as `Air` counts them).
 	world.mod_ammo[1 * world.type_ids.size() + world.type_index[own]] = 1
