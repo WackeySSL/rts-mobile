@@ -19,13 +19,12 @@ extends MenuScreen
 ## three fixed maps out of the skirmish): the screen draws one map seed when it opens (from the
 ## flow's `seed_source`, outside the sim), the picture shows the map of that seed for the chosen
 ## landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec goes into the
-## `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). Under the picture stand the map
-## code (`MapCode`, to show and share) and NEW MAP, which draws a fresh seed. The map's size is
-## chosen in the MAP picker's SIZE row from the catalog's `size_ids` (Michael, 2026-12-14: MEDIUM
-## and LARGE, 56 and 64; SMALL, 48, waits for row P697b), and the summary line names it (P698, the
-## lead's option A: no fourth stepper row). A
-## seed whose map is refused is passed over for the next one (`usable_spec`, at most `SEED_TRIES`);
-## a landscape with no preset, or no usable seed in reach, starts the template's own map.
+## `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). NEW MAP, a plate directly under
+## the MAP row (P698c), draws a fresh seed; the map code stands under the picture. The map's size
+## is chosen in the MAP picker's SIZE row from the catalog's `size_ids` (Michael, 2026-12-14: MEDIUM
+## and LARGE, 56 and 64; SMALL, 48, waits for row P697b), and the summary line names it. A seed
+## whose map is refused is passed over for the next one (`usable_spec`, at most `SEED_TRIES`); a
+## landscape with no preset, or no usable seed in reach, starts the template's own map.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const FlowScript: GDScript = preload("res://game/ui/menu/menu_flow_service.gd")
@@ -40,14 +39,13 @@ const PANES_DP: float = 500.0  ## The room at which the two panes stand side by 
 const PANES_MAX_DP: float = 760.0  ## taking at most this width.
 const LEFT_SHARE: float = 0.36  ## The left pane's share of the width, between these two.
 const LEFT_MIN_DP: float = 176.0
-## The right pane's least width (the steppers' words fit it at the floor phones): the left pane
-## widens for the code line only while the right keeps this much.
-const RIGHT_MIN_DP: float = 336.0
 const LEFT_MAX_DP: float = 320.0
 const PREVIEW_MIN_DP: float = 96.0  ## The picture's side: at least, at most.
 const PREVIEW_MAX_DP: float = 320.0
 ## Seeds tried, one after another, before the template's own map is played (P698).
 const SEED_TRIES: int = 8
+const NEW_MAP_ICON: Texture2D = preload("res://assets/art/svg/icons/glyph_restart.svg")
+const NEW_MAP_ICON_DP: float = 22.0
 const OPPONENT_PATH: String = "res://data/ai/opponent_%s.tres"
 const LEVEL_PATH: String = "res://data/ai/difficulty/%s.tres"
 const KIND_MAP: StringName = &"map"
@@ -101,7 +99,9 @@ var _summary: Label
 var _slot: PanelContainer
 var _preview: TextureRect
 var _preview_dim: Panel
-var _code_row: BoxContainer
+var _code_row: BoxContainer  ## The code alone, under the picture.
+var _new_map_row: HBoxContainer  ## NEW MAP, under the MAP row, as wide as its value plate.
+var _new_map_pads: Array[Control] = []  ## The room left and right of it: caption and arrows.
 var _code: Label
 var _new_map: Button
 var _aspect: float = 1.0
@@ -146,6 +146,8 @@ func _ready() -> void:
 		row.value_pressed.connect(_open_picker.bind(key))
 		_rows.add_child(row)
 		_steppers[key] = row
+		if key == &"map":
+			_build_new_map_row(_rows)
 	offer = StartCreditsOffer.new()
 	OfferSlot.add_to(_right, self).add_child(offer)
 	_start = Button.new()
@@ -455,7 +457,7 @@ func _apply() -> void:
 	if _two:
 		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
 	var gap: int = roundi(UiScale.dp(GAP_DP))
-	for box: BoxContainer in [_body, _left, _right, _rows, _code_row]:
+	for box: BoxContainer in [_body, _left, _right, _rows]:
 		box.add_theme_constant_override("separation", gap)
 	_left.custom_minimum_size.x = _left_width() if _two else 0.0
 	_left.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _two else Control.SIZE_EXPAND_FILL
@@ -470,28 +472,19 @@ func _apply() -> void:
 		)
 	for row: MenuStepper in _steppers.values():
 		row.caption.custom_minimum_size.x = caption_px + gap  # The three words share one width.
+	# NEW MAP lines up with the MAP value plate: the caption and an arrow left of it, an arrow right.
+	var step_gap: float = UiScale.dp(MenuStepper.GAP_DP)
+	var arrow: float = UiScale.dp(MenuStepper.ARROW_DP.x)
+	_new_map_pads[0].custom_minimum_size.x = caption_px + gap + step_gap + arrow + step_gap
+	_new_map_pads[1].custom_minimum_size.x = step_gap + arrow
+	var icon: int = roundi(UiScale.dp(NEW_MAP_ICON_DP))
+	_new_map.add_theme_constant_override("icon_max_width", icon)
 	_fit_later()
 
 
-## The left pane's width: its share of the column, widened to hold the code beside NEW MAP (P698)
-## where the right pane keeps `RIGHT_MIN_DP`.
 func _left_width() -> float:
-	var room: float = column.custom_minimum_size.x
-	var width: float = room * LEFT_SHARE
-	var need: float = _code_line_px()
-	if need > width and room - UiScale.dp(GAP_DP) - need >= UiScale.dp(RIGHT_MIN_DP):
-		width = need
+	var width: float = column.custom_minimum_size.x * LEFT_SHARE
 	return clampf(width, UiScale.dp(LEFT_MIN_DP), UiScale.dp(LEFT_MAX_DP))
-
-
-## The width of the code beside NEW MAP (0 while the line is hidden).
-func _code_line_px() -> float:
-	if _code_row == null or not _code_row.visible:
-		return 0.0
-	var font: Font = _code.get_theme_font("font")
-	var size: int = _code.get_theme_font_size("font_size")
-	var text: float = font.get_string_size(_code.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
-	return ceilf(text) + UiScale.dp(GAP_DP) + _new_map.get_combined_minimum_size().x
 
 
 func _fit_later() -> void:
@@ -505,10 +498,6 @@ func _fit() -> void:
 		return
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
-	_stack_code_row(wide)
-	# Where the code stands over NEW MAP (the narrowest pane) the summary makes way: the steppers
-	# name the side, map and level, and the MAP picker the size (lead, 2026-12-14, option A).
-	_summary.visible = not (_code_row.visible and _code_row.vertical)
 	var font: Font = _summary.get_theme_font("font")
 	var size: int = _summary.get_theme_font_size("font_size")
 	var block: float = (
@@ -517,8 +506,6 @@ func _fit() -> void:
 	var count: float = roundf(block / font.get_height(size))
 	var lines: float = block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
 	_summary.custom_minimum_size.y = lines
-	if not _summary.visible:
-		lines = -gap  # No line and no gap above it.
 	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
@@ -531,15 +518,6 @@ func _fit() -> void:
 	var want: Vector2 = Vector2(high * _aspect, high)
 	if not want.is_equal_approx(_preview.custom_minimum_size):
 		_preview.custom_minimum_size = want
-
-
-## The code over NEW MAP when the pane's width `wide` does not hold the code beside the button.
-func _stack_code_row(wide: float) -> void:
-	var need: float = _code_line_px()
-	_code_row.vertical = need > wide + 0.5
-	_code.custom_minimum_size.x = maxf(
-		need - UiScale.dp(GAP_DP) - _new_map.get_combined_minimum_size().x, 0.0
-	)
 
 
 ## The map's picture: a framed panel holding the image, a dimming layer (shown for a locked map).
@@ -564,10 +542,8 @@ func _build_preview(parent: Control) -> void:
 	_slot.add_child(_preview_dim)
 
 
-## The line under the picture: the map code (to show and share; entering one is a later step, ADR
-## 0055 question 13) and NEW MAP; the code stands over the button where the pane is too narrow for
-## both, so it is never cut. Hidden while maps are not generated (no preset, or generated skirmishes
-## off); with no usable seed in reach only the code hides, and NEW MAP stays to draw the next seed.
+## The line under the picture: the map code, to show and share (information, not a setting;
+## entering one is a later step, ADR 0055 question 13). Shown while a generated map has a code.
 func _build_code_row(parent: Control) -> void:
 	_code_row = BoxContainer.new()
 	_code_row.name = &"MapCodeRow"
@@ -576,17 +552,37 @@ func _build_code_row(parent: Control) -> void:
 	_code.name = &"MapCode"
 	_code.theme_type_variation = &"MenuEyebrow"
 	_code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_row.add_child(_code)
+
+
+## NEW MAP (P698c, Michael 2026-12-14, choice A): a plate directly under the MAP row, exactly as
+## wide as the MAP value plate (pads stand where the caption and the arrows are), 48 dp high, in
+## the value plate's look with an amber outline (`MenuItemAccent`) and the circular-arrow glyph, so
+## it reads as part of the map choice. Shown while maps are generated, also with no usable seed in
+## reach, so a tap can draw the next seed.
+func _build_new_map_row(parent: Control) -> void:
+	_new_map_row = HBoxContainer.new()
+	_new_map_row.name = &"NewMapRow"
+	_new_map_row.add_theme_constant_override("separation", 0)
+	parent.add_child(_new_map_row)
+	for _pad: int in 2:
+		var pad: Control = Control.new()
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_new_map_pads.append(pad)
+	_new_map_row.add_child(_new_map_pads[0])
 	_new_map = Button.new()
 	_new_map.name = &"NewMapButton"
-	_new_map.theme_type_variation = &"MenuItem"
+	_new_map.theme_type_variation = &"MenuItemAccent"
 	_new_map.text = tr(MapSelectText.NEW_MAP)
+	_new_map.icon = NEW_MAP_ICON
+	_new_map.expand_icon = true
+	_new_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var floor_dp: DpMinSize = DpMinSize.new()
 	floor_dp.min_dp = BUTTON_DP
 	_new_map.add_child(floor_dp)
 	_new_map.pressed.connect(new_map)
-	_code_row.add_child(_new_map)
+	_new_map_row.add_child(_new_map)
+	_new_map_row.add_child(_new_map_pads[1])
 
 
 ## Shows the picture of the chosen map for the chosen side (the team colours follow the side).
@@ -596,8 +592,8 @@ func _show_preview() -> void:
 	_spec = usable_spec(catalog, map_id, side, _map_seed, size_tiles())
 	# The line stands while maps are generated, so NEW MAP can leave a run of refused seeds; the
 	# code only while there is a generated map to name.
-	_code_row.visible = spec_for(map_id, _map_seed, size_tiles()) != null
-	_code.visible = _spec != null
+	_new_map_row.visible = spec_for(map_id, _map_seed, size_tiles()) != null
+	_code_row.visible = _spec != null
 	_code.text = MapCode.encode(_spec) if _spec != null else ""
 	_new_map.disabled = _starting
 	var texture: ImageTexture = (

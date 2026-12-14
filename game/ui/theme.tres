@@ -1356,6 +1356,30 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.2, 0.2627451, 0.29019608, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_item_accent"]
+content_margin_left = 8.0
+content_margin_top = 15.0
+content_margin_right = 8.0
+content_margin_bottom = 15.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 0.5)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_item_accent_down"]
+content_margin_left = 8.0
+content_margin_top = 15.0
+content_margin_right = 8.0
+content_margin_bottom = 15.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_item_on"]
 content_margin_left = 8.0
 content_margin_top = 15.0
@@ -2249,6 +2273,13 @@ MenuItemTagged/styles/hover_pressed = SubResource("StyleBoxFlat_menu_item_tagged
 MenuItemTagged/styles/normal = SubResource("StyleBoxFlat_menu_item_tagged")
 MenuItemTagged/styles/pressed = SubResource("StyleBoxFlat_menu_item_tagged_down")
 MenuTag/base_type = &"MenuEyebrow"
+; MenuItemAccent: the value plate's look with an amber outline, for an action that belongs to a
+; setting (P698c: NEW MAP under the MAP row); disabled keeps the plain plate.
+MenuItemAccent/base_type = &"MenuItem"
+MenuItemAccent/styles/hover = SubResource("StyleBoxFlat_menu_item_accent")
+MenuItemAccent/styles/hover_pressed = SubResource("StyleBoxFlat_menu_item_accent_down")
+MenuItemAccent/styles/normal = SubResource("StyleBoxFlat_menu_item_accent")
+MenuItemAccent/styles/pressed = SubResource("StyleBoxFlat_menu_item_accent_down")
 MenuItemOn/base_type = &"MenuItem"
 MenuItemOn/styles/hover = SubResource("StyleBoxFlat_menu_item_on")
 MenuItemOn/styles/hover_pressed = SubResource("StyleBoxFlat_menu_item_on")

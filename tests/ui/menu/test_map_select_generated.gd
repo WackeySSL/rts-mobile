@@ -186,9 +186,8 @@ func test_a_template_that_makes_no_map_plays_its_own_map_and_new_map_stays() -> 
 	await _open(UiProfiles.all()[&"desktop"], catalog)
 	assert_object(_screen.map_spec()).is_null()
 	# The code hides; NEW MAP stays, so the player can draw the next seed (lead review, item 4).
-	assert_bool(_screen._code_row.visible).is_true()
-	assert_bool(_screen._code.visible).is_false()
-	assert_bool(_screen._new_map.visible).is_true()
+	assert_bool(_screen._code_row.visible).is_false()
+	assert_bool(_screen._new_map.is_visible_in_tree()).is_true()
 	_screen._new_map.pressed.emit()
 	assert_int(_screen.map_seed()).is_equal(7)
 	assert_object(_screen.map_spec()).is_null()
@@ -224,6 +223,7 @@ func test_with_generated_maps_off_there_is_no_code_row() -> void:
 	await _open(UiProfiles.all()[&"desktop"])
 	assert_object(_screen.map_spec()).is_null()
 	assert_bool(_screen._code_row.visible).is_false()
+	assert_bool(_screen._new_map_row.visible).is_false()
 
 
 func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
@@ -234,7 +234,7 @@ func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
 	assert_int(setup.map_spec.map_seed).is_equal(31)
 
 
-func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
+func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 	var profiles: Array[UiMetrics] = []
 	var names: Array[StringName] = []
 	for group: Dictionary[StringName, UiMetrics] in [
@@ -260,6 +260,17 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			UiScale.dp(48.0) - TOLERANCE_PX
 		)
 		assert_bool(safe.encloses(button)).override_failure_message(label).is_true()
+		# P698c: NEW MAP stands right under the MAP row, exactly as wide as its value plate.
+		var plate: Rect2 = _screen._steppers[&"map"].value.get_global_rect()
+		assert_float(button.position.x).override_failure_message(label).is_equal_approx(
+			plate.position.x, 1.0
+		)
+		assert_float(button.size.x).override_failure_message(label).is_equal_approx(
+			plate.size.x, 1.0
+		)
+		assert_float(button.position.y).override_failure_message(label).is_greater(plate.end.y)
+		var level: Rect2 = _screen._steppers[&"level"].get_global_rect()
+		assert_float(button.end.y).override_failure_message(label).is_less(level.position.y)
 		var code: Label = _screen._code
 		var font: Font = code.get_theme_font("font")
 		var full: float = (
@@ -281,15 +292,7 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			. override_failure_message(label)
 			. is_greater_equal(UiScale.dp(MapSelect.PREVIEW_MIN_DP) - TOLERANCE_PX)
 		)
-		# Only the narrowest pane (the floor phone sideways with its cutout) stacks the code over
-		# NEW MAP, and there alone the summary makes way (lead, 2026-12-14, option A).
-		var cut_sideways: bool = names[index] == &"smallest_cut"
-		assert_bool(_screen._code_row.vertical).override_failure_message(label).is_equal(
-			cut_sideways
-		)
-		assert_bool(_screen._summary.visible).override_failure_message(label).is_equal(
-			not cut_sideways
-		)
+		assert_bool(_screen._summary.visible).override_failure_message(label).is_true()
 		_close()
 		UiScale.clear_override()
 
