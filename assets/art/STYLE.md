@@ -3069,14 +3069,32 @@ table says only what the player sees and which fields set it.
 | Missile (`breaker_rocket` as `breaker_missile`, 29 px; `rocket` as `wildcatter_rocket`, 27 px) | muzzle flash (24 px); no launch puff (tried and dropped, Michael 2026-12-02); the body appears one tick later | the baked body of the heading's frame (16 headings, turned by the remainder), a hot exhaust at the nozzle, a soft warm-grey smoke trail behind it, a climb then a gentle sink with a ground shadow | impact flash and dust (112 px for a rocket's dust) | `proj_kind`, `proj_px`, `proj_tail`, `proj_rim`, `proj_flame`, `proj_core`, `proj_halo`, `proj_flame_age` ("Missile exhaust"), `proj_trail_*` ("Missile smoke trail"), the `climb` profile of `proj_arc` |
 | Bomb (`drillhead_bombs`, `sunfall_bombs`; hitscan) | the bomb leaves the belly of the bomber at once; the muzzle flash stays at the bomber | the baked `bomb` body falls level along the ground track and drops as 1 - t ^ 1.5 of the release height over 450 ms, tumbling 6 degrees either way, its frame the nearest heading of the track | the target's own effects (burst or fade of a kill, a building's hit flash and chips) start at the landing; its health bar and the kill are the sim's, at the release | `bomb_kind`, `bomb_fall_ms`, `bomb_tumble_deg`, `bomb_drop_power`, `proj_px[bomb]` (22) |
 
+**The muzzle point (P896, Michael 2026-12-14: "the shot comes out of the turret's centre, not the end
+of the barrel").** One point serves the flash, the tracer, the bomb's release, the muzzle smoke and the
+start of the shell (`Muzzle.point`): start at the turn pivot (the shooter's ground point plus the
+turret's mount for the hull's frame, a building head's one mount); go the type's barrel length in
+GROUND tiles along the shot's bearing in the grid (the SHOT event's, or the shell's aim), project it
+with `IsoProjection.ground_to_px` so it foreshortens as the barrel does, then lift it by the barrel's
+rise over the pivot and the relief under the shooter. A target nearer than the barrel gets the point
+on its ground point. `muzzle_barrel[type id]` is `Vector2(tiles, rise px)`, measured from the baked
+frames (their farthest opaque pixel on the screen's horizontal frames; `test_muzzle.gd` repeats the
+measure for all 16 frames of every turret and head, within 4 px): light tank 0.73, heavy tank 1.17,
+Torque 1.24, scout 0.57, artillery 0.80, Arc artillery 0.91, Redoubt 0.72, Rail Battery 1.10, the two
+anti-air racks 0.48 and 0.81 (elevated: rise 33 and 50). A type with no row (a squad, a fighter: its
+turret is its hull) takes `muzzle_default_tiles` (0.36) from its ground point at the sheet's
+`muzzle_lift_px`. The shell leaves that point and blends into the sim's path over `muzzle_blend_ticks`
+(3); the sim's shell is untouched. A SHOT also turns the shooter's turret (or head) to the shot's
+bearing at once (`TurretAim`, `BuildingLayer._aim_heads`), so the first shot of a target is not fired
+sideways.
+
 **Flashes (P888).** The muzzle flash of a `SHOT` of a weapon with a `flash_px` row is two coded quads
 in the FxUber item: a `GLOW` halo in `glow_color` (orange) and a short, fat `JET` core along the shot's
 heading at age 0 (white-yellow by the ramp), its base on the barrel tip (`FlashPlan.add_muzzle`, which
 the gallery calls too). `flash_px` is the side: 32 (`tank_cannon`), 24 (`rocket`), 16 (`rifle`); the halo
 is `muzzle_halo.x` (1.6) times it, centred `muzzle_halo.z` (0.25) of the core's length ahead of the tip,
 alpha `muzzle_halo.y` (0.8); the core is `muzzle_core.x` and `.y` (0.7 and 0.6) of it. The core's base is
-the old star's centre (the shooter's position plus 31 px for `tank_cannon`, 13 px for the others,
-towards the target) less `muzzle_back_px` (15 for `tank_cannon`, else `muzzle_back_default_px` 2).
+the muzzle point (below) less `muzzle_back_px` (none by default, `muzzle_back_default_px` 0: the point
+is the tip).
 Alpha 1 until `muzzle_hold_ms` (40 ms), then linear to 0 at `muzzle_life_ms` (100 ms). Reduced
 effects: the `FLASH` sprite at the old centre, same size and times. The impact flash of an `IMPACT` of
 a projectile is two coded `GLOW` quads on the ground point, a halo and a smaller core, a soft radial
@@ -4741,6 +4759,7 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-10 | v1.141 (P630b, ADR 0050 sections 4 and 8; v1.140 is row 147's): "Look" gains "One coherent look and the same-scene check" (section 8 as a rule of this file). The `svg-art-style` skill takes section 4's text in its amended form (the sentinel key triad, the team panels at 30 to 65 % from detail 2 and 2 to 12 % below, no fixed faction paint on the map, the detail levels as `ArtDetail` draws them, sheen gradients and the 64 KB frame cap), replacing its old "8-12 %" text. Section 4's "Stand-alone pictures" bullet waits for Michael's yes and is not in. No art changes. |
 | 2026-12-10 | v1.142 (P630b follow-up, ADR 0050 section 4; v1.141 is P630b's; Michael, 2026-12-10): "Look" gains "Stand-alone pictures", the bullet P630b left out, in the wording that fits ADR 0053: units on the map are generator SVG, terrain, buildings and effect flipbooks are PNG pre-rendered from our own 3D models, and any other PNG is a stand-alone picture (menu and loading backdrops, portraits, store art; never on the map) that may be made with Figma's own AI under ADR 0051. The `svg-art-style` skill gets the same bullet. No art changes. |
 | 2026-12-10 | v1.143 (P610a, art-director; v1.142 is the P630b follow-up's): `glyph_mend.svg`, the Mend order's own glyph (an upright spanner on a low square plate), so that it no longer borrows `glyph_repair`'s bare diagonal spanner. White, #BFBFBF shade, #4D4D4D edge, 128 px, imported at scale 1.0; not wired into the command bar yet (P610 wires it in v1.144). |
-| 2026-12-10 | v1.144 (P610, touch-ux-dev; v1.143 is P610a's): the command bar's look. `CommandBar` uses `glyph_mend` for Mend (Repair keeps `glyph_repair`); the gallery's Hud page shows it in the Bar row, an eleventh glyph at a 4 px gap, the small rows at a 1 px gap for 22. Every key and order button wears a flat raised plate (`OrderButton`, #18262D, 1 px #33434A edge, square; pressed and hover #23353E; dim #101A20), words `OrderWord*` at 14 sp, and the lit toggle is `OrderLit` in the ok green. No art file changed. |
 | 2026-12-14 | v1.145 (P891 and P894, art-director, no new art; v1.144 is P610's): the smoke of damage and of combat is fewer, shorter and higher so units and buildings stay readable (Michael, 2026-12-14). Data in `data/life_settings.tres`: a building's soot 800 ms / 1600 ms, smoke 700 ms, new `damage_smoke_rise_px` 64 and `damage_smoke_alpha` 0.6 (a burning vehicle's soot keeps the old look as `soot_car`); `impact_life_ms` 500 and `impact_hold_ms` 0, `blast_life_ms` 1400 and `blast_hold_ms` 300, `muzzle_smoke_ms` 300 (its 10 px rise and drift now happen in 300 ms, so the puff climbs faster as well as ending sooner) ("Life effects", "Combat effects"). Look to be approved by Michael on the phone preview |
 | 2026-12-14 | v1.146 (P890, Michael's request "Man skal altid kunne se hvor skadet en bygning er"): "Health bars". A complete building under its max hp shows its bar all the time, own and enemy (the fog rule is unchanged: none for a building the fog hides); a site keeps the selected-or-hit rule, since its hp rises as it is built; a building at full hp and every unit keep the old rule. No art file changed. |
+| 2026-12-10 | v1.144 (P610, touch-ux-dev; v1.143 is P610a's): the command bar's look. `CommandBar` uses `glyph_mend` for Mend (Repair keeps `glyph_repair`); the gallery's Hud page shows it in the Bar row, an eleventh glyph at a 4 px gap, the small rows at a 1 px gap for 22. Every key and order button wears a flat raised plate (`OrderButton`, #18262D, 1 px #33434A edge, square; pressed and hover #23353E; dim #101A20), words `OrderWord*` at 14 sp, and the lit toggle is `OrderLit` in the ok green. No art file changed. |
+| 2026-12-14 | v1.147 (P896, art-director, no new art; v1.145 is P891's and P894's, v1.146 P890's): the muzzle point of a shot is the barrel's tip, one `Muzzle.point` for flash, tracer, smoke and shell, from `muzzle_barrel` in `data/life_settings.tres` ("Combat effects"); a SHOT turns its turret to the shot's bearing at once. Look to be approved by Michael on the phone preview |

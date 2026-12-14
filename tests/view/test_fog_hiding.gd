@@ -455,7 +455,8 @@ func test_a_tracer_with_one_end_seen_is_clipped_to_the_seen_tiles_within_a_quart
 		assert_int(_effects.line_count()).is_equal(2)
 		for line: int in 2:
 			var muzzle: Vector2 = _effects.line_from(line)
-			assert_float(muzzle.distance_to(_lifted(shooter))).is_equal_approx(31.0, 0.01)
+			var tip: Vector2 = EffectsRig.muzzle_of(_effects, shooter, base + axis * 3000, 0)
+			assert_vector(muzzle).is_equal_approx(tip, Vector2(0.05, 0.05))
 			var to: Vector2i = _ground_of(_effects.line_to(line))
 			assert_bool(_point_seen(to)).is_true()
 			assert_bool(_point_seen(to + axis * (STEP_MILLI + 2))).is_false()
@@ -479,7 +480,7 @@ func test_a_tracer_with_both_ends_seen_is_whole_and_so_is_one_in_the_dark_when_r
 	var from: Vector2 = _lifted(shooter)
 	var to: Vector2 = _lifted(target)
 	assert_vector(_effects.line_from(1)).is_equal_approx(
-		from + (to - from).limit_length(31.0), TOLERANCE
+		EffectsRig.muzzle_of(_effects, shooter, target, 0), TOLERANCE
 	)
 	assert_vector(_effects.line_to(1)).is_equal_approx(to, TOLERANCE)
 	# Revealed (the perf arena): every tracer is whole, in the dark too.
@@ -491,7 +492,7 @@ func test_a_tracer_with_both_ends_seen_is_whole_and_so_is_one_in_the_dark_when_r
 	var dark_from: Vector2 = _lifted(DARK)
 	var dark_to: Vector2 = _lifted(DARK + Vector2i(3000, 0))
 	assert_vector(_effects.line_from(1)).is_equal_approx(
-		dark_from + (dark_to - dark_from).limit_length(31.0), TOLERANCE
+		EffectsRig.muzzle_of(_effects, DARK, DARK + Vector2i(3000, 0), 0), TOLERANCE
 	)
 	assert_vector(_effects.line_to(1)).is_equal_approx(dark_to, TOLERANCE)
 

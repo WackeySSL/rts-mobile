@@ -29,11 +29,6 @@ const PAIRS: Array[Array] = [
 	[&"notch_design", &"notch_design_portrait"],
 	[&"review_phone", &"review_phone_portrait"],
 ]
-## Out of the battle walk's gate until their fix rows land (the lead, 2026-12-14; not a
-## known-failures list: each row puts its profiles back here). The proof doc reports them.
-## - `smallest_cut` (576 x 360 dp safe): the pinned full map overlaps the pill. Row P619a folds a
-##   pinned map with no room beside the pill, as an unpinned one folds.
-const BATTLE_OUT: Array[StringName] = [&"smallest_cut"]
 ## The parts of the table: a HUD node name, or "Drawer", "PauseMenu" (its buttons) and
 ## "EconomyCard".
 const ELEMENTS: Array[String] = [
@@ -87,13 +82,13 @@ func after_test() -> void:
 
 
 func test_the_battle_walk_holds_at_every_profile_both_ways() -> void:
-	for pair: Array in _battle_pairs():
+	for pair: Array in PAIRS:
 		await _walk(pair, HudWalk.walk_battle)
 	_report("battle walk")
 	for element: String in [
 		"EconomyPill", "RadarScope", "BuildButton", "CommandBar", "GroupColumn", "Drawer"
 	]:
-		for pair: Array in _battle_pairs():
+		for pair: Array in PAIRS:
 			for name: StringName in pair:
 				var why: String = "%s never seen at %s" % [element, name]
 				assert_bool(_was_seen(name, element)).override_failure_message(why).is_true()
@@ -130,14 +125,6 @@ func test_the_economy_card_holds_at_every_profile_both_ways() -> void:
 			await await_idle_frame()
 	_report("economy card")
 	assert_array(_problems).is_empty()
-
-
-func _battle_pairs() -> Array[Array]:
-	var pairs: Array[Array] = []
-	for pair: Array in PAIRS:
-		if not BATTLE_OUT.has(pair[0]):
-			pairs.append(pair)
-	return pairs
 
 
 func _walk(pair: Array, walk: Callable) -> void:

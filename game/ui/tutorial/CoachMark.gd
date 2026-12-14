@@ -134,6 +134,9 @@ var _modal_now: bool = false  ## The target is in a modal: the card's body takes
 ## The card stands over the modal's own text (no free room found): its plate stays opaque.
 var _opaque: bool = false
 var _stood_in: Rect2 = Rect2()  ## The dock `_dock_over_modal` gave the last layout.
+## The dock has room but leaves the prompt not one line (P619b): the card folds to its tab, as
+## where no dock has room, and opens over the HUD from the tab.
+var _lineless: bool = false
 var _lookup: GuideLookup = GuideLookup.new()
 var _recentre: bool = false  ## A beat began: the next look eases the camera to a subject.
 var _skip_near: bool = false  ## Skip stood too near a placement button: hidden meanwhile.
@@ -287,6 +290,8 @@ func card_rect() -> Rect2:
 ## The dock the card stands in (an empty rect: no room, the card is folded to its tab). Over a
 ## modal it is the room the card was laid in (the menu's free room, row 113).
 func dock_rect() -> Rect2:
+	if _lineless:
+		return Rect2()  # The dock leaves the prompt no line: the card is folded to its tab (P619b).
 	return _stood_in if _modal_now else _hud.dock
 
 
@@ -351,7 +356,7 @@ func dock_state() -> GuideHudDock:
 func _refresh_dock() -> bool:
 	var hud: HudState = director.hud if director != null else null
 	var aim: StrikeAim = director.strike_aim if director != null else null
-	var tall: float = float(settings.card_max_height_pct)
+	var tall: float = float(settings.height_pct(_safe_rect.size.y / _dp))
 	var wide: float = settings.card_max_width_dp
 	if not _hud.refresh(hud_root, hud, aim, _safe_rect, _dp, mirror, wide, tall, _ad_band):
 		return false
@@ -516,15 +521,21 @@ func _meets(ring: Rect2) -> bool:
 ## under the top row. Where the ring meets the card the card turns see-through and its body takes
 ## no touch (section 3); over a modal its body never takes one. Next, Skip and the tab always do.
 func _layout_card(ring: Rect2) -> void:
-	var roomy: bool = GuideDock.has_room(_hud.dock, _dp)
-	var slotted: bool = not roomy and _hud.tab_slot.has_area()
+	_fit.skip.visible = _first_card() and not _modal_now and not _skip_near  # The menu has Leave.
+	_lineless = (
+		not _modal_now
+		and GuideDock.has_room(_hud.dock, _dp)
+		and not _fit.fits_a_line(_hud.dock.size.x, _hud.dock.size.y, _dp, mirror, settings)
+	)
+	var roomy: bool = GuideDock.has_room(_hud.dock, _dp) and not _lineless
+	var slotted: bool = not roomy and (_lineless or _hud.tab_slot.has_area())
 	if _arm_open:
 		_arm_open = false
 		_open = roomy  # A new beat or a stall opens the card; with no room only the tab shows.
 	_tab.visible = roomy or slotted
 	var dock: Rect2 = _dock_over_modal(roomy)
 	_stood_in = dock
-	_tab.place(roomy, dock, _hud.tab_slot, mirror, _dp)
+	_tab.place(roomy or _lineless, _hud.dock if _lineless else dock, _hud.tab_slot, mirror, _dp)
 	_tab.show_open(_open)
 	var shown: bool = not _gap and (_open or not _tab.visible)
 	_card.visible = shown
@@ -566,7 +577,7 @@ func _layout_card(ring: Rect2) -> void:
 	):
 		_fit.next.visible = false  # Next shows over a modal only where it clears every button of it.
 	if not roomy:
-		_tab.place(false, _hud.dock, _hud.tab_slot, mirror, _dp)
+		_tab.place(_lineless, _hud.dock, _hud.tab_slot, mirror, _dp)  # Lineless: the dock's corner.
 
 
 ## The dock the card stands in over a modal (`GuideModalDock.dock_over_modal`); `_opaque` is set

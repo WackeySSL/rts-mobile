@@ -66,7 +66,8 @@ func test_the_looks_and_rows_are_the_pinned_data() -> void:
 	var settings: LifeSettings = load("res://data/life_settings.tres") as LifeSettings
 	assert_that(settings.muzzle_halo).is_equal(Vector3(1.6, 0.8, 0.25))
 	assert_that(settings.muzzle_core).is_equal(Vector3(0.7, 0.6, 1.0))
-	assert_float(settings.muzzle_back_px[&"tank_cannon"]).is_equal(15.0)
+	assert_dict(settings.muzzle_back_px).is_empty()  # P896: the tip is the muzzle point itself.
+	assert_float(settings.muzzle_back_default_px).is_equal(0.0)
 	assert_that(settings.impact_flash_halo).is_equal(Vector2(1.0, 0.8))
 	assert_that(settings.impact_flash_core).is_equal(Vector2(0.5, 1.0))
 	assert_float(settings.impact_flash_scale).is_equal(0.45)
@@ -76,8 +77,8 @@ func test_the_looks_and_rows_are_the_pinned_data() -> void:
 
 
 func test_the_cores_base_is_on_the_barrel_tip_of_each_weapon() -> void:
-	# The tip is the old star's reach (`muzzle_px`) less `muzzle_back_px`, along the heading, at
-	# the weapon's muzzle height: within 1 px.
+	# The tip is the muzzle point (`Muzzle.point`, P896) less `muzzle_back_px` along the heading:
+	# within 1 px.
 	for weapon_id: StringName in [&"tank_cannon", &"breaker_rocket", &"arcline_gun", &"rifle"]:
 		_runner.snapshot.tick += 60
 		_now_ms = 0
@@ -85,9 +86,17 @@ func test_the_cores_base_is_on_the_barrel_tip_of_each_weapon() -> void:
 		var lift: Vector2 = Vector2(0.0, -SpriteLift.MUZZLE_PX[weapon_id])
 		var from_px: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y) + lift
 		var to_px: Vector2 = IsoProjection.ground_to_px(FAR.x, FAR.y) + lift
-		var along: Vector2 = (to_px - from_px).normalized()
-		var reach: float = _layer.muzzle_px[weapon_id] - Rig.muzzle_back(_layer, weapon_id)
-		var tip: Vector2 = from_px + along * reach
+		var muzzle: Vector2 = Muzzle.point(
+			AT.x,
+			AT.y,
+			FAR.x,
+			FAR.y,
+			Muzzle.barrel(_layer.life, &"", SpriteLift.MUZZLE_PX[weapon_id]),
+			Vector2.ZERO,
+			0.0
+		)
+		var along: Vector2 = (to_px - muzzle).normalized()
+		var tip: Vector2 = muzzle - along * Rig.muzzle_back(_layer, weapon_id)
 		var note: String = String(weapon_id)
 		var core: Vector2 = _layer.flashes.origin(1)
 		assert_float(core.distance_to(tip)).override_failure_message(note).is_less(1.0)

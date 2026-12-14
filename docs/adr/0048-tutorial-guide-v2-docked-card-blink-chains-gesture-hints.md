@@ -844,3 +844,19 @@ The PR numbers are the squash subjects' `(#NNN)` on `main` at 555f6b58.
 - P560's new-player gate on Michael's phone runs after P596, so the new guide is judged (plan risk 9).
 - The `touch-ui-rules` "Tutorial guide" paragraph (§12): drafted in `docs/plans/2026-11-27-touch-ui-rules-tutorial-guide-draft.md`; the skill changes only after Michael's yes.
 - Closed: P593b-2's open item (the guide did not count the card's buttons as hiding the field) was closed by P593b-3 (#694).
+
+## Note (2026-12-14, P619b): the smallest phones
+Michael 2026-12-14 ("guide-kort 60 % og rulning ok"). This note changes §1, §3 and the P588
+refinement above ("no prompt scrolls") for short screens only:
+- **Height cap.** Below 400 dp of safe height, the card may take 60 % of the safe height instead
+  of 45 %. The values are `card_max_height_short_pct` and `card_short_below_dp` in
+  `data/tutorial/guide_settings.tres`. Elsewhere 45 % stands.
+- **Scrolling.** Below 400 dp of safe height, the prompt may scroll inside its card. On every other
+  screen the sweep still fails any prompt that scrolls.
+- **Robustness, on every screen:**
+  - the card never stands outside its dock: the prompt's area gives way;
+  - where the dock would leave the prompt not one line, the card folds to its tab in the dock's
+    corner and opens over the HUD from it, as where no dock has room;
+  - upright, the card stays above the open drawer's close handle.
+- **Gate.** The coach-mark sweep gates the 640 x 360 dp phone, turned and with its camera
+  cutout. It may scroll there, and those states are counted (`docs/proof/p619-ui-restyle-proof.md`).

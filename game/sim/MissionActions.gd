@@ -197,3 +197,21 @@ static func _target_x(record: PackedInt32Array, at: int) -> int:
 
 static func _target_y(record: PackedInt32Array, at: int) -> int:
 	return record[at + MissionLoad.Act.TARGET_Y] * World.MILLI_PER_TILE + World.TILE_CENTRE
+
+
+## The win's bonus close (Mission's header, P892): each ACTIVE BONUS of a NOT_PRIMARY kind is
+## checked once more, then DONE unless that check failed it. No allocation.
+static func close_bonuses(world: World) -> void:
+	var states: PackedInt32Array = world.mission_obj_state
+	var record: PackedInt32Array = world.mission_objectives
+	for objective: int in states.size():
+		var at: int = objective * Mission.OBJ
+		if (
+			states[objective] != MissionObjectiveDef.State.ACTIVE
+			or record[at + MissionLoad.Obj.ROLE] != MissionObjectiveDef.Role.BONUS
+			or not MissionRules.NOT_PRIMARY_KINDS.has(record[at + MissionLoad.Obj.KIND])
+		):
+			continue
+		Mission.check_objective(world, objective)
+		if world.mission_obj_state[objective] == MissionObjectiveDef.State.ACTIVE:
+			world.mission_obj_state[objective] = MissionObjectiveDef.State.DONE
