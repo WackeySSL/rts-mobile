@@ -69,6 +69,8 @@ var focuses: int = 0
 var assembly: AiAssembly = AiAssembly.new()
 var press: AiPress = AiPress.new()
 ## The wave's siege (AI2b), made in `create`.
+## The all-in's batches (P895), made in `create`.
+var batch: AiAllInBatch = null
 var siege: AiSiege = AiSiege.new()
 
 ## Joiners no order has named yet (ascending), and scratch lists kept between runs.
@@ -123,6 +125,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army._unseen.shift_tiles = maxi(def.unseen_hit_shift_tiles, 0)
 	army._stall = AiStall.create(def)
 	army.assembly = AiAssembly.create(level)
+	army.batch = AiAllInBatch.create(level)
 	army.press = AiPress.create(level)
 	army.siege = AiSiege.create(level)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
@@ -563,9 +566,11 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var home: PackedInt32Array = _members(memory, true)
 	if (
 		not home.is_empty()
+		and batch.ready(view, home)  # P895: in batches, not unit by unit.
 		and _order(view, memory, out, home, goal, AiMemory.Owner.ARMY, _at(goal))
 	):
 		_join_wave(memory, true)
+		batch.sent(view)
 
 
 ## Whether the wave is beaten (its value is under `retreat_percent` of its launch value, or the

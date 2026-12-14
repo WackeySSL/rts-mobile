@@ -41,6 +41,8 @@ func _plain(level: String) -> AiDifficultyDef:
 	plain.press_trade_percent = 0
 	plain.recall_wave_percent = 0
 	plain.siege_radius_tiles = 0
+	plain.all_in_batch_value = 0  # P895: the all-in joins unit by unit, as the suites expect.
+	plain.all_in_batch_ticks = 0
 	return plain
 
 

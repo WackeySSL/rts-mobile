@@ -18,6 +18,9 @@ wave_first_strength = 7000
 wave_growth_percent = 30
 wave_jitter_ticks = 150
 all_in_tick = 8100
+; P895 starting values for the balance run, no source yet.
+all_in_batch_value = 4000
+all_in_batch_ticks = 300
 retreat_percent = 50
 retreat_ratio_percent = 300
 unit_retreat_hp_percent = 30

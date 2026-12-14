@@ -19,6 +19,9 @@ wave_growth_percent = 10
 wave_max_value = 5000
 wave_jitter_ticks = 450
 all_in_tick = 12600
+; P895: Easy's all-in stays unit by unit.
+all_in_batch_value = 0
+all_in_batch_ticks = 0
 retreat_percent = 0
 retreat_ratio_percent = 0
 unit_retreat_hp_percent = 0

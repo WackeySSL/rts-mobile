@@ -47,6 +47,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
 	"rebuild_hq": 0,  # P867, so the frozen files never rebuild.
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
+	"all_in_batch_value": 0,  # P895, so the frozen files join the all-in as before.
+	"all_in_batch_ticks": 0,  # P895.
 }
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
