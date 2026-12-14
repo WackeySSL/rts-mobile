@@ -4,7 +4,9 @@ extends GdUnitTestSuite
 ## later is covered at once), at the six sizes of ADR 0015 section 6 and the two small real phones,
 ## the real HUD in the state the beat expects:
 ## - the card is inside the dock and on no `HudCorners` part but the economy card (and covers no
-##   visible, enabled HUD button of its own), and not the tile a TILE beat points at;
+##   visible, enabled HUD button of its own), and not the tile a TILE beat points at; a part counts
+##   only while the player can see it (P619c, `support/hud_parts_seen.gd`: none under the pause
+##   menu's fade);
 ## - the prompt fits the dock's height cap without scrolling, at every size and in every beat;
 ## - the card stands 16 dp from an ad band;
 ## - where the card covers the beat's control (a modal's button, the ghost's check mark) it is
@@ -25,6 +27,7 @@ const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
+const HudPartsSeen: GDScript = preload("res://tests/ui/tutorial/support/hud_parts_seen.gd")
 const LESSON_DIR: String = "res://data/tutorial/"
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const OVERLAP_PX2: float = 4.0  ## Less area than this is rounding, not a covered button.
@@ -575,7 +578,10 @@ func _read_parts() -> void:
 	)
 	dock_shown.bar_width = shown.bar_width
 	dock_shown.pill_width = pill.size.x / dp
-	_parts_now = GuideDock.hud_for_dock(_safe(), portrait, dp, false, dock_shown)
+	# A part counts only while the player can see it (P619c): none under the pause menu's fade.
+	_parts_now = HudPartsSeen.seen(
+		_layer, GuideDock.hud_for_dock(_safe(), portrait, dp, false, dock_shown)
+	)
 
 
 func _safe() -> Rect2:
