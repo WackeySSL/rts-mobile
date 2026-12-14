@@ -234,11 +234,25 @@ func test_a_damaged_building_shows_its_bar_all_the_time_and_a_full_one_does_not(
 	assert_array(_bar_rows()).is_equal([4])
 
 
-## A site's hp rises as it is built, so a site under its max hp keeps the selected-or-hit rule.
+## A site's hp rises as it is built, so a site under its max hp keeps the selected-or-hit rule:
+## not hit and not selected, it shows no bar at any point of its rise; a hit shows it for 3 s.
 func test_a_site_under_its_max_hp_shows_no_bar_unless_hit() -> void:
 	var snap: MatchSnapshot = _runner.snapshot
-	snap.build_left[1] = 100
-	snap.hp[1] = snap.type_max_hp[snap.type_index[1]] / 10
+	var max_hp: int = snap.type_max_hp[snap.type_index[1]]
+	snap.build_left[1] = 100  # A site at 10 %, as one starts (the rig's row began at full hp, so
+	_hit([1], max_hp - max_hp / 10)  # the start reads as a hit: the steps below wait past it).
+	for percent: int in [10, 40, 70, 99]:
+		_units.sync_rows()
+		snap.hp[1] = max_hp * percent / 100
+		_units._note_hits(snap)
+		_now_ms += 4000  # Past the window of the last hit: only a rising hp, which is none.
+		_frame()
+		assert_int(_bars.bar_count()).override_failure_message("%d %%" % percent).is_equal(0)
+	_now_ms = 50000
+	_hit([1], 1)  # A hit while it is built: the bar for 3 s, as for any building.
+	_frame()
+	assert_array(_bar_rows()).is_equal([1])
+	_now_ms = 53001
 	_frame()
 	assert_int(_bars.bar_count()).is_equal(0)
 	snap.build_left[1] = 0  # Complete, still under its max: the P890 rule.
