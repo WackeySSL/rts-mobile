@@ -56,13 +56,11 @@ func test_a_rifle_shot_draws_a_tracer_from_the_muzzle_point_to_the_targets_posit
 	var from_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y) + lift
 	var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y) + lift
 	assert_int(_layer.line_count()).is_equal(2)  # The outline pass, then the colour pass.
+	var expected: Vector2 = Rig.muzzle_of(_layer, shooter, target, _weapon(&"rifle"))
 	for index: int in 2:
-		var muzzle: Vector2 = _layer.line_from(index)
-		# 13 world px from the shooter, on the segment to the target, which the line ends at.
-		assert_float(muzzle.distance_to(from_px)).is_equal_approx(13.0, 0.001)
-		assert_float((to_px - from_px).cross(muzzle - from_px)).is_equal_approx(0.0, 0.01)
-		assert_float((to_px - from_px).dot(muzzle - from_px)).is_greater(0.0)
-		assert_vector(muzzle).is_equal_approx(from_px + (to_px - from_px).normalized() * 13.0, TOL)
+		# The muzzle point (P896: the barrel's tip, not a reach in px), the line ending at the target.
+		assert_vector(_layer.line_from(index)).is_equal_approx(expected, TOL)
+		assert_float((to_px - from_px).dot(expected - from_px)).is_greater(0.0)
 		assert_vector(_layer.line_to(index)).is_equal(to_px)
 	assert_that(_layer.line_color(0)).is_equal(EDGE)
 	assert_that(_layer.line_color(1)).is_equal(TRACER)
@@ -114,7 +112,6 @@ func test_a_shot_of_a_projectile_weapon_draws_only_a_flash_out_at_its_muzzle() -
 	}
 	for weapon_id: StringName in cases:
 		var lift: Vector2 = Vector2(0.0, -MUZZLE_LIFT[weapon_id])
-		var from_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y) + lift
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_tick_with(Rig.shot(shooter, target, _weapon(weapon_id)))
@@ -130,9 +127,9 @@ func test_a_shot_of_a_projectile_weapon_draws_only_a_flash_out_at_its_muzzle() -
 		# centred a share of the core's length ahead of it.
 		var tip: Vector2 = _layer.flashes.origin(1)
 		var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y) + lift
-		var along: Vector2 = (to_px - from_px).normalized()
-		var reach: float = cases[weapon_id].y - Rig.muzzle_back(_layer, weapon_id)
-		assert_vector(tip).is_equal_approx(from_px + along * reach, TOL)
+		var muzzle: Vector2 = Rig.muzzle_of(_layer, shooter, target, _weapon(weapon_id))
+		var along: Vector2 = (to_px - muzzle).normalized()
+		assert_vector(tip).is_equal_approx(muzzle - along * Rig.muzzle_back(_layer, weapon_id), TOL)
 		var ahead: float = halo / _layer.life.muzzle_halo.x * _layer.life.muzzle_core.x
 		ahead *= _layer.life.muzzle_halo.z
 		assert_vector(_layer.flashes.origin(0)).is_equal_approx(tip + along * ahead, TOL)
@@ -169,15 +166,15 @@ func test_a_target_nearer_than_the_muzzle_leaves_the_muzzle_on_the_target() -> v
 	_tick_with(Rig.shot(shooter, target, _weapon(&"rifle")))
 	var to_px: Vector2 = IsoProjection.ground_to_px(target.x, target.y)
 	to_px.y -= MUZZLE_LIFT[&"rifle"]
-	assert_vector(_layer.line_from(1)).is_equal_approx(to_px, TOL)
+	assert_vector(_layer.line_from(1)).is_equal_approx(
+		Rig.muzzle_of(_layer, shooter, target, _weapon(&"rifle")), TOL
+	)
 	assert_vector(_layer.line_to(1)).is_equal(to_px)
 	_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 	_now_ms = 0
 	_tick_with(Rig.shot(shooter, shooter, _weapon(&"tank_cannon")))  # On top of each other.
-	var on_shooter: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y)
-	on_shooter.y -= MUZZLE_LIFT[&"tank_cannon"]
-	var back: float = Rig.muzzle_back(_layer, &"tank_cannon")
-	assert_vector(_layer.flashes.origin(1)).is_equal_approx(on_shooter - Vector2(back, 0.0), TOL)
+	var on_shooter: Vector2 = Rig.muzzle_of(_layer, shooter, shooter, _weapon(&"tank_cannon"))
+	assert_vector(_layer.flashes.origin(1)).is_equal_approx(on_shooter, TOL)  # No back: P896.
 
 
 func test_an_impact_draws_a_puff_where_the_shell_came_down() -> void:
@@ -599,13 +596,11 @@ func _tick_with(events: PackedInt32Array) -> void:
 	_layer._process(0.0)
 
 
-## Where the flash of a cannon shot from `shooter` at the point 8 tiles south of it stands: 31 px
-## out from the shooter's muzzle on the screen, towards the target's.
+## Where the flash of a cannon shot from `shooter` at the point 8 tiles south of it stands: the
+## muzzle point of its type (`Muzzle`, P896).
 func _cannon_muzzle(shooter: Vector2i) -> Vector2:
-	var lift: Vector2 = Vector2(0.0, -MUZZLE_LIFT[&"tank_cannon"])
-	var from_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y) + lift
-	var to_px: Vector2 = IsoProjection.ground_to_px(shooter.x, shooter.y + 8000) + lift
-	return from_px + (to_px - from_px).limit_length(31.0)
+	var at: Vector2i = Vector2i(shooter.x, shooter.y + 8000)
+	return Rig.muzzle_of(_layer, shooter, at, _weapon(&"tank_cannon"))
 
 
 func _weapon(weapon_id: StringName) -> int:

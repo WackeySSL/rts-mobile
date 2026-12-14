@@ -7,7 +7,7 @@ extends Node
 ##     -- --out=<dir>
 ## The shots (`specs()`): four beats at each of the six sizes, one more with Reduced effects on, and
 ## `support/mine` on the Web phone of 2400x912, where the truck stands under the card's Next and the
-## hand drags it clear.
+## hand drags it clear, and `basics/welcome` on the smallest phone sideways (P619b).
 ## It needs a checkout: the rig, the fixtures and gdUnit4's suite node (which the rig takes for its
 ## frames and its window) are loaded by path at run time, never preloaded, because the export
 ## filter leaves `tests/` and `addons/gdUnit4/` out. The PNGs go to `--out` and are never committed.
@@ -32,6 +32,10 @@ const BEATS: Array[Dictionary] = [
 const REDUCED_PAIR: String = "basics/attack"
 const WEB_PHONE_SMALL: StringName = &"web_phone_small"
 const MINE_PAIR: String = "support/mine"
+## The smallest phone held sideways, 640 x 360 dp with and without its cutout (P619b), with the
+## welcome beat of Basics, whose card is the tallest there.
+const SMALL_PAIR: String = "basics/welcome"
+const SMALL_PROFILES: Array[StringName] = [&"smallest", &"smallest_cut"]
 ## Frames the hand may take to come to a pose that shows (its loop rests between taps).
 const HAND_FRAMES: int = 240
 const SETTLE_FRAMES: int = 8
@@ -61,6 +65,11 @@ static func specs() -> Array[Dictionary]:
 	list.append(_spec(REDUCED_PAIR, all[0], true, true))
 	var web: Vector2i = profiles.by_name(WEB_PHONE_SMALL).window_size
 	list.append(_spec(MINE_PAIR, web, false, false))
+	for name: StringName in SMALL_PROFILES:
+		var small: Dictionary = _spec(SMALL_PAIR, profiles.by_name(name).window_size, false, false)
+		small["file"] = "%s-%s.png" % [SMALL_PAIR.replace("/", "-"), name]
+		small["profile"] = name
+		list.append(small)
 	return list
 
 
@@ -120,6 +129,8 @@ func _shoot(spec: Dictionary) -> void:
 	var lesson: TutorialLessonDef = load("%s%s.tres" % [LESSON_DIR, pair.get_slice("/", 0)])
 	var beat: TutorialBeatDef = _beat_of(lesson, pair.get_slice("/", 1))
 	var profile: UiMetrics = _rig.profile_of(spec["size"])
+	if spec.has("profile"):
+		profile = _profiles.by_name(spec["profile"])
 	if beat == null or profile == null:
 		_failures.append("%s: no beat or no profile for %s" % [spec["file"], spec["size"]])
 		return

@@ -253,6 +253,14 @@ ACTIVE, DONE or FAILED plus one progress int. The kinds (the first ten from revi
   and marks the other players defeated on that tick; a loss writes the enemy (player 2) as the
   winner. From then on every Command is dropped, as today. `MatchSummary` and the result screen
   read the outcome as for a skirmish.
+- **The bonuses at a win** (P892, 2026-12-14): `KEEP_GROUP` and `UNSEEN` can only fail, so as a
+  BONUS they would stay ACTIVE to the end and the bonus star could never be earned. At a win (the
+  end test, a trigger's END win, or `Outcome.run` making the local player the winner)
+  `MissionActions.close_bonuses` checks each ACTIVE BONUS of those kinds once more on that tick and
+  makes it DONE when it still holds; one that fails on that check is FAILED. A loss leaves them as
+  they are. `TIME_LIMIT` and `AREA_LOST` are FAIL-only (§4 data rule), so no other bonus kind is
+  left open at a win for this reason; a bonus that completes by its own rule and is not done stays
+  ACTIVE (missed).
 - **Every number** (ticks, counts, credits, reaches) is in the mission's `.tres` (CLAUDE.md rule
   5).
 
@@ -537,6 +545,8 @@ marks.
   win within `par_ticks` on a try without the retry bonus. Stars are worked out Node-side from the
   end snapshot (objective states and the tick) and the `MissionDef`; they are not sim state. The
   best result per mission is kept.
+  (P892, 2026-12-14: a held `KEEP_GROUP` or `UNSEEN` bonus is DONE in the end snapshot, §4 "The
+  bonuses at a win", so `bonus_done` and the second star read it without a meta or UI rule.)
 - **Save:** a new section `missions`, owned by `Progression` through a `MissionProgress` class
   (the pattern of ADR 0054 §4): `format` 1, `stars` (mission id -> best stars 0-3), `best_ticks`
   (mission id -> fastest win), `paid` (mission ids whose first win paid), `stars_paid` (mission

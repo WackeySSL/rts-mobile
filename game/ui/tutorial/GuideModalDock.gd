@@ -88,7 +88,8 @@ static func free_dock(
 	if band.has_area():
 		taken.append(band.grow(8.0 * dp))
 	var cap: Vector2 = Vector2(
-		settings.card_max_width_dp * dp, safe_rect.size.y * settings.card_max_height_pct / 100.0
+		settings.card_max_width_dp * dp,
+		safe_rect.size.y * settings.height_pct(safe_rect.size.y / dp) / 100.0
 	)
 	var least: Vector2 = Vector2.ONE * GuideDock.MIN_DP * dp
 	var free: Rect2 = GuideFreeRect.find(safe_rect, taken, 8.0 * dp, cap, least, mirror)
