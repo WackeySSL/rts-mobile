@@ -132,11 +132,7 @@ func place() -> void:
 		safe, HudLayout.is_portrait(), dp, false, shown
 	)
 	var map: Rect2 = rects[HudCorners.MAP]
-	if shown.aim and visible and rects.has(HudCorners.PILL):
-		var pill_rect: Rect2 = rects[HudCorners.PILL]
-		var room: float = UiScale.dp(HudCorners.GAP_DP) - 0.5
-		if map.position.y < pill_rect.end.y and map.position.x < pill_rect.end.x + room:
-			feed.state.close.call_deferred(HudState.Unfold.RADAR)  # No room beside the pill.
+	_beside_pill(map, rects, safe, dp)
 	position = map.position
 	size = map.size
 	_head.position = rects[HudCorners.MAP_HEAD].position - map.position
@@ -144,6 +140,25 @@ func place() -> void:
 	if minimap != null:
 		minimap.position = rects[HudCorners.MAP_BOX].position - map.position
 		minimap.size = rects[HudCorners.MAP_BOX].size
+
+
+## Where the open map stands in the pill's row, the pill narrows to end a gap short of it (P619a,
+## Michael 2026-12-14: its readings step out, its corner and height stay), pinned or not, in the
+## aim or not. Only where even the pill's least width (its content without the readings) leaves no
+## gap does the map fold, as the aim's map did before. Folded, the pill takes its room back.
+func _beside_pill(map: Rect2, rects: Dictionary[StringName, Rect2], safe: Rect2, dp: float) -> void:
+	if pill == null:
+		return
+	var pill_rect: Rect2 = rects.get(HudCorners.PILL, Rect2())
+	if not visible or not pill_rect.has_area() or map.position.y >= pill_rect.end.y:
+		pill.give_way(0.0)
+		return
+	var room_px: float = map.position.x - safe.position.x - UiScale.dp(HudCorners.GAP_DP)
+	if room_px + 0.5 < pill.get_combined_minimum_size().x:
+		pill.give_way(0.0)
+		feed.state.close.call_deferred(HudState.Unfold.RADAR)  # No room beside the pill.
+		return
+	pill.give_way(room_px / dp)
 
 
 ## A press on the map or its head starts a finger's count; its lift starts the count over. The
@@ -182,6 +197,8 @@ func _sync() -> void:
 	if not visible:
 		_fingers.clear()
 		set_process(false)
+		if pill != null:
+			pill.give_way(0.0)  # The folded map gives the pill its room back (P619a).
 	if visible:
 		place()  # An opening during an aim finds out at once whether it fits.
 	_pin.icon = load(ICON_ART % ("glyph_pin" if state.pinned else "glyph_pin_off"))
