@@ -66,11 +66,28 @@ func test_joiners_go_anyway_once_the_batch_ticks_have_passed() -> void:
 	# The clock starts again at the batch: the next joiner waits its own 450 ticks.
 	var next: int = _tank(9500, 10500)
 	_settle()
+	_think(ALL_IN + 480)
+	assert_array(_with(next)).is_empty()
 	_think(ALL_IN + 900)
 	assert_array(_with(next)).is_empty()
 	_think(ALL_IN + 915)
 	assert_array(_with(next)[0].unit_ids).is_equal(PackedInt32Array([next]))
 	assert_int(_army.batch.batches).is_equal(2)
+
+
+func test_with_no_batch_value_only_the_ticks_release_a_batch() -> void:
+	_arm_batches(0, 450)
+	_target_at()
+	_settle()
+	_think(ALL_IN)
+	var late: int = _tank()
+	_settle()
+	_think(ALL_IN + 15)
+	assert_array(_with(late)).is_empty()  # A value of 0 releases nothing on its own.
+	_think(ALL_IN + 450)
+	assert_array(_with(late)).is_empty()
+	_think(ALL_IN + 465)
+	assert_array(_with(late)[0].unit_ids).is_equal(PackedInt32Array([late]))
 
 
 func test_the_value_releases_a_batch_before_the_ticks_do() -> void:
