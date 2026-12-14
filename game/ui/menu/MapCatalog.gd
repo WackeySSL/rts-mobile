@@ -20,6 +20,11 @@ const KEY_OPPONENT: StringName = &"opponent_side"
 const DEFAULT_PATH: String = "res://data/maps/catalog.tres"
 
 @export var entries: Array[Dictionary] = []
+## The map sizes the MAP picker offers (P698), ids of `MapSelect.SIZES_IDS` in that order, and the
+## one a fresh screen starts on. Michael, 2026-12-14: MEDIUM and LARGE (56 and 64) only; SMALL (48)
+## comes back here, in data, once the AI copes with small maps (row P697b).
+@export var size_ids: Array[StringName] = [&"medium", &"large"]
+@export var default_size: StringName = &"medium"
 
 
 ## The ids of the maps, in order.

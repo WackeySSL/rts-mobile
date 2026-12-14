@@ -3,6 +3,7 @@ extends Node
 ## seeds, and of the MAP picker with its SIZE row, for Michael's look gate. Not part of the game.
 ##   xvfb-run -a -s "-screen 0 WxHx24" godot --rendering-driver opengl3 --resolution WxH --path . \
 ##     res://tools/capture/skirmish_capture.tscn -- --out=<dir> --tag=<name>
+## `--profile=<UiProfiles name>` lays it out as that phone (run at the profile's window size).
 ## Writes `<name>_<map>_<seed>.png` per landscape and seed, `<name>_picker.png` (MEDIUM) and
 ## `<name>_picker_large.png`. The rank stub (every map open) and the Play level stub are loaded
 ## by path at run time, never preloaded: the export filter leaves `tests/` out. The PNGs are never
@@ -10,12 +11,14 @@ extends Node
 
 const FAKE_RANK: String = "res://tests/ui/support/fake_rank_progression.gd"
 const PLAY_STUB: String = "res://tests/ui/menu/support/play_level_stub.gd"
+const PROFILES: String = "res://tests/support/ui_profiles.gd"
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SEEDS: Array[int] = [1234, 98765]
 const SETTLE_FRAMES: int = 12
 
 var _out: String = ""
 var _tag: String = ""
+var _profile: String = ""  ## A `UiProfiles` name (e.g. smallest_cut): its scale and safe area.
 
 
 func _ready() -> void:
@@ -24,6 +27,8 @@ func _ready() -> void:
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--tag="):
 			_tag = arg.trim_prefix("--tag=")
+		elif arg.begins_with("--profile="):
+			_profile = arg.trim_prefix("--profile=")
 	if _out.is_empty():
 		# Opened without --out (the scene scan instantiates every scene): it does nothing.
 		print("skirmish_capture: pass --out=<dir> after -- to save the shots")
@@ -33,6 +38,9 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if not _profile.is_empty():
+		var metrics: UiMetrics = (load(PROFILES) as GDScript).call(&"by_name", StringName(_profile))
+		UiScale.set_override(metrics)
 	var rank: Node = (load(FAKE_RANK) as GDScript).new()
 	rank.set("rank_now", 99)
 	var menu: Control = (load(MENU_SCENE) as PackedScene).instantiate()

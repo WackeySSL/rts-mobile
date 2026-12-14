@@ -20,9 +20,10 @@ extends MenuScreen
 ## flow's `seed_source`, outside the sim), the picture shows the map of that seed for the chosen
 ## landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec goes into the
 ## `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). Under the picture stand the map
-## code (`MapCode`, to show and share) and NEW MAP, which draws a fresh seed. The map's size
-## (SMALL, MEDIUM, LARGE: the preset's three sizes, MEDIUM first) is chosen in the MAP picker's
-## SIZE row, and the summary line names it (P698, the lead's option A: no fourth stepper row). A
+## code (`MapCode`, to show and share) and NEW MAP, which draws a fresh seed. The map's size is
+## chosen in the MAP picker's SIZE row from the catalog's `size_ids` (Michael, 2026-12-14: MEDIUM
+## and LARGE, 56 and 64; SMALL, 48, waits for row P697b), and the summary line names it (P698, the
+## lead's option A: no fourth stepper row). A
 ## seed whose map is refused is passed over for the next one (`usable_spec`, at most `SEED_TRIES`);
 ## a landscape with no preset, or no usable seed in reach, starts the template's own map.
 
@@ -55,7 +56,8 @@ const FOSSIL: StringName = &"fossil"
 const RENEW: StringName = &"renew"
 const SIDES: Array[StringName] = [FOSSIL, RENEW]
 const LEVELS: Array[StringName] = [&"easy", &"normal", &"hard"]
-## The map sizes, in the order of a preset's `sizes` (ADR 0055 question 10 A: 48, 56, 64).
+## The map sizes, in the order of a preset's `sizes` (ADR 0055 question 10 A: 48, 56, 64); the
+## catalog's `size_ids` says which the MAP picker offers.
 const SIZES_IDS: Array[StringName] = [&"small", &"medium", &"large"]
 const SIZE_TEXT: Dictionary[StringName, StringName] = {
 	&"small": MapSelectText.SIZE_SMALL,
@@ -84,7 +86,7 @@ var offer: StartCreditsOffer
 var map_id: StringName = &""
 var side: StringName = FOSSIL
 var level: StringName = &"normal"
-var map_size: StringName = &"medium"  ## One of `SIZES_IDS`.
+var map_size: StringName = &"medium"  ## One of the catalog's `size_ids`.
 
 var _progression: ProgressionScript
 var _flow: FlowScript
@@ -118,6 +120,10 @@ func _ready() -> void:
 		_map_seed = int(_flow.seed_source.call()) & MapCode.SEED_MAX
 	if catalog == null:
 		catalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	if offered_sizes().has(catalog.default_size):
+		map_size = catalog.default_size
+	elif not offered_sizes().is_empty():
+		map_size = offered_sizes()[0]
 	_body = BoxContainer.new()
 	column.add_child(_body)
 	_left = VBoxContainer.new()
@@ -202,6 +208,15 @@ static func make_setup(
 ## skirmishes are off, or when the choice has no preset or no usable seed: the template's map then.
 func map_spec() -> MapSpec:
 	return _spec
+
+
+## The sizes the MAP picker offers: the catalog's `size_ids` that are known sizes.
+func offered_sizes() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in catalog.size_ids:
+		if SIZES_IDS.has(id):
+			out.append(id)
+	return out
 
 
 ## The size the choice makes, in tiles (0 when the landscape has no preset).
@@ -340,7 +355,7 @@ func _open_picker(key: StringName) -> void:
 	picker.picked.connect(_on_picked.bind(key, stack))
 	if key == &"map":
 		picker.choices_caption = tr(MapSelectText.CAP_SIZE)
-		for id: StringName in SIZES_IDS:
+		for id: StringName in offered_sizes():
 			picker.choices.append(SkirmishPicker.Option.make(id, tr(SIZE_TEXT[id])))
 		picker.choice = map_size
 		picker.chose.connect(_on_size.bind(picker))

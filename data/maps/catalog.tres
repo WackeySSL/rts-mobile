@@ -65,3 +65,5 @@ entries = Array[Dictionary]([{
 }],
 &"title": "High Ground"
 }])
+size_ids = Array[StringName]([&"medium", &"large"])
+default_size = &"medium"

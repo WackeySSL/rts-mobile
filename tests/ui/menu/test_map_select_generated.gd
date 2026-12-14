@@ -97,9 +97,10 @@ func test_new_map_draws_a_fresh_seed_and_start_plays_it() -> void:
 func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> void:
 	await _open(UiProfiles.smallest_phone()[&"smallest"])
 	var picker: SkirmishPicker = await _tap_value(&"map")
-	assert_array(picker.choice_buttons.keys()).is_equal(MapSelect.SIZES_IDS)
+	# Michael, 2026-12-14: MEDIUM and LARGE only (SMALL waits for row P697b), from the data.
+	assert_array(picker.choice_buttons.keys()).is_equal([&"medium", &"large"])
 	assert_str(picker.choice_buttons[&"medium"].text).is_equal("✓ MEDIUM")
-	assert_str(picker.choice_buttons[&"small"].text).is_equal("SMALL")
+	assert_str(picker.choice_buttons[&"large"].text).is_equal("LARGE")
 	assert_str(picker.choice_buttons[&"medium"].theme_type_variation).is_equal("MenuItemOn")
 	var picture: Texture2D = picker._arts[&"kestrel_flats"].texture
 	picker.choice_buttons[&"large"].pressed.emit()
@@ -111,8 +112,8 @@ func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> v
 	assert_object(picker._arts[&"kestrel_flats"].texture).is_not_same(picture)
 	assert_int(_screen.map_spec().size).is_equal(64)
 	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · LARGE · NORMAL")
-	picker.choice_buttons[&"small"].pressed.emit()
-	assert_int(_screen.map_spec().size).is_equal(48)
+	picker.choice_buttons[&"medium"].pressed.emit()
+	assert_int(_screen.map_spec().size).is_equal(56)
 	assert_int(_screen.map_spec().map_seed).is_equal(31)  # The size keeps the seed.
 	# Every size button is a full touch target inside the safe area.
 	var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
@@ -128,6 +129,24 @@ func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> v
 		assert_bool(other.choice_buttons.is_empty()).is_true()
 		_stack.pop()
 		await _settle()
+
+
+func test_the_offered_sizes_and_the_first_one_come_from_the_catalog_data() -> void:
+	var shipped: MapCatalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
+	assert_array(shipped.size_ids).is_equal([&"medium", &"large"])
+	assert_str(String(shipped.default_size)).is_equal("medium")
+	# SMALL comes back by data alone: a catalog that lists it offers it, and its default leads.
+	var catalog: MapCatalog = shipped.duplicate() as MapCatalog
+	catalog.size_ids = [&"small", &"medium", &"large", &"huge"]
+	catalog.default_size = &"large"
+	await _open(UiProfiles.all()[&"desktop"], catalog)
+	assert_array(_screen.offered_sizes()).is_equal(MapSelect.SIZES_IDS)  # An unknown id is left out.
+	assert_str(String(_screen.map_size)).is_equal("large")
+	assert_int(_screen.map_spec().size).is_equal(64)
+	var picker: SkirmishPicker = await _tap_value(&"map")
+	assert_array(picker.choice_buttons.keys()).is_equal(MapSelect.SIZES_IDS)
+	picker.choice_buttons[&"small"].pressed.emit()
+	assert_int(_screen.map_spec().size).is_equal(48)
 
 
 func test_the_size_words_come_from_the_presets_sizes() -> void:
