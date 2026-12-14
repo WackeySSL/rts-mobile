@@ -33,14 +33,7 @@ const PAIRS: Array[Array] = [
 ## known-failures list: each row puts its profiles back here). The proof doc reports them.
 ## - `smallest_cut` (576 x 360 dp safe): the pinned full map overlaps the pill. Row P619a folds a
 ##   pinned map with no room beside the pill, as an unpinned one folds.
-## - `android_6in`, `notch_design` and `review_phone` (about 915 dp wide) sideways: the drawer
-##   opens and the pill narrows (the clock and the count step out: 548 - 8 - 48 - 64 = 428 dp left
-##   beside the panel, they need 453), which the walk's "the pill keeps its rect" (P120e) fails.
-##   Row P618b keeps the pill's corner, not its width. Their aim walk and economy card stay in the
-##   gate.
-const BATTLE_OUT: Array[StringName] = [
-	&"smallest_cut", &"android_6in", &"notch_design", &"review_phone"
-]
+const BATTLE_OUT: Array[StringName] = [&"smallest_cut"]
 ## The parts of the table: a HUD node name, or "Drawer", "PauseMenu" (its buttons) and
 ## "EconomyCard".
 const ELEMENTS: Array[String] = [
