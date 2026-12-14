@@ -32,7 +32,7 @@ body = "The camera stops at the edge of the map. You can scroll the edge up to t
 script = ExtResource("3_ent")
 id = &"camera-radar"
 title = "The radar and the full map"
-body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
+body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. On the smallest phones held sideways, the pill gets narrower while the map is open: the power numbers step out and come back when the map folds. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("3_ent")
@@ -753,7 +753,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e89"), SubResource("e90"), S
 script = ExtResource("3_ent")
 id = &"build-menu-look-screen"
 title = "Credits and power"
-body = "The pill at the top left shows your credits and your power. The power bar fills with the power your buildings use against the power they make. The numbers always show, on every screen; from 1000 they show as thousands with a k, for example 1.2k/2.4k. The pill stays in place while the build drawer is open."
+body = "The pill at the top left shows your credits and your power. The power bar fills with the power your buildings use against the power they make. The numbers show on every screen, except on the smallest phones held sideways while the full map is open; from 1000 they show as thousands with a k, for example 1.2k/2.4k. The pill stays in place while the build drawer is open."
 
 [sub_resource type="Resource" id="e99"]
 script = ExtResource("3_ent")

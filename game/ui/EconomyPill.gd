@@ -143,6 +143,7 @@ var _count_area: HBoxContainer = HBoxContainer.new()  ## The unit count's glyph 
 var _count: DigitRow = DigitRow.new()
 var _count_glyph: TextureRect
 var _readings_fit: bool = true  ## The layout gave the clock and the count their room.
+var _map_room_dp: float = 0.0  ## The room the open full map leaves the pill (0: none, P619a).
 var _reading: Vector3i = Vector3i(-1, -1, -1)  ## Seconds, own units and the cap on screen.
 
 
@@ -320,6 +321,7 @@ func place() -> void:
 	shown.menu_only = not _power_tap.visible
 	shown.drawer = feed != null and feed.state.is_open(HudState.Unfold.DRAWER)
 	shown.card = card != null and card.visible
+	shown.pill_room = _map_room_dp
 	if shown.card:
 		shown.card_height = card.get_combined_minimum_size().y / dp
 	var margin_dp: float = (
@@ -343,6 +345,18 @@ func place() -> void:
 		card.position = rects[HudCorners.CARD].position
 		card.size = rects[HudCorners.CARD].size
 	_update_chip()
+
+
+## The open full map stands beside the pill in the top row and leaves it `room_dp` (dp from the
+## safe rect's left; 0 when the map is folded or stands elsewhere): the pill narrows to it, its
+## readings step out (the clock and the count, then the power numbers, as when the layout gives
+## less room), and its corner and height stay; they come back when the map folds (P619a, Michael
+## 2026-12-14). `RadarMap` tells it.
+func give_way(room_dp: float) -> void:
+	if is_equal_approx(room_dp, _map_room_dp):
+		return
+	_map_room_dp = room_dp
+	place()
 
 
 ## The flash chip is the pill's child outside its container, hanging under the credits. It is a
