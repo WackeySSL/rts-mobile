@@ -25,7 +25,9 @@ extends RefCounted
 ## the deploy heading) shows it; one without keeps the hull's frame of the heading for every step.
 ## `brace_part`, `brace_dir` and `brace_frame` name what `UnitLayer` shows, `BraceHull` dresses the
 ## Hull for it.
-## Allocates nothing per frame; nodes are made once per vehicle, in `_begin`.
+## Allocates nothing per frame; nodes are made once per vehicle, in `_begin`. The rows with a
+## `ready_tick` are listed once a tick, and a frame with none and no rise standing returns at once
+## (plan P893a).
 
 const NONE: int = -1  ## `hull_step`: not setting up, the hull shows its heading as usual.
 const HIDDEN: int = -2  ## `hull_step`: under the dust.
@@ -45,6 +47,12 @@ var _sort: WorldSort
 var _serial: int = -1
 var _stamp: int = 0
 var _list: Array[Rise] = []  ## The risen bodies that stand now, a few at most.
+## The rows whose `ready_tick` is above 0 at tick `_ready_tick` of `rows_version` `_ready_rows`,
+## `_ready_count` of them; the list grows with the rows and is never made smaller.
+var _ready: PackedInt32Array = PackedInt32Array()
+var _ready_count: int = 0
+var _ready_tick: int = -1
+var _ready_rows: int = -1
 
 
 ## One rising body: its node and what its trim was made from.
@@ -176,11 +184,15 @@ func play(
 	if snap.match_serial != _serial:
 		clear()
 		_serial = snap.match_serial
+	if snap.tick != _ready_tick or snap.rows_version != _ready_rows:
+		_list_ready(snap)
+	if _ready_count == 0 and _list.is_empty():
+		return  # No set-up and no rise: nothing to play or free.
 	_stamp += 1
-	var ready: PackedInt32Array = snap.ready_tick
 	var from: float = float(life.deploy_hide_percent if life.reduced else life.deploy_brace_percent)
-	for row: int in ready.size():
-		if ready[row] <= 0 or not setting_up(snap, row):
+	for index: int in _ready_count:
+		var row: int = _ready[index]
+		if not setting_up(snap, row):
 			continue
 		if progress(snap, row, now_ms) * 100.0 < from:
 			continue
@@ -197,8 +209,23 @@ func play(
 		at -= 1
 
 
+## Lists the rows of `snap` whose `ready_tick` is above 0, in row order, for its tick.
+func _list_ready(snap: MatchSnapshot) -> void:
+	_ready_tick = snap.tick
+	_ready_rows = snap.rows_version
+	_ready_count = 0
+	var ready: PackedInt32Array = snap.ready_tick
+	if _ready.size() < ready.size():
+		_ready.resize(ready.size())
+	for row: int in ready.size():
+		if ready[row] > 0:
+			_ready[_ready_count] = row
+			_ready_count += 1
+
+
 ## Frees every rise (a new match).
 func clear() -> void:
+	_ready_tick = -1
 	while not _list.is_empty():
 		_end(_list.size() - 1)
 	_bare.clear()

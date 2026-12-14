@@ -371,7 +371,7 @@ func test_the_scenes_wire_the_exhaust_and_the_layer_comes_before_the_effects_lay
 		assert_int(effects).override_failure_message(path).is_greater(shells)
 		var block: String = text.substr(effects, text.find("\n[node", effects) - effects)
 		assert_bool(block.contains('projectiles = NodePath("../ProjectileLayer")')).is_true()
-		assert_bool(block.contains('"projectiles")]')).is_true()
+		assert_bool(block.contains('"projectiles", "unit_layer")]')).is_true()
 	assert_bool(_layer.get_children().is_empty()).is_true()  # No item of its own.
 
 

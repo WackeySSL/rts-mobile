@@ -581,6 +581,16 @@ text and the notes above where they say so):
   twice above: P120d's economy line in the head goes, and the P26ar notes on it lapse. A tap on
   the pill's credits or power with the drawer open opens the economy card and closes the drawer
   (§1's one unfold).
+  Note (2026-12-14, P618b): Michael 2026-12-14: the pill may narrow while the drawer is open (its
+  readings step out); position and height stay. Where P618's clock and unit count do not fit
+  beside the open side panel (about 915 dp wide sideways), they leave the pill and come back when
+  the drawer closes.
+  Note (2026-12-14, P619a): Michael 2026-12-14 ("B mens kortet er åbent"): while the full map is
+  open in the pill's row with no room beside the pill (a short screen, e.g. 640 x 360 dp with a
+  camera cutout), the pill narrows to end a gap short of the map, pinned or not, in a strike aim or
+  not: its readings step out (the clock and the count, then the power numbers), and its position
+  and height stay. They come back when the map folds. The map folds only where even the pill's
+  least width leaves no gap; this replaces §7's fold of a pinned map at the aim's start.
 - **The close chevron sits at the right end of the tabs row** (at least 48 dp wide, as high as the
   tabs). The head row goes ("From the top: the head (48 dp) ..." above); upright the grab handle
   stays above the tabs, and the swipe to close starts on the handle or the tabs, replacing "a drag

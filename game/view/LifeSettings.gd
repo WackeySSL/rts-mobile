@@ -171,7 +171,10 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 ## (SKADET), `soot` (KRITISK), `fire`, `spark` and `exhaust` (a vehicle's trail); `jet` has a life
 ## only, since a jet is born with the fire at its point. A
 ## KRITISK fire and its glow are `damage_fire_scale` times their frame, a vehicle's fire
-## `damage_vehicle_fire_scale`. Smoke and soot rise `damage_rise_px` and drift `emit_drift_px`; a
+## `damage_vehicle_fire_scale`. A building's smoke and soot (SKADET, KRITISK) rise
+## `damage_smoke_rise_px` and start at `damage_smoke_alpha` (P891: they lift off the roof and thin
+## out instead of sitting on the body); a vehicle's exhaust and soot (`soot_car`) rise
+## `damage_rise_px` from `emit_alpha`, and every damage puff drifts `emit_drift_px`; a
 ## spark rises `damage_spark_rise_px`. A glow's alpha is `glow_weak_alpha` (SKADET),
 ## `glow_strong_alpha` (KRITISK) or `glow_faint_alpha` (a crater). A glow is steady: one per burning
 ## point, born again the tick the last one ends, each living the ticks of its fire's (or ember's)
@@ -183,8 +186,9 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var damage_burning_points: PackedInt32Array = PackedInt32Array([1, 3])
 @export var damage_smoke_cap: int = 30
 @export var damage_emit_ms: Dictionary[StringName, int] = {
-	&"smoke": 500,
-	&"soot": 400,
+	&"smoke": 700,
+	&"soot": 800,
+	&"soot_car": 400,
 	&"fire": 500,
 	&"spark": 400,
 	&"exhaust": 600,
@@ -193,7 +197,8 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 }
 @export var damage_life_ms: Dictionary[StringName, int] = {
 	&"smoke": 2000,
-	&"soot": 2000,
+	&"soot": 1600,
+	&"soot_car": 2000,
 	&"fire": 700,
 	&"jet": 600,
 	&"spark": 500,
@@ -204,6 +209,8 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var damage_fire_scale: float = 1.6
 @export var damage_vehicle_fire_scale: float = 0.8
 @export var damage_rise_px: float = 28.0
+@export var damage_smoke_rise_px: float = 64.0
+@export var damage_smoke_alpha: float = 0.6
 @export var damage_spark_rise_px: float = 14.0
 @export var glow_weak_alpha: float = 0.3
 @export var glow_strong_alpha: float = 0.55
@@ -293,36 +300,36 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## Muzzle smoke and exhaust puffs (P149, ADR 0027 sections 3 and 8): the small puffs of `AirFx`'s
 ## `PuffFx` ring, `puff_slots` of them for muzzle smoke, exhaust and (P150) construction sparks,
 ## each living at most 500 ms. A SHOT of a weapon that fires a projectile (a cannon, artillery or a
-## rocket; the rifle does not) leaves a `puff` `muzzle_smoke_ms` long at the flash's point, that
-## many px from the shooter towards the target (`muzzle_reach_px` per weapon id, the figures of
-## `EffectsLayer.muzzle_px`, `muzzle_reach_default_px` for a weapon with no row). A vehicle that
+## rocket; the rifle does not) leaves a `puff` `muzzle_smoke_ms` long at the flash's point, the
+## barrel's tip (`muzzle_barrel`, below). A vehicle that
 ## starts to drive puffs `exhaust` once from its exhaust point; one that stands puffs again every
 ## `puff_idle_ms.x` to `.y` ms, a time of its own by `LifeClock.pick` (an `x` of 0 or less turns
 ## idle puffs off). A puff rises `*_rise_px` and drifts east `*_drift_px` while it grows from
 ## `*_grow.x` to `.y` times its frame and fades from `*_alpha` to 0. A `puff_slots` of 0, or a
 ## `muzzle_smoke_ms` or `exhaust_ms` of 0, turns it off.
 @export var puff_slots: int = 24
-@export var muzzle_smoke_ms: int = 500
-@export var muzzle_reach_default_px: float = 13.0
-@export var muzzle_reach_px: Dictionary[StringName, float] = {
-	&"tank_cannon": 31.0,
-	&"rocket": 13.0,
-	&"rifle": 13.0,
-	&"facet_rifle": 13.0,
-	&"hoist_crew_gun": 13.0,
-	&"kite_crew_gun": 13.0,
-	&"heavy_cannon": 13.0,
-	&"turret_gun": 13.0,
-	&"artillery_gun": 13.0,
-	&"breaker_rocket": 13.0,
-	&"redoubt_gun": 13.0,
-	&"arcline_gun": 13.0,
-	&"burst_stack_gun": 13.0,
-	&"sky_needle_gun": 13.0,
-	&"torchjet_gun": 13.0,
-	&"glint_gun": 13.0,
-	&"drillhead_bombs": 13.0,
-	&"sunfall_bombs": 13.0,
+@export var muzzle_smoke_ms: int = 300
+## The barrel of every type with a turning turret or head (P896): `muzzle_barrel[type id]` is
+## `Vector2(tiles, rise_px)`, the barrel's length in GROUND tiles from the turn pivot and the height
+## of its centre line above the pivot in world px, both measured from the baked frames (the
+## muzzle suites repeat the measure). `Muzzle.point` starts at the pivot (the hull's mount), goes
+## the length along the shot's bearing, projects it and lifts it by the rise. A type with no row,
+## its turret part of its hull, uses `muzzle_default_tiles` from the hull's centre at the sheet's
+## `muzzle_lift_px`. Flash, tracer, muzzle smoke and the shell's start all use that one point; the
+## shell blends from it into the sim's path over `muzzle_blend_ticks` ticks.
+@export var muzzle_default_tiles: float = 0.36
+@export var muzzle_blend_ticks: int = 3
+@export var muzzle_barrel: Dictionary[StringName, Vector2] = {
+	&"artillery": Vector2(0.8, 18.3),
+	&"defence_turret": Vector2(0.72, 4.8),
+	&"fossil_aa": Vector2(0.48, 33.0),
+	&"heavy_tank": Vector2(1.17, 6.7),
+	&"light_tank": Vector2(0.73, 5.8),
+	&"renew_aa": Vector2(0.81, 50.3),
+	&"renew_artillery": Vector2(0.91, 13.0),
+	&"renew_defence": Vector2(1.1, 6.8),
+	&"renew_scout": Vector2(0.57, 3.9),
+	&"renew_tank": Vector2(1.24, 5.4),
 }
 @export var muzzle_smoke_rise_px: float = 10.0
 @export var muzzle_smoke_drift_px: float = 4.0
@@ -361,11 +368,11 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## puff and of a blast's burst (a vehicle's death, a rupture, a mine, a splash, a flyer's crash):
 ## the length of their flipbooks (P765). The flash, the tracer and the infantry fade keep their
 ## STYLE.md lifetimes in `EffectsLayer`.
-@export var impact_life_ms: int = 1600
-@export var blast_life_ms: int = 2600
+@export var impact_life_ms: int = 500
+@export var blast_life_ms: int = 1400
 ## How long they hold full alpha before a linear fade to the end of the life (P765 round 2).
-@export var impact_hold_ms: int = 800
-@export var blast_hold_ms: int = 1200
+@export var impact_hold_ms: int = 0
+@export var blast_hold_ms: int = 300
 
 ## Doors (P797, ADR 0060 sections 6 and 8, `BuildingDoors`): a gate closes over `door_close_ms` of
 ## match time once no unit leaves through it, and holds open at most `door_hold_max_ms` while one
@@ -540,14 +547,15 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## heading, white-yellow at age 0; the sizes are shares of the weapon's `flash_px` side:
 ## `muzzle_halo` (x diameter, y alpha, z how far along the core its centre lies, a share of the
 ## core's length) and `muzzle_core` (x length, y width, z alpha). The core's base stands on the
-## barrel tip: `EffectsLayer.muzzle_px` is where the old star's centre stood, so the tip is
-## `muzzle_back_px` (per weapon id, else `muzzle_back_default_px`) px nearer the shooter.
+## barrel tip, which is now the muzzle point itself (`Muzzle.point`, P896), so `muzzle_back_px` (per
+## weapon id, else `muzzle_back_default_px`) is 0 and stays for a weapon whose core should start
+## nearer the shooter.
 @export var muzzle_hold_ms: int = 40
 @export var muzzle_life_ms: int = 100
 @export var muzzle_halo: Vector3 = Vector3(1.6, 0.8, 0.25)
 @export var muzzle_core: Vector3 = Vector3(0.7, 0.6, 1.0)
-@export var muzzle_back_px: Dictionary[StringName, float] = {&"tank_cannon": 15.0}
-@export var muzzle_back_default_px: float = 2.0
+@export var muzzle_back_px: Dictionary[StringName, float] = {}
+@export var muzzle_back_default_px: float = 0.0
 ## The short bright flash where a projectile lands (an IMPACT), on top of the dust: a radial burst
 ## of two GLOWs on the ground point (no jet, so no hard edge), held for `impact_flash_hold_ms` and
 ## gone at `impact_flash_life_ms`. Its base side is the dust's width (`EffectsLayer.puff_px`) or,

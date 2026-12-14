@@ -64,6 +64,8 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"damage_fire_scale": 1.6,
 	&"damage_vehicle_fire_scale": 0.8,
 	&"damage_rise_px": 28.0,
+	&"damage_smoke_rise_px": 64.0,  # P891: a building's smoke and soot lift off the roof.
+	&"damage_smoke_alpha": 0.6,
 	&"damage_spark_rise_px": 14.0,
 	&"glow_weak_alpha": 0.3,
 	&"glow_strong_alpha": 0.55,
@@ -80,7 +82,9 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"impact_flash_hold_ms": 20,
 	&"impact_flash_life_ms": 80,
 	&"impact_flash_scale": 0.45,
-	&"muzzle_back_default_px": 2.0,
+	&"muzzle_back_default_px": 0.0,  # P896: the muzzle point is the tip itself.
+	&"muzzle_default_tiles": 0.36,  # P896: a type with no barrel row.
+	&"muzzle_blend_ticks": 3,
 	&"proj_shadow_fade": 0.35,  # P885b
 	&"proj_pitch": 0.6,
 	&"proj_pitch_max": 25.0,
@@ -147,9 +151,24 @@ const ROCK: Dictionary[StringName, float] = {
 const EMIT_MS: Dictionary[StringName, int] = {&"smoke": 700, &"steam": 600, &"flare": 500}
 const EMIT_LIFE_MS: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200, &"flare": 700}
 ## P148: the ms between the births of each damage puff and the life of each.
+## P896: the barrels measured from the baked frames (Vector2 of tiles, rise px; test_muzzle.gd
+## measures them again).
+const MUZZLE_BARREL: Dictionary[StringName, Vector2] = {
+	&"artillery": Vector2(0.8, 18.3),
+	&"defence_turret": Vector2(0.72, 4.8),
+	&"fossil_aa": Vector2(0.48, 33.0),
+	&"heavy_tank": Vector2(1.17, 6.7),
+	&"light_tank": Vector2(0.73, 5.8),
+	&"renew_aa": Vector2(0.81, 50.3),
+	&"renew_artillery": Vector2(0.91, 13.0),
+	&"renew_defence": Vector2(1.1, 6.8),
+	&"renew_scout": Vector2(0.57, 3.9),
+	&"renew_tank": Vector2(1.24, 5.4),
+}
 const DAMAGE_EMIT_MS: Dictionary[StringName, int] = {
-	&"smoke": 500,
-	&"soot": 400,
+	&"smoke": 700,
+	&"soot": 800,
+	&"soot_car": 400,
 	&"fire": 500,
 	&"spark": 400,
 	&"exhaust": 600,
@@ -158,7 +177,8 @@ const DAMAGE_EMIT_MS: Dictionary[StringName, int] = {
 }
 const DAMAGE_LIFE_MS: Dictionary[StringName, int] = {
 	&"smoke": 2000,
-	&"soot": 2000,
+	&"soot": 1600,
+	&"soot_car": 2000,
 	&"fire": 700,
 	&"jet": 600,
 	&"spark": 500,
@@ -245,8 +265,7 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P149: the puff block (its values are pinned in test_puff_fx.gd).
 		"puff_slots",
 		"muzzle_smoke_ms",
-		"muzzle_reach_default_px",
-		"muzzle_reach_px",
+		"muzzle_barrel",
 		"muzzle_smoke_rise_px",
 		"muzzle_smoke_drift_px",
 		"muzzle_smoke_grow",
@@ -401,6 +420,7 @@ func _check(settings: LifeSettings) -> void:
 	assert_dict(settings.rock_px).is_equal(ROCK)
 	assert_dict(settings.emit_ms).is_equal(EMIT_MS)
 	assert_dict(settings.emit_life_ms).is_equal(EMIT_LIFE_MS)
+	assert_dict(settings.muzzle_barrel).is_equal(MUZZLE_BARREL)
 	assert_dict(settings.damage_emit_ms).is_equal(DAMAGE_EMIT_MS)
 	assert_dict(settings.damage_life_ms).is_equal(DAMAGE_LIFE_MS)
 	assert_array(settings.damage_burning_points).is_equal([1, 3])

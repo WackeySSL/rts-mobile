@@ -83,7 +83,7 @@ func test_the_bomb_is_drawn_only_between_the_release_and_the_impact() -> void:
 	var target: Vector2i = Vector2i(12500, 8500)
 	_deliver(Rig.shot(SHOOTER, target, _weapon(&"drillhead_bombs"), _bomber_id()))
 	var drop: float = _release_px()
-	var release: Vector2 = _ground(_release_at(SHOOTER, target, &"drillhead_bombs"))
+	var release: Vector2 = _ground(_release_at(SHOOTER, target))
 	var impact: Vector2 = _ground(Vector2(target))
 	_layer._plan()
 	assert_vector(_layer.bombs().position(0)).is_equal_approx(
@@ -238,14 +238,11 @@ func _release_px() -> float:
 
 
 ## Where the bomb leaves the bomber, milli-tiles: the muzzle's share of the way to the target.
-func _release_at(shooter: Vector2i, target: Vector2i, weapon_id: StringName) -> Vector2:
-	var reach: float = _layer.muzzle_px.get(weapon_id, EffectsLayer.MUZZLE_DEFAULT_PX)
-	var lift: float = SpriteLift.muzzle_lift_px(_runner.snapshot.weapon_ids, _weapon(weapon_id))
-	var from: Vector2 = _ground(Vector2(shooter)) - Vector2(0.0, lift)
-	var to: Vector2 = _ground(Vector2(target)) - Vector2(0.0, lift)
-	var span: float = from.distance_to(to)
-	var along: float = 1.0 if span <= reach else reach / span
-	return Vector2(shooter).lerp(Vector2(target), along)
+func _release_at(shooter: Vector2i, target: Vector2i) -> Vector2:
+	var tiles: float = _layer.life.muzzle_default_tiles  # A bomber has no barrel row (P896).
+	return Vector2(shooter).lerp(
+		Vector2(target), Muzzle.ground_share(shooter.x, shooter.y, target.x, target.y, tiles)
+	)
 
 
 func _ground(at: Vector2) -> Vector2:

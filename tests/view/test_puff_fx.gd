@@ -71,7 +71,7 @@ func after_test() -> void:
 
 func test_the_numbers_are_the_data_files() -> void:
 	assert_int(DATA.puff_slots).is_equal(24)
-	assert_int(DATA.muzzle_smoke_ms).is_equal(500)
+	assert_int(DATA.muzzle_smoke_ms).is_equal(300)
 	assert_int(DATA.exhaust_ms).is_equal(500)
 	assert_int(DATA.muzzle_smoke_ms).is_less_equal(PuffFx.MAX_LIFE_MS)
 	assert_int(DATA.exhaust_ms).is_less_equal(PuffFx.MAX_LIFE_MS)
@@ -81,12 +81,12 @@ func test_the_numbers_are_the_data_files() -> void:
 	assert_int(_air.puffs().ring._size).is_equal(24)
 
 
-func test_the_muzzle_reach_is_the_flash_reach_of_the_effects_layer() -> void:
-	var effects: EffectsLayer = auto_free(EffectsLayer.new())
-	assert_dict(DATA.muzzle_reach_px).is_equal(effects.muzzle_px)
-	assert_float(DATA.muzzle_reach_default_px).is_equal(EffectsLayer.MUZZLE_DEFAULT_PX)
+func test_there_is_one_table_of_barrels_and_no_node_tunes_a_reach() -> void:
+	# P896: the flash, the smoke and the shell read `muzzle_barrel`; a scene that kept a table of
+	# its own would move the flash and leave the puff behind.
+	assert_bool("muzzle_reach_px" in DATA).is_false()
+	assert_bool("muzzle_px" in auto_free(EffectsLayer.new())).is_false()
 	for scene: String in ["res://scenes/main.tscn", "res://scenes/dev/perf_arena.tscn"]:
-		# A node that tunes the flash's reach would move the flash and leave the puff behind.
 		assert_str(FileAccess.get_file_as_string(scene)).not_contains("muzzle_px =")
 
 
@@ -113,8 +113,8 @@ func test_the_muzzle_puff_is_born_with_its_base_on_the_flash_point_and_plays_the
 	var base: Vector2 = rect.position + FxRegions.anchor(&"smoke") * (rect.size.x / FxRegions.CELL)
 	assert_float(base.distance_to(flash)).is_less(1.0)
 	assert_that(ring.quad_region(0)).is_equal(page.frame_region(&"smoke", 0))
-	# Middle and end of the 500 ms life: the strip's cell by age (a tick is 66.7 ms).
-	for case: Array in [[3, 0.0, 6], [7, 0.0, 14]]:  # 200 ms: 6; 467 ms: 14.
+	# Middle and end of the 300 ms life (P894): the strip's cell by age (a tick is 66.7 ms).
+	for case: Array in [[3, 0.0, 10], [4, 0.0, 14]]:  # 200 ms: 10; 267 ms: 14.
 		Rig.at(_runner, START + case[0], case[1])
 		_air._process(0.0)
 		assert_int(ring.quad_count()).is_equal(1)
@@ -135,7 +135,7 @@ func test_every_projectile_weapon_puffs_and_a_rifle_does_not() -> void:
 	assert_int(snap.weapon_ids.size()).is_equal(4)
 
 
-func test_the_puff_lives_500_ms_swells_by_its_cells_and_fades() -> void:
+func test_the_puff_lives_300_ms_swells_by_its_cells_and_fades() -> void:
 	_fire(&"tank_cannon")
 	var ring: FxRing = _air.puffs().ring
 	Rig.at(_runner, START, 0.0)  # Just born: the smallest and the clearest.
@@ -153,9 +153,9 @@ func test_the_puff_lives_500_ms_swells_by_its_cells_and_fades() -> void:
 	)
 	Rig.at(_runner, START + 1, 0.5)  # 100 ms.
 	_air._process(0.0)
-	assert_float(ring.quad_alpha(0)).is_equal_approx(DATA.muzzle_smoke_alpha * 0.8, 0.001)
+	assert_float(ring.quad_alpha(0)).is_equal_approx(DATA.muzzle_smoke_alpha * (2.0 / 3.0), 0.001)
 	assert_float(ring.quad_rect(0).size.x).is_equal_approx(side, 0.001)
-	assert_int(ring.quad_frame(0)).is_equal(FxRegions.once_frame(0.2))
+	assert_int(ring.quad_frame(0)).is_equal(FxRegions.once_frame(1.0 / 3.0))
 	Rig.at(_runner, START + 8, 0.0)  # 533 ms: gone.
 	_air._process(0.0)
 	assert_int(ring.quad_count()).is_equal(0)
@@ -184,7 +184,7 @@ func test_a_shot_out_of_sight_or_out_of_view_leaves_nothing() -> void:
 	_air.puffs().ring.clear()
 	_fire_from(far, &"tank_cannon", Rig.ENEMY_TANK)
 	assert_int(_air.puffs().ring.count()).is_equal(1)  # Seen: shown as the flash is.
-	_look_away_from(_centre(Rig.ENEMY_TANK))
+	_look_away_from(_muzzle_spot(far, &"tank_cannon", Rig.ENEMY_TANK))
 	_air.puffs().ring.clear()
 	_fire_from(far, &"tank_cannon", Rig.ENEMY_TANK)
 	assert_int(_air.puffs().ring.count()).is_equal(0)  # Seen, but out of the view rect.
@@ -341,8 +341,27 @@ func _fire_from(from: Vector2i, weapon_id: StringName, shooter: int) -> void:
 	Rig.deliver(_runner, Effects.shot(from, from + Rig.EAST_ON_SCREEN, weapon, shooter, 99), START)
 
 
-# Where the flash of a `weapon_id` SHOT of the light tank is, restated: the weapon's reach from the
-# shooter towards the target, at the muzzle's height.
+# Where the flash of a `weapon_id` SHOT of unit `shooter` standing at `from` is, restated.
+func _muzzle_spot(from: Vector2i, weapon_id: StringName, shooter: int) -> Vector2:
+	var snap: MatchSnapshot = _runner.snapshot
+	var weapon: int = snap.weapon_ids.find(weapon_id)
+	var lift: float = SpriteLift.muzzle_lift_px(
+		snap.weapon_ids, weapon, _buildings.world_sort.muzzle_px(weapon)
+	)
+	var to: Vector2i = from + Rig.EAST_ON_SCREEN
+	var row: int = snap.index_of(shooter)
+	return Muzzle.point(
+		from.x,
+		from.y,
+		to.x,
+		to.y,
+		Muzzle.barrel(DATA, snap.type_ids[snap.type_index[row]], lift),
+		Muzzle.mount_of(_buildings.world_sort, _units, snap, row),
+		0.0
+	)
+
+
+# Where the flash of a `weapon_id` SHOT of the light tank is, restated: `Muzzle.point`.
 func _flash_point(weapon_id: StringName) -> Vector2:
 	var snap: MatchSnapshot = _runner.snapshot
 	var weapon: int = snap.weapon_ids.find(weapon_id)
@@ -351,9 +370,16 @@ func _flash_point(weapon_id: StringName) -> Vector2:
 	)
 	var from: Vector2i = Rig.position_of(_runner, Rig.LIGHT)
 	var to: Vector2i = from + Rig.EAST_ON_SCREEN
-	var shooter: Vector2 = IsoProjection.ground_to_px(from.x, from.y) - Vector2(0.0, lift)
-	var target: Vector2 = IsoProjection.ground_to_px(to.x, to.y) - Vector2(0.0, lift)
-	return shooter.lerp(target, DATA.muzzle_reach_px[weapon_id] / shooter.distance_to(target))
+	var row: int = snap.index_of(Rig.LIGHT)
+	return Muzzle.point(
+		from.x,
+		from.y,
+		to.x,
+		to.y,
+		Muzzle.barrel(DATA, snap.type_ids[snap.type_index[row]], lift),
+		Muzzle.mount_of(_buildings.world_sort, _units, snap, row),
+		0.0
+	)
 
 
 # Tank `id` moved in tick `tick`, by a tenth of a tile east of its position.

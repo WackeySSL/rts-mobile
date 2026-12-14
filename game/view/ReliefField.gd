@@ -28,9 +28,21 @@ func flat() -> bool:
 	return cols <= 0
 
 
-## The lift, px, of the ground point (`x`, `y`) in milli-tiles.
+## The lift, px, of the ground point (`x`, `y`) in milli-tiles: `Relief.lift_px`, with its checks
+## and its low and high cells read here, so only a RAMP cell pays for the call (plan P893a).
+@warning_ignore("integer_division")
 func lift_at(x: int, y: int) -> int:
-	return Relief.lift_px(height, cols, ramps, x, y, by_cell) if cols > 0 else 0
+	if cols <= 0 or x < 0 or y < 0 or x >= cols * ViewScale.MILLI_PER_TILE:
+		return 0
+	var cell: int = (y / ViewScale.MILLI_PER_TILE) * cols + x / ViewScale.MILLI_PER_TILE
+	if cell >= height.size():
+		return 0
+	var level: int = height[cell]
+	if level >= MapRelief.HIGH:
+		return Relief.LIFT_PX
+	if level != MapRelief.RAMP:
+		return 0
+	return Relief.lift_px(height, cols, ramps, x, y, by_cell)
 
 
 ## The lift at the point `alpha` of the way from (`x0`, `y0`) to (`x1`, `y1`), as a moving object

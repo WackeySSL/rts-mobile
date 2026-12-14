@@ -8,39 +8,32 @@ extends Node2D
 ## `IsoProjection` (ADR 0023 section 1), and the hull turns toward the last direction the unit moved
 ## in, as a grid angle (east on the grid is 0). A frame is the nearest of 16 (`d06` faces grid +x; a
 ## squad has the even 8), and a region is written only when its index changes. A turret turns on its
-## own toward the unit's target (`snapshot.target_row`, computed on the worker, so the layer never
-## searches for a row) as the target is drawn, at the bearing between the interpolated positions of
-## the two rigs (ADR 0011 section 2), in every frame, and stands at the mount of the hull's frame;
-## it follows the hull while the unit has no target and stays where it is for the ticks in which the
-## target is gone but not yet replaced. A rig without a turret (a squad) turns as a whole toward its
-## target instead. The turns are view effects and never touch the World. A type with no sheet, or an
-## atlas that did not bake, gets a `Marker` drawn by `_draw()` instead of sprites.
+## own toward the unit's target (`snapshot.target_row`, computed on the worker) as the target is
+## drawn, at the bearing between the interpolated positions of the two rigs (ADR 0011 section 2),
+## in every frame, and stands at the mount of the hull's frame; a SHOT turns it to the shot's own
+## bearing at once (`TurretAim`, P896). It follows the hull while the unit has no target and stays
+## where it is for the ticks in which the target is gone but not yet replaced. A rig without a
+## turret (a squad) turns as a whole toward its target. The turns are view effects, never the
+## World's. A type with no sheet, or an atlas that did not bake, gets a `Marker` from `_draw()`.
 ## Rigs are the children of the sort node and follow their unit by id: a death moves its rig into
 ## the pool, a new row takes a rig of its kind from the pool before it makes one (`rigs_made` stops
 ## growing once the pool has warmed up), a new match pools all. The pool is a hidden child of the
-## layer, so a pooled rig is neither sorted nor drawn, and the tree frees it. A row whose type has a
-## footprint is a building: no rig (a null in every per-row list), no ring, no pick, no unit bar.
+## layer (neither sorted nor drawn). A row whose type has a footprint is a building: no rig, ring,
+## pick or unit bar (a null in every per-row list).
 ## A selected unit has a Ring after the Shadow, under the sprites: L-ticks on a ground diamond, of
 ## the sorted page (`RingSize`, UF2). The Shadow draws at z 2 and the Ring at 3, the rest in the
-## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer also keeps,
-## per row, the hp it last saw and the frame clock of the last hp drop (`hit_time_ms`), which the
-## health bars read together with `is_ringed`.
-## A tap picks a unit round its lifted centre: the ground point raised by its sheet's
-## `pick_lift_px`, half the frame's height (`UnitPick.fill`, by `fill_pick_snapshot`).
-## An enemy rig stands on a tile its owner's opponent may not see: the local player's fog hides it
-## there (`is_shown`, ADR 0010 section 2) by its `visible` flag alone, so a hidden rig keeps its
-## position, heading and frame and still answers `unit_screen_position`. Own rigs are always shown.
+## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer keeps per
+## row the hp it last saw and the clock of its last drop (`hit_time_ms`) for the bars.
+## A tap picks a unit round its lifted centre (`pick_lift_px`; `UnitPick.fill`).
+## An enemy rig on a tile the local player's fog hides is hidden by its `visible` flag alone
+## (`is_shown`, ADR 0010 section 2): it keeps its position, heading and frame. Own rigs always show.
 ## Life (ADR 0027, P136): a `SHOT` of a rig with a turret kicks the turret back along the aim and
-## rocks the hull with a heavy gun (`RigLife`, numbers in `life`), on child sprites only. The kick
-## is noted in `ticked` for a shooter the local player sees in that tick's fog and drawn on match
-## time (`LifeClock`), so a pause freezes it; the rig's own node, and so its sort key, pick and bar,
-## never moves, but for a docked tanker (`DockView`, ADR 0060 section 10).
-## Idle life (P140, P140b): a vehicle that drove half a step or more on an order, in view, rumbles:
-## its Hull and Turret shift by a fraction of a px (`RigLife.shake_offset`). One that stood still
-## with no target does not shake; with a turret it looks one frame aside now and then (`look_side`).
-## A stop, a move, a target and `reduced` calm the other effect to its rest at once.
-## Squad poses (P142): the walk cycle and idle frames of a squad's Hull are `SquadPoses`'s, fed from
-## the per-row walk table `_walk`.
+## rocks the hull with a heavy gun (`RigLife`, numbers in `life`), on child sprites only, noted in
+## `ticked` for a shooter the local player sees and drawn on match time (`LifeClock`: a pause
+## freezes it); the rig's own node never moves, but for a docked tanker (`DockView`, ADR 0060).
+## Idle life (P140): a driving vehicle's Hull and Turret shake a fraction of a px; a standing one
+## with a turret and no target looks a frame aside now and then (`RigLife`). Squads walk by
+## `SquadPoses` (P142, `_walk`).
 
 ## The selection mark and the stand-in for art that is missing: files of their own (the line limit).
 const Ring = preload("res://game/view/UnitRing.gd")
@@ -93,6 +86,7 @@ var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
 var _owners: PackedInt32Array = PackedInt32Array()  ## Owner of rig `i` as dressed (B36: a CLAIM).
 var _rigs: Array[Node2D] = []  ## Null for a building.
+var _cargo_rows: PackedInt32Array = PackedInt32Array()  ## Rows whose rig has a cargo bar (P893a).
 var _live: int = 0  ## The rigs that are not null.
 ## Hull, Turret and Shadow of rig `i` at 3i, 3i + 1 and 3i + 2; null for a type without a turret.
 var _layers: Array[Sprite2D] = []
@@ -121,6 +115,7 @@ var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _poses: SquadPoses = null  ## Writes the squads' poses to their Hulls (P142), made in `_ready`.
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _turret_serial: int = -1  ## match_serial `_has_turret` was built for.
+var _shots: TurretAim = TurretAim.new()  ## This tick's shots, to turn the turrets on (P896).
 var _has_turret: PackedByteArray = PackedByteArray()  ## Per type index: 1 for a turret on its art.
 var _ring_zoom: float = 1.0  ## Camera zoom the rings are sized for.
 var _damage_queue: Array[Rig] = []  ## Rigs whose overlays await a stage write, oldest first (P161).
@@ -153,7 +148,7 @@ func _process(delta: float) -> void:
 		_update_rigs(snap, delta)
 		_kick_rigs(snap)
 		_write_damage()
-		TankerCargo.follow_all(snap, _rigs, _dp_px, camera, world_sort)
+		TankerCargo.follow_all(snap, _rigs, _cargo_rows, _dp_px, camera, world_sort)
 		if not _ringed.is_empty() and camera.zoom.x != _ring_zoom:
 			_refresh_rings(snap)
 
@@ -186,7 +181,7 @@ func rig(row: int) -> Node2D:
 ## The grid angles (radians, east on the grid 0) that the hull and the turret of row `row` show now:
 ## the eased ones, whose 16 steps are the frames. No sync.
 func heading(row: int) -> float:
-	return _heading[row]
+	return _heading[row] if row >= 0 and row < _heading.size() else 0.0
 
 
 func turret_angle(row: int) -> float:
@@ -304,6 +299,10 @@ func _sync_rigs() -> MatchSnapshot:
 		_serial = snap.match_serial
 		_rows_version = snap.rows_version
 		_merge(snap)
+		_cargo_rows.clear()  # The rigs moved: list the tankers' again.
+		for row: int in _rigs.size():
+			if _rigs[row] != null and (_rigs[row] as Rig).cargo != null:
+				_cargo_rows.append(row)
 	if snap.tick != _hp_tick:
 		_note_hits(snap)
 	return snap
@@ -546,7 +545,7 @@ func _new_rig(
 	TankerCargo.clear(rig.cargo)
 	if rig.silhouette != null:
 		rig.silhouette.reset()  # Out of the pool: its cell is read again, the sprites hide.
-	_lift_rig(rig, 0)  # A rig out of the pool may stand on high ground still.
+	rig.lift_to(0)  # A rig out of the pool may stand on high ground still.
 	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
 	rig.hull_kick = Vector2.ZERO
 	rig.brace = DeployView.NONE
@@ -633,40 +632,8 @@ func _new_ring(row: int) -> Ring:
 		rig.ring.position = rig.shift
 		rig.add_child(rig.ring)
 		rig.move_child(rig.ring, mini(1, rig.get_child_count() - 1))
-		_ring_z(rig)
+		rig.ring_z()
 	return rig.ring
-
-
-## Moves rig `rig` to lift `lift` (true when it goes from low to lifted or back); its parts keep
-## their place to the ground point. A lifted rig's shadow and ring sort at z 0, a low one's at 2, 3.
-func _lift_rig(rig: Rig, lift: int) -> bool:
-	if rig.lift == lift:
-		return false
-	var shift: Vector2 = Vector2(0.0, -float(Relief.sort_px(lift)))
-	var delta: Vector2 = shift - rig.shift
-	var changed: bool = (lift > 0) != (rig.lift > 0)
-	rig.lift = lift
-	rig.shift = shift
-	for sprite: Sprite2D in rig.sprites:
-		if sprite != null:
-			sprite.position += delta
-	if rig.ring != null:
-		rig.ring.position += delta
-	if rig.marker != null:
-		rig.marker.position += delta
-	if changed:
-		if rig.sprites[SHADOW] != null:
-			rig.sprites[SHADOW].z_index = 0 if lift > 0 else WorldSort.Z_SHADOW - WorldSort.Z_SORT
-		_ring_z(rig)
-	return changed
-
-
-## The z of the ring of `rig`: over the ground (3) when low, in the sorted world when lifted.
-func _ring_z(rig: Rig) -> void:
-	if rig.ring == null:
-		return
-	rig.ring.z_as_relative = rig.lift > 0
-	rig.ring.z_index = 0 if rig.lift > 0 else WorldSort.Z_RING
 
 
 func _resize_rings() -> void:  # dp changes with the window.
@@ -731,17 +698,22 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var field: ReliefField = world_sort.relief
 	var lifting: bool = not field.flat()
 	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
+	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	for row: int in rigs.size():
 		if rigs[row] == null:
 			continue  # A building: BuildingLayer draws it.
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-		var at: Vector2 = from.lerp(to, alpha) + docks.offset_px(row, from.lerp(to, alpha))
+		var at: Vector2 = from.lerp(to, alpha)
+		if docking[row] != 0:
+			at += docks.offset_px(row, at)
 		var lift: int = 0
-		if lifting:
-			lift = field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
-			if _lift_rig(rigs[row] as Rig, lift):
+		if lifting:  # A standing rig reads its last lift again (P893a).
+			lift = (rigs[row] as Rig).lift_between(
+				field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
+			)
+			if (rigs[row] as Rig).lift_to(lift):
 				RigShadow.show(world_sort, rigs[row], _sheets[row], _heading[row], owners[row])
 		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 		if rigs[row].position != sorted_at:
@@ -772,13 +744,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var walking: bool = moved > 0 and 4 * moved >= speed * speed
 		if walking:
 			_aim[row] = atan2(float(moved_y), float(moved_x))
-		_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
+		if docking[row] != 0:
+			_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
 		if fold >= 0:
 			_aim[row] = DeployView.heading_rad(life)  # An HQ vehicle turns to set up.
 		var posed: RigLife.Pose = (rigs[row] as Rig).pose
 		if posed.quarter > 0:  # A squad with poses (P142).
 			var hull: Sprite2D = layers[row * PARTS + HULL]
-			_poses.step(
+			if _poses.step(
 				row,
 				posed,
 				(rigs[row] as Rig).idle,
@@ -786,7 +759,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				moved,
 				walking,
 				shown and view.has_point(at)
-			)
+			):
+				(rigs[row] as Rig).touch()
 		var stands: bool = (  # A vehicle that stood still with no target is idle.
 			moved == 0
 			and targets[row] == 0
@@ -835,10 +809,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			want = bearing
 		elif targets[row] != 0:
 			want = _turret[row]
+		var fired: float = _shots.bearing(snap.unit_id[row])  # A shot: the barrel on its line (P896).
+		var reach: float = step if is_nan(fired) else INF
+		want = want if is_nan(fired) else fired
 		if _turret[row] != want:
 			var swing: float = angle_difference(_turret[row], want)
-			_turret[row] = want if absf(swing) <= step else _turret[row] + signf(swing) * step
+			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
 			_show_turret(row, owners[row])
+	_shots.clear()
 
 
 ## Shows the hull frame (and its shadow's) of row `row`'s heading, and the turret at that frame's
@@ -853,6 +831,7 @@ func _show_hull(row: int, owner_id: int) -> void:
 	_frames[row * 2] = dir
 	var at: int = row * PARTS
 	var rig: Rig = _rigs[row] as Rig
+	rig.touch()  # The Hull's frame and the Turret's mount change.
 	_poses.turn(rig.pose, _layers[at + HULL], sheet, dir, owner_id)
 	if rig.damage != null:  # The overlays follow the hull's frame (P161).
 		var followed: int = VehicleDamage.follow(rig.damage, dir, life.damage_loose, rig.visible)
@@ -873,6 +852,7 @@ func _show_brace(row: int, owner_id: int, step: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var was: int = rig.brace
 	rig.brace = step
+	rig.touch()
 	var sheet: IsoSheetDef = _sheets[row]
 	var hull: Sprite2D = _layers[row * PARTS + HULL]
 	if sheet == null or hull == null:
@@ -903,6 +883,7 @@ func _show_turret(row: int, owner_id: int) -> void:
 	if dir == _frames[row * 2 + 1]:  # The turret is the second part.
 		return
 	_frames[row * 2 + 1] = dir
+	(_rigs[row] as Rig).touch()
 	world_sort.show_frame(_layers[row * PARTS + TURRET], sheet, PART_NAMES[TURRET], dir, owner_id)
 
 
@@ -915,6 +896,7 @@ func _on_ticked(_tick: int) -> void:
 	if snap == null:
 		return
 	_rig_life.note_shots(snap, true, _shot_check)
+	_shots.note(snap)
 
 
 ## [SHOT, shooter id, shooter x, shooter y, ...]: whether it kicks, when the shooter is a unit whose
@@ -971,6 +953,8 @@ func _kick_rigs(snap: MatchSnapshot) -> void:
 func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var at: int = row * PARTS
+	if hull_offset != rig.hull_kick or turret_offset != rig.turret_kick:
+		rig.touch()
 	if hull_offset != rig.hull_kick and _layers[at + HULL] != null:  # A sheet may lack the Hull.
 		rig.hull_kick = hull_offset
 		_layers[at + HULL].position = hull_offset + rig.idle.shake + rig.shift
@@ -987,6 +971,7 @@ func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void
 func _apply_idle(row: int, changed: int, owner_id: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
 	var at: int = row * PARTS
+	rig.touch()
 	if (changed & RigLife.CHANGED_SHAKE) != 0:
 		if _layers[at + HULL] != null:
 			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake + rig.shift

@@ -383,7 +383,7 @@ func test_a_sheet_without_burn_points_burns_a_big_fire_at_kritisk_and_none_at_sk
 
 func test_the_pinned_ids_1_2_3_at_kritisk_keep_every_soot_puff_and_four_lose_the_oldest() -> void:
 	var three: Array[int] = [1, 2, 3]
-	var kept: Array = _soot_log(three, 80)
+	var kept: Array = _soot_log(three, 60)
 	var room: Array = _soot_log(three, 2000)  # With room for all.
 	for tick: int in kept.size():
 		assert_array(kept[tick][0]).override_failure_message("tick %d" % tick).is_equal(
@@ -391,7 +391,7 @@ func test_the_pinned_ids_1_2_3_at_kritisk_keep_every_soot_puff_and_four_lose_the
 		)
 	var four: Array[int] = [1, 2, 3, 4]
 	var all: Array = _soot_log(four, 2000)
-	var some: Array = _soot_log(four, 80)
+	var some: Array = _soot_log(four, 60)
 	var lost: int = 0
 	for tick: int in all.size():
 		for key: Array in all[tick][0]:
