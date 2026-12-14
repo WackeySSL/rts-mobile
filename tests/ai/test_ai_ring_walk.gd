@@ -58,6 +58,17 @@ func test_one_blocked_side_leaves_the_longer_way_round() -> void:
 	assert_int(got).is_equal(70 + 10)
 
 
+func test_the_other_blocked_side_leaves_the_way_round_the_north() -> void:
+	# The mirror: blocked just south of the dock; the walk comes round the north.
+	var blocked: Array[Vector2i] = [Vector2i(7, 5), Vector2i(8, 5), Vector2i(8, 4)]
+	var walk: PackedInt32Array = _grid(
+		func(at: Vector2i) -> int: return -1 if blocked.has(at) else 10 * at.y
+	)
+	var got: int = AiSiteMath.ring_walk_to(walk, ORIGIN, SIZE, DOCK, COLS, LINES)
+	# The nearest entry going north: (7, 3) has the reached neighbour (8, 2); walk 30, 1 step.
+	assert_int(got).is_equal(30 + 10)
+
+
 func test_a_point_off_the_ring_reads_its_own_walk() -> void:
 	var walk: PackedInt32Array = _grid(func(at: Vector2i) -> int: return at.x)
 	assert_int(AiSiteMath.ring_walk_to(walk, ORIGIN, SIZE, Vector2i(10, 10), COLS, LINES)).is_equal(

@@ -136,6 +136,33 @@ func test_a_dock_in_a_pocket_hands_the_harvester_to_the_enterable_dock_point() -
 	assert_that(old).is_equal(Vector2i(9, 6))
 
 
+## The same pocket on a transpose map, where an east-facing refinery walks its ring
+## counter-clockwise (`Buildings.walks_back`): the harvester takes the dock point of that walk, a
+## different tile from the clockwise one.
+func test_a_pocket_on_a_transpose_map_walks_the_ring_back() -> void:
+	var world: World = _ready_world([Vector2i(10, 6), Vector2i(9, 5), Vector2i(9, 7)])
+	world.map_symmetry = MapRelief.SYM_TRANSPOSE
+	var id: int = _place(world)
+	var row: int = world.index_of(id)
+	assert_bool(Buildings.walks_back(world, row)).is_true()
+	var rows: Array[int] = _homed(world, id)
+	assert_array(rows).has_size(1)
+	var tile: Vector2i = Vector2i(world.pos_x[rows[0]], world.pos_y[rows[0]]) / 1000
+	var mc: int = world.type_move_class[world.type_index[rows[0]]]
+	assert_that(tile).is_equal(Harvest._dock(world, row, mc) / 1000)
+	var clockwise: Vector3i = Harvest.dock_point(
+		world.footprint_origin(row),
+		Vector2i(3, 3),
+		Vector2i(3, 1),
+		false,
+		world.move_cost,
+		mc,
+		world.map_cols,
+		world.map_rows
+	)
+	assert_bool(tile == Vector2i(clockwise.x, clockwise.y)).is_false()
+
+
 ## A ring with no open tile leaves the refinery without a harvester: it is placed, and nothing is
 ## owed when a tile opens later.
 func test_a_refinery_with_no_open_ring_tile_comes_without_a_harvester() -> void:
