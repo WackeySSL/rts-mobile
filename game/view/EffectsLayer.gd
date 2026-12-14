@@ -110,7 +110,8 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 ## Ring slots; the setter makes a new, empty ring. 320 since P765 (the flipbook lifetimes, a burst
 ## lives 2600 ms, make perf_bases, perf_air and perf_arena overwrite live effects below it), 416
 ## since P888 and P887: an impact's flash and a falling bomb are slots of their own (at 384
-## perf_air still overwrote 2 live effects; at 416 none).
+## perf_air still overwrote 2 live effects; at 416 none). Since P894 a burst lives 1400 ms and
+## an impact 500 ms, so 416 has headroom.
 @export var capacity: int = 416:
 	set(value):
 		capacity = maxi(value, 1)

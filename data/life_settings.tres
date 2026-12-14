@@ -89,8 +89,9 @@ damage_emit_ms = Dictionary[StringName, int]({
 &"ember": 900,
 &"exhaust": 600,
 &"fire": 500,
-&"smoke": 500,
-&"soot": 400,
+&"smoke": 700,
+&"soot": 800,
+&"soot_car": 400,
 &"spark": 400
 })
 damage_life_ms = Dictionary[StringName, int]({
@@ -100,12 +101,15 @@ damage_life_ms = Dictionary[StringName, int]({
 &"fire": 700,
 &"jet": 600,
 &"smoke": 2000,
-&"soot": 2000,
+&"soot": 1600,
+&"soot_car": 2000,
 &"spark": 500
 })
 damage_fire_scale = 1.6
 damage_vehicle_fire_scale = 0.8
 damage_rise_px = 28.0
+damage_smoke_rise_px = 64.0
+damage_smoke_alpha = 0.6
 damage_spark_rise_px = 14.0
 glow_weak_alpha = 0.3
 glow_strong_alpha = 0.55
@@ -151,7 +155,7 @@ crater_scale_milli = Dictionary[StringName, int]({
 &"renew_refinery": 1500
 })
 puff_slots = 24
-muzzle_smoke_ms = 500
+muzzle_smoke_ms = 300
 muzzle_default_tiles = 0.36
 muzzle_blend_ticks = 3
 muzzle_barrel = Dictionary[StringName, Vector2]({
@@ -186,10 +190,10 @@ air_bob_px = 1.5
 air_bob_ms = 2400
 air_fall_ms = 700
 air_fall_drift_milli = 1500
-impact_life_ms = 1600
-blast_life_ms = 2600
-impact_hold_ms = 800
-blast_hold_ms = 1200
+impact_life_ms = 500
+blast_life_ms = 1400
+impact_hold_ms = 0
+blast_hold_ms = 300
 door_close_ms = 300
 door_hold_max_ms = 2000
 arm_swing_ms = 267

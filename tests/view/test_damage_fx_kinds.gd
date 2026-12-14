@@ -26,11 +26,40 @@ func test_the_default_numbers_hold_every_stage_under_the_smoke_cap() -> void:
 	assert_int(DamageFx.MAX_POINTS * crater).is_less_equal(cap)
 	assert_int(DamageFx.MAX_POINTS * crater).is_equal(12)
 	# The defaults are lower than the cap, so the rings fit the frame budget (ADR 0029 section 6).
-	assert_int(lines[1] * ceili(2000.0 / 400.0)).is_equal(15)
-	assert_int(lines[0] * ceili(2000.0 / 500.0)).is_equal(4)
+	assert_int(lines[1] * ceili(1600.0 / 800.0)).is_equal(6)  # P891: was 15.
+	assert_int(lines[0] * ceili(2000.0 / 700.0)).is_equal(3)  # P891: was 4.
+	# A burning vehicle's soot keeps the old rates (P891): one point, as many puffs as before.
+	(
+		assert_int(
+			ceili(float(DATA.damage_life_ms[&"soot_car"]) / float(DATA.damage_emit_ms[&"soot_car"]))
+		)
+		. is_equal(5)
+	)
 	assert_int(DATA.damage_slots).is_equal(80)
 	assert_int(DATA.damage_burning_points.size()).is_equal(2)
 	assert_int(DATA.damage_burning_points[0]).is_less(DATA.damage_burning_points[1])
+
+
+func test_a_buildings_smoke_and_soot_lift_and_thin_but_nothing_else_does() -> void:
+	# P891: only the building's SMOKE and SOOT read `damage_smoke_*`; a vehicle's soot, the exhaust
+	# trail, the crater smoke, fire, sparks and embers keep `damage_rise_px` and `emit_alpha`.
+	var fx: DamageFx = DamageFx.new()
+	fx.read(DATA)
+	var rise: Dictionary = {}
+	var alpha: Dictionary = {}
+	for style: String in S:
+		rise[style] = fx.ring._s_rise[S[style]]
+		alpha[style] = fx.ring._s_alpha[S[style]]
+	for style: String in ["smoke", "soot"]:
+		assert_float(rise[style]).is_equal_approx(DATA.damage_smoke_rise_px, 0.001)
+		assert_float(alpha[style]).is_equal_approx(DATA.damage_smoke_alpha, 0.001)
+	for style: String in ["soot_car", "trail", "crater"]:
+		assert_float(rise[style]).is_equal_approx(DATA.damage_rise_px, 0.001)
+		assert_float(alpha[style]).is_equal_approx(DATA.emit_alpha, 0.001)
+	for style: String in ["fire", "fire_big", "jet", "ember"]:
+		assert_float(alpha[style]).is_equal_approx(DATA.emit_alpha, 0.001)
+	assert_float(DATA.damage_smoke_rise_px).is_greater(DATA.damage_rise_px)
+	assert_float(DATA.damage_smoke_alpha).is_less(DATA.emit_alpha)
 
 
 func test_every_glow_is_drawn_before_the_clouds_and_the_clouds_before_the_flames() -> void:

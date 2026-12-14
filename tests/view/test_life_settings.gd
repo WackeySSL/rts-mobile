@@ -64,6 +64,8 @@ const SCALARS: Dictionary[StringName, Variant] = {
 	&"damage_fire_scale": 1.6,
 	&"damage_vehicle_fire_scale": 0.8,
 	&"damage_rise_px": 28.0,
+	&"damage_smoke_rise_px": 64.0,  # P891: a building's smoke and soot lift off the roof.
+	&"damage_smoke_alpha": 0.6,
 	&"damage_spark_rise_px": 14.0,
 	&"glow_weak_alpha": 0.3,
 	&"glow_strong_alpha": 0.55,
@@ -164,8 +166,9 @@ const MUZZLE_BARREL: Dictionary[StringName, Vector2] = {
 	&"renew_tank": Vector2(1.24, 5.4),
 }
 const DAMAGE_EMIT_MS: Dictionary[StringName, int] = {
-	&"smoke": 500,
-	&"soot": 400,
+	&"smoke": 700,
+	&"soot": 800,
+	&"soot_car": 400,
 	&"fire": 500,
 	&"spark": 400,
 	&"exhaust": 600,
@@ -174,7 +177,8 @@ const DAMAGE_EMIT_MS: Dictionary[StringName, int] = {
 }
 const DAMAGE_LIFE_MS: Dictionary[StringName, int] = {
 	&"smoke": 2000,
-	&"soot": 2000,
+	&"soot": 1600,
+	&"soot_car": 2000,
 	&"fire": 700,
 	&"jet": 600,
 	&"spark": 500,

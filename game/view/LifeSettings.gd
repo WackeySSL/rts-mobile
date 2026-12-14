@@ -171,7 +171,10 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 ## (SKADET), `soot` (KRITISK), `fire`, `spark` and `exhaust` (a vehicle's trail); `jet` has a life
 ## only, since a jet is born with the fire at its point. A
 ## KRITISK fire and its glow are `damage_fire_scale` times their frame, a vehicle's fire
-## `damage_vehicle_fire_scale`. Smoke and soot rise `damage_rise_px` and drift `emit_drift_px`; a
+## `damage_vehicle_fire_scale`. A building's smoke and soot (SKADET, KRITISK) rise
+## `damage_smoke_rise_px` and start at `damage_smoke_alpha` (P891: they lift off the roof and thin
+## out instead of sitting on the body); a vehicle's exhaust and soot (`soot_car`) rise
+## `damage_rise_px` from `emit_alpha`, and every damage puff drifts `emit_drift_px`; a
 ## spark rises `damage_spark_rise_px`. A glow's alpha is `glow_weak_alpha` (SKADET),
 ## `glow_strong_alpha` (KRITISK) or `glow_faint_alpha` (a crater). A glow is steady: one per burning
 ## point, born again the tick the last one ends, each living the ticks of its fire's (or ember's)
@@ -183,8 +186,9 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var damage_burning_points: PackedInt32Array = PackedInt32Array([1, 3])
 @export var damage_smoke_cap: int = 30
 @export var damage_emit_ms: Dictionary[StringName, int] = {
-	&"smoke": 500,
-	&"soot": 400,
+	&"smoke": 700,
+	&"soot": 800,
+	&"soot_car": 400,
 	&"fire": 500,
 	&"spark": 400,
 	&"exhaust": 600,
@@ -193,7 +197,8 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 }
 @export var damage_life_ms: Dictionary[StringName, int] = {
 	&"smoke": 2000,
-	&"soot": 2000,
+	&"soot": 1600,
+	&"soot_car": 2000,
 	&"fire": 700,
 	&"jet": 600,
 	&"spark": 500,
@@ -204,6 +209,8 @@ var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200,
 @export var damage_fire_scale: float = 1.6
 @export var damage_vehicle_fire_scale: float = 0.8
 @export var damage_rise_px: float = 28.0
+@export var damage_smoke_rise_px: float = 64.0
+@export var damage_smoke_alpha: float = 0.6
 @export var damage_spark_rise_px: float = 14.0
 @export var glow_weak_alpha: float = 0.3
 @export var glow_strong_alpha: float = 0.55
@@ -301,7 +308,7 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## `*_grow.x` to `.y` times its frame and fades from `*_alpha` to 0. A `puff_slots` of 0, or a
 ## `muzzle_smoke_ms` or `exhaust_ms` of 0, turns it off.
 @export var puff_slots: int = 24
-@export var muzzle_smoke_ms: int = 500
+@export var muzzle_smoke_ms: int = 300
 ## The barrel of every type with a turning turret or head (P896): `muzzle_barrel[type id]` is
 ## `Vector2(tiles, rise_px)`, the barrel's length in GROUND tiles from the turn pivot and the height
 ## of its centre line above the pivot in world px, both measured from the baked frames (the
@@ -361,11 +368,11 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## puff and of a blast's burst (a vehicle's death, a rupture, a mine, a splash, a flyer's crash):
 ## the length of their flipbooks (P765). The flash, the tracer and the infantry fade keep their
 ## STYLE.md lifetimes in `EffectsLayer`.
-@export var impact_life_ms: int = 1600
-@export var blast_life_ms: int = 2600
+@export var impact_life_ms: int = 500
+@export var blast_life_ms: int = 1400
 ## How long they hold full alpha before a linear fade to the end of the life (P765 round 2).
-@export var impact_hold_ms: int = 800
-@export var blast_hold_ms: int = 1200
+@export var impact_hold_ms: int = 0
+@export var blast_hold_ms: int = 300
 
 ## Doors (P797, ADR 0060 sections 6 and 8, `BuildingDoors`): a gate closes over `door_close_ms` of
 ## match time once no unit leaves through it, and holds open at most `door_hold_max_ms` while one
