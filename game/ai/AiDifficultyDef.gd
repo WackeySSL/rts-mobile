@@ -178,6 +178,18 @@ extends Resource
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first
 ## tile there that the known ground accepts. 0 = never (Easy).
 @export var rebuild_hq: int = 0
+## The air army (plan row P251, ADR 0036 section 14; 0 by default, so the frozen files keep their
+## aircraft on the pads). `raid_size`: the bombers of one raid, sent once that many stand on their
+## pads with full ammo (0 = no raids). `raid_aa_radius_tiles`: the radius round a target in which
+## seen and remembered anti-air counts against it. `air_retreat_percent`: an aircraft in a fight
+## under this share of its hit points goes home with REPAIR (0 = never). `air_guard`: 1 = fighters
+## attack an enemy they can hit within the defence radius of the Headquarters. `air_escort`: 1 =
+## idle fighters fly with each raid (Hard).
+@export var raid_size: int = 0
+@export var raid_aa_radius_tiles: int = 0
+@export var air_retreat_percent: int = 0
+@export var air_guard: int = 0
+@export var air_escort: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
 ## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).

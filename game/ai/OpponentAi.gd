@@ -38,6 +38,7 @@ var army: AiArmy = null
 var repairer: AiRepair = null
 ## The hold position manager (P300), slot ARMY after the repairer: the waves' artillery holds.
 var holder: AiHold = null
+var air: AiAir = null
 ## The HQ rebuild (P867), slot ECONOMY between the economy and the production.
 var rebuilder: AiRebuild = null
 ## The superweapon manager (P181), slot INTEL after the intel run (`strikes` is the counter).
@@ -76,6 +77,7 @@ static func create(
 	ai.army = AiArmy.create(def, chosen, player_id)
 	ai.repairer = AiRepair.create(def, chosen)
 	ai.holder = AiHold.create(def, chosen)
+	ai.air = AiAir.create(def, chosen, player_id)
 	ai.striker = AiStrikes.create(def, chosen, player_id)
 	ai.miner = AiMines.create(def, chosen)
 	return ai
@@ -158,6 +160,9 @@ func _run_army_slot(view: PlayerView, out: Array[Command]) -> void:
 	retreats = army.retreats
 	repairer.run(view, memory, out)
 	holder.run(view, memory, out)
+	# After the ground army, so the aircraft take only the Commands it left (P251).
+	air.run(view, memory, out)
+	work += air.passes
 
 
 ## Slot 2: P177 adds `AiIntel`, P181 `AiStrikes`, P295 `AiMines`.

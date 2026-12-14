@@ -111,29 +111,29 @@ func test_a_tracer_fades_colour_by_a_and_outline_by_a_squared_over_120_ms() -> v
 	assert_int(_layer.line_count()).is_equal(0)
 
 
-func test_a_puff_holds_800_ms_and_fades_by_1600_ms_at_one_size() -> void:
+func test_a_puff_fades_from_birth_by_500_ms_at_one_size() -> void:
 	_deliver(Rig.impact(Vector2i(5000, 5000), _weapon(&"tank_cannon")))
 	# The dust flipbook swells by itself (P765): the quad keeps its size (80 px of dust at the end),
-	# and the alpha holds 800 ms, then falls linearly to 0 at 1600 ms.
-	for case: Array in [[0, 1.0], [400, 1.0], [800, 1.0], [1200, 0.5]]:
+	# and the alpha (P894: no hold) falls linearly from 1 at birth to 0 at 500 ms.
+	for case: Array in [[0, 1.0], [125, 0.75], [250, 0.5], [375, 0.25]]:
 		_at(case[0])
 		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
-	_at(1599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 800.0, ALPHA_TOL)
-	_at(1600)
+	_at(499)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 500.0, ALPHA_TOL)
+	_at(500)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
-func test_a_burst_holds_1200_ms_and_fades_by_2600_ms_at_one_size() -> void:
+func test_a_burst_holds_300_ms_and_fades_by_1400_ms_at_one_size() -> void:
 	_deliver(Rig.died(Vector2i(5000, 5000), _type(&"light_tank")))
-	for case: Array in [[0, 1.0], [350, 1.0], [800, 1.0], [1200, 1.0], [1900, 0.5]]:
+	for case: Array in [[0, 1.0], [150, 1.0], [300, 1.0], [850, 0.5]]:
 		_at(case[0])
 		assert_float(Rig.target_width(_layer, 0)).is_equal_approx(80.0, SIZE_TOL)
 		assert_float(_layer.quad_alpha(0)).is_equal_approx(case[1], ALPHA_TOL)
-	_at(2599)
-	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1400.0, ALPHA_TOL)
-	_at(2600)
+	_at(1399)
+	assert_float(_layer.quad_alpha(0)).is_equal_approx(1.0 / 1100.0, ALPHA_TOL)
+	_at(1400)
 	assert_int(_layer.quad_count()).is_equal(0)
 
 
@@ -158,9 +158,10 @@ func test_a_flash_is_drawn_over_the_effects_that_are_older_than_it() -> void:
 	_layer._process(0.0)
 	assert_int(_layer.quad_count()).is_equal(2)
 	var page: FxPage = FxPage.shared()
-	# The burst's smoke, the oldest, then the rocket's dust: the first cells of their strips.
+	# The burst's smoke, the oldest, then the rocket's dust: the cells of their strips.
 	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(&"explosion_smoke", 0))
-	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 0))
+	# The dust lives 500 ms since P894: 70 ms old here, so its third cell (one per 31 ms).
+	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 2))
 	# The impact's flash, then the muzzle flash, the newest, in shader modes (halo and core each).
 	assert_int(_layer.flashes.count()).is_equal(4)
 	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.45, SIZE_TOL)
