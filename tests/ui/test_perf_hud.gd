@@ -85,6 +85,10 @@ const KEYS: PackedStringArray = [
 	"native_phases",
 	"self_check",
 	"phases_p95_noncp_ms",
+	"parts_noncp_ms",
+	"parts_p95_noncp_ms",
+	"frame_max_tick",
+	"fx_warm",
 	"job_p95_noncp_ms",
 	"job_minus_step_p95_cp_ms",
 	"job_minus_step_p95_noncp_ms",
@@ -484,3 +488,29 @@ func _flow_snapshot(tick: int, cells: int, flow_usec: int) -> MatchSnapshot:
 	snap.stats.resize(World.Stat.ROWS_COMPACTED + 1)
 	snap.stats[World.Stat.FLOW_CELLS] = cells
 	return snap
+
+
+## P893d, report-only: the longest frame's tick (the last published tick when it came), and the
+## ECONOMY parts and INTENTS lines of the snapshots, mean and p95 over the ticks that are not
+## checkpoint ticks; a restart clears both.
+func test_the_longest_frame_names_its_tick_and_the_parts_come_from_the_snapshots() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	assert_int(hud.summary()["frame_max_tick"]).is_equal(-1)
+	for tick: int in range(1, 31):
+		var snap: MatchSnapshot = Rig.snapshot(tick)
+		snap.part_usec.resize(SimProbe.Part.COUNT)
+		snap.part_usec[SimProbe.Part.DEPLOY] = 200
+		snap.part_usec[SimProbe.Part.LINES] = tick * 10
+		hud.record_snapshot(snap)
+		Rig.frame(hud, {"interval": 40000 if tick == 12 else 16000})
+	var s: Dictionary = hud.summary()
+	assert_int(s["frame_max_tick"]).is_equal(12)
+	assert_float(s["frame_max_ms"]).is_equal(40.0)
+	assert_int(s["parts_p95_noncp_ms"].size()).is_equal(SimProbe.Part.COUNT)
+	assert_float(s["parts_noncp_ms"][SimProbe.Part.DEPLOY]).is_equal_approx(0.2, 0.0001)
+	assert_float(s["parts_noncp_ms"][SimProbe.Part.POWER]).is_equal(0.0)
+	# Ticks 15 and 30 are checkpoint ticks: left out. 28 plain ticks of 10..300 us, rank 95.
+	assert_float(s["parts_p95_noncp_ms"][SimProbe.Part.LINES]).is_less_equal(0.3)
+	assert_float(s["parts_p95_noncp_ms"][SimProbe.Part.LINES]).is_greater_equal(0.27)
+	hud.restart()
+	assert_int(hud.summary()["frame_max_tick"]).is_equal(-1)

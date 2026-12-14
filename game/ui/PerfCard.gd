@@ -169,6 +169,9 @@ func card_lines() -> PackedStringArray:
 		)
 	lines.append(_phase_line("phase means per tick", s["phases_ms"]))
 	lines.append(_phase_line("p95 per phase without checkpoint ticks", s["phases_p95_noncp_ms"]))
+	lines.append(_part_line("ECONOMY parts and INTENTS lines, mean", s["parts_noncp_ms"]))
+	lines.append(_part_line("ECONOMY parts and INTENTS lines, p95", s["parts_p95_noncp_ms"]))
+	lines.append("longest frame %.1f ms at tick %d" % [s["frame_max_ms"], s["frame_max_tick"]])
 	lines.append("GATE: %s" % (PASS if s["gate_pass"] else FAIL))
 	return lines
 
@@ -189,6 +192,14 @@ func _phase_line(title: String, values: Array) -> String:
 	for phase: int in SimProbe.Phase.COUNT:
 		parts.append("%s %.2f" % [SimProbe.PHASE_NAMES[phase], values[phase]])
 	return "%s (ms): %s" % [title, ", ".join(parts)]
+
+
+## P893d's line: the parts inside ECONOMY and INTENTS (report-only), in id order.
+func _part_line(title: String, values: Array) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for part: int in mini(values.size(), SimProbe.Part.COUNT):
+		parts.append("%s %.3f" % [SimProbe.PART_NAMES[part], values[part]])
+	return "%s (ms, no checkpoint ticks): %s" % [title, ", ".join(parts)]
 
 
 ## The verdict lines (ADR 0012 section 4, ADR 0014 sections 1 and 3) over a summary: INVALID first,

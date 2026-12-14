@@ -127,6 +127,7 @@ func run() -> void:
 		var timing: TimingProbe = step_probe.target as TimingProbe
 		if timing != null:
 			out.phase_usec = timing.phase_usec.duplicate()
+			out.part_usec = timing.part_usec.duplicate()
 	out.post_usec = post_usec
 	end_usec = Time.get_ticks_usec()
 	out.end_usec = end_usec
