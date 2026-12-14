@@ -193,6 +193,12 @@ id = &"buildings-hp-bar"
 title = "Health bars"
 body = "A bar shows above a building all the time once it has lost health, so you can always see how damaged it is. At full health it shows for a few seconds after a hit, and while selected. Your bars are plain. An enemy's bar has a notch in its top edge, so you can tell them apart without colour. Two thin marks on a health bar, at two thirds and one third of its length, show where a building's picture changes: under the first it smokes, under the second it is badly damaged. A unit's bar has the same two marks."
 
+[sub_resource type="Resource" id="e_ramp_clear"]
+script = ExtResource("3_ent")
+id = &"buildings-ramp-clear"
+title = "Ramps stay open"
+body = "You cannot place a building on a ramp or on a tile right next to one (beside it, not across a corner), so the way up stays open. The ghost turns red there."
+
 [sub_resource type="Resource" id="e26"]
 script = ExtResource("3_ent")
 id = &"buildings-badly-damaged"
@@ -270,7 +276,7 @@ script = ExtResource("2_sec")
 id = &"buildings"
 title = "Buildings"
 group = &"base"
-entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
+entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_ramp_clear"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
 
 [sub_resource type="Resource" id="e37"]
 script = ExtResource("3_ent")
@@ -501,13 +507,43 @@ entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), S
 script = ExtResource("3_ent")
 id = &"terrain-basics"
 title = "The ground"
-body = "The ground is grass, sand, scrub, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. Past the edge of the map the screen is dark grey."
+body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground stands up as a plateau with cliffs round its edge, and a cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Past the edge of the map the screen is dark grey."
 
 [sub_resource type="Resource" id="e69"]
 script = ExtResource("3_ent")
 id = &"terrain-blocked"
 title = "What blocks units"
-body = "Rock and water block all units. Scrub, the patterned ground, blocks vehicles but not infantry. A unit that cannot cross drives around to the spot you tapped."
+body = "Rock, water, cliffs and abandoned houses block all ground units. Woods block vehicles but not infantry, which walks through them. A unit that cannot cross goes around to the spot you tapped. Aircraft fly over all of it."
+
+[sub_resource type="Resource" id="e_high_ground"]
+script = ExtResource("3_ent")
+id = &"terrain-high-ground"
+title = "High ground"
+body = "Units on high ground see the ground below as usual. Units on the low ground cannot see up onto a plateau or its cliffs until one of your units stands on a ramp or on top, or one of your aircraft flies near. Then all your units can see what is up there and shoot at it when it is in range."
+
+[sub_resource type="Resource" id="e_ramps"]
+script = ExtResource("3_ent")
+id = &"terrain-ramps"
+title = "Ramps and cliffs"
+body = "Ramps are the only ways up and down: cliffs block every ground unit, and a unit you send up goes by a ramp. Narrow ramps make chokes; wide ramps, and ramps that wrap round a corner, let a whole army climb at once. Aircraft fly over cliffs."
+
+[sub_resource type="Resource" id="e_woods"]
+script = ExtResource("3_ent")
+id = &"terrain-woods"
+title = "Woods"
+body = "Woods are patches of trees. Infantry walks through them; vehicles drive round. Woods do not hide units, do not slow anyone and give no cover, and you cannot build on them."
+
+[sub_resource type="Resource" id="e_houses"]
+script = ExtResource("3_ent")
+id = &"terrain-houses"
+title = "Abandoned houses"
+body = "Abandoned houses stand alone or in small hamlets. A house blocks every ground unit, while aircraft fly over it. It cannot be entered or destroyed, does not hide units, and you cannot build on it."
+
+[sub_resource type="Resource" id="e_bridges"]
+script = ExtResource("3_ent")
+id = &"terrain-bridges"
+title = "Bridges and fords"
+body = "On River Valley the river is crossed by bridges and by fords, shallow sandy crossings. Every ground unit crosses on them; the rest of the water blocks ground units. A bridge cannot be destroyed or built on; a ford is sand, so you can build on it."
 
 [sub_resource type="Resource" id="e69r"]
 script = ExtResource("3_ent")
@@ -520,7 +556,7 @@ script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
+entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e_high_ground"), SubResource("e_ramps"), SubResource("e_woods"), SubResource("e_houses"), SubResource("e_bridges"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
 script = ExtResource("3_ent")
