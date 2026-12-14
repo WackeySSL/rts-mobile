@@ -51,9 +51,16 @@ const AD_WORDS: Array[String] = ["admob", "adservice", "banner", "interstitial",
 
 
 ## A new main scene at `size` on the engine's own metrics, its match paused, with player 1's
-## Commands caught in `main.get_meta("sent")`.
-static func open(suite: GdUnitTestSuite, size: Vector2i) -> Node2D:
+## Commands caught in `main.get_meta("sent")`. With a device profile (`metrics`, P619) the scene
+## opens on it instead (its window size, dp and safe area), and a turn of the phone goes to
+## `turned`, its twin held the other way (its own safe area), and back.
+static func open(
+	suite: GdUnitTestSuite, size: Vector2i, metrics: UiMetrics = null, turned: UiMetrics = null
+) -> Node2D:
 	UiScale.clear_override()
+	if metrics != null:
+		UiScale.set_override(metrics)
+		size = metrics.window_size
 	suite.get_window().size = size
 	await suite.await_idle_frame()
 	var main: Node2D = (load(DevRoutes.MAIN_SCENE) as PackedScene).instantiate()
@@ -66,6 +73,8 @@ static func open(suite: GdUnitTestSuite, size: Vector2i) -> Node2D:
 	var sent: Array[Command] = []
 	main.set_meta("sent", sent)
 	main.set_meta("size", size)
+	main.set_meta("metrics", metrics)
+	main.set_meta("turned", turned)
 	(main.get_node("PlayerController") as PlayerController).command_sink = func(
 		command: Command
 	) -> void:
@@ -231,7 +240,7 @@ static func _visit(
 	var aiming: bool = turn == Turn.ENDS_AIM
 	var kept: Dictionary = facts(main)
 	var size: Vector2i = main.get_meta("size")
-	suite.get_window().size = Vector2i(size.y, size.x)
+	_hold(suite, main, true)
 	await frames(suite)
 	await _foot_settles(suite, main)
 	var why: String = "%s: after a turn to %s" % [label, suite.get_window().size]
@@ -242,13 +251,27 @@ static func _visit(
 	else:
 		suite.assert_dict(facts(main)).override_failure_message(why).is_equal(kept)
 	visit.call(label + " turned", main)
-	suite.get_window().size = size
+	_hold(suite, main, false)
 	await frames(suite)
 	await _foot_settles(suite, main)
 	if not aiming:
 		suite.assert_dict(facts(main)).override_failure_message(label + ": turned back").is_equal(
 			kept
 		)
+
+
+## Holds the phone turned or back: the window's transpose on the engine's metrics, or a device
+## profile's twin (`open`'s `turned`) and back to the profile.
+static func _hold(suite: GdUnitTestSuite, main: Node2D, turned: bool) -> void:
+	var size: Vector2i = main.get_meta("size")
+	var metrics: UiMetrics = main.get_meta("metrics") if main.has_meta("metrics") else null
+	var twin: UiMetrics = main.get_meta("turned") if main.has_meta("turned") else null
+	if metrics == null or twin == null:
+		suite.get_window().size = Vector2i(size.y, size.x) if turned else size
+		return
+	var now: UiMetrics = twin if turned else metrics
+	UiScale.set_override(now)
+	suite.get_window().size = now.window_size
 
 
 ## The pause menu's foot banner is shown a few frames after the menu opens or turns (P435).
@@ -304,6 +327,8 @@ static func check_layout(suite: GdUnitTestSuite, main: Node2D, label: String) ->
 	if menu.visible:  # The menu's buttons are the controls that take touches while it shows.
 		for node: Node in menu.find_children("*", "BaseButton", true, false):
 			var button: Control = node as Control
+			if not button.is_visible_in_tree():  # A hidden one takes no touch (P619: at 0, 0).
+				continue
 			var why: String = (
 				"%s at %s: %s %s outside %s"
 				% [label, size_of(main), button.name, button.get_global_rect(), safe]
