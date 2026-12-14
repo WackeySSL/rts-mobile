@@ -108,8 +108,11 @@ func place() -> void:
 	var safe: Rect2 = SafeAreaMargin.rect_inside(get_viewport().get_visible_rect(), margin_dp)
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
 	shown.ready = true  # The chip's rect; whether it shows is `ready_type`.
-	if feed != null:  # Upright the chip stands above the bar: its height, a third row too (P299).
-		feed.state.fill_bar(shown)
+	if feed != null:  # Upright the chip clears the tall bar, a third order row too (P299).
+		var bar: HudCorners.Shown = HudCorners.Shown.new()
+		feed.state.fill_bar(bar)
+		if bar.bar and bar.bar_tall:
+			shown.bar_rows = bar.bar_rows
 	_strike_owned = strike_aim != null and strike_aim.owned
 	shown.strike = _strike_owned
 	var rects: Dictionary[StringName, Rect2] = HudCorners.place(
