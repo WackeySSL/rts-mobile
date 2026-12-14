@@ -28,8 +28,18 @@ const XP_PROGRESS: StringName = &"RESULT_XP_PROGRESS"
 const NEXT_MISSION: StringName = &"RESULT_NEXT_MISSION"
 const RETRY: StringName = &"RESULT_RETRY"
 const MISSIONS: StringName = &"RESULT_MISSIONS"
-## The tag under a star earned for the first time on this try.
-const NEW: StringName = &"RESULT_NEW"
+## The stars of a won mission (P670). Translator note: %d the stars this try earned for the
+## first time, as in "+1 NEW".
+const NEW_STARS: StringName = &"RESULT_NEW_STARS"
+## The goal of each star: the win, every bonus goal, and the par.
+const STAR_WIN: StringName = &"RESULT_STAR_WIN"
+const STAR_BONUS: StringName = &"RESULT_STAR_BONUS"
+## Translator note: %s the par time, as in "Win within 3:00".
+const STAR_PAR: StringName = &"RESULT_STAR_PAR"
+## Translator note: %s the player's time, as in "your time 2:41".
+const STAR_YOUR_TIME: StringName = &"RESULT_STAR_YOUR_TIME"
+## Translator note: %d the credits of the rewarded retry; that try cannot earn the par star.
+const STAR_ASSISTED: StringName = &"RESULT_STAR_ASSISTED"
 ## Translator note: the stars earned, then the stars a mission has, as in "2/3".
 const STAR_COUNT: StringName = &"RESULT_STAR_COUNT"
 const RESCUED: StringName = &"RESULT_RESCUED"
@@ -59,7 +69,12 @@ const ENGLISH: Dictionary[StringName, String] = {
 	NEXT_MISSION: "NEXT MISSION",
 	RETRY: "RETRY",
 	MISSIONS: "MISSIONS",
-	NEW: "NEW",
+	NEW_STARS: "+%d NEW",
+	STAR_WIN: "Win",
+	STAR_BONUS: "All bonus goals",
+	STAR_PAR: "Win within %s",
+	STAR_YOUR_TIME: "your time %s",
+	STAR_ASSISTED: "not on a retry with +%d credits",
 	STAR_COUNT: "%d/%d",
 	RESCUED: "Rescued %d",
 	DELIVERED: "Delivered %d",

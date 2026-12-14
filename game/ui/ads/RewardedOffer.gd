@@ -15,8 +15,9 @@ extends VBoxContainer
 ## screen (`parent.owner`, else the parent); an offer under a hidden screen holds no slot.
 ## `on_reward` must be bound to an autoload or a service, never to the screen: the reward arrives
 ## even when the screen was freed while the ad was open.
-## The button is a CapsButton (upper-case text), so the host's tree must inherit the HUD theme
-## (`game/ui/theme.tres`). Nothing here animates: no spinner, no polling per frame (a Timer).
+## The button is a CapsButton (upper-case text), or the host's look of one (`set_look`), so the
+## host's tree must inherit the HUD theme (`game/ui/theme.tres`). Nothing here animates: no
+## spinner, no polling per frame (a Timer).
 
 ## Fires after the reward callback ran (in the callback, before the ad closes).
 signal granted
@@ -109,6 +110,12 @@ func configure(
 		_release()
 		_bind_service()
 		refresh()
+
+
+## The button's theme type, a CapsButton variation of the host's screen (the result screen's
+## plate, P670).
+func set_look(variation: StringName) -> void:
+	_button.theme_type_variation = variation
 
 
 ## True while the offer is on screen.

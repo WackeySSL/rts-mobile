@@ -32,6 +32,12 @@ const IDS: PackedStringArray = [
 	"DpMinSize",
 	"ui_cue",
 	"ui_back",
+	"ResultRow",
+	"PausePair",
+	"ResultPrimary",
+	"ResultPrimaryFossil",
+	"renew",
+	"fossil",
 ]
 ## `xp_view`'s keys: allowed only as `"key":` or `["key"]`.
 const DICT_KEYS: PackedStringArray = [
