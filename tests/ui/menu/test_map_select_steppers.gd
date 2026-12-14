@@ -59,7 +59,7 @@ func test_each_stepper_wraps_round_both_ways() -> void:
 
 func test_a_locked_value_is_shown_but_never_started() -> void:
 	await _open(UiProfiles.smallest_phone().values()[0])
-	_stepper(&"map").next.pressed.emit()  # Heron Fords, rank 2.
+	_stepper(&"map").next.pressed.emit()  # River Valley, rank 2.
 	assert_bool(_stepper(&"map").is_locked()).is_true()
 	assert_bool(_screen._start.disabled).is_true()
 	_screen._start.pressed.emit()
@@ -80,7 +80,7 @@ func test_a_locked_value_is_shown_but_never_started() -> void:
 ## picture is dim exactly while START is off for the rank.
 func test_a_locked_level_dims_the_picture_and_an_open_one_does_not() -> void:
 	await _open(UiProfiles.smallest_phone().values()[0])
-	assert_bool(_screen._preview_dim.visible).is_false()  # Kestrel Flats, Normal: open.
+	assert_bool(_screen._preview_dim.visible).is_false()  # Open Plains, Normal: open.
 	_stepper(&"level").next.pressed.emit()  # Hard, rank 3.
 	assert_bool(_stepper(&"level").is_locked()).is_true()
 	assert_bool(_screen._preview_dim.visible).is_true()

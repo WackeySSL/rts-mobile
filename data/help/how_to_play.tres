@@ -32,7 +32,7 @@ body = "The camera stops at the edge of the map. You can scroll the edge up to t
 script = ExtResource("3_ent")
 id = &"camera-radar"
 title = "The radar and the full map"
-body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
+body = "The round radar at the top right shows the ground around your view. Tap it to unfold the whole map. Tap or drag on the map to jump the view there. Black ground is ground you have never seen, and dimmed ground is ground you saw before. Your units and buildings show in your colour. Enemies show only where you see them now: a cross is a unit and a rounded blob is a building. The map folds away after a few seconds. Tap the pin to keep it open, or the arrows button to fold it at once. On the smallest phones held sideways, the pill gets narrower while the map is open: the power numbers step out and come back when the map folds. The radar works only while you have a finished Signal Mast or Relay Post that is switched on and enough power. Otherwise it goes dark and the map folds."
 
 [sub_resource type="Resource" id="e6"]
 script = ExtResource("3_ent")
@@ -193,6 +193,12 @@ id = &"buildings-hp-bar"
 title = "Health bars"
 body = "A bar shows above a building all the time once it has lost health, so you can always see how damaged it is. At full health it shows for a few seconds after a hit, and while selected. Your bars are plain. An enemy's bar has a notch in its top edge, so you can tell them apart without colour. Two thin marks on a health bar, at two thirds and one third of its length, show where a building's picture changes: under the first it smokes, under the second it is badly damaged. A unit's bar has the same two marks."
 
+[sub_resource type="Resource" id="e_ramp_clear"]
+script = ExtResource("3_ent")
+id = &"buildings-ramp-clear"
+title = "Ramps stay open"
+body = "You cannot place a building on a ramp or on a tile right next to one (beside it, not across a corner), so the way up stays open. The ghost turns red there."
+
 [sub_resource type="Resource" id="e26"]
 script = ExtResource("3_ent")
 id = &"buildings-badly-damaged"
@@ -270,7 +276,7 @@ script = ExtResource("2_sec")
 id = &"buildings"
 title = "Buildings"
 group = &"base"
-entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
+entries = Array[ExtResource("3_ent")]([SubResource("e21"), SubResource("e22"), SubResource("e23"), SubResource("e24"), SubResource("e25"), SubResource("e26"), SubResource("e_ramp_clear"), SubResource("e27"), SubResource("e28"), SubResource("e29"), SubResource("e30"), SubResource("e31"), SubResource("e32"), SubResource("e33"), SubResource("e34"), SubResource("e35"), SubResource("e36"), SubResource("e_buildings_extra_hq")])
 
 [sub_resource type="Resource" id="e37"]
 script = ExtResource("3_ent")
@@ -501,26 +507,56 @@ entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), S
 script = ExtResource("3_ent")
 id = &"terrain-basics"
 title = "The ground"
-body = "The ground is grass, sand, scrub, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. Past the edge of the map the screen is dark grey."
+body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground stands up as a plateau with cliffs round its edge, and a cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Past the edge of the map the screen is dark grey."
 
 [sub_resource type="Resource" id="e69"]
 script = ExtResource("3_ent")
 id = &"terrain-blocked"
 title = "What blocks units"
-body = "Rock and water block all units. Scrub, the patterned ground, blocks vehicles but not infantry. A unit that cannot cross drives around to the spot you tapped."
+body = "Rock, water, cliffs and abandoned houses block all ground units. Woods block vehicles but not infantry, which walks through them. A unit that cannot cross goes around to the spot you tapped. Aircraft fly over all of it."
+
+[sub_resource type="Resource" id="e_high_ground"]
+script = ExtResource("3_ent")
+id = &"terrain-high-ground"
+title = "High ground"
+body = "Units on high ground see the ground below as usual. Units on the low ground cannot see up onto a plateau or its cliffs until one of your units stands on a ramp or on top, or one of your aircraft flies near. Then all your units can see what is up there and shoot at it when it is in range."
+
+[sub_resource type="Resource" id="e_ramps"]
+script = ExtResource("3_ent")
+id = &"terrain-ramps"
+title = "Ramps and cliffs"
+body = "Ramps are the only ways up and down: cliffs block every ground unit, and a unit you send up goes by a ramp. Narrow ramps make chokes; wide ramps, and ramps that wrap round a corner, let a whole army climb at once. Aircraft fly over cliffs."
+
+[sub_resource type="Resource" id="e_woods"]
+script = ExtResource("3_ent")
+id = &"terrain-woods"
+title = "Woods"
+body = "Woods are patches of trees. Infantry walks through them; vehicles drive round. Woods do not hide units, do not slow anyone and give no cover, and you cannot build on them."
+
+[sub_resource type="Resource" id="e_houses"]
+script = ExtResource("3_ent")
+id = &"terrain-houses"
+title = "Abandoned houses"
+body = "Abandoned houses stand alone or in small hamlets. A house blocks every ground unit, while aircraft fly over it. It cannot be entered or destroyed, does not hide units, and you cannot build on it."
+
+[sub_resource type="Resource" id="e_bridges"]
+script = ExtResource("3_ent")
+id = &"terrain-bridges"
+title = "Bridges and fords"
+body = "On River Valley the river is crossed by bridges and by fords, shallow sandy crossings. Every ground unit crosses on them; the rest of the water blocks ground units. A bridge cannot be destroyed or built on; a ford is sand, so you can build on it."
 
 [sub_resource type="Resource" id="e69r"]
 script = ExtResource("3_ent")
 id = &"terrain-roads"
 title = "Roads"
-body = "On Heron Fords, paved roads cross the grass and sand and run through the fords. A road is only its look: units go no faster on it than beside it, and it blocks nothing."
+body = "On some maps, such as River Valley, paved roads cross the grass and sand and run through the fords. A road is only its look: units go no faster on it than beside it, and it blocks nothing."
 
 [sub_resource type="Resource" id="s7"]
 script = ExtResource("2_sec")
 id = &"terrain"
 title = "Terrain"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e69r")])
+entries = Array[ExtResource("3_ent")]([SubResource("e68"), SubResource("e69"), SubResource("e_high_ground"), SubResource("e_ramps"), SubResource("e_woods"), SubResource("e_houses"), SubResource("e_bridges"), SubResource("e69r")])
 
 [sub_resource type="Resource" id="e70"]
 script = ExtResource("3_ent")
@@ -753,7 +789,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e89"), SubResource("e90"), S
 script = ExtResource("3_ent")
 id = &"build-menu-look-screen"
 title = "Credits and power"
-body = "The pill at the top left shows your credits and your power. The power bar fills with the power your buildings use against the power they make. The numbers always show, on every screen; from 1000 they show as thousands with a k, for example 1.2k/2.4k. The pill stays in place while the build drawer is open."
+body = "The pill at the top left shows your credits and your power. The power bar fills with the power your buildings use against the power they make. The numbers show on every screen, except on the smallest phones held sideways while the full map is open; from 1000 they show as thousands with a k, for example 1.2k/2.4k. The pill stays in place while the build drawer is open."
 
 [sub_resource type="Resource" id="e99"]
 script = ExtResource("3_ent")
@@ -1100,7 +1136,19 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is Kestrel Flats; from rank 2, Heron Fords, a valley split by a river that only two fords cross; and from rank 4, Curlew Crags, a rocky highland with a base on each plateau, three narrow passes through the central ridge and oil and gas fields on raised ground reached by ramps. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the chosen map shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another map or side. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The amber back link at the top left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
+body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is the kind of landscape, and every skirmish is a new map of it: Open Plains, open ground with scattered woods; from rank 2, River Valley, a river crossed by bridges and fords; and from rank 4, High Ground, plateaus reached by ramps, with cliffs between. At the top of the MAP list you pick the size, MEDIUM or LARGE; the tiles then show the maps at that size. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the map you will play shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another landscape, size or side. Under it stand the map's code and NEW MAP, and a line that names your side, the landscape, the size and the level. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The amber back link at the top left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
+
+[sub_resource type="Resource" id="e_new_map"]
+script = ExtResource("3_ent")
+id = &"menus-new-map"
+title = "A new map"
+body = "Tap NEW MAP under the map's picture on the Skirmish screen for a new map of the same landscape and size. The picture and the code change at once, and START BATTLE plays the map the picture shows. Your side and level stay as they were."
+
+[sub_resource type="Resource" id="e_map_code"]
+script = ExtResource("3_ent")
+id = &"menus-map-code"
+title = "The map code"
+body = "The code under the map's picture, such as C56-0000-16JDN, names the map you will play: its landscape, its size and the number it is made from. The same code always makes the same map in the same version of the game, so you can write it down or tell a friend. You cannot type a code in yet."
 
 [sub_resource type="Resource" id="e146"]
 script = ExtResource("3_ent")
@@ -1187,7 +1235,7 @@ script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e_new_map"), SubResource("e_map_code"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")

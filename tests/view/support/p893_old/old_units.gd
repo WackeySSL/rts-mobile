@@ -189,7 +189,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			want = bearing
 		elif targets[row] != 0:
 			want = _turret[row]
+		# P896 (after P893a): a SHOT turns the turret to the shot's own bearing at once, in the old
+		# path as in the new one; this suite compares what P893a changed, and the snap is not that.
+		# `_shots` is the inherited `TurretAim`, filled by the inherited `_on_ticked`.
+		var fired: float = _shots.bearing(snap.unit_id[row])
+		var reach: float = step if is_nan(fired) else INF
+		want = want if is_nan(fired) else fired
 		if _turret[row] != want:
 			var swing: float = angle_difference(_turret[row], want)
-			_turret[row] = want if absf(swing) <= step else _turret[row] + signf(swing) * step
+			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
 			_show_turret(row, owners[row])
+	_shots.clear()

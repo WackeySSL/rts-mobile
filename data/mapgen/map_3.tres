@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_preset")
 id = &"map_3"
-title = "Highlands"
+title = "High Ground"
 sizes = PackedInt32Array(48, 56, 64)
 symmetry = 1
 noise_step = 10

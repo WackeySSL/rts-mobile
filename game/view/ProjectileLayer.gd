@@ -93,6 +93,8 @@ const SHELL_KIND: StringName = &"shell"
 @export var world_sort: WorldSort
 ## Draws the projectiles on tiles the fog hides too: the perf arena, tests that are not about fog.
 @export var reveal_enemies: bool = false
+## The unit layer, for a turret's mount on its hull's frame (`Muzzle`); null: the east frame's.
+@export var unit_layer: UnitLayer
 
 ## The look numbers (`proj_kind`, `proj_px`); the data file when unset.
 @export var life: LifeSettings = null
@@ -137,6 +139,11 @@ var _shadows: int = 0  ## Shadows the last _draw painted.
 var _glide_id: PackedInt32Array = PackedInt32Array()
 var _glide_lift: PackedFloat32Array = PackedFloat32Array()
 var _glide_at: PackedVector2Array = PackedVector2Array()
+var _mz_id: PackedInt32Array = PackedInt32Array()  ## The shell whose launch offset slot `i` holds.
+var _mz_born: PackedInt32Array = PackedInt32Array()  ## The tick its slot first showed it.
+var _mz_seen: PackedInt32Array = PackedInt32Array()  ## The shell looked up for slot `i`.
+var _mz_off: PackedVector2Array = PackedVector2Array()  ## Muzzle less sim start, ground part.
+var _mz_up: PackedFloat32Array = PackedFloat32Array()  ## Its height part (screen y), px.
 ## The missiles' exhausts of the frame (P883), planned beside the quads, painted by `EffectsLayer`.
 var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
 ## The missiles' smoke trails (P884): a ring per slot, planned beside the quads, painted by `_draw`.
@@ -324,6 +331,9 @@ func _plan() -> void:
 				_arc.launch(
 					slot, id, weapon if weapon < weapon_count else -1, ticks[slot], range_px
 				)
+			if _mz_seen[slot] != id:  # Once for each new shell, not once for each frame of its tick.
+				_mz_seen[slot] = id
+				_note_launch(slot, id, snap, weapon, field)
 			continue  # No heading yet.
 		var kind: int = _weapon_kind[weapon] if weapon < weapon_count else _shell
 		var from_x: int = prev_x[slot]
@@ -336,6 +346,17 @@ func _plan() -> void:
 		var place: Vector2 = IsoProjection.ground_to_px(from_x, from_y).lerp(
 			IsoProjection.ground_to_px(to_x, to_y), alpha
 		)
+		var start: Vector2 = Vector2.ZERO  # P896: it leaves the muzzle, then joins the sim's path:
+		var up: float = 0.0  # the ground part moves its shadow with it, the height part only the shell.
+		if _mz_id[slot] == id:
+			var t: float = (
+				(float(snap.tick - _mz_born[slot] - 1) + alpha)
+				/ float(maxi(settings.muzzle_blend_ticks, 1))
+			)
+			var rest: float = 1.0 - clampf(t, 0.0, 1.0)
+			start = _mz_off[slot] * rest
+			up = _mz_up[slot] * rest
+		place += start
 		geometry[out] = place.x
 		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
 		var muzzle: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
@@ -353,7 +374,7 @@ func _plan() -> void:
 			ground -= _glided(
 				slot, id, place, field.lift_between(from_x, from_y, to_x, to_y, alpha)
 			)
-		var y: float = ground - muzzle - high
+		var y: float = ground - muzzle - high + up
 		geometry[out + 1] = y
 		geometry[out + 3] = high
 		var shadow: Vector2 = (
@@ -398,6 +419,52 @@ func _plan() -> void:
 		_frames[_quads] = frame
 		_quads += 1
 	_trail.plan(now_ms, fogged, counts, counts_at)
+
+
+## Notes where the shell new in slot `slot` leaves the barrel: the muzzle point of the SHOT that
+## launched it (the same weapon, shooter position and aim as the shell's own) minus where the sim
+## starts it, lifted by the muzzle height. A shell with no SHOT in this tick's events has none.
+## Allocates nothing.
+func _note_launch(slot: int, id: int, snap: MatchSnapshot, weapon: int, field: ReliefField) -> void:
+	_mz_id[slot] = 0
+	var x: int = snap.proj_x[slot]
+	var y: int = snap.proj_y[slot]
+	var events: PackedInt32Array = snap.events
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if (
+			events[at] != World.Event.SHOT
+			or events[at + 5] != weapon
+			or events[at + 2] != x
+			or events[at + 3] != y
+			or events[at + 6] != snap.proj_aim_x[slot]
+			or events[at + 7] != snap.proj_aim_y[slot]
+		):
+			continue
+		if unit_layer != null:  # Its rows follow this snapshot, for the hull frame of the mount.
+			unit_layer.sync_rows()
+		var row: int = snap.index_of(events[at + 1])
+		if row >= 0 and snap.owner[row] != snap.proj_owner[slot]:
+			continue  # Another shooter's shot at the same point and aim.
+		var sheet_px: float = world_sort.muzzle_px(weapon) if world_sort != null else 0.0
+		var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
+		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+		var relief: float = float(field.lift_at(x, y)) if field != null else 0.0
+		var barrel: Vector2 = Muzzle.barrel(settings, Muzzle.art_id(world_sort, snap, row), lift)
+		var mount: Vector2 = Muzzle.mount_of(world_sort, unit_layer, snap, row)
+		var muzzle: Vector2 = Muzzle.point(
+			x, y, events[at + 6], events[at + 7], barrel, mount, relief
+		)
+		var ground: Vector2 = IsoProjection.ground_to_px(x, y)
+		var on_ground: Vector2 = (
+			Muzzle.ground_end(x, y, events[at + 6], events[at + 7], barrel.x)
+			- ground
+			+ Vector2(mount.x, 0.0)
+		)
+		_mz_off[slot] = on_ground
+		_mz_up[slot] = (muzzle - (ground - Vector2(0.0, lift + relief)) - on_ground).y
+		_mz_born[slot] = snap.tick
+		_mz_id[slot] = id
+		return
 
 
 ## Plans the exhaust of the missile of kind `kind` and projectile `id` at `centre`: the nozzle
@@ -498,6 +565,11 @@ func _grow(slots: int) -> void:
 	_glide_id.resize(slots)
 	_glide_lift.resize(slots)
 	_glide_at.resize(slots)
+	_mz_id.resize(slots)
+	_mz_born.resize(slots)
+	_mz_off.resize(slots)
+	_mz_up.resize(slots)
+	_mz_seen.resize(slots)
 	_exhaust.ensure(slots)
 	_trail.ensure(slots, (life if life != null else DEFAULT_LIFE).proj_trail_points)
 	shells.ensure(slots)

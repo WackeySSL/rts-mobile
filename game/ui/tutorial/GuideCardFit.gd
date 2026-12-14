@@ -22,6 +22,8 @@ var main: BoxContainer  ## The prompt and the buttons: side by side (wide) or on
 var side_box: BoxContainer  ## The buttons' column (wide: under the tab's room, else beside it).
 var side_pad: Control
 var scroll: ScrollContainer  ## The prompt and hint: scrolls where the dock is too short.
+## The last `fit` kept the card inside its height and the prompt at least one line (P619b).
+var prompt_line: bool = true
 var content: VBoxContainer
 var skip: Button
 var next: Button
@@ -232,5 +234,22 @@ func fit(
 	column.update_minimum_size()
 	card.custom_minimum_size = Vector2(width, 0.0)
 	card.update_minimum_size()
-	card.size = Vector2(width, card.get_combined_minimum_size().y)
+	var tall: float = card.get_combined_minimum_size().y
+	if tall > max_height and scroll.custom_minimum_size.y > 0.0:  # P619b: the prompt gives way,
+		scroll.custom_minimum_size.y = maxf(scroll.custom_minimum_size.y - (tall - max_height), 0.0)
+		for box: Control in [main, column, card]:  # so the card never stands outside its dock.
+			box.update_minimum_size()
+		tall = card.get_combined_minimum_size().y
+	var line: float = minf(content.get_combined_minimum_size().y, float(prompt.get_line_height()))
+	prompt_line = tall <= max_height + 0.5 and scroll.custom_minimum_size.y + 0.5 >= line
+	card.size = Vector2(width, tall)
 	return card.size
+
+
+## Whether a card fitted to `width` x `max_height` keeps its prompt at least one line (P619b): where
+## it does not, the card folds to its tab (`CoachMark`). Fits the card to that size.
+func fits_a_line(
+	width: float, max_height: float, dp: float, mirror: bool, settings: GuideSettingsDef
+) -> bool:
+	fit(width, max_height, dp, mirror, settings)
+	return prompt_line

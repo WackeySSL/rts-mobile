@@ -101,15 +101,16 @@ runner = NodePath("../MatchRunner")
 unit_layer = NodePath("../UnitLayer")
 building_layer = NodePath("../BuildingLayer")
 
-[node name="ProjectileLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort")]
+[node name="ProjectileLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "unit_layer")]
 z_index = 40
 z_as_relative = false
 script = ExtResource("7_projectiles")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
+unit_layer = NodePath("../UnitLayer")
 reveal_enemies = true
 
-[node name="EffectsLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "decals", "projectiles")]
+[node name="EffectsLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "decals", "projectiles", "unit_layer")]
 z_index = 50
 z_as_relative = false
 script = ExtResource("8_effects")
@@ -117,6 +118,7 @@ runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 decals = NodePath("../DecalLayer")
 projectiles = NodePath("../ProjectileLayer")
+unit_layer = NodePath("../UnitLayer")
 reveal_enemies = true
 
 [node name="FogLayer" type="Sprite2D" parent="." node_paths=PackedStringArray("runner")]

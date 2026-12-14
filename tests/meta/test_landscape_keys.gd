@@ -3,15 +3,15 @@ extends GdUnitTestSuite
 ## keys of the trophies, the career stats, the rank unlocks and the summary: no save migration.
 
 const IDS: Array[StringName] = [&"kestrel_flats", &"map_2", &"map_3"]
-const NAMES: Array[String] = ["Open Plains", "River Valley", "Highlands"]
+const NAMES: Array[String] = ["Open Plains", "River Valley", "High Ground"]
 
 
 func before_test() -> void:
-	GeneratedMatch.skirmish_enabled = true  # The P695b wiring; off in the app until P698.
+	GeneratedMatch.skirmish_enabled = true  # The app default since P698; a test may turn it off.
 
 
 func after_test() -> void:
-	GeneratedMatch.skirmish_enabled = false
+	GeneratedMatch.skirmish_enabled = true
 
 
 func _catalog() -> MapCatalog:
@@ -22,10 +22,11 @@ func test_the_catalog_ids_are_the_landscape_types() -> void:
 	var catalog: MapCatalog = _catalog()
 	assert_array(catalog.map_ids()).is_equal(IDS)
 	for index: int in IDS.size():
-		# The catalog keeps today's titles until P698 renames them to the landscape names.
+		# Since P698 the catalog shows the landscape names, the presets' titles.
 		var preset: MapGenPresetDef = GeneratedMatch.preset_of(IDS[index])
 		assert_object(preset).is_not_null()
 		assert_str(preset.title).is_equal(NAMES[index])
+		assert_str(catalog.title(IDS[index])).is_equal(NAMES[index])
 		assert_str(String(preset.id)).is_equal(String(IDS[index]))
 		var spec: MapSpec = GeneratedMatch.default_spec(IDS[index], 7)
 		assert_int(spec.size).is_equal(56)
