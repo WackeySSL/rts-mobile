@@ -226,7 +226,8 @@ func test_the_kick_and_the_sweep_are_independent() -> void:
 	Rig.at(_runner, Rig.SHOT_TICK, 0.75)  # 50 ms into the kick, 2050 ms: the peak.
 	_layer._process(0.0)
 	assert_vector(head.position - mount).is_equal_approx(Vector2(-2.5, 0.0), Vector2(0.001, 0.001))
-	assert_int(Buildings.head_frame(_layer, Rig.REDOUBT)).is_equal(AIM + 2)  # The hold from 1645.
+	# A shot turns the head to its line at once (P896): the sweep's frame is dropped, the kick stays.
+	assert_int(Buildings.head_frame(_layer, Rig.REDOUBT)).is_equal(AIM)
 
 
 ## A layer on the fixture runner with the settings `life`.

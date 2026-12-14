@@ -6,8 +6,8 @@ extends RefCounted
 ## time. Drawn in `AirFx`'s `_draw` with the clouds.
 ## A SHOT of a weapon that fires a projectile (`weapon_projectile_speed` above 0: a cannon,
 ## artillery or a rocket; the rifle is hitscan and has none) leaves a grey `puff` at the point where
-## `EffectsLayer` draws the flash: `muzzle_reach_px` px from the shooter towards the target, at the
-## weapon's muzzle height. Like the flash it needs the shooter's tile seen. A shown vehicle with an
+## `EffectsLayer` draws the flash: the barrel's tip, `Muzzle.point` (P896). Like the flash it needs
+## the shooter's tile seen. A shown vehicle with an
 ## `exhaust` point puffs `exhaust` from it, at the place its rig is drawn, in the tick it starts to
 ## drive (at least half a step in this tick, and not in the last), and, standing, every
 ## `puff_idle_ms` of its own (`LifeClock.pick` of its id, a function of the tick alone, so every
@@ -158,12 +158,14 @@ func emit(
 	var events: PackedInt32Array = snap.events
 	var speeds: PackedInt32Array = snap.weapon_projectile_speed
 	if not reduced and life.muzzle_smoke_ms > 0:
+		if units != null:  # Its rows follow this snapshot (a unit gone or new in this tick).
+			units.sync_rows()
 		for at: int in range(0, events.size(), World.EVENT_STRIDE):
 			if events[at] != World.Event.SHOT:
 				continue
 			var weapon: int = events[at + 5]
 			if weapon >= 0 and weapon < speeds.size() and speeds[weapon] > 0:
-				_muzzle(snap, at, life, view, buildings, local, reveal)
+				_muzzle(snap, at, life, view, buildings, units, local, reveal)
 	_drive(snap, life, view, units, world_to_local, reduced)
 	_sites(snap, life, view, buildings)
 
@@ -175,6 +177,7 @@ func _muzzle(
 	life: LifeSettings,
 	view: Rect2,
 	buildings: BuildingLayer,
+	units: UnitLayer,
 	local: int,
 	reveal: bool
 ) -> void:
@@ -183,16 +186,27 @@ func _muzzle(
 		return
 	var weapon: int = events[at + 5]
 	var sheet_px: float = 0.0
+	var world_sort: WorldSort = null
 	if buildings != null and buildings.world_sort != null:
-		sheet_px = buildings.world_sort.muzzle_px(weapon)
-	var lift: Vector2 = Vector2(0.0, SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px))
-	var shooter: Vector2 = IsoProjection.ground_to_px(events[at + 2], events[at + 3]) - lift
-	var target: Vector2 = IsoProjection.ground_to_px(events[at + 6], events[at + 7]) - lift
-	var reach: float = life.muzzle_reach_px.get(
-		snap.weapon_ids[weapon], life.muzzle_reach_default_px
+		world_sort = buildings.world_sort
+		sheet_px = world_sort.muzzle_px(weapon)
+	var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, sheet_px)
+	var row: int = snap.index_of(events[at + 1])
+	var type_id: StringName = Muzzle.art_id(world_sort, snap, row)
+	var relief: float = (
+		float(world_sort.relief.lift_at(events[at + 2], events[at + 3]))
+		if world_sort != null
+		else 0.0
 	)
-	var span: float = shooter.distance_to(target)
-	var spot: Vector2 = shooter.lerp(target, 1.0 if span <= reach else reach / span)
+	var spot: Vector2 = Muzzle.point(
+		events[at + 2],
+		events[at + 3],
+		events[at + 6],
+		events[at + 7],
+		Muzzle.barrel(life, type_id, lift),
+		Muzzle.mount_of(world_sort, units, snap, row),
+		relief
+	)
 	if view.has_point(spot):
 		ring.add(
 			Style.MUZZLE,
