@@ -11,6 +11,7 @@ const KIND: Dictionary = MissionObjectiveDef.Kind
 const ACTIVE: int = MissionObjectiveDef.State.ACTIVE
 const DONE: int = MissionObjectiveDef.State.DONE
 const FAILED: int = MissionObjectiveDef.State.FAILED
+const HIDDEN: int = MissionObjectiveDef.State.HIDDEN
 const PRIMARY: int = MissionObjectiveDef.Role.PRIMARY
 const BONUS: int = MissionObjectiveDef.Role.BONUS
 const FAIL: int = MissionObjectiveDef.Role.FAIL
@@ -56,14 +57,19 @@ func test_a_loss_leaves_the_bonus_active() -> void:
 	assert_array([world.winner, world.mission_obj_state[0]]).is_equal([2, ACTIVE])
 
 
-## A bonus of a kind that is DONE by its own rule is not closed: an open DESTROY_GROUP stays ACTIVE.
-func test_a_bonus_that_completes_by_its_own_rule_is_not_closed() -> void:
+## A bonus of a kind that is DONE by its own rule is not closed (an open DESTROY_GROUP stays
+## ACTIVE), nor checked is a KEEP_GROUP bonus that was never activated (it stays HIDDEN).
+func test_an_open_destroy_group_and_a_hidden_bonus_are_not_closed() -> void:
 	var kill: MissionObjectiveDef = _def(KIND.DESTROY_GROUP, BONUS, {"group": &"guards"})
-	var world: World = _world([kill, _keep(), _def(KIND.SURVIVE, PRIMARY, {"ticks": 3})])
+	var hidden: MissionObjectiveDef = _keep()
+	hidden.starts_hidden = true
+	hidden.count = 3  # More than the group: a check would fail it.
+	var survive: MissionObjectiveDef = _def(KIND.SURVIVE, PRIMARY, {"ticks": 3})
+	var world: World = _world([kill, _keep(), survive, hidden])
 	world.tick = 3
 	Mission.check(world)
 	assert_int(world.winner).is_equal(1)
-	assert_array(world.mission_obj_state).is_equal([ACTIVE, DONE, DONE])
+	assert_array(world.mission_obj_state).is_equal([ACTIVE, DONE, DONE, HIDDEN])
 
 
 ## UNSEEN as a BONUS: never seen up to the win reads DONE; seen by the watcher reads FAILED.
