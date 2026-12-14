@@ -412,6 +412,7 @@ func _close() -> void:
 func _buttons() -> Array[Button]:
 	var found: Array[Button] = []
 	_collect_buttons(_screen.column, found)
+	found.erase(_screen.back_link)  # P897: the back link may stand in the title row.
 	return found
 
 

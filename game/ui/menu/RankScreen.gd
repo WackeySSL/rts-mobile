@@ -55,6 +55,7 @@ func _ready() -> void:
 		tr(RankText.TAB_RANK), tr(RankText.TAB_TROPHIES), tr(RankText.TAB_RECORD)
 	]
 	tabs.set_tabs(words)  # No tab art yet (art-director): each tab is its word, as Settings'.
+	share_top_row(tabs)  # P897: the back link stands left of the tabs where both fit.
 	for word: String in words:
 		var pane: VBoxContainer = VBoxContainer.new()
 		pane.name = StringName("Pane" + word.validate_node_name())
@@ -138,7 +139,7 @@ func _on_page_changed(page: int, pages: int, view: PagedView) -> void:
 func _reserved_px(index: int) -> float:
 	var sep: float = float(column.get_theme_constant(&"separation"))
 	var high: float = _title.get_combined_minimum_size().y + sep
-	high += tabs.get_combined_minimum_size().y + sep
+	high += column_px(tabs)  # With the back link beside the tabs where it fits (P897).
 	if plates.has(index):
 		high += _plate_edges(plates[index]).y
 	if index == TAB_TROPHIES:

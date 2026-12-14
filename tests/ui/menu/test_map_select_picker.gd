@@ -53,7 +53,7 @@ func test_a_value_tap_opens_the_picker_with_the_steppers_options() -> void:
 		assert_int(_stack.depth()).is_equal(3)
 		assert_str(picker.heading).is_equal(HEADINGS[key])
 		assert_array(picker.cards.keys()).is_equal(expected[key])
-		assert_str(picker.back_link.text).is_equal("‹ SKIRMISH")
+		assert_str(picker.back_link.text).is_equal("SKIRMISH")
 		assert_bool(picker.pager.visible).is_false()  # One page: no pager.
 		_stack.pop()
 		await _settle()

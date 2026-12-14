@@ -1483,6 +1483,18 @@ content_margin_left = 8.0
 content_margin_right = 8.0
 bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
 
+; The top bar's back link (P897): room on its left for the amber chevron (MenuScreen.BACK_ICON_DP,
+; drawn from the link's left edge), the plate only while pressed.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_back_link"]
+content_margin_left = 34.0
+content_margin_right = 12.0
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_back_link_down"]
+content_margin_left = 34.0
+content_margin_right = 12.0
+bg_color = Color(0.09411765, 0.14901961, 0.17647059, 1)
+
 ; The backdrop reading shade (the file's "Laeseskygge", left to right: ground at 96 percent, 65 percent
 ; at the middle, clear). Not used yet: the MenuScrim type's `shade` icon is for the backdrop rows (P663).
 [sub_resource type="Gradient" id="Gradient_menu_scrim"]
@@ -2232,6 +2244,19 @@ MenuFooterLink/styles/hover = SubResource("StyleBoxFlat_menu_footer_link")
 MenuFooterLink/styles/hover_pressed = SubResource("StyleBoxFlat_menu_footer_link_down")
 MenuFooterLink/styles/normal = SubResource("StyleBoxFlat_menu_footer_link")
 MenuFooterLink/styles/pressed = SubResource("StyleBoxFlat_menu_footer_link_down")
+; MenuBackLink (P897, Michael 2026-12-14): the back link in the top bar of every sub-screen, in the
+; menu's amber (the MenuEyebrow and MenuPrimary money token) so it reads as "go back" at a glance;
+; MenuScreen draws the amber chevron in its left margin.
+MenuBackLink/base_type = &"MenuFooterLink"
+MenuBackLink/colors/font_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+MenuBackLink/colors/font_focus_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+MenuBackLink/colors/font_hover_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+MenuBackLink/colors/font_hover_pressed_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+MenuBackLink/colors/font_pressed_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+MenuBackLink/styles/hover = SubResource("StyleBoxFlat_menu_back_link")
+MenuBackLink/styles/hover_pressed = SubResource("StyleBoxFlat_menu_back_link_down")
+MenuBackLink/styles/normal = SubResource("StyleBoxFlat_menu_back_link")
+MenuBackLink/styles/pressed = SubResource("StyleBoxFlat_menu_back_link_down")
 ; MenuPagerButton: the footer pager's two arrows. Disabled keeps the footer's own background (no block);
 ; only the glyph dims.
 MenuPagerButton/base_type = &"MenuFooterLink"

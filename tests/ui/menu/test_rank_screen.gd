@@ -101,7 +101,10 @@ func test_every_target_is_48_dp_and_inside_the_safe_area_at_the_six_sizes() -> v
 		var column: Rect2 = _screen.column.get_global_rect()
 		assert_float(column.end.x).override_failure_message(str(size)).is_less_equal(safe.end.x)
 		var back: Button = _screen.back_link
-		assert_bool(_screen.footer.visible).override_failure_message(str(size)).is_true()
+		var in_row: bool = _screen.link_in_title_row()  # P897: beside the tabs where they fit.
+		assert_bool(_screen.top_bar.visible).override_failure_message(str(size)).is_equal(
+			not in_row
+		)
 		assert_float(back.get_global_rect().size.y).is_greater_equal(
 			UiScale.dp(48.0) - TOLERANCE_PX
 		)
@@ -110,13 +113,23 @@ func test_every_target_is_48_dp_and_inside_the_safe_area_at_the_six_sizes() -> v
 			. override_failure_message(str(size))
 			. is_true()
 		)
+		var top: float = (
+			_screen.tabs.get_global_rect().position.y
+			if in_row
+			else _screen.scroll.get_global_rect().position.y
+		)
+		(  # P897: on top, above the content (or level with the tabs, beside them).
+			assert_float(back.get_global_rect().position.y)
+			. override_failure_message(str(size))
+			. is_less_equal(top + TOLERANCE_PX)
+		)
 		_close()
 		UiScale.clear_override()
 
 
 func test_the_back_link_pops_the_stack() -> void:
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	assert_str(_screen.back_link.text).starts_with("\u2039 ")
+	assert_str(_screen.back_link.text).is_not_empty()
 	var depth: int = _stack.depth()
 	_screen.back_link.pressed.emit()
 	assert_int(_stack.depth()).is_equal(depth - 1)

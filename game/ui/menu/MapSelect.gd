@@ -5,7 +5,7 @@ extends MenuScreen
 ## the values (they wrap); the value is a target too: a tap opens a `SkirmishPicker` level (NS13b).
 ## A map or level above the player's rank (ADR 0045, read through `Progression`) can be stepped to
 ## but not started: its value shows dim with a lock and "RANK n", the picture is dimmed and START is
-## off. The one filled button is START BATTLE, in the footer beside the back link: it builds a
+## off. The one filled button is START BATTLE, in the footer bar (P897): it builds a
 ## `MatchSetup` and awaits `MenuFlow.start_match`; a second tap while it runs does nothing, and a
 ## refused start (ERR_BUSY or another error) is reported with `push_warning` and leaves the button
 ## live. The computer plays the other side. Where the measured width holds two panes (`PANES_DP`,
@@ -105,7 +105,7 @@ func _ready() -> void:
 	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_left)
 	_body.add_child(_right)
-	_title = _label(_left, tr(MapSelectText.TITLE), &"CapsTitle")
+	_title = share_top_row(_label(_left, tr(MapSelectText.TITLE), &"CapsTitle")) as Label
 	_build_preview(_left)
 	_summary = _label(_left, "", &"MenuLockNote")
 	_rows = VBoxContainer.new()
@@ -128,7 +128,7 @@ func _ready() -> void:
 	_start.pressed.connect(_on_start)
 	use_footer()  # The back link: the web has no back event (P672a).
 	hint_label.visible = false  # START takes the bar's free width.
-	back_link.get_parent().add_child(_start)
+	footer_row.add_child(_start)
 	_apply()
 	_progression_defaults()
 	_progression.xp_changed.connect(_refresh)
@@ -387,7 +387,7 @@ func _fit() -> void:
 	var count: float = roundf(block / font.get_height(size))
 	var lines: float = block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
 	_summary.custom_minimum_size.y = lines
-	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
+	var others: float = column_px(_title) + lines + gap  # P897: 0 for a title in the top bar.
 	if not _two:
 		others += _right.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size

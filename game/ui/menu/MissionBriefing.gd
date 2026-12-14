@@ -19,7 +19,7 @@ extends MenuScreen
 ##   commander over the briefing text (`mission.<id>.brief`, shown once it has words) and the
 ##   chapter's title and hook (moved here from the Missions screen), on a `PagedText` that the
 ##   footer pager turns when it is longer than the room.
-## START stands in the footer bar beside the back link and fills the rest of the bar on both tabs
+## START fills the footer bar (the back link is in the top bar, P897) on both tabs
 ## (the look Michael approved, 2026-12-01). Its words and the best time's are in
 ## `data/missions/text_en.tres`. No ad is asked for here (ADR 0056 section 16).
 
@@ -83,6 +83,7 @@ func _ready() -> void:
 	tabs.name = &"Tabs"
 	column.add_child(tabs)
 	tabs.set_tabs(PackedStringArray([tr(TAB_GOALS), tr(TAB_BRIEF)]))  # Words only, as Settings'.
+	share_top_row(tabs)  # P897: the tabs stand right of the back link where they fit.
 	_body = _pane(&"Goals")
 	_left = _part(_body, false)
 	_right = _part(_body, true)
@@ -115,7 +116,7 @@ func _ready() -> void:
 	_start.pressed.connect(_on_start)
 	use_footer()
 	hint_label.visible = false  # START takes the bar's free width.
-	back_link.get_parent().add_child(_start)
+	footer_row.add_child(_start)
 	tabs.tab_changed.connect(_show_tab)
 	brief_text.page_changed.connect(_on_page_changed)
 	for part: Control in [tabs, _brief_left, _commander]:
@@ -200,8 +201,7 @@ func _on_page_changed(_page: int, pages: int) -> void:
 ## and the commander's name, each with its gap.
 func _brief_reserved_px() -> float:
 	var gap: float = UiScale.dp(GAP_DP)
-	var high: float = tabs.get_combined_minimum_size().y
-	high += float(column.get_theme_constant(&"separation"))
+	var high: float = column_px(tabs)  # 0 while the tabs are in the top bar (P897).
 	if not _wide:
 		high += _brief_left.get_combined_minimum_size().y + gap
 	if _commander.visible:

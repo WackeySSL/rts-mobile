@@ -155,8 +155,9 @@ func test_the_pager_does_not_touch_back_and_stays_16_dp_above_the_banner() -> vo
 		var pager: Rect2 = _stage.pager.get_global_rect()
 		var back: Rect2 = _stage.back_link.get_global_rect()
 		assert_bool(pager.intersects(back)).override_failure_message(key).is_false()
-		assert_float(pager.position.x).override_failure_message(key).is_greater_equal(
-			back.end.x - TOLERANCE_PX
+		# P897: the back link is in the top bar, the pager in the footer bar under the list.
+		assert_float(pager.position.y).override_failure_message(key).is_greater_equal(
+			back.end.y - TOLERANCE_PX
 		)
 		assert_bool(_stage.footer.get_global_rect().grow(TOLERANCE_PX).encloses(pager)).is_true()
 		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(pager)).is_true()

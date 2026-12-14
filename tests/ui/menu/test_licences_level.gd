@@ -103,7 +103,7 @@ func test_every_entry_opens_its_reflowed_text_with_the_back_link_naming_its_tab(
 			if entry.reflow:
 				wanted = LicenceReflow.for_display(entry.text)
 			assert_str(_shown_text()).override_failure_message(entry.title).is_equal(wanted)
-			assert_str(_screen.back_link.text).is_equal("‹ " + LicencesScreen.TAB_WORDS[tab])
+			assert_str(_screen.back_link.text).is_equal(LicencesScreen.TAB_WORDS[tab])
 			assert_bool(_screen.pager.visible).override_failure_message(entry.title).is_false()
 			_screen.back_link.pressed.emit()
 			await Cases.frames(2)
@@ -174,7 +174,7 @@ func test_back_goes_from_a_text_to_its_tab_and_page_then_up_a_level() -> void:
 
 func test_the_back_link_of_a_list_pops_to_the_screen_below() -> void:
 	await _open(_floors()[&"smallest_portrait"], _catalog())
-	assert_str(_screen.back_link.text).is_equal("‹ BACK")  # The plain screen under it.
+	assert_str(_screen.back_link.text).is_equal("BACK")  # The plain screen under it.
 	_screen.back_link.pressed.emit()
 	await Cases.frames(2)
 	assert_int(_stack.depth()).is_equal(1)
