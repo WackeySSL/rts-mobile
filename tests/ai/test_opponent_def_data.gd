@@ -55,8 +55,9 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"air_guard": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_escort": 0,  # P251, so the frozen files keep their aircraft on the pads.
 }
-## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: Hard's escort).
-const _HARD_ONLY: Array[String] = ["air_escort"]
+## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: the escort; P895:
+## the all-in batches).
+const _HARD_ONLY: Array[String] = ["air_escort", "all_in_batch_value", "all_in_batch_ticks"]
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
 ]

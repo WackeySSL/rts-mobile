@@ -753,10 +753,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [8, 7, 737], [4, 4, 521] and [0, 0, 349], as on the tree without row 100: with row 144's
 	# turns row 100's rule fires in none of the three matches. Hard seed 1 has 1 stale drop that is
 	# not expired, inside the limit.
-	# P895 (the all-in joins the wave in batches: Normal 3000 credits or 450 ticks, Hard 4000 or
-	# 300) moved row 144's [8, 7, 737], [4, 4, 521] and [0, 0, 349] to [8, 8, 686], [4, 4, 487] and
-	# [0, 0, 351]. Every stale drop is expired.
-	var cases: Array = [[1, hard, [8, 8, 686]], [2, hard, [4, 4, 487]], [1, NORMAL, [0, 0, 351]]]
+	# P895 (the all-in joins the wave in batches on Hard: 4000 credits or 300 ticks; Normal has
+	# none) moved row 144's two Hard pins [8, 7, 737] and [4, 4, 521] to [8, 8, 686] and
+	# [4, 4, 487]; Normal seed 1 is unchanged. Every stale drop is expired.
+	var cases: Array = [[1, hard, [8, 8, 686]], [2, hard, [4, 4, 487]], [1, NORMAL, [0, 0, 349]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

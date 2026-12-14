@@ -6,8 +6,8 @@ extends RefCounted
 ## once the home squad (the units waiting at the staging point, where the `RALLY` gathers them) is
 ## worth `all_in_batch_value` (credits, scaled by hp), or once `all_in_batch_ticks` have passed
 ## since the last batch (the clock starts at the all-in's first think in the field), whichever
-## comes first. `AiArmy` sends the batch as one `ATTACK_MOVE`. Both 0 (Easy, the frozen files):
-## every think, as before. Reads the view only; no draws, no Command of its own.
+## comes first. `AiArmy` sends the batch as one `ATTACK_MOVE`. Both 0 (Easy, Normal, the frozen
+## files): every think, as before. Reads the view only; no draws, no Command of its own.
 
 ## Copied from the level: the value that releases a batch (0: none) and the ticks after which one
 ## goes anyway (0: no timeout).

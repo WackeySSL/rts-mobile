@@ -5,9 +5,7 @@ extends "res://tests/ai/support/wave_suite.gd"
 
 
 func test_the_levels_data() -> void:
-	var want: Dictionary[String, Array] = {
-		"easy": [0, 0], "normal": [3000, 450], "hard": [4000, 300]
-	}
+	var want: Dictionary[String, Array] = {"easy": [0, 0], "normal": [0, 0], "hard": [4000, 300]}
 	for level: String in want:
 		var def: AiDifficultyDef = Rig.level_of(level)
 		assert_array([def.all_in_batch_value, def.all_in_batch_ticks]).is_equal(want[level])
