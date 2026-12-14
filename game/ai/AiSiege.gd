@@ -18,19 +18,35 @@ extends RefCounted
 ## draws, no Command of its own; every row scanned and every wave unit a building's reach is
 ## checked against is one of the army's tests (`AiArmy.tests_max`). Off (Easy, the frozen files)
 ## while `siege_radius_tiles` is 0.
+##
+## The producer attack (plan row P895c, `siege_producer_attack`): when the pick is a producer and
+## no seen enemy combat unit stands within half the defence radius of the front, nothing there can
+## shoot the wave, so the lock costs nothing: the wave gets an `ATTACK` on the producer, not the
+## attack-move to its cell, and so fires at the barracks or the factory, not at the nearer power
+## plant the attack-move would pick. Once an enemy unit comes that near, the same pick is sent
+## again as the attack-move. 0 = off (Easy, the frozen files).
 
 ## Copied from the level: the radius round the front (milli-tiles) and the share of the wave's value
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
 var radius: int = 0
 var units_percent: int = 0
-## Over the match, for the suites: siege orders sent.
+## Copied from the level (P895c): whether a producer pick with no enemy unit near the front is an
+## `ATTACK`.
+var producer_attack: bool = false
+## Over the match, for the suites: siege orders sent, and those that were a producer `ATTACK`.
 var sieges: int = 0
+var producer_attacks: int = 0
+## The last pick's kind: whether it was a producer the wave may lock on (`pick` sets it), and
+## whether the order now standing is that lock.
+var _lockable: bool = false
+var _locked: bool = false
 
 
 static func create(level: AiDifficultyDef) -> AiSiege:
 	var siege: AiSiege = AiSiege.new()
 	siege.radius = maxi(level.siege_radius_tiles, 0) * PlayerView.MILLI_PER_TILE
 	siege.units_percent = maxi(level.siege_units_percent, 0)
+	siege.producer_attack = level.siege_producer_attack > 0
 	return siege
 
 
@@ -50,17 +66,23 @@ func run(
 	var best: int = pick(army, view, memory, goal, army.wave_value())
 	if best < 0:
 		memory.siege_target = AiMemory.NONE
+		_locked = false
 		return false
 	var target: int = view.row_id(best)
-	if target == memory.siege_target:
+	if target == memory.siege_target and _locked == _lockable:
 		return true
 	var members: PackedInt32Array = army._members(memory, true, AiArmy.WAVE)
 	var tile: Vector2i = view.row_pos(best) / PlayerView.MILLI_PER_TILE
+	var lock: int = target if _lockable else AiMemory.NONE
 	if (
 		members.is_empty()
-		or not army._order(view, memory, out, members, tile, AiMemory.Owner.ARMY, AiArmy._at(tile))
+		or not army._order(
+			view, memory, out, members, tile, AiMemory.Owner.ARMY, AiArmy._at(tile), lock
+		)
 	):
 		return true
+	_locked = _lockable
+	producer_attacks += 1 if _lockable else 0
 	memory.siege_target = target
 	memory.squad_goal_x[AiArmy.WAVE] = tile.x
 	memory.squad_goal_y[AiArmy.WAVE] = tile.y
@@ -72,19 +94,21 @@ func run(
 ## the wave's goal (tiles), `value` the wave's value now.
 @warning_ignore("integer_division")
 func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, value: int) -> int:
+	_lockable = false
 	if not on():
 		return -1
 	var front: int = _front(view, memory, AiArmy._at(goal))
 	if front < 0:
 		return -1
 	var at: Vector2i = view.row_pos(front)
-	if units_percent > 0:
-		var foes: Vector2i = AiEnemyScan.value_in(
+	var foes: Vector2i = Vector2i(0, army.tests)
+	if units_percent > 0 or producer_attack:
+		foes = AiEnemyScan.value_in(
 			view, memory.seen_unit_id, at, army.defend_radius / 2, false, army.tests, army.tests_max
 		)
 		army.tests = foes.y
-		if foes.x * 100 > value * units_percent:
-			return -1
+	if units_percent > 0 and foes.x * 100 > value * units_percent:
+		return -1
 	var armed: int = -1
 	var producer: int = -1
 	var nearest: int = 0
@@ -113,6 +137,7 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 		elif AiIntel.is_producer(view, type) and _nearer(view, row, squared, producer, nearest):
 			producer = row
 			nearest = squared
+	_lockable = producer_attack and armed < 0 and producer >= 0 and foes.x == 0
 	return armed if armed >= 0 else producer
 
 

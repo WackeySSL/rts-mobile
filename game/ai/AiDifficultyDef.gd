@@ -120,6 +120,9 @@ extends Resource
 ## front are worth more than `siege_units_percent` of the wave (`AiSiege`). 0 = off.
 @export var siege_radius_tiles: int = 0
 @export var siege_units_percent: int = 0
+## The siege's producer attack (plan row P895c; 0 by default, so the frozen files play as before):
+## 1 = a producer pick with no seen enemy unit near the front gets an `ATTACK`, not the attack-move.
+@export var siege_producer_attack: int = 0
 ## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer

@@ -200,3 +200,81 @@ func test_the_siege_reads_only_the_view_and_sends_no_command() -> void:
 		assert_bool(code.contains(banned)).override_failure_message(banned).is_false()
 	for made: String in ["PackedInt32Array(", "PackedByteArray(", ".duplicate("]:
 		assert_bool(code.contains(made)).override_failure_message(made).is_false()
+
+
+# --- The producer attack (P895c) -----------------------------------------------------------------
+
+
+func test_a_producer_with_no_enemy_unit_near_gets_an_attack() -> void:
+	var shed: int = _producer_case()
+	_think(LAUNCH + 15)
+	var sent: Array[Command] = _of(Command.Type.ATTACK)
+	assert_int(sent.size()).is_equal(1)
+	assert_int(sent[0].target_id).is_equal(shed)
+	assert_array(sent[0].unit_ids).is_equal(_members(AiArmy.WAVE))
+	assert_array(_of(Command.Type.ATTACK_MOVE)).is_empty()
+	assert_array([_army.siege.sieges, _army.siege.producer_attacks]).is_equal([1, 1])
+	# Kept: no new order while the pick and the lock stay.
+	_think(LAUNCH + 30)
+	assert_array(_out).is_empty()
+
+
+func test_an_enemy_unit_near_the_front_makes_it_the_attack_move() -> void:
+	var shed: int = _producer_case()
+	_enemy("rifle_squad", FIELD.x + 3000, FIELD.y)  # 3 tiles off: within half the radius.
+	_see_all()
+	_think(LAUNCH + 15)
+	assert_array(_attacked()).is_equal(PackedInt32Array([shed]))
+	assert_int(_army.siege.producer_attacks).is_equal(0)
+
+
+func test_a_lock_turns_back_to_the_attack_move_when_an_enemy_unit_comes_near() -> void:
+	var shed: int = _producer_case()
+	_think(LAUNCH + 15)
+	assert_int(_of(Command.Type.ATTACK)[0].target_id).is_equal(shed)
+	var foe: int = _enemy("rifle_squad", FIELD.x + 3000, FIELD.y)
+	_see_all()
+	_think(LAUNCH + 30)
+	assert_array(_attacked()).is_equal(PackedInt32Array([shed]))  # The same pick, unlocked.
+	_world.hp[_row_in_world(foe)] = 0
+	AiRig.step(_world, _loop)
+	_see_all()
+	_think(LAUNCH + 45)
+	assert_int(_of(Command.Type.ATTACK)[0].target_id).is_equal(shed)  # Locked again.
+	assert_int(_army.siege.producer_attacks).is_equal(2)
+
+
+func test_an_armed_pick_is_never_locked() -> void:
+	_producer_case()
+	var turret: int = AiRig.give(_world, 2, "defence_turret", 24, 20)
+	_see_all()
+	_think(LAUNCH + 15)
+	assert_array(_attacked()).is_equal(PackedInt32Array([turret]))
+
+
+func test_off_the_producer_is_attack_moved() -> void:
+	var shed: int = _producer_case(0)
+	_think(LAUNCH + 15)
+	assert_array(_attacked()).is_equal(PackedInt32Array([shed]))
+	assert_int(_army.siege.producer_attacks).is_equal(0)
+
+
+func test_the_producer_attack_levels_and_frozen_copies() -> void:
+	var want: Dictionary[String, int] = {"easy": 0, "normal": 1, "hard": 1}
+	for level: String in want:
+		assert_int(Rig.level_of(level).siege_producer_attack).is_equal(want[level])
+		var path: String = "res://data/dev/arena/ai_4b/difficulty/%s.tres" % level
+		assert_int((load(path) as AiDifficultyDef).siege_producer_attack).is_equal(0)
+
+
+## The siege level with the producer attack at `on`, the wave in the field and a seen barracks in
+## the radius, nothing armed and no enemy unit near; the barracks' id.
+func _producer_case(on: int = 1) -> int:
+	before_test()
+	var level: AiDifficultyDef = _sieging()
+	level.siege_producer_attack = on
+	_arm_waves(level)
+	_in_field()
+	var shed: int = AiRig.give(_world, 2, "barracks", 22, 25)
+	_see_all()
+	return shed

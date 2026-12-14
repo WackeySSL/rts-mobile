@@ -47,6 +47,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
 	"rebuild_hq": 0,  # P867, so the frozen files never rebuild.
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
+	"siege_producer_attack": 0,  # P895c, so the frozen files attack-move as before.
 	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.
