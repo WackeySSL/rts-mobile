@@ -26,8 +26,8 @@ extends GdUnitTestSuite
 ## (a temporary switch) the hashes are the ones above this note. Before: 2171975177263492274,
 ## -1792307905139580236, 4230932538160256221 (Heron Fords unchanged, -768654070236800232).
 ## Re-taken for P846 (the satellite upgrades): the type tables grew by one research type per
-## faction. On Kestrel Flats fossil and Heron Fords renew only the "mission" section of the hash
-## moved (it is sized by the type count); every other section equals the one before.
+## faction. On all four scenarios only the "mission" section of the hash moved (it is sized by
+## the type count); every other section (`WorldHash.hash_parts`) equals the one before.
 ## Before: 8702994353448575258,
 ## -7970970925829924188, -674343118199740451, -768654070236800232.
 const SEED: int = 42
