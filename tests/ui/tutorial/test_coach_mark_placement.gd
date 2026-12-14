@@ -17,7 +17,7 @@ func _expected_dock(drawer: bool = false) -> Rect2:
 	)
 	var values: Dictionary[StringName, float] = {
 		&"card_max_width_dp": _mark.settings.card_max_width_dp,
-		&"card_max_height_pct": float(_mark.settings.card_max_height_pct),
+		&"card_max_height_pct": float(_mark.settings.height_pct(_safe().size.y / dp)),
 	}
 	return GuideDock.place(_safe(), portrait, dp, false, rects, values)
 

@@ -21,6 +21,18 @@ const SHOWN: Dictionary[String, Array] = {
 	"no bars": [true, false, true, true],
 	"no effects": [true, true, false, false],
 	"rigs only": [false, false, false, false],
+	"no props": [true, true, true, true],
+	"no relief": [true, true, true, true],
+}
+## P893c: what each mode lets the wall layer draw.
+const WALLS: Dictionary[String, int] = {
+	"all": WallLayer.PerfShow.ALL,
+	"no fog": WallLayer.PerfShow.ALL,
+	"no bars": WallLayer.PerfShow.ALL,
+	"no effects": WallLayer.PerfShow.ALL,
+	"rigs only": WallLayer.PerfShow.ALL,
+	"no props": WallLayer.PerfShow.NO_PROPS,
+	"no relief": WallLayer.PerfShow.NONE,
 }
 
 var _calls: Array[String] = []
@@ -218,7 +230,7 @@ func test_the_layer_mode_selector_switches_layers_without_touching_the_hash() ->
 		arena.fog_layer, arena.bar_layer, arena.projectile_layer, arena.effects_layer
 	]
 	var modes: Array = SHOWN.keys()
-	for mode: String in modes:  # Five modes, three ticks each: the 15th tick is the checkpoint.
+	for mode: String in modes:  # Seven modes, two ticks each, then one: the 15th is the checkpoint.
 		arena.set_layer_mode(mode)
 		var shown: Array = SHOWN[mode]
 		for at: int in layers.size():
@@ -228,11 +240,13 @@ func test_the_layer_mode_selector_switches_layers_without_touching_the_hash() ->
 		assert_str(arena.layer_mode).is_equal(mode)
 		assert_str(arena.hud.layer_mode).is_equal(mode)  # The card prints it.
 		assert_str((arena.layers_button as Button).text).is_equal("Layers: %s" % mode)
-		runner.run_ticks(3)
+		assert_int(arena.wall_layer.perf_show).override_failure_message(mode).is_equal(WALLS[mode])
+		runner.run_ticks(2)
+	runner.run_ticks(Replay.CHECKPOINT_PERIOD - 2 * modes.size())
 	assert_int(runner.snapshot.tick).is_equal(Replay.CHECKPOINT_PERIOD)
 	assert_int(runner.last_hash).is_equal(want)
 	arena.set_layer_mode("sideways")  # Unknown: nothing changes.
-	assert_str(arena.layer_mode).is_equal("rigs only")
+	assert_str(arena.layer_mode).is_equal("no relief")
 
 
 func test_the_layers_button_steps_the_mode_and_every_step_is_a_new_run() -> void:
@@ -241,19 +255,23 @@ func test_the_layers_button_steps_the_mode_and_every_step_is_a_new_run() -> void
 	var hud: PerfHud = arena.hud
 	assert_str(button.text).is_equal("Layers: all")
 	var order: Array[String] = []
-	for press: int in 6:  # Five modes and back to the first.
+	for press: int in 8:  # Seven modes and back to the first.
 		button.pressed.emit()
 		order.append(arena.layer_mode)
 		assert_int(hud.summary()["runs"]).is_equal(press + 2)
 		assert_int(arena.runner.match_serial).is_equal(press + 2)
-	assert_array(order).is_equal(["no fog", "no bars", "no effects", "rigs only", "all", "no fog"])
+	assert_array(order).is_equal(
+		["no fog", "no bars", "no effects", "rigs only", "no props", "no relief", "all", "no fog"]
+	)
 	assert_str(hud.summary()["layer_mode"]).is_equal("no fog")
 	var order_of_modes: Array[String] = []
 	var mode: String = "all"
-	for _step: int in 5:
+	for _step: int in 7:
 		mode = Rig.ArenaScript.next_mode(mode)
 		order_of_modes.append(mode)
-	assert_array(order_of_modes).is_equal(["no fog", "no bars", "no effects", "rigs only", "all"])
+	assert_array(order_of_modes).is_equal(
+		["no fog", "no bars", "no effects", "rigs only", "no props", "no relief", "all"]
+	)
 
 
 ## The replay of the runner's match holds the scenario's own orders (an attack-move for each

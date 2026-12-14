@@ -98,7 +98,7 @@ func test_the_words_the_emblem_and_no_numbered_steps() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	var words: Array[String] = []
 	_collect_label_text(_screen.column, words)
-	for word: String in ["SKIRMISH", "SIDE", "MAP", "LEVEL", "IRONWARD", "KESTREL FLATS", "NORMAL"]:
+	for word: String in ["SKIRMISH", "SIDE", "MAP", "LEVEL", "IRONWARD", "OPEN PLAINS", "NORMAL"]:
 		assert_array(words).override_failure_message(word).contains([word])
 	for word: String in ["01", "02", "03", "CHOOSE YOUR SIDE", "SELECTED", "ALTERNATIVE"]:
 		assert_array(words).override_failure_message(word).not_contains([word])
@@ -112,14 +112,16 @@ func test_each_stepper_shows_its_choice_and_the_summary_follows_it() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
 	var steppers: Dictionary[StringName, MenuStepper] = _screen._steppers
 	assert_str(steppers[&"side"].name_label.text).is_equal("IRONWARD")
-	assert_str(steppers[&"map"].name_label.text).is_equal("KESTREL FLATS")
+	assert_str(steppers[&"map"].name_label.text).is_equal("OPEN PLAINS")
 	assert_str(steppers[&"level"].name_label.text).is_equal("NORMAL")
-	assert_str(_screen._summary.text).is_equal("IRONWARD · KESTREL FLATS · NORMAL")
+	assert_str(_screen._summary.text).is_equal(
+		"IRONWARD\u00a0· OPEN PLAINS\u00a0· MEDIUM\u00a0· NORMAL"
+	)
 	steppers[&"side"].next.pressed.emit()
 	steppers[&"level"].prev.pressed.emit()
 	assert_str(steppers[&"side"].name_label.text).is_equal("FACET")
 	assert_str(steppers[&"level"].name_label.text).is_equal("EASY")
-	assert_str(_screen._summary.text).is_equal("FACET · KESTREL FLATS · EASY")
+	assert_str(_screen._summary.text).is_equal("FACET\u00a0· OPEN PLAINS\u00a0· MEDIUM\u00a0· EASY")
 	# An open value shows no lock row; only the stepper's own words are lit.
 	for stepper: MenuStepper in steppers.values():
 		assert_bool(stepper.is_locked()).is_false()

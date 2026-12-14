@@ -420,6 +420,11 @@ func _fill_card() -> void:
 	var scenario: ScenarioDef = runner.scenario
 	var source: String = scenario.map.resource_path if scenario.map != null else ""
 	_title.text = source.get_file().get_basename().capitalize().to_upper()
+	# A generated map has no file: the card names its landscape (P698), never nothing.
+	var spec: MapSpec = runner.map_spec
+	var preset: MapGenPresetDef = GeneratedMatch.preset_of(spec.type) if spec != null else null
+	if preset != null:
+		_title.text = preset.title.to_upper()
 	_kicker.text = KICKER
 	_objective.text = OBJECTIVE
 	var lesson: TutorialLessonDef = _lesson_def()
