@@ -63,5 +63,5 @@ entries = Array[Dictionary]([{
 &"path": "res://data/scenarios/skirmish_curlew_crags_renew_mirror.tres",
 &"player_side": &"renew"
 }],
-&"title": "Highlands"
+&"title": "High Ground"
 }])

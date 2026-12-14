@@ -8,7 +8,7 @@ extends Resource
 ## Since P695b each id is also a landscape type (ADR 0055 section 13: `kestrel_flats`, `map_2`,
 ## `map_3` name the presets in `data/mapgen/`), and the scenario of a pairing is the template a
 ## generated map is put into (`GeneratedMatch`, on since P698, which retitled them Open Plains,
-## River Valley and Highlands). The ids stay the keys of the trophies, the career stats and the rank
+## River Valley and High Ground). The ids stay the keys of the trophies, the career stats and the rank
 ## unlocks.
 
 const KEY_ID: StringName = &"id"

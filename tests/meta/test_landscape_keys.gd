@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## keys of the trophies, the career stats, the rank unlocks and the summary: no save migration.
 
 const IDS: Array[StringName] = [&"kestrel_flats", &"map_2", &"map_3"]
-const NAMES: Array[String] = ["Open Plains", "River Valley", "Highlands"]
+const NAMES: Array[String] = ["Open Plains", "River Valley", "High Ground"]
 
 
 func before_test() -> void:

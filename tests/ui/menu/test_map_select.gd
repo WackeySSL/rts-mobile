@@ -302,7 +302,7 @@ func test_the_catalog_lists_all_maps_and_pins_their_scenario_files() -> void:
 	assert_array(_catalog.map_ids()).is_equal([&"kestrel_flats", &"map_2", &"map_3"])
 	assert_str(_catalog.title(&"kestrel_flats")).is_equal("Open Plains")
 	assert_str(_catalog.title(&"map_2")).is_equal("River Valley")
-	assert_str(_catalog.title(&"map_3")).is_equal("Highlands")
+	assert_str(_catalog.title(&"map_3")).is_equal("High Ground")
 	var stems: Array[String] = [
 		"skirmish_kestrel_flats", "skirmish_heron_fords", "skirmish_curlew_crags"
 	]

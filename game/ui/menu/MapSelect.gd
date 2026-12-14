@@ -93,7 +93,7 @@ var _summary: Label
 var _slot: PanelContainer
 var _preview: TextureRect
 var _preview_dim: Panel
-var _code_row: HBoxContainer
+var _code_row: BoxContainer
 var _code: Label
 var _new_map: Button
 var _aspect: float = 1.0
@@ -451,9 +451,21 @@ func _apply() -> void:
 	_fit_later()
 
 
+## The left pane's width: its share of the column, and at least the code beside NEW MAP (P698), so
+## the code line stays one line where the right pane can spare the room.
 func _left_width() -> float:
-	var width: float = column.custom_minimum_size.x * LEFT_SHARE
+	var width: float = maxf(column.custom_minimum_size.x * LEFT_SHARE, _code_line_px())
 	return clampf(width, UiScale.dp(LEFT_MIN_DP), UiScale.dp(LEFT_MAX_DP))
+
+
+## The width of the code beside NEW MAP (0 while the line is hidden).
+func _code_line_px() -> float:
+	if _code_row == null or not _code_row.visible:
+		return 0.0
+	var font: Font = _code.get_theme_font("font")
+	var size: int = _code.get_theme_font_size("font_size")
+	var text: float = font.get_string_size(_code.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+	return ceilf(text) + UiScale.dp(GAP_DP) + _new_map.get_combined_minimum_size().x
 
 
 func _fit_later() -> void:
@@ -467,6 +479,7 @@ func _fit() -> void:
 		return
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
+	_stack_code_row(wide)
 	var font: Font = _summary.get_theme_font("font")
 	var size: int = _summary.get_theme_font_size("font_size")
 	var block: float = (
@@ -487,6 +500,15 @@ func _fit() -> void:
 	var want: Vector2 = Vector2(high * _aspect, high)
 	if not want.is_equal_approx(_preview.custom_minimum_size):
 		_preview.custom_minimum_size = want
+
+
+## The code over NEW MAP when the pane's width `wide` does not hold the code beside the button.
+func _stack_code_row(wide: float) -> void:
+	var need: float = _code_line_px()
+	_code_row.vertical = need > wide + 0.5
+	_code.custom_minimum_size.x = maxf(
+		need - UiScale.dp(GAP_DP) - _new_map.get_combined_minimum_size().x, 0.0
+	)
 
 
 ## The map's picture: a framed panel holding the image, a dimming layer (shown for a locked map).
@@ -512,9 +534,10 @@ func _build_preview(parent: Control) -> void:
 
 
 ## The line under the picture: the map code (to show and share; entering one is a later step, ADR
-## 0055 question 13) and NEW MAP. Hidden while the template's own map is played.
+## 0055 question 13) and NEW MAP; the code stands over the button where the pane is too narrow for
+## both, so it is never cut. Hidden while the template's own map is played.
 func _build_code_row(parent: Control) -> void:
-	_code_row = HBoxContainer.new()
+	_code_row = BoxContainer.new()
 	_code_row.name = &"MapCodeRow"
 	parent.add_child(_code_row)
 	_code = Label.new()
@@ -522,7 +545,6 @@ func _build_code_row(parent: Control) -> void:
 	_code.theme_type_variation = &"MenuEyebrow"
 	_code.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_code_row.add_child(_code)
 	_new_map = Button.new()
 	_new_map.name = &"NewMapButton"
