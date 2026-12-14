@@ -553,7 +553,8 @@ func _seen(snap: MatchSnapshot, x: int, y: int) -> bool:
 ## the muzzle, the barrel's tip (`Muzzle.point`, P896: the turret's pivot, the type's barrel length
 ## in ground tiles along the shot's bearing, lifted by the barrel's rise), and for a hitscan weapon
 ## a tracer from there to the target's position, lifted to the weapon's muzzle height. The ends
-## are the event's, not the rows'. The flash needs the shooter's tile seen, the tracer either end's: a
+## are the event's, not the rows'. The flash needs the shooter's tile seen, the tracer either
+## end's: a
 ## tracer with one end seen is clipped to the seen tiles (`_last_seen_point`). A bomber's weapon
 ## (a row in `LifeSettings.bomb_kind`) drops a bomb instead of the tracer (`BombFall`, P887), where
 ## the target's tile is seen.

@@ -361,7 +361,7 @@ func _muzzle_spot(from: Vector2i, weapon_id: StringName, shooter: int) -> Vector
 	)
 
 
-# Where the flash of a `weapon_id` SHOT of the light tank is, restated: `Muzzle.point` of its barrel.
+# Where the flash of a `weapon_id` SHOT of the light tank is, restated: `Muzzle.point`.
 func _flash_point(weapon_id: StringName) -> Vector2:
 	var snap: MatchSnapshot = _runner.snapshot
 	var weapon: int = snap.weapon_ids.find(weapon_id)

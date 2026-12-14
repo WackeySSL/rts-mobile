@@ -15,7 +15,8 @@ const SHELL: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
 ## The bodies a launcher's shot is drawn as (P882); any other weapon's shot is the SHELL quad.
 const ROCKET_KINDS: Array[StringName] = [&"wildcatter_rocket", &"breaker_missile"]
 const TOL: Vector2 = Vector2(0.001, 0.001)
-## Per weapon id: x the flash's side, y unused since P896 (the muzzle's old reach), z the puff's side (0: no puff row, the
+## Per weapon id: x the flash's side, y unused since P896 (the old reach), z the puff's side (0: no
+## puff row, the
 ## rifle is hitscan and lands no IMPACT), all in world px, typed again so a wrong table fails. The
 ## first three are the weapons of Phase 2 that had rows before P117d; the Redoubt's and the
 ## artillery's rows are the defaults the turret and the artillery always drew with.

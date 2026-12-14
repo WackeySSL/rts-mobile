@@ -1,7 +1,7 @@
 extends RefCounted
 ## Fixtures of the muzzle suites (P896). Not a test suite. The baked turret (or head) frames of a
 ## shipped sheet, read from their files, and the barrel tip found in them: the farthest opaque pixel
-## inside a thin band along the line a muzzle point is predicted on. Pixels are the sheets' (2x art),
+## inside a thin band along the line a muzzle point is predicted on. Pixels are the sheets' 2x art,
 ## measured from the part's anchor (the turn pivot), so world px are half of them.
 
 ## The shipped types with a turning barrel: [faction, category, art id, part].

@@ -220,7 +220,8 @@ func test_a_new_slot_is_not_drawn_in_its_tick_and_is_drawn_from_the_next() -> vo
 		var from: Vector2 = Vector2(snap.prev_proj_x[slot], snap.prev_proj_y[slot])
 		var to: Vector2 = Vector2(snap.proj_x[slot], snap.proj_y[slot])
 		assert_bool(to != from).is_true()
-		assert_vector(_layer.quad_position(index)).is_equal_approx(_px(from), _eps())
+		# It leaves the muzzle (P896), a barrel off the sim's start, and joins the sim's path.
+		assert_float(_layer.quad_position(index).distance_to(_px(from))).is_less(70.0)
 		# The cannon's shell is the SHELL quad, turned by the whole screen angle of its move.
 		assert_str(_layer.quad_kind(index)).is_equal(&"shell")
 		assert_float(_layer.quad_angle(index)).is_equal_approx(
