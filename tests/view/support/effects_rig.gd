@@ -74,8 +74,29 @@ static func target_width(layer: EffectsLayer, index: int) -> float:
 	return layer.quad_rect(index).size.x * EffectsLayer.FLIPBOOK_FILL[which]
 
 
-## How far the barrel tip stands nearer the shooter than the old flash star's centre (the reach
-## `muzzle_px`), px, for weapon id `weapon_id`: the base of a muzzle flash's core (P888).
+## The muzzle point of the SHOT of unit `shooter_id` from `from` at `to` with weapon `weapon`, as
+## the layers restate it (P896): `Muzzle.point` of the shooter's type's barrel and mount.
+static func muzzle_of(
+	layer: EffectsLayer, from: Vector2i, to: Vector2i, weapon: int, shooter_id: int = 1
+) -> Vector2:
+	var snap: MatchSnapshot = layer.runner.snapshot
+	var row: int = snap.index_of(shooter_id)
+	var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon)
+	var type_id: StringName = snap.type_ids[snap.type_index[row]] if row >= 0 else &""
+	var settings: LifeSettings = layer.life if layer.life != null else EffectsLayer.DEFAULT_LIFE
+	return Muzzle.point(
+		from.x,
+		from.y,
+		to.x,
+		to.y,
+		Muzzle.barrel(settings, type_id, lift),
+		Muzzle.mount_of(layer.world_sort, layer.unit_layer, snap, row),
+		0.0
+	)
+
+
+## How far the core's base stands nearer the shooter than the muzzle point, px, for weapon id
+## `weapon_id` (0 since P896: the point is the barrel's tip): the base of a muzzle flash's core.
 static func muzzle_back(layer: EffectsLayer, weapon_id: StringName) -> float:
 	return layer.life.muzzle_back_px.get(weapon_id, layer.life.muzzle_back_default_px)
 

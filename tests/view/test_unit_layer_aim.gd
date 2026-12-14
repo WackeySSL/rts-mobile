@@ -346,6 +346,7 @@ func _place_next_to(snap: MatchSnapshot, row: int, from: int, offset: Vector2i) 
 func _run_until_target(row: int) -> void:
 	for _tick: int in 50:
 		if _runner.snapshot.target[row] != 0:
+			_layer._shots.clear()  # The turret eases from rest here, not from a first shot (P896).
 			return
 		_runner.run_ticks(1)
 	assert_int(_runner.snapshot.target[row]).is_not_equal(0)

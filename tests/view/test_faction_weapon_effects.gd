@@ -15,7 +15,8 @@ const SHELL: Rect2 = Rect2(84.0, 60.0, 16.0, 8.0)
 ## The bodies a launcher's shot is drawn as (P882); any other weapon's shot is the SHELL quad.
 const ROCKET_KINDS: Array[StringName] = [&"wildcatter_rocket", &"breaker_missile"]
 const TOL: Vector2 = Vector2(0.001, 0.001)
-## Per weapon id: x the flash's side, y the muzzle's reach, z the puff's side (0: no puff row, the
+## Per weapon id: x the flash's side, y unused since P896 (the old reach), z the puff's side (0: no
+## puff row, the
 ## rifle is hitscan and lands no IMPACT), all in world px, typed again so a wrong table fails. The
 ## first three are the weapons of Phase 2 that had rows before P117d; the Redoubt's and the
 ## artillery's rows are the defaults the turret and the artillery always drew with.
@@ -83,7 +84,6 @@ func test_every_weapon_a_shipped_unit_fires_has_a_flash_a_muzzle_and_a_puff_row(
 	for weapon_id: StringName in fired:
 		var note: String = "%s (fired by %s)" % [weapon_id, fired[weapon_id].type_id]
 		assert_bool(_effects.flash_px.has(weapon_id)).override_failure_message(note).is_true()
-		assert_bool(_effects.muzzle_px.has(weapon_id)).override_failure_message(note).is_true()
 		# A hitscan weapon lands no IMPACT, so a puff row is for a weapon that flies.
 		if fired[weapon_id].weapon.projectile_speed > 0:
 			assert_bool(_effects.puff_px.has(weapon_id)).override_failure_message(note).is_true()
@@ -97,11 +97,6 @@ func test_the_rows_are_the_pinned_sizes_and_the_three_old_weapons_keep_theirs() 
 			assert_float(_effects.flash_px.get(weapon_id, -1.0))
 			. override_failure_message(note)
 			. is_equal(row.x)
-		)
-		(
-			assert_float(_effects.muzzle_px.get(weapon_id, -1.0))
-			. override_failure_message(note)
-			. is_equal(row.y)
 		)
 		assert_float(_effects.puff_px.get(weapon_id, 0.0)).override_failure_message(note).is_equal(
 			row.z
@@ -118,7 +113,7 @@ func test_a_faction_weapon_takes_the_row_of_the_old_weapon_of_its_kind_of_shoote
 	for pair: PackedStringArray in pairs:
 		var old_id: StringName = (load(UNITS_DIR + pair[0] + ".tres") as UnitDef).weapon.id
 		var new_id: StringName = (load(UNITS_DIR + pair[1] + ".tres") as UnitDef).weapon.id
-		for table: Dictionary in [_effects.flash_px, _effects.muzzle_px, _effects.puff_px]:
+		for table: Dictionary in [_effects.flash_px, _effects.puff_px]:
 			(
 				assert_float(table[new_id])
 				. override_failure_message("%s, %s" % [pair[0], pair[1]])
@@ -143,10 +138,21 @@ func test_a_shot_of_each_faction_weapon_draws_its_flash_out_at_its_muzzle() -> v
 		assert_int(_effects.flashes.count()).override_failure_message(note).is_equal(2)
 		var halo: float = ROWS[weapon_id].x * _effects.life.muzzle_halo.x
 		assert_float(_effects.flashes.rect(0).size.x).is_equal_approx(halo, 0.001)
-		var along: Vector2 = (to_px - from_px).normalized()
-		var reach: float = ROWS[weapon_id].y - Rig.muzzle_back(_effects, weapon_id)
+		# P896: the muzzle is the barrel's tip (this shooter has no row: the default barrel), the
+		# core's base standing on it.
+		var tip: Vector2 = Muzzle.point(
+			shooter.x,
+			shooter.y,
+			target.x,
+			target.y,
+			Muzzle.barrel(_effects.life, &"", SpriteLift.MUZZLE_PX[weapon_id]),
+			Vector2.ZERO,
+			0.0
+		)
+		var back: float = Rig.muzzle_back(_effects, weapon_id)
+		var along: Vector2 = (to_px - tip).normalized()
 		assert_vector(_effects.flashes.origin(1)).override_failure_message(note).is_equal_approx(
-			from_px + along * reach, TOL
+			tip - along * back, TOL
 		)
 
 
