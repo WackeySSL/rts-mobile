@@ -77,6 +77,9 @@ const SHIELD_DP: float = 14.0  ## The chip's hold shield, on the card's top righ
 const COMPACT_BELOW_DP: float = 400.0
 const BADGE: StringName = &"PowerNumber"  ## The compact chip's count: white with a dark edge.
 const BADGE_EDGE_DP: float = 3.0
+## Ticks a Hold tap's state stands for the snapshot that has not caught up (P299): the command's
+## landing tick and the worker's one tick behind, with room; a dropped STANCE shows after it.
+const HOLD_PENDING_TICKS: int = 3
 ## The most order rows: a third only where two do not fit beside the keys (P299).
 const ORDER_ROWS_MAX: int = 3
 const SHIELD_ART: String = "res://assets/art/svg/icons/glyph_hold.svg"
@@ -164,6 +167,9 @@ var _repair: bool = false  ## A repair building serves a selected ground unit: R
 var _repair_ready: bool = false  ## ... and one of those units is damaged: Repair is tappable.
 var _served: PackedInt32Array = PackedInt32Array()  ## Scratch for that test.
 var _mine_shown: Vector2i = Vector2i(-1, -1)  ## The "n/cap" the Mine word shows.
+var _hold_pending: int = -1  ## The state the last Hold tap asked for (1 hold, 0 normal), -1: none.
+var _hold_tick: int = 0  ## The snapshot's tick at that tap.
+var _hold_ids: PackedInt32Array = PackedInt32Array()  ## The selection it was for.
 
 
 ## What the selection holds of one type, for `_fill`.
@@ -181,6 +187,7 @@ class Group:
 	var aboard: int = 0  ## And the squads aboard them.
 	var ring: int = -1  ## The most set-up progress of an own row of the type, -1 for none.
 	var held: int = 0  ## Own units of the type that hold position (P299).
+	var holdable: int = 0  ## Own units of the type a STANCE reaches (not one setting up).
 
 
 func _ready() -> void:
@@ -287,7 +294,15 @@ func _order(id: StringName) -> void:
 			controller.repair()
 		&"hold":  # All to hold, or all to normal when all already hold (one STANCE).
 			var snap: MatchSnapshot = runner.snapshot
-			controller.hold(not OrderRules.holds(snap, controller.selection.selected, _local()))
+			var ids: PackedInt32Array = controller.selection.selected
+			var on: bool = not OrderRules.holds(snap, ids, _local())
+			if _hold_pending >= 0 and ids == _hold_ids:  # The snapshot is still behind the tap.
+				on = _hold_pending == 0
+			if controller.hold(on):
+				_hold_pending = int(on)
+				_hold_tick = snap.tick
+				_hold_ids = ids.duplicate()
+			_fill(ids)
 		&"board":
 			if carry_aim != null and not carry_aim.toggle(CarryAim.Mode.BOARD):
 				_on_carry_changed()  # A refused start must not leave the toggle lit.
@@ -498,8 +513,13 @@ func _fill(ids: PackedInt32Array) -> void:
 				group.seats += snap.type_carry_slots[type]
 				group.aboard += CarryRules.aboard(snap, id)
 			group.ring = maxi(group.ring, DeployOrder.progress(snap, row, _local()))
-			if row < snap.stance.size() and snap.stance[row] == 1 and snap.owner[row] == _local():
-				group.held += 1
+			var holdable: bool = (
+				snap.owner[row] == _local() and not DeployOrder.is_setting_up(snap, row)
+			)
+			if holdable:  # An HQ vehicle setting up takes no STANCE: it never counts (P299).
+				group.holdable += 1
+				if row < snap.stance.size() and snap.stance[row] == 1:
+					group.held += 1
 			group.hp += snap.hp[row]
 			group.max_hp += snap.type_max_hp[type]
 			if group.building and building_layer != null and not building_layer.is_shown(row):
@@ -545,7 +565,7 @@ func _sync_orders(snap: MatchSnapshot, units_ok: bool, row: int, ids: PackedInt3
 			_sync_deploy()
 		_buttons[id].visible = shown
 		if id == &"hold" and shown:
-			_sync_toggle(_buttons[id], OrderRules.holds(snap, ids, _local()), true)
+			_sync_toggle(_buttons[id], _hold_lit(snap, ids), true)
 		if order["for"] == &"repair":
 			_sync_toggle(_buttons[id], false, _repair_ready)  # Dim, like Mend at full health.
 	if _frozen:
@@ -562,17 +582,52 @@ func _sync_orders(snap: MatchSnapshot, units_ok: bool, row: int, ids: PackedInt3
 
 ## While a mode runs the bar keeps the room it had as the mode began. An order that would not fit
 ## it beside the keys, in the rows the bar held then, waits until the mode ends (P299, the lead
-## 2026-12-14): the last unlit ones first. On a narrow upright phone that is Hold in the strike
-## aim. Stop (in the keys) and a lit order (the mode's own) never wait.
+## 2026-12-14): the last ones first. On a narrow upright phone that is Hold in the strike aim.
+## Stop (in the keys) and the mode's own order (`_mode_order`) never wait; a lit Hold does.
 func _wait_in_mode() -> void:
 	var gap: float = roundf(UiScale.dp(HudCorners.GAP_DP))
 	var room: float = _room() - _keys.get_combined_minimum_size().x - gap
 	for index: int in range(ORDERS.size() - 1, -1, -1):
 		if _orders.width_for_rows(_held_rows) <= room:  # The rows the frozen bar holds.
 			return
-		var button: Button = _buttons[ORDERS[index]["id"]]
-		if button.visible and not button.button_pressed and ORDERS[index]["id"] != &"stop":
+		var id: StringName = ORDERS[index]["id"]
+		var button: Button = _buttons[id]
+		if button.visible and id != &"stop" and id != _mode_order():
 			button.visible = false
+
+
+## Hold's lit state: the snapshot's, or the last tap's while the snapshot has not caught up (a
+## STANCE lands a tick or two later, one more on the worker thread), so the toggle neither blinks
+## off nor sends the same state twice (P299, lens 2). The tap's state is dropped once a snapshot
+## two ticks on shows it, `HOLD_PENDING_TICKS` after the tap, or for another selection.
+func _hold_lit(snap: MatchSnapshot, ids: PackedInt32Array) -> bool:
+	var holds: bool = OrderRules.holds(snap, ids, _local())
+	if _hold_pending >= 0:
+		var stale: bool = snap.tick > _hold_tick + HOLD_PENDING_TICKS or ids != _hold_ids
+		# Only a snapshot that can hold the STANCE (stamped a tick on, published a tick later)
+		# lets go when it agrees: an older one may agree by chance and the STANCE still land.
+		var landed: bool = snap.tick >= _hold_tick + 2 and holds == (_hold_pending == 1)
+		if stale or landed:
+			_hold_pending = -1
+		else:
+			return _hold_pending == 1
+	return holds
+
+
+## The order whose aim the running mode is (Board, Unload, Mine or Deploy), which never waits; a
+## placement or a strike aim has none on the bar.
+func _mode_order() -> StringName:
+	if carry_aim != null and carry_aim.is_active():
+		match carry_aim.mode:
+			CarryAim.Mode.BOARD:
+				return &"board"
+			CarryAim.Mode.UNLOAD:
+				return &"unload"
+			CarryAim.Mode.MINE:
+				return &"mine"
+	if placement != null and placement.active and placement.deploy.id != 0:
+		return &"deploy"
+	return &""
 
 
 ## Whether Board or Unload shows for the selection `ids` (a carrier order needs an aim to run), and
@@ -773,7 +828,9 @@ func _plan_orders() -> void:
 	if _types > 0:
 		with_chip -= _chips[0].get_combined_minimum_size().x + gap
 	var rows: float = _orders.width_for_rows(ORDER_ROWS)
-	if rows > left:  # Two rows would run under BUILD: a third, never more (P299).
+	if _frozen:  # A mode holds the rows it began with (P299, lens 2): never more under the aim.
+		rows = _orders.width_for_rows(_held_rows)
+	elif rows > left:  # Two rows would run under BUILD: a third, never more (P299).
 		rows = _orders.width_for_rows(ORDER_ROWS_MAX)
 	var wrap: float = natural
 	if natural > with_chip:  # Wrap to what is left, but never into more rows than the bar holds.
@@ -813,6 +870,8 @@ func _update_slot() -> void:
 	_slot = _held if _frozen else _has
 	if changed and not _frozen and controller != null:
 		_fill(controller.selection.selected)  # An order that waited out the mode shows again.
+	if changed and _frozen:
+		_wait_in_mode()  # At the freeze already, not at the next tick (P299, lens 2).
 	if changed:
 		_fit_chips()  # The room is the held width while the mode runs, the bar's own after it.
 	_publish()

@@ -65,7 +65,8 @@ func test_every_button_wears_the_plate_and_mend_has_its_own_glyph_at_the_six_siz
 ## One design for the whole bar (P299, Michael 2026-12-14: "de skal være ens i design højde"):
 ## the selection chips and "+N" wear the order buttons' plate at rest (`OrderChip`, the very
 ## stylebox of `OrderButton`'s normal state) and stand exactly as high as the order buttons, on
-## the same bottom line as Clear, at the six sizes, with a unit type and with a building.
+## the same bottom line as Clear, at the six sizes, with a unit type, a building and a carrier (its
+## seat pips under the count).
 func test_the_chips_share_the_order_plate_and_height_at_the_six_sizes() -> void:
 	var theme: Theme = load(THEME) as Theme
 	assert_object(theme.get_stylebox(&"panel", &"OrderChip")).is_same(
@@ -76,7 +77,7 @@ func test_the_chips_share_the_order_plate_and_height_at_the_six_sizes() -> void:
 		await _open(size)
 		var clear: Control = _bar.find_child("Deselect", true, false) as Control
 		var controller: PlayerController = _main.get_node("PlayerController")
-		for ids: Array in [[1], [2]]:  # The tank, then the Turbine Hall.
+		for ids: Array in [[1], [2], [3]]:  # The tank, the Turbine Hall, the carrier (seat pips).
 			controller.selection.set_ids(PackedInt32Array(ids))
 			for _frame: int in 3:
 				await await_idle_frame()
@@ -148,8 +149,18 @@ func _open(size: Vector2i) -> void:
 	await await_idle_frame()
 	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	var runner: MatchRunner = _main.get_node("MatchRunner")
-	runner.scenario = Rig.scenario(
-		[Rig.spawn(1, "light_tank", 15, 14), Rig.spawn(1, "power_plant", 9, 9)] as Array[SpawnDef]
+	runner.scenario = (
+		Rig
+		. scenario(
+			(
+				[
+					Rig.spawn(1, "light_tank", 15, 14),
+					Rig.spawn(1, "power_plant", 9, 9),
+					Rig.spawn(1, "fossil_bunk_wagon", 17, 14),
+				]
+				as Array[SpawnDef]
+			)
+		)
 	)
 	runner.paused = true
 	add_child(_main)

@@ -11,6 +11,7 @@ const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
+const PlacementRig: GDScript = preload("res://tests/input/support/placement_rig.gd")
 const SPAWNS: Array[Array] = [
 	[1, "fossil_shot_truck", 14, 14],
 	[1, "light_tank", 15, 14],
@@ -176,6 +177,39 @@ func test_the_bar_is_short_without_stop_and_tall_with_stop_or_a_second_row() -> 
 		)
 		_assert_clear(why + " forced")
 	assert_int(wrapped).override_failure_message("no size wrapped the forced orders").is_greater(0)
+
+
+## The Ready chip stands above the bar upright, a third order row included (P299, lens 2): with
+## every order forced on at the narrow upright profiles it covers no button of the bar.
+func test_the_ready_chip_stands_clear_of_a_third_order_row() -> void:
+	var rowed: int = 0
+	for name: StringName in [&"web_phone_portrait", &"smallest_portrait"]:
+		var metrics: UiMetrics = UiProfiles.by_name(name)
+		await _open(metrics.window_size, metrics)
+		var snap: MatchSnapshot = _runner.snapshot
+		PlacementRig.make_ready(snap)
+		snap.tick += 1
+		var build: BuildButton = _main.get_node("Hud").find_child("BuildButton", true, false)
+		build.refresh(snap)
+		await _select([3])
+		for order: Dictionary in CommandBar.ORDERS:  # As the forced case above.
+			if order["id"] != &"stop":
+				_bar.order_button(order["id"]).visible = order["for"] != &"building"
+		for _frame: int in 4:
+			await await_idle_frame()
+		var orders: OrderFlow = _bar.find_child("Orders", true, false) as OrderFlow
+		rowed += 1 if orders.rows() > 2 else 0
+		var chip: Control = build.find_child("ReadyChip", true, false) as Control
+		assert_bool(chip.is_visible_in_tree()).override_failure_message(str(name)).is_true()
+		var ready: Rect2 = chip.get_global_rect()
+		for order: Dictionary in CommandBar.ORDERS:
+			var button: Button = _bar.order_button(order["id"])
+			if not button.is_visible_in_tree():
+				continue
+			var rect: Rect2 = button.get_global_rect()
+			var why: String = "%s: Ready %s covers %s %s" % [name, ready, button.name, rect]
+			assert_bool(ready.intersects(rect)).override_failure_message(why).is_false()
+	assert_int(rowed).override_failure_message("no profile took a third row").is_greater(0)
 
 
 func _assert_clear(why: String) -> void:

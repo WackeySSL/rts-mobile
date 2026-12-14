@@ -224,8 +224,9 @@ static func home_fields(
 	out.sort()
 
 
-## The command bar's Hold (ADR 0037 section 15, P299): the own units of `ids` that can move, and
-## whether every one of them holds position (`stance` 1). An empty answer holds nothing.
+## The command bar's Hold (ADR 0037 section 15, P299): the own units of `ids` that can move (an HQ
+## vehicle setting up does not: STANCE skips it), and whether every one of them holds position
+## (`stance` 1). An empty answer holds nothing.
 static func holds(snap: MatchSnapshot, ids: PackedInt32Array, player: int) -> bool:
 	var stance: PackedInt32Array = snap.stance
 	var any: bool = false
@@ -234,6 +235,8 @@ static func holds(snap: MatchSnapshot, ids: PackedInt32Array, player: int) -> bo
 		if row < 0 or snap.owner[row] != player or row >= stance.size():
 			continue
 		if WorldSort.is_building(snap, snap.type_index[row]):
+			continue
+		if DeployOrder.is_setting_up(snap, row):  # The sim's STANCE skips it too (_own_rows).
 			continue
 		if stance[row] != 1:
 			return false

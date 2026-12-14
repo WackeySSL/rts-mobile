@@ -8,7 +8,8 @@ extends GdUnitTestSuite
 ## shows while every selected unit of its type holds.
 ## While a mode runs, an order that does not fit the frozen room waits until the mode ends: on a
 ## narrow upright phone that is Hold in the strike aim (the lead, 2026-12-14); Stop stays.
-## Own: light tank 1 and 2, rifle squad 3, Turbine Hall 4, Deep Bore 6; enemy Headquarters 5.
+## Own: light tank 1 and 2, rifle squad 3, Turbine Hall 4, Deep Bore 6, HQ vehicle 7; enemy
+## Headquarters 5.
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
@@ -20,6 +21,7 @@ const TANK_2: int = 2
 const SQUAD: int = 3
 const HALL: int = 4
 const BORE: int = 6  ## The strike building.
+const VEHICLE: int = 7  ## An own HQ vehicle.
 const SPAWNS: Array[Array] = [
 	[1, "light_tank", 14, 14],
 	[1, "light_tank", 15, 14],
@@ -27,6 +29,7 @@ const SPAWNS: Array[Array] = [
 	[1, "power_plant", 8, 8],
 	[2, "renew_hq", 20, 20],
 	[1, "fossil_strike", 4, 12],
+	[1, "fossil_hq_vehicle", 16, 16],
 ]
 
 var _window_size_before: Vector2i
@@ -109,6 +112,49 @@ func test_a_tap_sets_all_to_hold_then_all_back_and_the_toggle_follows_the_snapsh
 	assert_array(_sent[0].payload).is_equal(PackedInt32Array([1]))
 
 
+## The worker publishes a snapshot a tick or two behind the tap: until it shows the STANCE the
+## toggle keeps the tap's state (no blink off), and a second tap in that window sends the other
+## state, not the same one again (lens 2). A STANCE that never lands lets go after
+## `HOLD_PENDING_TICKS`.
+func test_the_toggle_keeps_the_taps_state_until_the_snapshot_catches_up() -> void:
+	await _open(ScreenSizes.ALL[0], null)
+	await _select([TANK, SQUAD])
+	_tap(_hold())
+	assert_array(_sent[0].payload).is_equal(PackedInt32Array([1]))
+	await _publish({TANK: 0, SQUAD: 0})  # The snapshot from before the STANCE landed.
+	assert_bool(_hold().button_pressed).override_failure_message("blinked off").is_true()
+	_tap(_hold())  # A second tap in that window: back to normal, not hold again.
+	assert_int(_sent.size()).is_equal(2)
+	assert_array(_sent[1].payload).is_equal(PackedInt32Array([0]))
+	await _publish({TANK: 1, SQUAD: 1})  # The first STANCE lands; the second is still on its way.
+	assert_bool(_hold().button_pressed).is_false()
+	await _publish({TANK: 0, SQUAD: 0}, 2)  # The second lands: the snapshot agrees, the tap lets go.
+	assert_bool(_hold().button_pressed).is_false()
+	_sent.clear()
+	_tap(_hold())
+	assert_array(_sent[0].payload).is_equal(PackedInt32Array([1]))
+	await _publish({TANK: 0, SQUAD: 0}, 1)  # A tick on, agreeing by chance with nothing: still lit.
+	assert_bool(_hold().button_pressed).is_true()
+	await _publish({TANK: 0, SQUAD: 0}, CommandBar.HOLD_PENDING_TICKS + 1)  # Never landed.
+	assert_bool(_hold().button_pressed).override_failure_message("stuck lit").is_false()
+
+
+## An HQ vehicle setting up takes no STANCE (the sim's `_own_rows` skips it): with tanks that hold
+## the toggle is lit, a tap sends normal, and the vehicle's chip shows no shield.
+func test_an_hq_vehicle_setting_up_does_not_count() -> void:
+	await _open(ScreenSizes.ALL[0], null)
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = snap.index_of(VEHICLE)
+	snap.deploy_cell[row] = 5
+	snap.ready_tick[row] = snap.tick + 30
+	await _select([TANK, TANK_2, VEHICLE])
+	await _publish({TANK: 1, TANK_2: 1, VEHICLE: 0})
+	assert_bool(_hold().button_pressed).is_true()
+	assert_int(_shields()).is_equal(1)  # The tanks' chip only.
+	_tap(_hold())
+	assert_array(_sent[0].payload).is_equal(PackedInt32Array([0]))
+
+
 func test_the_chip_shows_a_shield_while_every_selected_unit_of_its_type_holds() -> void:
 	await _open(ScreenSizes.ALL[0], null)
 	await _select([TANK, TANK_2, SQUAD])
@@ -180,9 +226,11 @@ func _assert_whole(why: String) -> void:
 	assert_bool(safe.grow(0.5).encloses(clip)).override_failure_message(detail).is_true()
 
 
-## Writes each id's stance into the published snapshot and publishes it again, as a tick does.
-func _publish(stances: Dictionary) -> void:
+## Writes each id's stance into the published snapshot, `ticks` later, and publishes it again, as
+## a tick does.
+func _publish(stances: Dictionary, ticks: int = 0) -> void:
 	var snap: MatchSnapshot = _runner.snapshot
+	snap.tick += ticks
 	for id: int in stances:
 		snap.stance[snap.index_of(id)] = stances[id]
 	_runner.ticked.emit(snap.tick)

@@ -17,6 +17,9 @@ var compact: bool = false
 var pad: MarginContainer = MarginContainer.new()  ## `CHIP_PAD_DP` inside the plate.
 var stack: VBoxContainer = VBoxContainer.new()  ## The picture's line above the health line.
 var line: BoxContainer = BoxContainer.new()  ## The card and the count (and seats) side by side.
+## The count and, for a carrier, its seat pips beside it, so a carrier's chip keeps the bar's
+## height (P299, lens 2: under the count they made it 52 dp).
+var text_box: HBoxContainer = HBoxContainer.new()
 var type: StringName = &""  ## The card's type, to load it once.
 var enemy: bool = false
 
@@ -47,8 +50,8 @@ func _init() -> void:
 	card.add_child(badge)
 	card.draw.connect(_paint_frame)  # Over the picture: the card draws it before this signal.
 	line.add_child(card)
-	var text: VBoxContainer = VBoxContainer.new()
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	var text: HBoxContainer = text_box
+	text.alignment = BoxContainer.ALIGNMENT_BEGIN
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.name = "Count"
 	label.theme_type_variation = CommandBar.NUMBER
@@ -57,6 +60,7 @@ func _init() -> void:
 	text.add_child(label)
 	pips.name = "Pips"
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pips.visible = false
 	text.add_child(pips)
 	health.name = "Health"
@@ -101,7 +105,7 @@ func show_type(
 		card.queue_redraw()
 	pips.show_seats(group.seats, group.aboard, label.get_theme_color(&"font_color"))
 	ring.show_percent(group.ring)
-	shield.visible = units and group.held > 0 and group.held == group.count
+	shield.visible = units and group.held > 0 and group.held == group.holdable
 	health.max_value = maxf(group.max_hp, 1.0)
 	health.value = group.hp
 	health.visible = not group.fogged
@@ -136,6 +140,7 @@ func apply_dp() -> void:
 	for side: String in ["top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, down)
 	stack.add_theme_constant_override("separation", roundi(UiScale.dp(CommandBar.CHIP_GAP_DP)))
+	text_box.add_theme_constant_override("separation", roundi(UiScale.dp(CommandBar.PIP_GAP_DP)))
 	card.custom_minimum_size = UiScale.dp_vec(CommandBar.CARD_DP, CommandBar.CARD_DP)
 	var side: float = UiScale.dp(CommandBar.SHIELD_DP)
 	shield.size = Vector2(side, side)
