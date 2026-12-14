@@ -3,11 +3,12 @@ extends GdUnitTestSuite
 ## as its footprint (24, 40 and 56 dp for 1x1, 2x2 and 3x3), centred on the footprint centre, its
 ## bottom edge a gap above the sheet's `bar_lift_px`, plain for an own building and notched for an
 ## enemy one, filled by the hp it has left. It shows for a few seconds after a hit (selecting a
-## building, and its frame, are in test_building_frame.gd) and only while the building layer says
-## the building is shown: an enemy building has none unless a cell of its footprint is seen. Units'
-## bars are in test_health_bars.gd. On a 32 x 32
-## map: player 1's Headquarters (3x3, row 0), power plant (2x2, row 1) and Redoubt (1x1, row 2), and
-## player 2's Headquarters (3x3, row 3) and defence (1x1, row 4); 1 dp is 1.75 px.
+## building, and its frame, are in test_building_frame.gd), all the time while a complete building
+## is under its max hp (P890), and only while the building layer says the building is shown: an
+## enemy building has none unless a cell of its footprint is seen. Units' bars are in
+## test_health_bars.gd. On a 32 x 32 map: player 1's Headquarters (3x3, row 0), power plant (2x2,
+## row 1) and Redoubt (1x1, row 2), and player 2's Headquarters (3x3, row 3) and defence (1x1,
+## row 4); 1 dp is 1.75 px.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
@@ -202,11 +203,14 @@ func test_the_fill_is_the_hp_it_has_left_with_a_floor_of_one_dp() -> void:
 		assert_that(fill[0]).is_equal(Rect2i(1, 1, expected - 1, 4))
 
 
+## A building at full hp shows its bar for three seconds after a hit (here mended back to full at
+## once, so the P890 rule below does not hold it), and an unhit one none.
 func test_a_bar_shows_for_three_seconds_after_the_hit_and_not_for_an_unhit_building() -> void:
 	_frame()
 	assert_int(_bars.bar_count()).is_equal(0)  # Full hp, never hit, not selected.
 	_now_ms = 10000
 	_hit([1], 1)
+	_runner.snapshot.hp[1] += 1  # Mended to full: only the recent hit shows the bar.
 	for elapsed: int in [0, 1500, 3000]:
 		_now_ms = 10000 + elapsed
 		_frame()
@@ -214,6 +218,32 @@ func test_a_bar_shows_for_three_seconds_after_the_hit_and_not_for_an_unhit_build
 	_now_ms = 13001
 	_frame()
 	assert_int(_bars.bar_count()).is_equal(0)
+
+
+## P890 (Michael, 2026-12-14): a complete building under its max hp shows its bar all the time,
+## own and enemy, long after the hit and not selected; one at full hp does not.
+func test_a_damaged_building_shows_its_bar_all_the_time_and_a_full_one_does_not() -> void:
+	_now_ms = 10000
+	_hit([1, 4], 1)
+	for elapsed: int in [0, 3001, 60000]:
+		_now_ms = 10000 + elapsed
+		_frame()
+		assert_array(_bar_rows()).override_failure_message("%d ms" % elapsed).is_equal([1, 4])
+	_runner.snapshot.hp[1] += 1  # Mended to full: the bar goes once the hit is old.
+	_frame()
+	assert_array(_bar_rows()).is_equal([4])
+
+
+## A site's hp rises as it is built, so a site under its max hp keeps the selected-or-hit rule.
+func test_a_site_under_its_max_hp_shows_no_bar_unless_hit() -> void:
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.build_left[1] = 100
+	snap.hp[1] = snap.type_max_hp[snap.type_index[1]] / 10
+	_frame()
+	assert_int(_bars.bar_count()).is_equal(0)
+	snap.build_left[1] = 0  # Complete, still under its max: the P890 rule.
+	_frame()
+	assert_array(_bar_rows()).is_equal([1])
 
 
 func test_an_enemy_building_has_a_bar_only_where_a_cell_of_its_footprint_is_seen() -> void:
@@ -234,6 +264,23 @@ func test_an_enemy_building_has_a_bar_only_where_a_cell_of_its_footprint_is_seen
 	Rig.see(_runner.snapshot, 1, [Vector2i(7, 14)])  # Just outside the footprint.
 	_frame()
 	assert_array(_bar_rows()).is_equal([0])
+
+
+## A damaged enemy building the fog hides still has no bar (P890 keeps the fog rule).
+func test_a_damaged_enemy_building_under_the_fog_has_no_bar() -> void:
+	_buildings.reveal_enemies = false
+	_units.reveal_enemies = false
+	_now_ms = 10000
+	_hit([3], 1)
+	_now_ms = 20000  # Long after the hit: only the damage could show it.
+	Rig.see(_runner.snapshot, 1, [])
+	_buildings._process(0.0)
+	_frame()
+	assert_array(_bar_rows()).is_empty()
+	Rig.see(_runner.snapshot, 1, [Vector2i(6, 14)])
+	_buildings._process(0.0)
+	_frame()
+	assert_array(_bar_rows()).is_equal([3])
 
 
 func test_without_a_building_layer_no_building_has_a_bar() -> void:
