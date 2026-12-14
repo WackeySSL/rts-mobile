@@ -10,6 +10,9 @@ extends RefCounted
 ## a wall. A shown silhouette copies the part's texture, region, scale and place, so it follows
 ## whatever writes the part
 ## (heading, recoil, shake, a squad's pose). Enemy and neutral rigs hide with the fog (`shown`).
+## It copies only when it comes on or a part changed (`stale`, which `UnitRig.touch` sets at every
+## write to the Hull or the Turret), and then writes only the properties that differ (plan P893a):
+## a Sprite2D setter does not skip an equal value, so each write is a redraw.
 
 const NAMES: Array[String] = ["SilHull", "SilTurret"]  ## The Hull (0) and the Turret (1).
 
@@ -19,6 +22,8 @@ var on: bool = false  ## Whether the silhouettes show.
 var near: bool = false  ## Whether the rig's cell is a near-wall cell, as of `tick`.
 var tick: int = -1  ## The tick `near` was read at.
 var cover: int = -1  ## The `WallLayer.cover_version` it was read from.
+var stale: bool = true  ## Whether a part may have changed since the sprites last copied it.
+var writes: int = 0  ## The property writes so far (a test hook).
 
 
 ## The silhouettes of the Hull `hull` and the Turret `turret` (null for a part the rig lacks) of
@@ -50,6 +55,7 @@ func reset() -> void:
 	tick = -1
 	cover = -1
 	near = false
+	stale = true
 	_hide()
 
 
@@ -63,18 +69,34 @@ func step(snap: MatchSnapshot, row: int, walls: WallLayer, shown: bool) -> void:
 		if on:
 			_hide()
 		return
+	if on and not stale:
+		return
 	on = true
+	stale = false
 	for part: int in NAMES.size():
-		var sil: Sprite2D = sprites[part]
-		if sil == null:
-			continue
-		var from: Sprite2D = parts[part]
+		if sprites[part] != null:
+			_copy(sprites[part], parts[part])
+
+
+## Copies part `from` to silhouette `sil`, each property only when it differs.
+func _copy(sil: Sprite2D, from: Sprite2D) -> void:
+	if sil.visible != from.visible:
 		sil.visible = from.visible
+		writes += 1
+	if sil.texture != from.texture:
 		sil.texture = from.texture
+		writes += 1
+	if sil.region_rect != from.region_rect:
 		sil.region_rect = from.region_rect
+		writes += 1
+	if sil.scale != from.scale:
 		sil.scale = from.scale
-		# At the rig's origin: the part's place folds into the offset (in the part's own texels).
-		sil.offset = from.offset + from.position / from.scale
+		writes += 1
+	# At the rig's origin: the part's place folds into the offset (in the part's own texels).
+	var offset: Vector2 = from.offset + from.position / from.scale
+	if sil.offset != offset:
+		sil.offset = offset
+		writes += 1
 
 
 func _hide() -> void:

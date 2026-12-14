@@ -581,6 +581,10 @@ text and the notes above where they say so):
   twice above: P120d's economy line in the head goes, and the P26ar notes on it lapse. A tap on
   the pill's credits or power with the drawer open opens the economy card and closes the drawer
   (§1's one unfold).
+  Note (2026-12-14, P618b): Michael 2026-12-14: the pill may narrow while the drawer is open (its
+  readings step out); position and height stay. Where P618's clock and unit count do not fit
+  beside the open side panel (about 915 dp wide sideways), they leave the pill and come back when
+  the drawer closes.
 - **The close chevron sits at the right end of the tabs row** (at least 48 dp wide, as high as the
   tabs). The head row goes ("From the top: the head (48 dp) ..." above); upright the grab handle
   stays above the tabs, and the swipe to close starts on the handle or the tabs, replacing "a drag

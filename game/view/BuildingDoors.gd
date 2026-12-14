@@ -17,7 +17,8 @@ extends RefCounted
 ## door and end its sequence, as they hold `anim`; a building not shown (an enemy's off the seen
 ## tiles) is not written, so an enemy's door moves only where the local player sees it. Ghosts get
 ## none. `reduced` keeps doors. A region is written only when the frame changes; nothing is made
-## per frame.
+## per frame. The rows are scanned for leaving units once a tick, for all doors, and a door in its
+## hold asks that list once a tick (plan P893a).
 ## A refinery's door part is its arm (P801, ADR 0060 sections 8 and 10: its sheet has a `dock`
 ## emitter): frame 0 is the folded arm and always shown, the frames between it and the last two
 ## swing it out, and the last two are the connected hose and the pump lamp. While `DockView` has a
@@ -42,6 +43,12 @@ var doors: Array[BuildingLayer.Entry] = []
 var writes: int = 0
 ## How many of `doors` are refinery arms, which `DockView` drives (the layer asks it only then).
 var arms: int = 0
+## The ground points (x, y pairs, milli-tiles) of the leaving units of tick `_leave_tick` of match
+## `_leave_serial`, `_leave_count` of them: a row with `exit_left` above 0 and a speed.
+var _leavers: PackedInt32Array = PackedInt32Array()
+var _leave_count: int = 0
+var _leave_tick: int = -1
+var _leave_serial: int = -1
 
 
 ## One building's door: its sprite, frames and where its sequence is.
@@ -54,6 +61,9 @@ class Door:
 	var hold_from_ms: float = -1.0  ## The match time the hold began; -1 none.
 	var close_from_ms: float = -1.0  ## The match time the closing began; -1 none.
 	var arm: bool = false  ## A refinery's arm (P801): folded at rest, driven by the dock.
+	var inside: bool = false  ## Whether a leaving unit stood inside at `inside_tick` (P893a).
+	var inside_tick: int = -1
+	var inside_serial: int = -1
 
 
 ## The door part of a building facing `facing` (`Buildings.Facing`); empty for a hidden wall.
@@ -141,7 +151,7 @@ func play(
 			frame = open_frame(done, door.frames)
 		elif door.span > 0 or door.hold_from_ms >= 0.0 or door.close_from_ms >= 0.0:
 			frame = _after_open(
-				door, _leaving_inside(snap, column, entry.tiles), tick_ms, now_ms, life
+				door, _inside_now(door, snap, column, entry.tiles), tick_ms, now_ms, life
 			)
 		if frame != door.shown:
 			_show(world_sort, door, frame)
@@ -233,21 +243,47 @@ func _arm_lift(door: Door, now_ms: float, swing: float, out: int) -> int:
 	return out - mini(int(lifting / swing * float(out)), out - 1)
 
 
-## Whether a leaving unit (a row with `exit_left` above 0 and a speed) stands inside `tiles`.
-func _leaving_inside(snap: MatchSnapshot, column: PackedInt32Array, tiles: Rect2i) -> bool:
+## Whether a leaving unit of `snap` stands inside `tiles`, the footprint of `door`: read once a tick
+## per door from the tick's leavers, which are listed once a tick for all doors.
+func _inside_now(door: Door, snap: MatchSnapshot, column: PackedInt32Array, tiles: Rect2i) -> bool:
+	if door.inside_tick == snap.tick and door.inside_serial == snap.match_serial:
+		return door.inside
+	if _leave_tick != snap.tick or _leave_serial != snap.match_serial:
+		_list_leavers(snap, column)
+	door.inside_tick = snap.tick
+	door.inside_serial = snap.match_serial
+	door.inside = false
 	var left: int = tiles.position.x * World.MILLI_PER_TILE
 	var top: int = tiles.position.y * World.MILLI_PER_TILE
 	var right: int = tiles.end.x * World.MILLI_PER_TILE
 	var bottom: int = tiles.end.y * World.MILLI_PER_TILE
-	var speeds: PackedInt32Array = snap.type_speed
-	for row: int in mini(column.size(), snap.pos_x.size()):
-		if column[row] <= 0 or speeds[snap.type_index[row]] <= 0:
-			continue
-		var x: int = snap.pos_x[row]
-		var y: int = snap.pos_y[row]
+	for at: int in _leave_count:
+		var x: int = _leavers[2 * at]
+		var y: int = _leavers[2 * at + 1]
 		if x >= left and x < right and y >= top and y < bottom:
-			return true
-	return false
+			door.inside = true
+			break
+	return door.inside
+
+
+## Lists the ground points of the leaving units of `snap` (`column` is its `exit_left`), in row
+## order; the list grows with the rows and is never made smaller.
+func _list_leavers(snap: MatchSnapshot, column: PackedInt32Array) -> void:
+	_leave_tick = snap.tick
+	_leave_serial = snap.match_serial
+	_leave_count = 0
+	var speeds: PackedInt32Array = snap.type_speed
+	var types: PackedInt32Array = snap.type_index
+	var xs: PackedInt32Array = snap.pos_x
+	var ys: PackedInt32Array = snap.pos_y
+	var rows: int = mini(column.size(), xs.size())
+	if _leavers.size() < 2 * rows:
+		_leavers.resize(2 * rows)
+	for row: int in rows:
+		if column[row] > 0 and speeds[types[row]] > 0:
+			_leavers[2 * _leave_count] = xs[row]
+			_leavers[2 * _leave_count + 1] = ys[row]
+			_leave_count += 1
 
 
 func _rest(door: Door) -> void:
