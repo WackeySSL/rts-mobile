@@ -12,8 +12,13 @@ extends MenuScreen
 ## never by colour alone. A value above the player's rank is a disabled tile with its picture dim
 ## and the lock and "RANK n" over it (the arrows still step to it to look at it). A tap on an open
 ## tile emits `picked`; the owner (`MapSelect`) sets the stepper and pops. No Command, no sim.
+## A picker may also hold a row of `choices` beside its title, or under it where the width does
+## not hold both (P698: the map's SIZE, SMALL / MEDIUM / LARGE): one 48 dp button each, the
+## current one outlined and marked "✓". A tap emits `chose` and stays on the picker; the owner
+## calls `show_choice` and `set_art` to follow it.
 
 signal picked(id: StringName)
+signal chose(id: StringName)
 
 const CHECK: String = "✓"
 const CHECK_DP: float = 20.0
@@ -95,6 +100,10 @@ var heading: String = ""  ## The title: the stepper's caption.
 var help: String = ""  ## The help line under the title ("" for none).
 var options: Array[Option] = []
 var current: StringName = &""
+var choices_caption: String = ""  ## The word before the choices row ("" for none).
+var choices: Array[Option] = []  ## The choices row (only `id` and `word` are read); empty: none.
+var choice: StringName = &""  ## The current choice.
+var choice_buttons: Dictionary[StringName, Button] = {}
 var list: PagedList
 var cards: Dictionary[StringName, Button] = {}
 ## Each tile's face (picture and words), shaped by the list's columns, and the labels of the words
@@ -104,6 +113,10 @@ var words: Array[Label] = []
 
 var _title: Label
 var _help: Label
+var _head: VBoxContainer  ## With choices: the title's line, and the choices' own line when needed.
+var _line: HBoxContainer
+var _choices: HBoxContainer
+var _arts: Dictionary[StringName, TextureRect] = {}
 
 
 func _ready() -> void:
@@ -113,7 +126,10 @@ func _ready() -> void:
 	_title.text = heading
 	_title.theme_type_variation = &"CapsTitle"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	column.add_child(_title)
+	if choices.is_empty():
+		column.add_child(_title)
+	else:
+		_build_choices()
 	if help != "":
 		_help = Label.new()
 		_help.name = &"Help"
@@ -144,7 +160,8 @@ func screen_name() -> String:
 
 
 func _reserved_px() -> float:
-	var reserved: float = _title.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+	var head: Control = _title if _head == null else _head
+	var reserved: float = head.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
 	if _help != null:
 		# The wrapped height at the column's width, so a second line is paid for too.
 		var font: Font = _help.get_theme_font("font")
@@ -156,8 +173,76 @@ func _reserved_px() -> float:
 	return reserved
 
 
+## Marks `id` as the current choice: "✓" and the outline (`MenuItemOn`), never colour alone.
+func show_choice(id: StringName) -> void:
+	choice = id
+	for option: Option in choices:
+		var button: Button = choice_buttons[option.id]
+		var on: bool = option.id == choice
+		button.theme_type_variation = &"MenuItemOn" if on else &"MenuItem"
+		button.text = ("%s %s" % [CHECK, option.word]) if on else option.word
+
+
+## Swaps the picture of tile `id` (a map's preview after the size changed).
+func set_art(id: StringName, texture: Texture2D) -> void:
+	if _arts.has(id):
+		_arts[id].texture = texture
+
+
+## The title and the choices share the top line where the width holds both (the tiles keep their
+## height on the smallest phone sideways); else the choices take their own line under the title.
+func _build_choices() -> void:
+	_head = VBoxContainer.new()
+	_head.name = &"Head"
+	column.add_child(_head)
+	_line = HBoxContainer.new()
+	_head.add_child(_line)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_line.add_child(_title)
+	_choices = HBoxContainer.new()
+	_choices.name = &"Choices"
+	_choices.set_meta(&"menu_tabs", true)  # Like a tab bar: on every page, and the fit guard walks it.
+	_choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line.add_child(_choices)
+	if choices_caption != "":
+		var caption: Label = Label.new()
+		caption.text = choices_caption
+		caption.theme_type_variation = &"MenuEyebrow"
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_choices.add_child(caption)
+	for option: Option in choices:
+		var button: Button = Button.new()
+		button.name = StringName("Choice_" + String(option.id))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(chose.emit.bind(option.id))
+		_floor(button, BUTTON_DP)
+		_choices.add_child(button)
+		choice_buttons[option.id] = button
+	show_choice(choice)
+	_place_choices()
+
+
+## The choices beside the title when the column's width holds both, else on their own line.
+func _place_choices() -> void:
+	if _head == null:
+		return
+	var gap: int = roundi(UiScale.dp(GAP_DP))
+	for box: BoxContainer in [_head, _line, _choices]:
+		box.add_theme_constant_override("separation", gap)
+	var wide: float = (
+		_title.get_combined_minimum_size().x + gap + _choices.get_combined_minimum_size().x
+	)
+	var beside: bool = wide <= column_room_px()
+	var parent: Node = _line if beside else _head
+	if _choices.get_parent() != parent:
+		_choices.get_parent().remove_child(_choices)
+		parent.add_child(_choices)
+
+
 func _apply() -> void:
 	super()
+	_place_choices()
 	if list != null:
 		list.reserved_px = _reserved_px()
 		_fit_columns()
@@ -271,6 +356,7 @@ func _picture(option: Option, locked: bool) -> PanelContainer:
 		wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if option.art != null:
 		var art: TextureRect = _art(stage, option.art, EMBLEM_AT if option.icon != null else WHOLE)
+		_arts[option.id] = art
 		if option.team >= 0:
 			art.modulate = MapPreview.triad_colour(option.team, 0)
 	if option.icon != null:

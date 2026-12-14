@@ -123,6 +123,22 @@ func test_the_menu_button_pauses_the_match_and_resume_unpauses_it() -> void:
 	assert_array(_sent).is_empty()
 
 
+## P698: a generated map has no file, so the card names its landscape type, never nothing.
+func test_the_card_of_a_generated_map_names_its_landscape() -> void:
+	get_window().size = ScreenSizes.LANDSCAPE[0]
+	await await_idle_frame()
+	await _open()
+	_runner().map_spec = MapGen.spec_for(31, &"map_3", 56)
+	_pill().menu_pressed.emit()
+	var texts: Array[String] = []
+	for label: Node in _menu().find_children("*", "Label", true, false):
+		texts.append((label as Label).text)
+	for line: Node in _menu().find_children("*", "TickerLabel", true, false):
+		texts.append((line as TickerLabel).text)
+	assert_array(texts).contains(["SKIRMISH", "HIGH GROUND"])
+	assert_array(texts).not_contains(["KESTREL FLATS"])
+
+
 ## Opening the menu closes every other unfold, and nothing opens behind it.
 func test_the_menu_closes_the_other_unfold_and_takes_the_state() -> void:
 	get_window().size = ScreenSizes.LANDSCAPE[0]

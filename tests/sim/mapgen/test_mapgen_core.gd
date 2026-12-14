@@ -22,7 +22,7 @@ func _run(type: String, size: int, map_seed: int) -> MapGen.Result:
 
 func test_the_three_presets_are_valid_and_keep_the_catalog_ids() -> void:
 	var titles: Dictionary[String, String] = {
-		"kestrel_flats": "Open Plains", "map_2": "River Valley", "map_3": "Highlands"
+		"kestrel_flats": "Open Plains", "map_2": "River Valley", "map_3": "High Ground"
 	}
 	for type: String in TYPES:
 		var preset: MapGenPresetDef = _preset(type)

@@ -7,9 +7,9 @@ extends Resource
 ## mirror choice and cannot be reached from the screen yet. P550 and P552 add their maps here.
 ## Since P695b each id is also a landscape type (ADR 0055 section 13: `kestrel_flats`, `map_2`,
 ## `map_3` name the presets in `data/mapgen/`), and the scenario of a pairing is the template a
-## generated map is put into (`GeneratedMatch`), while `GeneratedMatch.skirmish_enabled` is on (off
-## until P698, which also renames the titles). The ids stay the keys of the trophies, the career
-## stats and the rank unlocks.
+## generated map is put into (`GeneratedMatch`, on since P698, which retitled them Open Plains,
+## River Valley and High Ground). The ids stay the keys of the trophies, the career stats and the
+## rank unlocks.
 
 const KEY_ID: StringName = &"id"
 const KEY_TITLE: StringName = &"title"
@@ -20,6 +20,11 @@ const KEY_OPPONENT: StringName = &"opponent_side"
 const DEFAULT_PATH: String = "res://data/maps/catalog.tres"
 
 @export var entries: Array[Dictionary] = []
+## The map sizes the MAP picker offers (P698), ids of `MapSelect.SIZES_IDS` in that order, and the
+## one a fresh screen starts on. Michael, 2026-12-14: MEDIUM and LARGE (56 and 64) only; SMALL (48)
+## comes back here, in data, once the AI copes with small maps (row P697b).
+@export var size_ids: Array[StringName] = [&"medium", &"large"]
+@export var default_size: StringName = &"medium"
 
 
 ## The ids of the maps, in order.
