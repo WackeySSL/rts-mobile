@@ -74,19 +74,22 @@ card only in its own step). "out" = the pair is out of that walk's gate (see bel
 | Pause menu (its buttons) | ok, out at 4 | - | - |
 | Economy card | - | - | ok at all 8, both ways |
 
-Each pair's line is in the suite's output ("P619 SCAN ..."). The battle walk gates 7 pairs: all but
-`smallest_cut`. P619 left out `android_6in`, `notch_design` and `review_phone` too; P618b put them
-back (case 2). A pair is walked from its sideways profile and
+Each pair's line is in the suite's output ("P619 SCAN ..."). The battle walk gates all 8 pairs. P619 left out
+`smallest_cut`, `android_6in`, `notch_design` and `review_phone`; P618b put the three 915 dp
+phones back (case 2) and P619a `smallest_cut` (case 1). A pair is walked from its sideways profile and
 turned in every state, so an out pair is out both ways. The aim walk and the economy card gate all
 8 pairs.
 
-### Out of the gates (three cases, three fix rows)
+### Out of the gates at first (three cases, three fix rows)
 
-1. **The pinned full map overlaps the pill at `smallest_cut` sideways** (576 x 360 dp safe). Out of
-   the battle walk's gate; fix row **P619a**.
-   - The pill is 294 dp (no clock or count there). The pinned map is 240 dp wide and stands in the
+1. **The full map overlaps the pill at `smallest_cut` sideways** (576 x 360 dp safe). Fixed by row
+   **P619a**.
+   - The pill is 294 dp (no clock or count there). The open map is 240 dp wide and stands in the
      top row, left of the scope, at 276 to 516 dp. The pill ends at 338 dp.
-   - An unpinned map folds when there is no room beside the pill (`RadarMap`). A pinned one stays.
+   - Pinned or not: the old fold for "no room beside the pill" ran only in a strike aim.
+   - P619a (Michael, 2026-12-14, "B mens kortet er åbent"): while the map is open there, the pill
+     narrows to 224 dp and ends a gap short of it. The power numbers step out, the pill keeps its
+     corner and height, and they come back when the map folds. Shots: `claude/p619a-shots`.
    - The same scan on the tree just before the restyle (96c40482e^) does not show this overlap, so
      it arrived with or after the restyle. A wider pill is the likely cause.
    - Shot: `hud-smallest_cut-full-map-pinned.png` on `claude/p619-shots`.

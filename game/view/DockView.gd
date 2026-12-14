@@ -16,13 +16,17 @@ extends RefCounted
 ## the sheet's `dock` emitter (a ground point, z 0, on the art's south wall), turned with the
 ## building's facing like the sim's dock tile (`Buildings.turned`). The bays are cached per
 ## `rows_version`; a frame reads them and allocates nothing. `bay_busy` tells `BuildingDoors`
-## which arms work (P801).
+## which arms work (P801). A frame walks only the rows that can dock or still blend (plan P893a):
+## those of a tanker type, or docked or blending as the tick began, listed once per tick; every
+## other row is not docked and has no blend, so `touched` tells the unit layer which rows to ask.
 
 const BAY_KIND: String = "dock"
 const NO_BAY: int = -1
 
 var dock_view_milli: int = 600
 var dock_settle_ms: int = 200
+## Per unit row: 1 for a row of the tick's list, the only rows `offset_px` and `heading` can move.
+var touched: PackedByteArray = PackedByteArray()
 
 var _serial: int = -1
 var _rows_version: int = -1
@@ -49,6 +53,9 @@ var _clock_ms: float = 0.0
 ## cover the player or the layer reveals enemies (then every tanker counts).
 var _fog_at: int = -1
 var _step: float = 0.0  ## The weight one frame may move by.
+var _rows: PackedInt32Array = PackedInt32Array()  ## The tick's list, `_row_count` long.
+var _row_count: int = 0
+var _rows_tick: int = -1  ## The tick the list was made for; -1 after `_follow`.
 
 
 ## Brings the bays and the rows up to `snap` and decides, for each tanker row, whether it is docked
@@ -73,10 +80,15 @@ func begin(
 	_clock_ms = now_ms
 	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
 	var harvest: PackedInt32Array = snap.type_harvest
+	var types: PackedInt32Array = snap.type_index
+	if snap.tick != _rows_tick:
+		_list_rows(harvest, types, snap.tick)
+	var bays: bool = not _bay_id.is_empty()
 	_bay_busy.fill(0)
-	for row: int in _ids.size():
+	for at: int in _row_count:
+		var row: int = _rows[at]
 		var bay: int = NO_BAY
-		if harvest[snap.type_index[row]] > 0 and not _bay_id.is_empty():
+		if harvest[types[row]] > 0 and bays:
 			bay = _bay_of(snap, row, player)
 			if bay != NO_BAY:
 				_bay_busy[bay] = 1  # The arm works under `reduced` too; only the snap stops.
@@ -90,6 +102,19 @@ func begin(
 			_weight[row] = 0.0
 		elif _weight[row] != want:
 			_weight[row] = move_toward(_weight[row], want, _step)
+
+
+## Lists the rows a frame walks for tick `tick`: a tanker type's (`harvest` of its type in `types`
+## above 0), or one docked or blending now. A row left out stays not docked at weight 0.
+func _list_rows(harvest: PackedInt32Array, types: PackedInt32Array, tick: int) -> void:
+	_rows_tick = tick
+	_row_count = 0
+	touched.fill(0)
+	for row: int in _ids.size():
+		if harvest[types[row]] > 0 or _weight[row] > 0.0 or _docked[row] != 0:
+			_rows[_row_count] = row
+			_row_count += 1
+			touched[row] = 1
 
 
 ## The world px row `row`'s rig moves by from `at` (its ground point as drawn now, world px):
@@ -228,6 +253,9 @@ func _follow(snap: MatchSnapshot, sheets: WorldSort) -> void:
 	_weight.resize(_ids.size())
 	_docked = PackedByteArray()
 	_docked.resize(_ids.size())
+	touched.resize(_ids.size())
+	_rows.resize(_ids.size())
+	_rows_tick = -1  # The rows moved: list them again.
 	if not same:
 		return
 	for row: int in _ids.size():

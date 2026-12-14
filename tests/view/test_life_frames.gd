@@ -216,6 +216,10 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"drawn_light_width",
 	],
 	"res://game/view/SquadPoses.gd": ["begin", "step", "turn", "_resolve"],
+	# P893a: the silhouettes' copy, a rig's lift and its memo, the relief's lookup.
+	"res://game/view/RigSilhouette.gd": ["step", "_copy", "_hide"],
+	"res://game/view/UnitRig.gd": ["lift_to", "lift_between"],
+	"res://game/view/ReliefField.gd": ["lift_at", "lift_between"],
 	"res://game/view/LifeClock.gd": ["ms", "tick_ms", "age_ms", "mix", "pick"],
 	"res://game/view/UnitLayer.gd":
 	[
@@ -359,7 +363,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	"res://game/view/BuildingAnims.gd": ["phase_ms", "frame_at", "low_power"],
 	# P797: the doors' frame. `dress` and `drop` run on a merge, not every frame.
 	"res://game/view/BuildingDoors.gd":
-	["exit_column", "open_frame", "play", "_after_open", "_leaving_inside", "_rest", "_show"],
+	["exit_column", "open_frame", "play", "_after_open", "_inside_now", "_rest", "_show"],
 	"res://game/view/BuildingLayer.gd":
 	[
 		"_on_ticked",
