@@ -66,6 +66,15 @@ const PIP_GAP_DP: float = 3.0
 const SHAKE_DP: float = 6.0  ## How far a refused Board shakes its face, and for how long a step.
 const SHAKE_S: float = 0.05
 const PIPS_MAX: int = 8  ## The most pips a chip shows (a fleet's seats are summed).
+const SHIELD_DP: float = 14.0  ## The chip's hold shield, on the card's top right (P299).
+## Below this safe width (dp) a unit chip takes its compact form: the count on its picture and the
+## health bar under it, as a building's chip (Michael 2026-12-14, P299 option B).
+const COMPACT_BELOW_DP: float = 400.0
+const BADGE: StringName = &"PowerNumber"  ## The compact chip's count: white with a dark edge.
+const BADGE_EDGE_DP: float = 3.0
+## The most order rows: a third only where two do not fit beside the keys (P299).
+const ORDER_ROWS_MAX: int = 3
+const SHIELD_ART: String = "res://assets/art/svg/icons/glyph_hold.svg"
 const LABEL_MAX_DP: float = 140.0  ## The most a count may ask of the bar.
 const CAPTION: StringName = &"OrderWord"  ## A button's word, 14 sp (P610).
 const PLATE: StringName = &"OrderButton"  ## A button's plate: raised at rest.
@@ -73,13 +82,15 @@ const NUMBER: StringName = &"NumberLabel"
 const CHIP: StringName = &"SelectionPanel"  ## The backdrop variation of the theme.
 const ENEMY_BAR: StringName = &"EnemyHealth"  ## The amber health bar of an enemy building.
 const FRAME: StringName = &"SelectionFrame"  ## The theme type of the brackets' and notch colours.
-## The orders, in the bar's order: id, glyph, word, and what it is `for`: &"units", &"air" (units
+## The orders, in the bar's order: id, glyph, word, and what it is `for`: &"units" (Stop; Hold, a
+## toggle lit while every selected unit holds position, P299), &"air" (units
 ## with an aircraft that has an airfield to go to), &"repair" (ground units a repair building
 ## serves; dim while none is damaged), &"building", &"squads" (Board) or &"carrier"
 ## (Unload) or &"layers" (Mine: its word is the laid mines over the cap, "7/12"; dim at the cap) or
 ## &"deployer" (Deploy, `DeployOrder`).
 const ORDERS: Array[Dictionary] = [
 	{"id": &"stop", "glyph": "stop", "label": "STOP", "for": &"units"},
+	{"id": &"hold", "glyph": "hold", "label": "HOLD", "for": &"units"},
 	{"id": &"home", "glyph": "home", "label": "HOME", "for": &"air"},
 	{"id": &"repair", "glyph": "repair", "label": "REPAIR", "for": &"repair"},
 	{"id": &"board", "glyph": "board", "label": "BOARD", "for": &"squads"},
@@ -113,7 +124,7 @@ var clock: Callable = Time.get_ticks_msec
 
 var _row: HBoxContainer = HBoxContainer.new()
 var _clear: Button = Button.new()
-var _chips: Array[Chip] = []  ## One per selected type; the first from the start.
+var _chips: Array[SelectionChip] = []  ## One per selected type; the first from the start.
 var _types: int = 0  ## The selected types, the first `_types` of `_chips` hold one.
 var _more_chip: PanelContainer = PanelContainer.new()  ## "+N": the types the bar has no room for.
 var _more: Label = Label.new()
@@ -129,6 +140,9 @@ var _publish_queued: bool = false
 var _tall: bool = true  ## The bar is tall: Stop shows or the orders take a second row.
 var _held_tall: bool = true  ## `_tall` as the mode began: the height holds like the width.
 var _published_tall: bool = true
+var _bar_rows: int = ORDER_ROWS  ## The order rows the tall bar holds: 2, or 3 where 2 do not fit.
+var _held_rows: int = ORDER_ROWS
+var _published_rows: int = ORDER_ROWS
 var _published: float = 0.0  ## The content width last told to the state, dp.
 var _arm: SellArm = SellArm.new()
 var _wide: Dictionary[StringName, Array] = {}  ## Order id -> [caption, widest word].
@@ -147,154 +161,6 @@ var _served: PackedInt32Array = PackedInt32Array()  ## Scratch for that test.
 var _mine_shown: Vector2i = Vector2i(-1, -1)  ## The "n/cap" the Mine word shows.
 
 
-## One selected type: its item card, "xN" (a building: no name, the health bar under its card).
-class Chip:
-	extends PanelContainer
-
-	var card: TextureRect = TextureRect.new()
-	var label: Label = Label.new()  ## "xN" for units; empty and hidden for a building.
-	var health: HealthBar = HealthBar.new()
-	var pips: SeatPips = SeatPips.new()  ## A carrier's seats; hidden for any other type.
-	var ring: DeployRing = DeployRing.new()  ## An HQ vehicle's set-up progress, on its card.
-	var line: BoxContainer = BoxContainer.new()  ## Card and text side by side; a building stacks them.
-	var type: StringName = &""  ## The card's type, to load it once.
-	var enemy: bool = false
-
-	func _init() -> void:
-		theme_type_variation = CHIP
-		mouse_filter = Control.MOUSE_FILTER_STOP  # A touch on the read-only chip is no order.
-		size_flags_vertical = Control.SIZE_SHRINK_END  # Its own height, on the keys' bottom line.
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.name = "Card"
-		card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # The picture's square, not the slot.
-		card.add_child(ring)
-		card.draw.connect(_paint_frame)  # Over the picture: the card draws it before this signal.
-		line.add_child(card)
-		var text: VBoxContainer = VBoxContainer.new()
-		text.alignment = BoxContainer.ALIGNMENT_CENTER
-		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.name = "Count"
-		label.theme_type_variation = NUMBER
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		text.add_child(label)
-		pips.name = "Pips"
-		pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pips.visible = false
-		text.add_child(pips)
-		health.name = "Health"
-		health.show_percentage = false
-		health.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		text.add_child(health)
-		line.add_child(text)
-		add_child(line)
-
-	## Writes the chip for one type; an enemy building wears P115b's look (brackets, amber bar).
-	func show_type(snap: MatchSnapshot, group: Group, as_enemy: bool) -> void:
-		var units: bool = not group.building
-		var text: String = "×%d" % group.count if units else ""  # A building: its card, no name.
-		label.visible = units
-		line.vertical = not units  # A building: the health bar under its card, not beside it.
-		if units:
-			line.remove_theme_constant_override(&"separation")
-		else:
-			line.add_theme_constant_override(&"separation", 0)
-		if label.text != text:
-			label.text = text
-			fit_label()
-		if type != snap.type_ids[group.type]:
-			type = snap.type_ids[group.type]
-			card.texture = CardArt.of(String(type))
-		if enemy != as_enemy:
-			enemy = as_enemy
-			health.set_enemy(enemy)
-			card.queue_redraw()
-		pips.show_seats(group.seats, group.aboard, label.get_theme_color(&"font_color"))
-		ring.show_percent(group.ring)
-		health.max_value = maxf(group.max_hp, 1.0)
-		health.value = group.hp
-		health.visible = not group.fogged
-
-	## The label asks for its text's width, at most `LABEL_MAX_DP`, so the chip and the bar grow to
-	## a 3-digit count instead of cutting it to the health bar's width.
-	func fit_label() -> void:
-		var font: Font = label.get_theme_font(&"font")
-		var font_px: int = label.get_theme_font_size(&"font_size")
-		var text_px: float = (
-			font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_px).x
-		)
-		label.custom_minimum_size.x = minf(ceilf(text_px), UiScale.dp(LABEL_MAX_DP))
-
-	func apply_dp() -> void:
-		custom_minimum_size = UiScale.dp_vec(0.0, CHIP_H_DP)
-		card.custom_minimum_size = UiScale.dp_vec(CARD_DP, CARD_DP)
-		health.custom_minimum_size = UiScale.dp_vec(HEALTH_DP.x, HEALTH_DP.y)
-		pips.apply_dp()
-		fit_label()
-
-	## The brackets of an enemy building's chip (none for any other), as `HealthBarLayer` frames a
-	## selected building: four corners round the picture, each an arm `FRAME_ARM_DP` long at the
-	## most and `FRAME_THICK_DP` thick, the dark outline of every arm first (8 rects), then the 8
-	## arms, in the card's coordinates. They are drawn over the picture and take no room.
-	func frame_rects() -> Array[Rect2]:
-		var out: Array[Rect2] = []
-		if not enemy:
-			return out
-		var box: Rect2 = Rect2(Vector2.ZERO, card.size)  # In the card's own coordinates.
-		var dp: float = UiScale.base_px_per_dp()
-		var arm: float = minf(HealthBarLayer.FRAME_ARM_DP * dp, 0.4 * minf(box.size.x, box.size.y))
-		var thick: float = HealthBarLayer.FRAME_THICK_DP * dp
-		for outline: int in 2:
-			for arm_at: int in 8:
-				var corner: int = arm_at >> 1
-				var way: Vector2 = Vector2(-1.0 if corner & 1 else 1.0, -1.0 if corner & 2 else 1.0)
-				var from: Vector2 = Vector2(
-					box.end.x if corner & 1 else box.position.x,
-					box.end.y if corner & 2 else box.position.y
-				)
-				var along: Vector2 = Vector2(arm, thick) if arm_at & 1 == 0 else Vector2(thick, arm)
-				var rect: Rect2 = Rect2(from, along * way).abs()
-				out.append(rect.grow(HealthBarLayer.EDGE_DP * dp) if outline == 0 else rect)
-		return out
-
-	## Paints the brackets on the card, after its picture (the card's `draw` signal).
-	func _paint_frame() -> void:
-		var rects: Array[Rect2] = frame_rects()
-		for index: int in rects.size():
-			var tone: StringName = &"edge" if index < 8 else &"enemy"
-			card.draw_rect(rects[index], get_theme_color(tone, FRAME))
-
-
-## A chip's health bar. An enemy building's is amber (the theme's `EnemyHealth`) with a notch in
-## its top edge, the cue that does not rest on colour alone: `HealthBarLayer`'s enemy bar.
-class HealthBar:
-	extends ProgressBar
-
-	var enemy: bool = false
-
-	func set_enemy(on: bool) -> void:
-		enemy = on
-		theme_type_variation = ENEMY_BAR if on else &""
-		queue_redraw()
-
-	## The notch, `NOTCH_WIDTH_DP` by `NOTCH_DEPTH_DP` at the middle of the top edge (empty for an
-	## own bar).
-	func notch_rect() -> Rect2:
-		if not enemy:
-			return Rect2()
-		var dp: float = UiScale.base_px_per_dp()
-		var width: float = HealthBarLayer.NOTCH_WIDTH_DP * dp
-		return Rect2(roundf((size.x - width) / 2.0), 0.0, width, HealthBarLayer.NOTCH_DEPTH_DP * dp)
-
-	func _draw() -> void:
-		var notch: Rect2 = notch_rect()
-		if notch.size != Vector2.ZERO:
-			draw_rect(notch, get_theme_color(&"edge", FRAME))
-
-
 ## What the selection holds of one type, for `_fill`.
 class Group:
 	extends RefCounted
@@ -309,6 +175,7 @@ class Group:
 	var seats: int = 0  ## A carrier type: the seats of the selected carriers, summed.
 	var aboard: int = 0  ## And the squads aboard them.
 	var ring: int = -1  ## The most set-up progress of an own row of the type, -1 for none.
+	var held: int = 0  ## Own units of the type that hold position (P299).
 
 
 func _ready() -> void:
@@ -327,6 +194,7 @@ func _ready() -> void:
 	for order: Dictionary in ORDERS:
 		_add_order(order)
 	_buttons[&"mend"].toggle_mode = true  # Lit (pressed) while the building mends.
+	_buttons[&"hold"].toggle_mode = true  # Lit while every selected unit holds (P299).
 	_buttons[&"board"].toggle_mode = true  # Lit while its aim is open.
 	_buttons[&"unload"].toggle_mode = true
 	_buttons[&"mine"].toggle_mode = true
@@ -412,6 +280,9 @@ func _order(id: StringName) -> void:
 			controller.home()
 		&"repair":
 			controller.repair()
+		&"hold":  # All to hold, or all to normal when all already hold (one STANCE).
+			var snap: MatchSnapshot = runner.snapshot
+			controller.hold(not OrderRules.holds(snap, controller.selection.selected, _local()))
 		&"board":
 			if carry_aim != null and not carry_aim.toggle(CarryAim.Mode.BOARD):
 				_on_carry_changed()  # A refused start must not leave the toggle lit.
@@ -553,11 +424,11 @@ func _build_more() -> void:
 	_more_chip.minimum_size_changed.connect(_queue_publish)
 
 
-## Chip `index`, made (after the chips before it, before "+N") when the selection first has that
-## many types. The first is named "Chip", the others "Chip1", "Chip2" and so on.
-func _chip_for(index: int) -> Chip:
+## Chip `index` (a `SelectionChip`), made (after the chips before it, before "+N") when the
+## selection first has that many types. The first is named "Chip", the others "Chip1", "Chip2"...
+func _chip_for(index: int) -> SelectionChip:
 	while _chips.size() <= index:
-		var chip: Chip = Chip.new()
+		var chip: SelectionChip = SelectionChip.new()
 		chip.name = "Chip" if _chips.is_empty() else "Chip%d" % _chips.size()
 		chip.visible = false
 		chip.minimum_size_changed.connect(_queue_publish)
@@ -575,7 +446,7 @@ func _apply_dp() -> void:
 	_orders.gap = roundf(UiScale.dp(HudCorners.GAP_DP))
 	_clear.custom_minimum_size = UiScale.dp_vec(KEY_DP.x, KEY_DP.y)
 	_more_chip.custom_minimum_size = UiScale.dp_vec(0.0, CHIP_H_DP)
-	for chip: Chip in _chips:
+	for chip: SelectionChip in _chips:
 		chip.apply_dp()
 	for button: Button in _buttons.values():
 		button.custom_minimum_size = UiScale.dp_vec(ORDER_DP.x, ORDER_DP.y)
@@ -622,6 +493,8 @@ func _fill(ids: PackedInt32Array) -> void:
 				group.seats += snap.type_carry_slots[type]
 				group.aboard += CarryRules.aboard(snap, id)
 			group.ring = maxi(group.ring, DeployOrder.progress(snap, row, _local()))
+			if row < snap.stance.size() and snap.stance[row] == 1 and snap.owner[row] == _local():
+				group.held += 1
 			group.hp += snap.hp[row]
 			group.max_hp += snap.type_max_hp[type]
 			if group.building and building_layer != null and not building_layer.is_shown(row):
@@ -639,9 +512,9 @@ func _fill(ids: PackedInt32Array) -> void:
 	_types = groups.size()
 	var index: int = 0
 	for group: Group in groups.values():
-		var chip: Chip = _chip_for(index)
+		var chip: SelectionChip = _chip_for(index)
 		var before: String = chip.label.text
-		chip.show_type(snap, group, group.building and snap.owner[group.row] != local)
+		chip.show_type(snap, group, group.building and snap.owner[group.row] != local, _compact())
 		fit = fit or before != chip.label.text
 		index += 1
 	if fit:
@@ -666,8 +539,12 @@ func _sync_orders(snap: MatchSnapshot, units_ok: bool, row: int, ids: PackedInt3
 			shown = DeployOrder.shows(snap, ids, _local())
 			_sync_deploy()
 		_buttons[id].visible = shown
+		if id == &"hold" and shown:
+			_sync_toggle(_buttons[id], OrderRules.holds(snap, ids, _local()), true)
 		if order["for"] == &"repair":
 			_sync_toggle(_buttons[id], false, _repair_ready)  # Dim, like Mend at full health.
+	if _frozen:
+		_wait_in_mode()
 	if not _buttons[&"sell"].visible:
 		_arm.disarm()  # The selection moved off the building: nothing is armed any more.
 		_refund_shown = -1
@@ -676,6 +553,21 @@ func _sync_orders(snap: MatchSnapshot, units_ok: bool, row: int, ids: PackedInt3
 	if sell_card != null and sell_card.visible and card_stale:
 		sell_card.close()  # Its building left the selection: the question is void.
 	set_process(_needs_process())
+
+
+## While a mode runs the bar keeps the room it had as the mode began. An order that would not fit
+## it beside the keys, in the rows the bar held then, waits until the mode ends (P299, the lead
+## 2026-12-14): the last unlit ones first. On a narrow upright phone that is Hold in the strike
+## aim. Stop (in the keys) and a lit order (the mode's own) never wait.
+func _wait_in_mode() -> void:
+	var gap: float = roundf(UiScale.dp(HudCorners.GAP_DP))
+	var room: float = _room() - _keys.get_combined_minimum_size().x - gap
+	for index: int in range(ORDERS.size() - 1, -1, -1):
+		if _orders.width_for_rows(_held_rows) <= room:  # The rows the frozen bar holds.
+			return
+		var button: Button = _buttons[ORDERS[index]["id"]]
+		if button.visible and not button.button_pressed and ORDERS[index]["id"] != &"stop":
+			button.visible = false
 
 
 ## Whether Board or Unload shows for the selection `ids` (a carrier order needs an aim to run), and
@@ -876,15 +768,26 @@ func _plan_orders() -> void:
 	if _types > 0:
 		with_chip -= _chips[0].get_combined_minimum_size().x + gap
 	var rows: float = _orders.width_for_rows(ORDER_ROWS)
+	if rows > left:  # Two rows would run under BUILD: a third, never more (P299).
+		rows = _orders.width_for_rows(ORDER_ROWS_MAX)
 	var wrap: float = natural
 	if natural > with_chip:  # Wrap to what is left, but never into more rows than the bar holds.
 		wrap = with_chip if rows <= with_chip else clampf(left, rows, natural)  # Else no chip.
 	_orders.wrap_width = maxf(wrap, UiScale.dp(ORDER_DP.x))
 
 
+## Whether the unit chips take their compact form: the safe width is under `COMPACT_BELOW_DP`.
+func _compact() -> bool:
+	var margin_dp: float = (
+		SafeAreaMargin.DEFAULT_MARGIN_DP if safe_area == null else safe_area.margin_dp
+	)
+	var safe: Rect2 = SafeAreaMargin.rect_inside(get_viewport().get_visible_rect(), margin_dp)
+	return safe.size.x / UiScale.base_px_per_dp() < COMPACT_BELOW_DP
+
+
 ## Every chip's label asks for its own text again (the text or the dp changed).
 func _fit_label() -> void:
-	for chip: Chip in _chips:
+	for chip: SelectionChip in _chips:
 		chip.fit_label()
 
 
@@ -898,10 +801,13 @@ func _update_slot() -> void:
 	if moded and not _frozen:
 		_held = _slot  # The slot the bar has as the mode begins, not what the selection says now.
 		_held_tall = _tall
+		_held_rows = _bar_rows
 		_held_px = minf(size.x, _room())  # And its width (no more than the aim leaves it).
 	var changed: bool = moded != _frozen
 	_frozen = moded
 	_slot = _held if _frozen else _has
+	if changed and not _frozen and controller != null:
+		_fill(controller.selection.selected)  # An order that waited out the mode shows again.
 	if changed:
 		_fit_chips()  # The room is the held width while the mode runs, the bar's own after it.
 	_publish()
@@ -918,7 +824,8 @@ func _publish() -> void:
 	_publish_queued = false
 	_published = _content_dp()
 	_published_tall = _tall
-	feed.state.set_bar(_slot, _published, _tall)
+	_published_rows = _bar_rows
+	feed.state.set_bar(_slot, _published, _tall, _bar_rows)
 	place()
 
 
@@ -940,6 +847,7 @@ func _rects(widest: bool) -> Dictionary[StringName, Rect2]:
 	feed.state.fill(shown)
 	feed.state.fill_bar(shown)
 	shown.bar_tall = _tall
+	shown.bar_rows = _bar_rows
 	shown.bar = true  # Its own rect is asked for whether it holds the slot or not.
 	if widest:
 		shown.bar_width = INF
@@ -964,6 +872,7 @@ func place() -> void:
 	# Tall while Stop shows or the orders wrap (wrapping follows the width, never the height); a
 	# mode holds the height it began with.
 	_tall = _held_tall if _frozen else (_buttons[&"stop"].visible or _orders.rows() > 1)
+	_bar_rows = _held_rows if _frozen else maxi(_orders.rows(), ORDER_ROWS)
 	var rects: Dictionary[StringName, Rect2] = _rects(false)
 	_row.layout_direction = (
 		Control.LAYOUT_DIRECTION_RTL if mirror else Control.LAYOUT_DIRECTION_LTR
@@ -975,7 +884,11 @@ func place() -> void:
 		_row.size = size  # The row is the bar's size now; a row that grew once must not stay grown.
 		_row.position.y = minf(0.0, size.y - _row.get_combined_minimum_size().y)  # Grows upward.
 	# The sizes settled after the last tell.
-	if _tall != _published_tall or not is_equal_approx(_content_dp(), _published):
+	if (
+		_tall != _published_tall
+		or _bar_rows != _published_rows
+		or not is_equal_approx(_content_dp(), _published)
+	):
 		_queue_publish()
 
 

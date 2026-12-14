@@ -69,7 +69,7 @@ func _screens() -> Array[Array]:
 
 ## The chip of the selected type: its card, its health, no label and no name anywhere in it.
 func _assert_chip_without_name(why: String) -> void:
-	var chip: CommandBar.Chip = _bar.find_child("Chip", true, false) as CommandBar.Chip
+	var chip: SelectionChip = _bar.find_child("Chip", true, false) as SelectionChip
 	assert_bool(chip.visible).override_failure_message(why).is_true()
 	assert_bool(chip.label.visible).override_failure_message(why).is_false()
 	assert_str(chip.label.text).override_failure_message(why).is_empty()

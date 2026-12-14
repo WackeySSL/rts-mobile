@@ -163,8 +163,16 @@ func test_the_bar_is_short_without_stop_and_tall_with_stop_or_a_second_row() -> 
 		await await_idle_frame()
 		tall = orders.rows() > 1
 		wrapped += 1 if tall else 0
+		# P299: a third row only where two do not fit, never a fourth; each row past two adds
+		# `BAR_ROW_DP` to the tall bar.
+		assert_int(orders.rows()).override_failure_message(why + " rows").is_less_equal(
+			CommandBar.ORDER_ROWS_MAX
+		)
+		var high: float = HudCorners.BAR_SHORT_DP
+		if tall:
+			high = HudCorners.BAR_DP.y + maxi(orders.rows() - 2, 0) * HudCorners.BAR_ROW_DP
 		assert_float(_bar.size.y).override_failure_message(why + " forced").is_equal_approx(
-			UiScale.dp(HudCorners.BAR_DP.y if tall else HudCorners.BAR_SHORT_DP), 1.5
+			UiScale.dp(high), 1.5
 		)
 		_assert_clear(why + " forced")
 	assert_int(wrapped).override_failure_message("no size wrapped the forced orders").is_greater(0)
