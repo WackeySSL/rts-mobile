@@ -39,6 +39,9 @@ const PANES_DP: float = 500.0  ## The room at which the two panes stand side by 
 const PANES_MAX_DP: float = 760.0  ## taking at most this width.
 const LEFT_SHARE: float = 0.36  ## The left pane's share of the width, between these two.
 const LEFT_MIN_DP: float = 176.0
+## The right pane's least width (the steppers' words fit it at the floor phones): the left pane
+## widens for the code line only while the right keeps this much.
+const RIGHT_MIN_DP: float = 336.0
 const LEFT_MAX_DP: float = 320.0
 const PREVIEW_MIN_DP: float = 96.0  ## The picture's side: at least, at most.
 const PREVIEW_MAX_DP: float = 320.0
@@ -451,10 +454,14 @@ func _apply() -> void:
 	_fit_later()
 
 
-## The left pane's width: its share of the column, and at least the code beside NEW MAP (P698), so
-## the code line stays one line where the right pane can spare the room.
+## The left pane's width: its share of the column, widened to hold the code beside NEW MAP (P698)
+## where the right pane keeps `RIGHT_MIN_DP`.
 func _left_width() -> float:
-	var width: float = maxf(column.custom_minimum_size.x * LEFT_SHARE, _code_line_px())
+	var room: float = column.custom_minimum_size.x
+	var width: float = room * LEFT_SHARE
+	var need: float = _code_line_px()
+	if need > width and room - UiScale.dp(GAP_DP) - need >= UiScale.dp(RIGHT_MIN_DP):
+		width = need
 	return clampf(width, UiScale.dp(LEFT_MIN_DP), UiScale.dp(LEFT_MAX_DP))
 
 
@@ -480,6 +487,9 @@ func _fit() -> void:
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
 	_stack_code_row(wide)
+	# Where the code stands over NEW MAP (the narrowest pane) the summary makes way: the steppers
+	# name the side, map and level, and the MAP picker the size (lead, 2026-12-14, option A).
+	_summary.visible = not (_code_row.visible and _code_row.vertical)
 	var font: Font = _summary.get_theme_font("font")
 	var size: int = _summary.get_theme_font_size("font_size")
 	var block: float = (
@@ -488,6 +498,8 @@ func _fit() -> void:
 	var count: float = roundf(block / font.get_height(size))
 	var lines: float = block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
 	_summary.custom_minimum_size.y = lines
+	if not _summary.visible:
+		lines = -gap  # No line and no gap above it.
 	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap

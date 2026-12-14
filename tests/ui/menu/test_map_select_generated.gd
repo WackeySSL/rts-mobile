@@ -188,6 +188,7 @@ func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
 
 func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 	var profiles: Array[UiMetrics] = []
+	var names: Array[StringName] = []
 	for group: Dictionary[StringName, UiMetrics] in [
 		UiProfiles.all(), UiProfiles.portrait(), UiProfiles.smallest_phone()
 	]:
@@ -195,7 +196,9 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			if profile_name == &"web_phone_small":
 				continue  # Its own row (lead, 2026-12-14): the right pane was over before P698.
 			profiles.append(group[profile_name])
-	for profile: UiMetrics in profiles:
+			names.append(profile_name)
+	for index: int in profiles.size():
+		var profile: UiMetrics = profiles[index]
 		await _open(profile)
 		var label: String = str(profile.window_size)
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
@@ -228,6 +231,15 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			assert_float(_screen._preview.custom_minimum_size.y)
 			. override_failure_message(label)
 			. is_greater_equal(UiScale.dp(MapSelect.PREVIEW_MIN_DP) - TOLERANCE_PX)
+		)
+		# Only the narrowest pane (the floor phone sideways with its cutout) stacks the code over
+		# NEW MAP, and there alone the summary makes way (lead, 2026-12-14, option A).
+		var cut_sideways: bool = names[index] == &"smallest_cut"
+		assert_bool(_screen._code_row.vertical).override_failure_message(label).is_equal(
+			cut_sideways
+		)
+		assert_bool(_screen._summary.visible).override_failure_message(label).is_equal(
+			not cut_sideways
 		)
 		_close()
 		UiScale.clear_override()
