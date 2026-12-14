@@ -116,6 +116,13 @@ turned in every state, so an out pair is out both ways. The aim walk and the eco
    - Sideways the dock is 151 dp high. The prompt scrolls in nearly every beat of Basics and of the
      Strikes lesson, and in most of Air and Support at `smallest_cut`.
    - At the six sizes and the two web phones the sweep is green, as before.
+   - P619c: every "covers" line in the last column was the sweep's false positive. The beat
+     basics/resume shows its card over the pause menu, which fades the whole HUD out (P124b), and
+     the sweep still counted the faded parts. The sweep now counts a HUD part only while the
+     player can see it: visible in the tree and its alpha above 0 (a slot the dock reserves
+     counts while it is not faded, shown or not). With that rule the four profiles give no
+     "covers" line under the pause menu; what is left (the scroll, the card outside its dock and
+     basics/low-power over the drawer, all with the drawer open or sideways) is P619b's.
 
 ## The view-only check
 
