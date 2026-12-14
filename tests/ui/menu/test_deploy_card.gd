@@ -121,6 +121,17 @@ func test_it_is_hidden_until_the_signal_and_names_the_map() -> void:
 	_fake.match_loading.emit(_setup())
 	assert_bool(_card.is_showing()).is_true()
 	assert_str(_card.map_name()).is_equal("OPEN PLAINS")
+	assert_str(_card.map_code()).is_equal("")  # A fixed map has no code.
+
+
+## P698: a generated map's card names its landscape and shows its map code under the name.
+func test_a_generated_map_shows_its_landscape_and_its_code() -> void:
+	var setup: MatchSetup = _setup(&"map_3")
+	setup.map_spec = MapGen.spec_for(31, &"map_3", 56)
+	_fake.match_loading.emit(setup)
+	assert_str(_card.map_name()).is_equal("HIGH GROUND")
+	assert_str(_card.map_code()).is_equal(MapCode.encode(setup.map_spec))
+	assert_str(_card.map_code()).is_not_empty()
 
 
 func test_a_setup_without_a_map_shows_the_card_with_no_name() -> void:

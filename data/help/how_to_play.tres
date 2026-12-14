@@ -728,7 +728,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), S
 script = ExtResource("3_ent")
 id = &"pause-menu"
 title = "The pause menu"
-body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the goal, the time and your units lost. Under Resume are How to play and Settings, then Restart, Surrender and Exit. The Vibration, Sound and Music switches are in the last row. The menu also opens when the game goes to the background."
+body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the map (in a skirmish its landscape and map code), the goal, the time and your units lost. Under Resume are How to play and Settings, then Restart, Surrender and Exit. The Vibration, Sound and Music switches are in the last row. The menu also opens when the game goes to the background."
 
 [sub_resource type="Resource" id="e90"]
 script = ExtResource("3_ent")
@@ -1172,7 +1172,7 @@ body = "In Settings, tap Battle music to choose what plays during a match. Each 
 script = ExtResource("3_ent")
 id = &"menus-deploy"
 title = "Starting a match"
-body = "When you tap START on Skirmish, or start a lesson, a still card covers the screen while the match is made. It shows a picture, the word DEPLOYING, the map's name and one tip line, a new tip each time. It goes away by itself when the match is ready, and also if the match could not start."
+body = "When you tap START on Skirmish, or start a lesson, a still card covers the screen while the match is made. It shows a picture, the word DEPLOYING, the map's name (in a skirmish its landscape, with the map code under it) and one tip line, a new tip each time. It goes away by itself when the match is ready, and also if the match could not start."
 
 [sub_resource type="Resource" id="e149"]
 script = ExtResource("3_ent")
