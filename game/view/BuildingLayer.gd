@@ -762,7 +762,29 @@ func _on_ticked(_tick: int) -> void:
 	if snap == null:
 		return
 	_rig_life.note_shots(snap, false, _shot_check)
+	_aim_heads(snap)
 	_note_stages(snap)
+
+
+## Turns the head of every building that shot in this tick to the shot's bearing at once (P896),
+## so the first shot of a target is not fired sideways; the event's own bearing, view only.
+func _aim_heads(snap: MatchSnapshot) -> void:
+	var events: PackedInt32Array = snap.events
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if events[at] != World.Event.SHOT:
+			continue
+		var entry: Entry = _entries.get(events[at + 1])
+		var row: int = snap.index_of(events[at + 1])
+		if entry == null or entry.head == null or row < 0:
+			continue
+		entry.head_angle = atan2(
+			float(events[at + 7] - events[at + 3]), float(events[at + 6] - events[at + 2])
+		)
+		var dir: int = UnitLayer.frame_of(entry.head_angle, 16)
+		if dir != entry.head_dir:
+			entry.head_dir = dir
+			entry.idle.sweep = 0
+			world_sort.show_frame(entry.head, entry.sheet, entry.head_part, dir, snap.owner[row])
 
 
 ## [SHOT, shooter id, ...]: whether it kicks, when the shooter is a building with a head that is

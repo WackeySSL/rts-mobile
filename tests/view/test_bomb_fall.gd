@@ -239,13 +239,10 @@ func _release_px() -> float:
 
 ## Where the bomb leaves the bomber, milli-tiles: the muzzle's share of the way to the target.
 func _release_at(shooter: Vector2i, target: Vector2i, weapon_id: StringName) -> Vector2:
-	var reach: float = _layer.muzzle_px.get(weapon_id, EffectsLayer.MUZZLE_DEFAULT_PX)
-	var lift: float = SpriteLift.muzzle_lift_px(_runner.snapshot.weapon_ids, _weapon(weapon_id))
-	var from: Vector2 = _ground(Vector2(shooter)) - Vector2(0.0, lift)
-	var to: Vector2 = _ground(Vector2(target)) - Vector2(0.0, lift)
-	var span: float = from.distance_to(to)
-	var along: float = 1.0 if span <= reach else reach / span
-	return Vector2(shooter).lerp(Vector2(target), along)
+	var tiles: float = _layer.life.muzzle_default_tiles  # A bomber has no barrel row (P896).
+	return Vector2(shooter).lerp(
+		Vector2(target), Muzzle.ground_share(shooter.x, shooter.y, target.x, target.y, tiles)
+	)
 
 
 func _ground(at: Vector2) -> Vector2:

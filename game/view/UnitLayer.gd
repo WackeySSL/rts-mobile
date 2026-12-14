@@ -8,39 +8,32 @@ extends Node2D
 ## `IsoProjection` (ADR 0023 section 1), and the hull turns toward the last direction the unit moved
 ## in, as a grid angle (east on the grid is 0). A frame is the nearest of 16 (`d06` faces grid +x; a
 ## squad has the even 8), and a region is written only when its index changes. A turret turns on its
-## own toward the unit's target (`snapshot.target_row`, computed on the worker, so the layer never
-## searches for a row) as the target is drawn, at the bearing between the interpolated positions of
-## the two rigs (ADR 0011 section 2), in every frame, and stands at the mount of the hull's frame;
-## it follows the hull while the unit has no target and stays where it is for the ticks in which the
-## target is gone but not yet replaced. A rig without a turret (a squad) turns as a whole toward its
-## target instead. The turns are view effects and never touch the World. A type with no sheet, or an
-## atlas that did not bake, gets a `Marker` drawn by `_draw()` instead of sprites.
+## own toward the unit's target (`snapshot.target_row`, computed on the worker) as the target is
+## drawn, at the bearing between the interpolated positions of the two rigs (ADR 0011 section 2),
+## in every frame, and stands at the mount of the hull's frame; a SHOT turns it to the shot's own
+## bearing at once (`TurretAim`, P896). It follows the hull while the unit has no target and stays
+## where it is for the ticks in which the target is gone but not yet replaced. A rig without a
+## turret (a squad) turns as a whole toward its target. The turns are view effects, never the
+## World's. A type with no sheet, or an atlas that did not bake, gets a `Marker` from `_draw()`.
 ## Rigs are the children of the sort node and follow their unit by id: a death moves its rig into
 ## the pool, a new row takes a rig of its kind from the pool before it makes one (`rigs_made` stops
 ## growing once the pool has warmed up), a new match pools all. The pool is a hidden child of the
-## layer, so a pooled rig is neither sorted nor drawn, and the tree frees it. A row whose type has a
-## footprint is a building: no rig (a null in every per-row list), no ring, no pick, no unit bar.
+## layer (neither sorted nor drawn). A row whose type has a footprint is a building: no rig, ring,
+## pick or unit bar (a null in every per-row list).
 ## A selected unit has a Ring after the Shadow, under the sprites: L-ticks on a ground diamond, of
 ## the sorted page (`RingSize`, UF2). The Shadow draws at z 2 and the Ring at 3, the rest in the
-## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer also keeps,
-## per row, the hp it last saw and the frame clock of the last hp drop (`hit_time_ms`), which the
-## health bars read together with `is_ringed`.
-## A tap picks a unit round its lifted centre: the ground point raised by its sheet's
-## `pick_lift_px`, half the frame's height (`UnitPick.fill`, by `fill_pick_snapshot`).
-## An enemy rig stands on a tile its owner's opponent may not see: the local player's fog hides it
-## there (`is_shown`, ADR 0010 section 2) by its `visible` flag alone, so a hidden rig keeps its
-## position, heading and frame and still answers `unit_screen_position`. Own rigs are always shown.
+## sort at 10, a tanker's cargo bar at 30 (ADR 0023 section 2), so all batch. The layer keeps per
+## row the hp it last saw and the clock of its last drop (`hit_time_ms`) for the bars.
+## A tap picks a unit round its lifted centre (`pick_lift_px`; `UnitPick.fill`).
+## An enemy rig on a tile the local player's fog hides is hidden by its `visible` flag alone
+## (`is_shown`, ADR 0010 section 2): it keeps its position, heading and frame. Own rigs always show.
 ## Life (ADR 0027, P136): a `SHOT` of a rig with a turret kicks the turret back along the aim and
-## rocks the hull with a heavy gun (`RigLife`, numbers in `life`), on child sprites only. The kick
-## is noted in `ticked` for a shooter the local player sees in that tick's fog and drawn on match
-## time (`LifeClock`), so a pause freezes it; the rig's own node, and so its sort key, pick and bar,
-## never moves, but for a docked tanker (`DockView`, ADR 0060 section 10).
-## Idle life (P140, P140b): a vehicle that drove half a step or more on an order, in view, rumbles:
-## its Hull and Turret shift by a fraction of a px (`RigLife.shake_offset`). One that stood still
-## with no target does not shake; with a turret it looks one frame aside now and then (`look_side`).
-## A stop, a move, a target and `reduced` calm the other effect to its rest at once.
-## Squad poses (P142): the walk cycle and idle frames of a squad's Hull are `SquadPoses`'s, fed from
-## the per-row walk table `_walk`.
+## rocks the hull with a heavy gun (`RigLife`, numbers in `life`), on child sprites only, noted in
+## `ticked` for a shooter the local player sees and drawn on match time (`LifeClock`: a pause
+## freezes it); the rig's own node never moves, but for a docked tanker (`DockView`, ADR 0060).
+## Idle life (P140): a driving vehicle's Hull and Turret shake a fraction of a px; a standing one
+## with a turret and no target looks a frame aside now and then (`RigLife`). Squads walk by
+## `SquadPoses` (P142, `_walk`).
 
 ## The selection mark and the stand-in for art that is missing: files of their own (the line limit).
 const Ring = preload("res://game/view/UnitRing.gd")
@@ -121,6 +114,7 @@ var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _poses: SquadPoses = null  ## Writes the squads' poses to their Hulls (P142), made in `_ready`.
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
 var _turret_serial: int = -1  ## match_serial `_has_turret` was built for.
+var _shots: TurretAim = TurretAim.new()  ## This tick's shots, to turn the turrets on (P896).
 var _has_turret: PackedByteArray = PackedByteArray()  ## Per type index: 1 for a turret on its art.
 var _ring_zoom: float = 1.0  ## Camera zoom the rings are sized for.
 var _damage_queue: Array[Rig] = []  ## Rigs whose overlays await a stage write, oldest first (P161).
@@ -835,10 +829,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			want = bearing
 		elif targets[row] != 0:
 			want = _turret[row]
+		var fired: float = _shots.bearing(snap.unit_id[row])  # A shot: the barrel on its line (P896).
+		var reach: float = step if is_nan(fired) else INF
+		want = want if is_nan(fired) else fired
 		if _turret[row] != want:
 			var swing: float = angle_difference(_turret[row], want)
-			_turret[row] = want if absf(swing) <= step else _turret[row] + signf(swing) * step
+			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
 			_show_turret(row, owners[row])
+	_shots.clear()
 
 
 ## Shows the hull frame (and its shadow's) of row `row`'s heading, and the turret at that frame's
@@ -915,6 +913,7 @@ func _on_ticked(_tick: int) -> void:
 	if snap == null:
 		return
 	_rig_life.note_shots(snap, true, _shot_check)
+	_shots.note(snap)
 
 
 ## [SHOT, shooter id, shooter x, shooter y, ...]: whether it kicks, when the shooter is a unit whose

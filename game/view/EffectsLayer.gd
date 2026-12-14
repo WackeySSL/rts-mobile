@@ -102,7 +102,6 @@ const TRACER_DP: float = 1.5
 ## What a weapon id that the tables below lack gets.
 const FLASH_DEFAULT_PX: float = 24.0
 const PUFF_DEFAULT_PX: float = 80.0
-const MUZZLE_DEFAULT_PX: float = 13.0
 const GEO_STRIDE: int = 5  ## A slot's x, y, end x, end y and size, in world px.
 const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer is probed at a time.
 ## A blast's burst (a rupture's, P112b, a mine's and a splash's) is a smoke quad whose late frames
@@ -131,16 +130,18 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 ## The projectile layer whose missile exhausts (P883) this layer paints into its FxUber item; null:
 ## none are drawn.
 @export var projectiles: ProjectileLayer
+## The unit layer, for a turret's mount on its hull's frame (`Muzzle`); null: the east frame's.
+@export var unit_layer: UnitLayer
 ## The look: palette colours, exports of this world-space layer like the other view layers'.
 @export var tracer_color: Color = Color("FFD84D")
 @export var edge_color: Color = FeedbackStyle.OUTLINE
-## Per weapon id (`weapon_ids[i]`): the flash quad's side, where the shot leaves the barrel
-## (px from the shooter towards the target) and the impact puff's side, in world px. Every weapon
-## a shipped `data/units` file fires has a row, a hitscan one no puff (it lands no IMPACT) (P117d).
+## Per weapon id (`weapon_ids[i]`): the flash quad's side and the impact puff's side, in world px.
+## The muzzle point is `Muzzle.point` (P896), from `LifeSettings.muzzle_barrel`, not a table here.
+## Every weapon a shipped `data/units` file fires has a row, a hitscan one no puff (it lands no
+## IMPACT) (P117d).
 ## The Phase 3 faction weapons take the row of the old weapon of the same kind of shooter, as
 ## `SpriteLift.MUZZLE_PX` does: `breaker_rocket` the rocket's, `redoubt_gun` the turret's and
-## `arcline_gun` the artillery's, `facet_rifle` (ECO2a) the rifle's. The heavy cannon, turret and
-## artillery rows are the defaults those weapons always had, written out.
+## `arcline_gun` the artillery's, `facet_rifle` (ECO2a) the rifle's.
 @export var flash_px: Dictionary[StringName, float] = {
 	&"tank_cannon": 32.0,
 	&"rocket": 24.0,
@@ -160,26 +161,6 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 	&"glint_gun": 24.0,
 	&"drillhead_bombs": 24.0,
 	&"sunfall_bombs": 24.0,
-}
-@export var muzzle_px: Dictionary[StringName, float] = {
-	&"tank_cannon": 31.0,
-	&"rocket": 13.0,
-	&"rifle": 13.0,
-	&"facet_rifle": 13.0,
-	&"hoist_crew_gun": 13.0,
-	&"kite_crew_gun": 13.0,
-	&"heavy_cannon": 13.0,
-	&"turret_gun": 13.0,
-	&"artillery_gun": 13.0,
-	&"breaker_rocket": 13.0,
-	&"redoubt_gun": 13.0,
-	&"arcline_gun": 13.0,
-	&"burst_stack_gun": 13.0,
-	&"sky_needle_gun": 13.0,
-	&"torchjet_gun": 13.0,
-	&"glint_gun": 13.0,
-	&"drillhead_bombs": 13.0,
-	&"sunfall_bombs": 13.0,
 }
 @export var puff_px: Dictionary[StringName, float] = {
 	&"tank_cannon": 80.0,
@@ -568,9 +549,10 @@ func _seen(snap: MatchSnapshot, x: int, y: int) -> bool:
 
 
 ## [SHOT, shooter id, shooter x, shooter y, target id, weapon, target x, target y]: a flash at
-## the muzzle, which is on the way to the target and no farther than it, and for a hitscan weapon
-## a tracer from there to the target's position. The ends are the event's, not the rows', lifted to
-## the weapon's muzzle height. The flash needs the shooter's tile seen, the tracer either end's: a
+## the muzzle, the barrel's tip (`Muzzle.point`, P896: the turret's pivot, the type's barrel length
+## in ground tiles along the shot's bearing, lifted by the barrel's rise), and for a hitscan weapon
+## a tracer from there to the target's position, lifted to the weapon's muzzle height. The ends
+## are the event's, not the rows'. The flash needs the shooter's tile seen, the tracer either end's: a
 ## tracer with one end seen is clipped to the seen tiles (`_last_seen_point`). A bomber's weapon
 ## (a row in `LifeSettings.bomb_kind`) drops a bomb instead of the tracer (`BombFall`, P887), where
 ## the target's tile is seen.
@@ -585,12 +567,25 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 	var weapon: int = events[at + 5]
 	var weapon_id: StringName = _weapon_id(snap, weapon)
 	var lift: float = SpriteLift.muzzle_lift_px(snap.weapon_ids, weapon, _sheet_muzzle_px(weapon))
+	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	var row: int = snap.index_of(events[at + 1])
+	var type_id: StringName = snap.type_ids[snap.type_index[row]] if row >= 0 else &""
+	var barrel: Vector2 = Muzzle.barrel(settings, type_id, lift)
 	var shooter: Vector2 = _lifted(shooter_at, lift)
 	var target: Vector2 = _lifted(target_at, lift)
-	var reach: float = muzzle_px.get(weapon_id, MUZZLE_DEFAULT_PX)
+	var muzzle: Vector2 = Muzzle.point(
+		events[at + 2],
+		events[at + 3],
+		events[at + 6],
+		events[at + 7],
+		barrel,
+		Muzzle.mount_of(world_sort, unit_layer, snap, row),
+		float(_relief_px(events[at + 2], events[at + 3]))
+	)
 	var span: float = shooter.distance_to(target)
-	var along: float = 1.0 if span <= reach else reach / span  # The muzzle's share of the line.
-	var muzzle: Vector2 = shooter.lerp(target, along)
+	var along: float = Muzzle.ground_share(
+		events[at + 2], events[at + 3], events[at + 6], events[at + 7], barrel.x
+	)  # The muzzle's share of the ground line, for a bomb's release and a clipped tracer.
 	var speeds: PackedInt32Array = snap.weapon_projectile_speed
 	var bomb: int = _bombs.kind_index(_life().bomb_kind.get(weapon_id, &""))
 	if bomb >= 0:
@@ -608,9 +603,8 @@ func _add_shot(snap: MatchSnapshot, at: int, now: int) -> void:
 		_push(Kind.TRACER, now, from, to, 1.0 if plain else 0.0)
 	if from_seen:
 		# The flash looks along the shot (the slot's end x holds the screen angle), P888.
-		var heading: float = (target - shooter).angle() if span > 0.0 else 0.0
+		var heading: float = (target - muzzle).angle() if span > 0.0 else 0.0
 		var side: float = flash_px.get(weapon_id, FLASH_DEFAULT_PX)
-		var settings: LifeSettings = life if life != null else DEFAULT_LIFE
 		var back: float = settings.muzzle_back_px.get(weapon_id, settings.muzzle_back_default_px)
 		_push(Kind.MUZZLE, now, muzzle, Vector2(heading, back), side)
 

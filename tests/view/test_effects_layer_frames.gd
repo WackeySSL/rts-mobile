@@ -252,7 +252,7 @@ func test_draw_hands_every_field_of_the_plan_to_its_draw_call() -> void:
 
 
 func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_nothing() -> void:
-	# A weapon past the snapshot's tables gets the default flash 13 px from its shooter and no
+	# A weapon past the snapshot's tables gets the default flash at the default barrel's tip and no
 	# tracer, dust of the default size on its landing point at the default muzzle height of 14 px,
 	# and a type past them bursts smoke whose base is on the ground point. A SPAWNED record, or one
 	# of no kind, is ignored.
@@ -270,14 +270,12 @@ func test_records_the_tables_do_not_know_draw_something_sane_and_other_kinds_not
 		assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(
 			24.0 * _layer.life.muzzle_halo.x, 0.001
 		)
-		var back: float = _layer.life.muzzle_back_default_px  # No row: the default.
-		var muzzle: Vector2 = _layer.flashes.origin(1)  # The core's base, on the barrel tip.
-		assert_float(muzzle.distance_to(shooter)).is_equal_approx(13.0 - back, 0.001)
-		var towards: Vector2 = IsoProjection.ground_to_px(9000, 5000) - ground
-		var offset: Vector2 = muzzle - shooter
-		assert_vector(offset).is_equal_approx(
-			towards.normalized() * (13.0 - back), Vector2(0.001, 0.001)
-		)
+		# The muzzle point of the shooter's type at the default muzzle height (P896); the core's base
+		# is on it (`muzzle_back_default_px` is 0).
+		var muzzle: Vector2 = _layer.flashes.origin(1)
+		assert_float(_layer.life.muzzle_back_default_px).is_equal(0.0)
+		var tip: Vector2 = Rig.muzzle_of(_layer, at, Vector2i(9000, 5000), weapon)
+		assert_vector(muzzle).is_equal_approx(tip, Vector2(0.01, 0.01))
 		_runner.snapshot.tick += 60  # 4 s of match time: the effects before are gone.
 		_now_ms = 0
 		_deliver(Rig.impact(at, weapon))
