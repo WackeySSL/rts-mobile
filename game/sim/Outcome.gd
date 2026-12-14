@@ -20,8 +20,10 @@ extends RefCounted
 ## The end. Once somebody has been defeated and at most one player is still playing, the match ends:
 ## `match_end_tick` is `world.tick + 1` and `winner` is the player left, or 0 when the last players
 ## fell on the same tick (a draw). Nobody having been defeated, a World with one player is no match
-## that has ended, so a lone side keeps playing. After the end `run` changes nothing, so the values
-## the runner published stay as they were; `Sim._apply` drops every Command from then on.
+## that has ended, so a lone side keeps playing. In a mission won by its local player, the open
+## KEEP_GROUP and UNSEEN bonuses are closed first (`MissionActions.close_bonuses`, P892). After the
+## end `run` changes nothing, so the values the runner published stay as they were; `Sim._apply`
+## drops every Command from then on.
 ##
 ## What a defeat does not do (plan row P76's decisions): the rows of a defeated player stay on the
 ## map, only its queues stop (`Production.run` skips them).
@@ -63,6 +65,8 @@ static func run(world: World) -> void:
 		else:
 			fallen = true
 	if fallen and playing <= 1:
+		if world.mission_period > 0 and playing == 1 and left == world.mission_player:
+			MissionActions.close_bonuses(world)  # A mission won by the standard rule (P892).
 		world.match_end_tick = stamp
 		world.winner = left if playing == 1 else 0
 
