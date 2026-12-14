@@ -2,20 +2,20 @@ class_name SkirmishPicker
 extends MenuScreen
 ## The picker level of a Skirmish stepper (plan row NS13b, ADR 0066): the stepper's title (SIDE, MAP
 ## or LEVEL) at the top left over one big picture tile per value on a `PagedList` in `fill` mode,
-## the back link reading "‹ SKIRMISH". The tiles share the room under the title: where the measured
-## width holds more than one column they stand in a row, each with its picture on top; with one
-## column they stack, each with its picture at the left (columns come from the width, never from
-## the orientation). More values than fit go onto pages and the footer pager shows only above one
-## page, so nothing scrolls. A tile is its picture (a side's emblem and tank on its team wash, a
-## map's preview, a level's pips), the name in the caption face and one info line; the whole tile
-## is the touch target. The current value is marked by "✓" and an outlined tile (`MenuItemOn`),
-## never by colour alone. A value above the player's rank is a disabled tile with its picture dim
-## and the lock and "RANK n" over it (the arrows still step to it to look at it). A tap on an open
-## tile emits `picked`; the owner (`MapSelect`) sets the stepper and pops. No Command, no sim.
-## A picker may also hold a row of `choices` beside its title, or under it where the width does
-## not hold both (P698: the map's SIZE, SMALL / MEDIUM / LARGE): one 48 dp button each, the
-## current one outlined and marked "✓". A tap emits `chose` and stays on the picker; the owner
-## calls `show_choice` and `set_art` to follow it.
+## the amber back link to SKIRMISH left of the title where both fit (P897). The tiles share the room
+## under the title: where the measured width holds more than one column they stand in a row, each
+## with its picture on top; with one column they stack, each with its picture at the left (columns
+## come from the width, never from the orientation). More values than fit go onto pages and the
+## footer pager shows only above one page, so nothing scrolls. A tile is its picture (a side's
+## emblem and tank on its team wash, a map's preview, a level's pips), the name in the caption face
+## and one info line; the whole tile is the touch target. The current value is marked by "✓" and an
+## outlined tile (`MenuItemOn`), never by colour alone. A value above the player's rank is a
+## disabled tile with its picture dim and the lock and "RANK n" over it (the arrows still step to it
+## to look at it). A tap on an open tile emits `picked`; the owner (`MapSelect`) sets the stepper
+## and pops. No Command, no sim. A picker may also hold a row of `choices` beside its title, or
+## under it where the width does not hold both (P698: the map's SIZE, SMALL / MEDIUM / LARGE): one
+## 48 dp button each, the current one outlined and marked "✓". A tap emits `chose` and stays on the
+## picker; the owner calls `show_choice` and `set_art` to follow it.
 
 signal picked(id: StringName)
 signal chose(id: StringName)
@@ -130,6 +130,7 @@ func _ready() -> void:
 		column.add_child(_title)
 	else:
 		_build_choices()
+	share_top_row(_title if _line == null else _line)  # P897: the back link left of the title.
 	if help != "":
 		_help = Label.new()
 		_help.name = &"Help"
@@ -160,8 +161,9 @@ func screen_name() -> String:
 
 
 func _reserved_px() -> float:
-	var head: Control = _title if _head == null else _head
-	var reserved: float = head.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
+	var reserved: float = column_px(_title if _line == null else _line)  # With the back link.
+	if _head != null and _choices.get_parent() == _head:
+		reserved += _choices.get_combined_minimum_size().y + UiScale.dp(GAP_DP)
 	if _help != null:
 		# The wrapped height at the column's width, so a second line is paid for too.
 		var font: Font = _help.get_theme_font("font")
