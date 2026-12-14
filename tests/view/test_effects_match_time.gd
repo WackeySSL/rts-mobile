@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## P752 (ADR 0059): `EffectsLayer` runs on match time. A puff's and a burst's lifetimes are data
-## (`LifeSettings.impact_life_ms` and `blast_life_ms`, 1600 and 2600 since P765), the same
+## (`LifeSettings.impact_life_ms` and `blast_life_ms`, 1600 and 2600 since P765, 500 and 1400
+## since P894), the same
 ## tick and alpha give the same plan and the same looks (`LifeClock.mix` of the event), a pause
 ## freezes every effect over many frames, and the ring never holds more than its capacity however
 ## long the effects live. The layers here keep their default clock: the runner's published tick and
@@ -101,7 +102,7 @@ func test_a_pause_freezes_a_hit_and_a_blast_over_60_frames() -> void:
 		assert_int(layer.quad_count()).is_equal(count)
 		assert_array(Array(_alphas(layer))).is_equal(Array(alphas))
 	assert_int(runner.snapshot.tick).is_equal(104)
-	_set_time(0, 100 + 39, 0.0)  # 2600 ms after the tick of the blast: it is gone.
+	_set_time(0, 100 + 39, 0.0)  # 2600 ms after the tick of the blast (life 1400): it is gone.
 	layer._process(0.0)
 	assert_int(layer.active_count()).is_equal(0)
 

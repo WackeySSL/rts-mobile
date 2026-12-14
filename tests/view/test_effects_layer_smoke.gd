@@ -308,7 +308,8 @@ func test_the_draw_reads_the_cell_of_the_plan_from_the_page() -> void:
 
 ## The bound test (plan row P765): the ring holds the 1800 ticks of fighting of perf_bases,
 ## perf_air and perf_arena with the flipbook lifetimes, so no live effect is overwritten by a newer
-## one. The ring is a FIFO and lifetimes differ (a flash 100 ms, a burst 2600), so a live burst is
+## one. The ring is a FIFO and lifetimes differ (a flash 100 ms, a burst 1400 since P894), so a
+## live burst is
 ## lost when `capacity` newer effects are born within its life. Counted in slots and match time,
 ## never in wall time. A failure says to raise `capacity`.
 func test_the_ring_never_overwrites_a_live_effect_in_the_three_arenas() -> void:

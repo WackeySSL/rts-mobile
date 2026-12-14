@@ -11,12 +11,13 @@ extends RefCounted
 ## and its `dmg_spark` points spark. A sheet with no `burn2` point burns the picked damage point and
 ## the next ones as before: `soot`, a large `fire` and a strong `glow` (`damage`, `dmg_gas`) and
 ## sparks. A shown vehicle trails `exhaust` from its hull frame's `damage` point at stage 1, at
-## stage 2 `soot`, a small `fire` and sparks from its `burn2` point (its `damage` point without
-## one), born where its rig is drawn and left in the world. A crater (`add_crater`, called by the
-## collapse) smokes and glows with embers where the building stood. A puff is born when the cycle of
-## its kind turns over, from a phase of its own per building, point and kind (`LifeClock.pick`), so
-## a run is the same on every device. Sites, squads and sources outside the view rect grown by a
-## tile emit nothing; a blackout does not stop a fire. A building's smoke and soot rise
+## stage 2 `soot_car` (the soot of before P891), a small `fire` and sparks from its `burn2` point
+## (its `damage` point without one), born where its rig is drawn and left in the world. A crater
+## (`add_crater`, called by the collapse) smokes and glows with embers where the building stood. A
+## puff is born when the cycle of its kind turns over, from a phase of its own per building, point
+## and kind (`LifeClock.pick`), so a run is the same on every device. Sites, squads and sources
+## outside the view rect grown by a tile
+## emit nothing; a blackout does not stop a fire. A building's smoke and soot rise
 ## `damage_smoke_rise_px` and start at `damage_smoke_alpha`, fewer and higher than before so the
 ## building stays readable under them (P891, Michael 2026-12-14); a vehicle's soot (`SOOT_CAR`) and
 ## exhaust keep `damage_rise_px` and `emit_alpha`, as do the crater smoke, fire, sparks and embers.
