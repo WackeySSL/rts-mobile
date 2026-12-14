@@ -75,6 +75,10 @@ extends Resource
 ## no engineering centre, so it never researches.
 @export var aa_per_seen_aircraft: int = 0
 @export var aa_max: int = 0
+## The repair reserve (plan row P251c; 0 by default, so the frozen files play as before): credits
+## `AiEconomy` holds back for each own aircraft below full hp while an own airfield stands, so the
+## airfield's repair charge between a think's view and its landing never leaves a QUEUE short.
+@export var air_repair_reserve: int = 0
 @export var research_floor: int = 0
 ## The tech gate (plan row P250b): an order step that is a tech building (the airfield, the
 ## engineering centre or the space centre, found by their role) does not start while the own army's

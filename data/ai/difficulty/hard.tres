@@ -32,6 +32,8 @@ repair_wave_retreat = 1
 ; Starting values for the Phase 4b balance run (P250), no source yet.
 aa_per_seen_aircraft = 1
 aa_max = 4
+; P251c: one repair period's charge of a fighter, rounded up; a starting value.
+air_repair_reserve = 20
 research_floor = 250
 ; Starting values for the Phase 4b balance run (P250b), no source yet.
 tech_army_value_min = 5000

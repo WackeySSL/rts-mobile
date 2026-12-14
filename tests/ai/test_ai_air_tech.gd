@@ -307,18 +307,53 @@ func test_the_focus_search_skips_a_target_the_group_cannot_hit() -> void:
 	assert_int(AiEnemyScan.weakest(view, ids, Vector2i(10000, 9500), 5000, 0, 0, 99).x).is_equal(-1)
 
 
-func test_the_shipped_orders_carry_no_air_or_space_tech_until_the_ai_uses_it() -> void:
+## P251c: the standard and strong orders end with the airfield, after the defences (ADR 0036
+## section 14); the weak one (Easy, no aircraft) has none. The engineering and space centres stay
+## out until the AI uses them (P252, P295b).
+func test_the_shipped_orders_end_with_the_airfield_and_carry_no_other_tech() -> void:
 	for faction: String in Rig.FACTIONS:
-		var tech: Array[StringName] = [
-			StringName(faction + "_airfield"),
-			StringName(faction + "_engineering"),
-			StringName(faction + "_space")
+		var field: StringName = StringName(faction + "_airfield")
+		var other: Array[StringName] = [
+			StringName(faction + "_engineering"), StringName(faction + "_space")
 		]
-		for order: AiBuildOrderDef in Rig.def_of(faction).build_orders:
+		var orders: Array[AiBuildOrderDef] = Rig.def_of(faction).build_orders
+		for tier: int in orders.size():
+			var steps: Array[StringName] = orders[tier].steps
 			(
-				assert_array(order.steps.filter(func(id: StringName) -> bool: return tech.has(id)))
+				assert_array(steps.filter(func(id: StringName) -> bool: return other.has(id)))
 				. is_empty()
 			)
+			assert_int(steps.count(field)).is_equal(0 if tier == 0 else 1)
+			if tier > 0:
+				assert_int(steps.find(field)).is_equal(steps.size() - 1)
+
+
+## P251c: while an own airfield stands, the economy holds `air_repair_reserve` back for each own
+## aircraft below full hp; nothing with no airfield, at full hp or at 0.
+func test_the_repair_reserve_holds_credits_per_damaged_aircraft_while_an_airfield_stands() -> void:
+	(
+		assert_array(
+			[
+				Rig.level_of("easy").air_repair_reserve,
+				Rig.level_of("normal").air_repair_reserve,
+				Rig.level_of("hard").air_repair_reserve
+			]
+		)
+		. is_equal([0, 20, 20])
+	)
+	var world: World = _air_base()
+	var hurt: Array[int] = []
+	for at: int in 3:
+		var id: int = AiRig.add_unit_of(world, 1, BOMBER, 31500 + at * 400, 13500)
+		hurt.append(world.index_of(id))
+	world.hp[hurt[0]] = 100
+	world.hp[hurt[1]] = 499  # One hp short is damaged too.
+	var bare: int = _reserve(world, 20) - _reserve(world, 0)
+	assert_int(bare).is_equal(40)  # Two damaged, one at full hp.
+	# No airfield: nothing held.
+	world.hp[AiRig.row_of(world, 1, "fossil_airfield")] = 0
+	AiRig.step(world, AiRig.loop_of(world))
+	assert_int(_reserve(world, 20) - _reserve(world, 0)).is_equal(0)
 
 
 func test_every_air_and_tech_type_the_defs_name_is_a_type_of_the_shipped_roster() -> void:
@@ -360,3 +395,14 @@ func test_the_frozen_arena_defs_switch_the_air_and_tech_off() -> void:
 		assert_array([copy.aa_per_seen_aircraft, copy.aa_max, copy.research_floor]).is_equal(
 			[0, 0, 0]
 		)
+
+
+## The economy's `reserve_credits` after one run of Normal's level with `air_repair_reserve` at
+## `per` on `world` for player 1.
+func _reserve(world: World, per: int) -> int:
+	var level: AiDifficultyDef = Rig.level_of("normal").duplicate() as AiDifficultyDef
+	level.air_repair_reserve = per
+	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, 1)
+	var memory: AiMemory = _memory("fossil")
+	economy.run(PlayerView.of(world, 1), memory, _stream(), [] as Array[Command])
+	return memory.reserve_credits

@@ -22,6 +22,9 @@ extends RefCounted
 ## missing order step that is a tech building (found by its role: pads, a research or flight
 ## producer, a map sweep) is not wished, and the steps after it wait for it; the anti-air wish and
 ## the loop go on.
+## The repair reserve (plan row P251c): while an own airfield stands, the hold grows by
+## `air_repair_reserve` for each own aircraft below full hp, since the airfield charges for each
+## repair period between a think's view and its Commands' landing (`Air._service`).
 ## Production spends `maxi(view.credits - reserve_credits, 0)`. Every Command checks `can_send`,
 ## then `spent`.
 
@@ -131,6 +134,9 @@ var _head_ready: bool = false
 ## Building repair: the level's thresholds (`mend_below_percent` 0 = never), and the rows the census
 ## found this run: complete buildings under the threshold with the switch off, ascending by row.
 var _mend_below: int = 0
+## The repair reserve per damaged own aircraft (P251c; 0: none), and this census's count of them.
+var _air_reserve: int = 0
+var _air_hurt: int = 0
 var _mend_floor: int = 0
 var _mend_on: PackedInt32Array = PackedInt32Array()
 ## Whether the level uses the repair building (`repair_retreat_percent` above 0), P283.
@@ -186,6 +192,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._factories_max = level.factories_max
 	economy._defences_max = level.defences_max
 	economy._mend_below = maxi(level.mend_below_percent, 0)
+	economy._air_reserve = maxi(level.air_repair_reserve, 0)
 	economy._mend_floor = maxi(level.mend_floor, 0)
 	economy._repair_wanted = level.repair_retreat_percent > 0
 	economy._rebuild_percent = maxi(level.rebuild_army_percent, 0)
@@ -220,7 +227,15 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 	if _head_ready:
 		_place(view, memory, out)
 	_queue(view, memory, out)
-	memory.reserve_credits = _spent + _hold + memory.mine_reserve
+	memory.reserve_credits = _spent + _hold + memory.mine_reserve + _repair_hold()
+
+
+## The repair reserve of this think (P251c): `air_repair_reserve` per damaged own aircraft while an
+## own airfield (a FLIGHT producer, finished or not) stands, else 0.
+func _repair_hold() -> int:
+	if _air_reserve == 0 or _producers[PlayerView.Tab.FLIGHT] == 0:
+		return 0
+	return _air_reserve * _air_hurt
 
 
 ## The types as indexes of the view's roster, once. A step the roster lacks, or no tab builds, is
@@ -334,6 +349,7 @@ func _take_census(view: PlayerView) -> bool:
 	_refineries_done = 0
 	_buildings = 0
 	_units = 0
+	_air_hurt = 0
 	_anchor = Vector2i(-1, -1)
 	_surplus = view.power_made - view.power_used
 	var producing: int = 0
@@ -350,6 +366,8 @@ func _take_census(view: PlayerView) -> bool:
 		var wide: int = foot_w[type]
 		if wide <= 0:
 			_units += 1
+			if _air_reserve > 0 and hp_col[row] < max_hp[type]:
+				_air_hurt += 1 if view.type_layer_bit[type] == PlayerView.Layer.AIR else 0
 			continue
 		_buildings += 1
 		if _mend_below > 0 and left_col[row] == 0 and hp_col[row] < max_hp[type]:

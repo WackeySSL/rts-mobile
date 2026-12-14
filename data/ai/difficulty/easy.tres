@@ -33,6 +33,8 @@ repair_wave_retreat = 0
 ; Starting values for the Phase 4b balance run (P250), no source yet.
 aa_per_seen_aircraft = 3
 aa_max = 1
+; P251c: Easy builds no aircraft, so no repair reserve.
+air_repair_reserve = 0
 research_floor = 0
 ; Starting values for the Phase 4b balance run (P250b), no source yet.
 tech_army_value_min = 0

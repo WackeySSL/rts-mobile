@@ -841,6 +841,9 @@ one version each, in GDScript. The port rule (ADR 0013 §1) is read again at the
   - Build-order tiers: the airfield after the radar, then one anti-air building per
     `aa_per_seen_aircraft` seen enemy aircraft, the engineering centre, and the space centre on
     Normal and Hard.
+  - P251c note (2026-12-14, the lead and Michael; changes no accepted text above): "after the
+    radar" means at the end of the order, after the defences. Right after the radar it held back
+    the turrets the first waves meet (ladder-hard, P251's diagnosis).
   - The unit mix: fighters weighted by seen enemy aircraft, rockets and rifles weighted up while
     enemy air is seen, and drone squads in the mix when the map's `cliff_share` of the route is
     high.
