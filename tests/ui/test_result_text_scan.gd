@@ -33,6 +33,7 @@ const IDS: PackedStringArray = [
 	"ui_cue",
 	"ui_back",
 	"ResultRow",
+	"PauseRow",
 	"PausePair",
 	"ResultPrimary",
 	"ResultPrimaryFossil",

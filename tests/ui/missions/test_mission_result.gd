@@ -83,9 +83,7 @@ func test_a_win_shows_the_objectives_the_stars_and_next_mission() -> void:
 	)
 	assert_str(mission.star_line(MissionResult.Star.WIN)).is_equal("DONE · Win")
 	assert_str(mission.star_line(MissionResult.Star.BONUS)).is_equal("DONE · All bonus goals")
-	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal(
-		"MISSED · Win within 3:00 · your time 3:21"
-	)
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal("MISSED · Par 3:00 · you 3:21")
 	assert_str(mission.new_stars_text()).is_equal("+1 NEW")
 	assert_str(mission.star_count_text()).is_equal("2/3")
 	assert_bool((mission.find_child("Rescued", true, false) as Label).visible).is_true()
@@ -146,9 +144,7 @@ func test_the_par_line_reads_the_time_or_the_assisted_retry() -> void:
 	MatchRig.end(_main, [2])
 	var mission: MissionResult = _screen().find_child("MissionResult", true, false)
 	assert_bool(mission.star_lit(MissionResult.Star.PAR)).is_true()
-	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal(
-		"DONE · Win within 3:00 · your time 3:00"
-	)
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal("DONE · Par 3:00 · you 3:00")
 	assert_str(mission.star_count_text()).is_equal("3/3")
 	assert_str(mission.new_stars_text()).is_equal("+2 NEW")
 	_flow.summary.assisted = true
@@ -157,7 +153,7 @@ func test_the_par_line_reads_the_time_or_the_assisted_retry() -> void:
 	assert_bool(mission.star_lit(MissionResult.Star.PAR)).is_false()
 	var credits: int = AdsSettingsDef.load_default().reward_retry_credits
 	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal(
-		"MISSED · Win within 3:00 · not on a retry with +%d credits" % credits
+		"MISSED · Par 3:00 · +%d retry" % credits
 	)
 
 

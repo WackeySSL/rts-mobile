@@ -45,7 +45,7 @@ const MISSION_COLUMN_DP: float = 460.0
 ## buttons in one row; each is as wide as its word, and the row shares what is left.
 const ROW_BUTTON_DP: Vector2 = Vector2(48.0, 48.0)
 const BUTTON_LOOK: StringName = &"ResultRow"  ## RETRY (PLAY AGAIN) and MISSIONS (BACK).
-const OFFER_LOOK: StringName = &"PausePair"
+const OFFER_LOOK: StringName = &"PauseRow"  ## 12 sp: one line in the sideways pane.
 ## NEXT MISSION's fill per side id (`PauseMenu.SIDES`' keys): Resume's accent at the row's size.
 const PRIMARY_LOOKS: Dictionary[StringName, StringName] = {
 	&"renew": &"ResultPrimary",

@@ -8,13 +8,14 @@ extends VBoxContainer
 ## After a win the stars (P670, Michael's look of 2026-12-14): one line per star, each with a star
 ## glyph (lit or dim) and its state word, so a star never rests on colour: "DONE · Win" (ended by
 ## the count, "2/3", and "+1 NEW" when this try earned stars for the first time), the bonus
-## goals ("All bonus goals") and the par ("Win within 3:00 · your time 2:41"; on a retry with the
-## rewarded credits it says the third star cannot be earned; no par line when the mission has no
-## par). Under them the rescued and delivered counts when they are above 0. The objectives come
-## from the end snapshot (`show_objectives`), the stars and counts from the score (`show_score`),
-## which may land a moment later. Words: `ResultText`. Each line is one `TickerLabel` right of its
-## glyph that runs when it is longer than the column (plan row NS21, ADR 0066, Michael's running
-## line of 2026-12-08); it clips to its own rect, so a running line never passes under the glyph.
+## goals ("All bonus goals") and the par ("MISSED · Par 3:00 · you 4:50", short so the player's
+## time shows without the line running; on a retry with the rewarded credits "MISSED · Par 3:00 ·
+## +500 retry"; no par line when the mission has no par). Under them the rescued and delivered
+## counts when they are above 0. The objectives come from the end snapshot (`show_objectives`),
+## the stars and counts from the score (`show_score`), which may land a moment later. Words:
+## `ResultText`. Each line is one `TickerLabel` right of its glyph that runs when it is longer than
+## the column (plan row NS21, ADR 0066, Michael's running line of 2026-12-08); it clips to its own
+## rect, so a running line never passes under the glyph.
 
 ## The stars' lines, in `stars_for`'s order: the win, the bonus goals, the par.
 enum Star { WIN, BONUS, PAR }

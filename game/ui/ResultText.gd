@@ -34,11 +34,12 @@ const NEW_STARS: StringName = &"RESULT_NEW_STARS"
 ## The goal of each star: the win, every bonus goal, and the par.
 const STAR_WIN: StringName = &"RESULT_STAR_WIN"
 const STAR_BONUS: StringName = &"RESULT_STAR_BONUS"
-## Translator note: %s the par time, as in "Win within 3:00".
+## Translator note: %s the par time, as in "Par 3:00"; short, so the line never has to run.
 const STAR_PAR: StringName = &"RESULT_STAR_PAR"
-## Translator note: %s the player's time, as in "your time 2:41".
+## Translator note: %s the player's time, as in "you 2:41".
 const STAR_YOUR_TIME: StringName = &"RESULT_STAR_YOUR_TIME"
-## Translator note: %d the credits of the rewarded retry; that try cannot earn the par star.
+## Translator note: %d the credits of the rewarded retry, as in "+500 retry": that try cannot earn
+## the par star (the line's MISSED says so).
 const STAR_ASSISTED: StringName = &"RESULT_STAR_ASSISTED"
 ## Translator note: the stars earned, then the stars a mission has, as in "2/3".
 const STAR_COUNT: StringName = &"RESULT_STAR_COUNT"
@@ -72,9 +73,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	NEW_STARS: "+%d NEW",
 	STAR_WIN: "Win",
 	STAR_BONUS: "All bonus goals",
-	STAR_PAR: "Win within %s",
-	STAR_YOUR_TIME: "your time %s",
-	STAR_ASSISTED: "not on a retry with +%d credits",
+	STAR_PAR: "Par %s",
+	STAR_YOUR_TIME: "you %s",
+	STAR_ASSISTED: "+%d retry",
 	STAR_COUNT: "%d/%d",
 	RESCUED: "Rescued %d",
 	DELIVERED: "Delivered %d",
