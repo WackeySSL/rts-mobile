@@ -6,6 +6,6 @@
 script = ExtResource("1_order")
 id = &"fossil_strong"
 tier = 2
-; The airfield, engineering centre and space centre are left out until the AI can use them (P251, P252, P295b; AI1).
+; The airfield, engineering centre and space centre are left out (AI1). AiAir (P251) can fly raids, guard and escort; the airfield returns in P251c with a credit reserve for pad repairs. The engineering and space centres wait for P252 and P295b.
 ; AI2c: the standard opening first (barracks before the factory), then the strong extras.
 steps = Array[StringName]([&"power_plant", &"refinery", &"barracks", &"power_plant", &"vehicle_factory", &"refinery", &"fossil_radar", &"defence_turret", &"power_plant", &"fossil_strike", &"defence_turret"])
