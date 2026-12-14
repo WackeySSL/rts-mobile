@@ -113,9 +113,11 @@ func configure(
 
 
 ## The button's theme type, a CapsButton variation of the host's screen (the result screen's
-## plate, P670).
-func set_look(variation: StringName) -> void:
+## plate, P670). `one_line` turns the word wrap off: the button is as wide as its text and its pane
+## follows, where the host has the room.
+func set_look(variation: StringName, one_line: bool = false) -> void:
 	_button.theme_type_variation = variation
+	_button.autowrap_mode = TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD_SMART
 
 
 ## True while the offer is on screen.

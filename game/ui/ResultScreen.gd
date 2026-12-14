@@ -45,7 +45,8 @@ const MISSION_COLUMN_DP: float = 460.0
 ## buttons in one row; each is as wide as its word, and the row shares what is left.
 const ROW_BUTTON_DP: Vector2 = Vector2(48.0, 48.0)
 const BUTTON_LOOK: StringName = &"ResultRow"  ## RETRY (PLAY AGAIN) and MISSIONS (BACK).
-const OFFER_LOOK: StringName = &"PauseRow"  ## 12 sp: one line in the sideways pane.
+## The offer's button: 12 sp, one line (no wrap), so sideways its pane is as wide as the offer.
+const OFFER_LOOK: StringName = &"PauseRow"
 ## NEXT MISSION's fill per side id (`PauseMenu.SIDES`' keys): Resume's accent at the row's size.
 const PRIMARY_LOOKS: Dictionary[StringName, StringName] = {
 	&"renew": &"ResultPrimary",
@@ -146,7 +147,7 @@ func _ready() -> void:
 	# upright (the NS5 mockup).
 	_offer_slot = OfferSlot.add_to(banner, self)
 	offer = DoubleXpOffer.new()
-	offer.set_look(OFFER_LOOK)
+	offer.set_look(OFFER_LOOK, true)
 	_offer_slot.add_child(offer)
 	_next = _row_button(column, tr(ResultText.NEXT_MISSION), _next_mission)
 	_next.name = &"NextMissionButton"
@@ -285,7 +286,7 @@ func _use_retry_offer() -> void:
 		offer = null
 	var made: Variant = retry_factory.call() if retry_factory.is_valid() else null
 	retry_offer = made as MissionRetryOffer if made != null else MissionRetryOffer.new()
-	retry_offer.set_look(OFFER_LOOK)
+	retry_offer.set_look(OFFER_LOOK, true)
 	retry_offer.granted.connect(_on_retry_granted)
 	_offer_slot.add_child(retry_offer)
 
