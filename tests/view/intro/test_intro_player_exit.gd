@@ -265,9 +265,10 @@ func test_the_production_hand_over_makes_the_menu_the_current_scene() -> void:
 	get_tree().root.add_child(boot)
 	_rig.loader.finish()
 	_rig.at(boot, 0)
-	_rig.at(boot, 600)
-	_rig.at(boot, 1000)
-	_rig.at(boot, 1100)
+	_rig.at(boot, 1200)  # The real settings: the bar runs full (P898's minimum fill)...
+	_rig.at(boot, 1400)  # ...holds, and the open-out starts.
+	_rig.at(boot, 1800)
+	_rig.at(boot, 1900)
 	assert_int(fired.size()).is_equal(1)
 	var menu: Node = fired[0]
 	assert_object(get_tree().current_scene).is_same(menu)

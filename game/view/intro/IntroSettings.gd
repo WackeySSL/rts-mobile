@@ -4,6 +4,9 @@ extends Resource
 ## by `game/sim`. The instance is `res://data/intro_settings.tres`; the defaults here are the ones
 ## that file holds. P520's icon-layer fields retired with its art in plan row SP3.
 
+## The title's face (`scripts/gen-splash.sh` bakes the title in it); the percentage uses it too.
+const LABEL_FONT: String = "res://assets/art/fonts/roboto-condensed/RobotoCondensed-Bold.ttf"
+
 ## Timing (ms): the open-out starts when loading is done and `min_ms` has passed; after `max_ms`
 ## the drift and the flicker settle.
 @export var min_ms: int = 600
@@ -29,8 +32,20 @@ extends Resource
 @export var title_px: int = 84
 @export var title_rect: Rect2i = Rect2i(380, 374, 520, 90)
 @export var keyart_wordmark_rect: Rect2i = Rect2i(560, 862, 160, 21)
-@export var bar_rect: Rect2i = Rect2i(490, 824, 300, 4)
-@export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.25)
+## The bar (P898, Michael 2026-12-14): 12 px tall (about 9 dp on a 1080x2400 phone), right above
+## the wordmark, and its percentage in `bar_label_rect` above it. The label is drawn by IntroPlayer
+## only: the boot PNG carries no number (the engine boot cannot move one).
+@export var bar_rect: Rect2i = Rect2i(490, 816, 300, 12)
+@export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.35)
+@export var bar_label_rect: Rect2i = Rect2i(490, 782, 300, 30)
+@export var bar_label_px: int = 24
+@export var bar_label_font: String = LABEL_FONT
+@export var bar_label_color: Color = Color(0.94, 0.93, 0.91, 0.95)
+## The shown fill runs from 0 to 1 in no less than this (it never runs ahead of the real progress),
+## and the full bar holds `bar_hold_ms` before the open-out, so a fast load still shows the bar
+## filling. A tap or Back skips both.
+@export var bar_min_fill_ms: int = 1200
+@export var bar_hold_ms: int = 200
 ## The bar fills from Ironward orange to Facet cyan with the load's progress.
 @export var bar_from_color: Color = Color8(232, 132, 52)
 @export var bar_to_color: Color = Color8(64, 196, 222)

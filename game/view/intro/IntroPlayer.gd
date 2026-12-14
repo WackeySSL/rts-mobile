@@ -3,10 +3,14 @@ extends Control
 ## The boot intro (ADR 0043 section 2, ADR 0058 section 2, plan row SP2b): the key-art splash PNG
 ## as the first frame, laid out with the engine's Cover maths so the hand-over from the boot splash
 ## is invisible. While the loads and the consent run, the picture drifts slowly, the flares
-## flicker and the bar over the baked track fills with the real progress; then the menu fades in
-## over it. Every number is in `data/intro_settings.tres`. The clock, the loader, the consent call,
-## the reduced switch and the log line are fields a test replaces. `step()` runs from `_process`;
-## a test calls it itself. The title and the wordmark are part of the picture, so they add no time.
+## flicker and the bar over the baked track fills with the real progress, its percentage above it
+## (P898: the shown value never runs ahead of the real one, takes at least `bar_min_fill_ms` from
+## 0 to 100 % and holds full for `bar_hold_ms`, so a fast load still shows the bar run); then the
+## menu fades in over it. The engine boot before the first frame shows the boot PNG with the empty
+## track: nothing can move then. Every number is in `data/intro_settings.tres`. The clock, the
+## loader, the consent call, the reduced switch and the log line are fields a test replaces.
+## `step()` runs from `_process`; a test calls it itself. The title and the wordmark are part of
+## the picture, so they add no time.
 
 signal finished(menu: Node)
 
@@ -53,6 +57,10 @@ var phase: Phase = Phase.DRIVE
 var picture: TextureRect
 ## The bar's fill over the track baked into the picture; a child of the picture, in its px.
 var bar_fill: ColorRect
+## The fill's percentage ("42 %") above the bar; a child of the picture, in its px.
+var bar_label: Label
+## The fill as shown, 0..1: the real `progress()` capped by the time since the first frame.
+var shown: float = 0.0
 ## One soft glow per flare point; children of the picture.
 var flares: Array[TextureRect] = []
 
@@ -65,6 +73,7 @@ var _blocker: Control = null
 var _held: Array[Resource] = []
 var _stacks: Array[MenuStack] = []
 var _failed: bool = false
+var _full_at: int = -1  ## When `shown` reached 1 (ms of the clock), or -1.
 var _menu: Control = null
 ## The picture's Cover scale and its resting place (the first frame's, the boot splash's).
 var _fit: float = 1.0
@@ -147,7 +156,19 @@ func build() -> void:
 	bar_fill.position = Vector2(settings.bar_rect.position)
 	bar_fill.size = Vector2(0.0, settings.bar_rect.size.y)
 	picture.add_child(bar_fill)
-	var parts: Array[Control] = [_bg, picture, bar_fill]
+	bar_label = Label.new()
+	var look: LabelSettings = LabelSettings.new()
+	look.font = load(settings.bar_label_font) as Font
+	look.font_size = settings.bar_label_px
+	look.font_color = settings.bar_label_color
+	bar_label.label_settings = look
+	bar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bar_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	bar_label.position = Vector2(settings.bar_label_rect.position)
+	bar_label.size = Vector2(settings.bar_label_rect.size)
+	picture.add_child(bar_label)
+	_fill_bar(0.0)  # "0 %" from the first frame.
+	var parts: Array[Control] = [_bg, picture, bar_fill, bar_label]
 	parts.append_array(flares)
 	for part: Control in parts:
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -230,12 +251,24 @@ func step() -> void:
 		return
 	if phase == Phase.DRIVE and t >= settings.max_ms:
 		_settle()
-	if not _failed and is_loaded() and (_skipped or t >= settings.min_ms):
+	shown = shown_at(progress(), t, settings.bar_min_fill_ms)
+	if shown >= 1.0 and _full_at < 0:
+		_full_at = now
+	var held: bool = _full_at >= 0 and now - _full_at >= settings.bar_hold_ms
+	if not _failed and is_loaded() and (_skipped or (held and t >= settings.min_ms)):
 		_begin_exit(now)
 		return
 	if phase == Phase.DRIVE and not reduced:
 		_drive(t)
-	_fill_bar(progress())
+	_fill_bar(shown)
+
+
+## The fill shown `t` ms after the first frame for the real progress `real`: never ahead of it,
+## and at most `t / min_fill_ms`, so 0 to 1 takes at least `min_fill_ms`.
+static func shown_at(real: float, t: int, min_fill_ms: int) -> float:
+	if min_fill_ms <= 0:
+		return real
+	return minf(real, float(t) / float(min_fill_ms))
 
 
 ## Every load and the consent are done (a failed load counts so the intro never hangs on it).
@@ -266,10 +299,11 @@ func _paths() -> Array[String]:
 
 
 ## The bar's fill over the baked track, `p` of its width, its colour from Ironward's orange to
-## Facet's cyan.
+## Facet's cyan, and its percentage (whole, rounded down, so 100 % only when full).
 func _fill_bar(p: float) -> void:
 	bar_fill.size.x = float(settings.bar_rect.size.x) * p
 	bar_fill.color = settings.bar_from_color.lerp(settings.bar_to_color, p)
+	bar_label.text = "%d %%" % floori(p * 100.0 + 0.0001)
 
 
 ## The motion at `t` ms: the picture slides `drift_ratio` of its side over `max_ms` (eased, from
@@ -339,6 +373,7 @@ func _advance_exit(now: int) -> void:
 		)
 		var fade: float = 1.0 - clampf(p / 0.4, 0.0, 1.0)
 		bar_fill.modulate.a = fade
+		bar_label.modulate.a = fade
 		for flare: TextureRect in flares:
 			flare.modulate.a *= fade
 		_menu.modulate.a = clampf((p - 0.2) / 0.8, 0.0, 1.0)
