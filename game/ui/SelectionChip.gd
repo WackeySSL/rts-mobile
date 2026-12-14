@@ -1,6 +1,8 @@
 class_name SelectionChip
 extends PanelContainer
-## One selected type: its item card, "xN" (a building: no name, the health bar under its card).
+## One selected type, on the order buttons' plate and at their height (P299, Michael 2026-12-14):
+## its item card and "xN" (a building: no name; the compact form: the count on the card), the
+## health bar a thin line under them inside the plate.
 
 var card: TextureRect = TextureRect.new()
 var label: Label = Label.new()  ## "xN" for units; empty and hidden for a building.
@@ -12,7 +14,9 @@ var shield: TextureRect = TextureRect.new()
 ## The compact form's count, on the card's bottom right (P299); `label` hides in that form.
 var badge: Label = Label.new()
 var compact: bool = false
-var line: BoxContainer = BoxContainer.new()  ## Card and text side by side; a building stacks them.
+var pad: MarginContainer = MarginContainer.new()  ## `CHIP_PAD_DP` inside the plate.
+var stack: VBoxContainer = VBoxContainer.new()  ## The picture's line above the health line.
+var line: BoxContainer = BoxContainer.new()  ## The card and the count (and seats) side by side.
 var type: StringName = &""  ## The card's type, to load it once.
 var enemy: bool = false
 
@@ -27,6 +31,7 @@ func _init() -> void:
 	card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # The picture's square, not the slot.
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # Nor stretched to the health line.
 	card.add_child(ring)
 	shield.name = "Shield"
 	shield.texture = load(CommandBar.SHIELD_ART)
@@ -57,13 +62,18 @@ func _init() -> void:
 	health.name = "Health"
 	health.show_percentage = false
 	health.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.add_child(health)
+	health.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # The plate's inner width.
 	line.add_child(text)
-	add_child(line)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(line)
+	stack.add_child(health)
+	pad.add_child(stack)
+	add_child(pad)
 
 
 ## Writes the chip for one type; an enemy building wears P115b's look (brackets, amber bar).
-## `small`: the compact form for a unit type, the count on the card and the bar under it (P299).
+## `small`: the compact form for a unit type, the count on the card (P299).
 func show_type(
 	snap: MatchSnapshot, group: CommandBar.Group, as_enemy: bool, small: bool = false
 ) -> void:
@@ -72,7 +82,6 @@ func show_type(
 	compact = units and small
 	label.visible = units and not compact
 	badge.visible = compact
-	line.vertical = not units or compact  # The health bar under the card, not beside it.
 	if compact and badge.text != text:
 		badge.text = text
 		_place_badge()
@@ -120,6 +129,13 @@ func apply_dp() -> void:
 	badge.add_theme_constant_override("outline_size", roundi(UiScale.dp(CommandBar.BADGE_EDGE_DP)))
 	_place_badge()
 	custom_minimum_size = UiScale.dp_vec(0.0, CommandBar.CHIP_H_DP)
+	var across: int = roundi(UiScale.dp(CommandBar.CHIP_PAD_DP.x))
+	var down: int = roundi(UiScale.dp(CommandBar.CHIP_PAD_DP.y))
+	for side: String in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, across)
+	for side: String in ["top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, down)
+	stack.add_theme_constant_override("separation", roundi(UiScale.dp(CommandBar.CHIP_GAP_DP)))
 	card.custom_minimum_size = UiScale.dp_vec(CommandBar.CARD_DP, CommandBar.CARD_DP)
 	var side: float = UiScale.dp(CommandBar.SHIELD_DP)
 	shield.size = Vector2(side, side)

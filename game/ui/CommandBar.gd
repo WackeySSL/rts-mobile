@@ -54,13 +54,18 @@ extends Control
 signal order_pressed(id: StringName)
 
 const GLYPH_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
-const CARD_DP: float = 40.0
-const CHIP_H_DP: float = 64.0  ## A chip's least height (and the "+N" plate's).
+## The chips and "+N" share the order buttons' plate and height (P299, Michael 2026-12-14): one
+## design and one height for the whole bar. Inside a chip: the picture and the count in a line, the
+## health bar a thin line under them, all within `CHIP_PAD_DP` of the plate's edge.
+const CARD_DP: float = 30.0
+const CHIP_H_DP: float = 48.0  ## A chip's height (and the "+N" plate's): an order button's.
+const CHIP_PAD_DP: Vector2 = Vector2(4.0, 3.0)  ## Inside the plate, across and down.
+const CHIP_GAP_DP: float = 2.0  ## Between the picture's line and the health line.
 const KEY_DP: Vector2 = Vector2(56.0, 48.0)  ## Stop and Deselect, stacked: Stop above Clear.
 const ORDER_DP: Vector2 = Vector2(56.0, 48.0)  ## An order button's least size.
 const GLYPH_DP: float = 22.0
 const ORDER_ROWS: int = 2  ## The rows of orders the bar's height holds (2 x 48 dp and a gap).
-const HEALTH_DP: Vector2 = Vector2(40.0, 6.0)
+const HEALTH_DP: Vector2 = Vector2(30.0, 3.0)  ## The chip's health: a thin line in the plate.
 const PIP_DP: float = 8.0  ## A passenger pip: a square, filled for a squad aboard, else an outline.
 const PIP_GAP_DP: float = 3.0
 const SHAKE_DP: float = 6.0  ## How far a refused Board shakes its face, and for how long a step.
@@ -79,7 +84,7 @@ const LABEL_MAX_DP: float = 140.0  ## The most a count may ask of the bar.
 const CAPTION: StringName = &"OrderWord"  ## A button's word, 14 sp (P610).
 const PLATE: StringName = &"OrderButton"  ## A button's plate: raised at rest.
 const NUMBER: StringName = &"NumberLabel"
-const CHIP: StringName = &"SelectionPanel"  ## The backdrop variation of the theme.
+const CHIP: StringName = &"OrderChip"  ## The order buttons' plate at rest, as a panel.
 const ENEMY_BAR: StringName = &"EnemyHealth"  ## The amber health bar of an enemy building.
 const FRAME: StringName = &"SelectionFrame"  ## The theme type of the brackets' and notch colours.
 ## The orders, in the bar's order: id, glyph, word, and what it is `for`: &"units" (Stop; Hold, a

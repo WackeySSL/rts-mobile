@@ -103,13 +103,16 @@ func test_the_chips_are_fitted_again_when_the_room_shrinks() -> void:
 	await await_idle_frame()
 	await await_idle_frame()
 	var after_ready: int = _shown_chips()
-	assert_int(after_ready).is_less(5)
-	assert_bool(_assert_fit("ready chip", 5)).is_true()
+	# P299: the chips are as narrow as the order plates now, so the Ready chip may leave all five
+	# room; the open drawer below must not.
+	assert_int(after_ready).is_less_equal(5)
+	_assert_fit("ready chip", 5)
 	_assert_stop_inside("ready chip")
 	(_hud("BuildSidebar") as BuildSidebar).open()  # The drawer takes more.
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_int(_shown_chips()).is_less_equal(after_ready)
+	assert_int(_shown_chips()).is_less(5)
 	assert_bool(_assert_fit("drawer", 5)).is_true()
 	_assert_stop_inside("drawer")
 	(_hud("BuildSidebar") as BuildSidebar).collapse()

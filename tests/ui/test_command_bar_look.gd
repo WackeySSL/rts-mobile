@@ -62,6 +62,41 @@ func test_every_button_wears_the_plate_and_mend_has_its_own_glyph_at_the_six_siz
 		assert_str(repair.resource_path).ends_with("icons/glyph_repair.svg")
 
 
+## One design for the whole bar (P299, Michael 2026-12-14: "de skal være ens i design højde"):
+## the selection chips and "+N" wear the order buttons' plate at rest (`OrderChip`, the very
+## stylebox of `OrderButton`'s normal state) and stand exactly as high as the order buttons, on
+## the same bottom line as Clear, at the six sizes, with a unit type and with a building.
+func test_the_chips_share_the_order_plate_and_height_at_the_six_sizes() -> void:
+	var theme: Theme = load(THEME) as Theme
+	assert_object(theme.get_stylebox(&"panel", &"OrderChip")).is_same(
+		theme.get_stylebox(&"normal", &"OrderButton")
+	)
+	assert_float(CommandBar.CHIP_H_DP).is_equal(CommandBar.ORDER_DP.y)
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(size)
+		var clear: Control = _bar.find_child("Deselect", true, false) as Control
+		var controller: PlayerController = _main.get_node("PlayerController")
+		for ids: Array in [[1], [2]]:  # The tank, then the Turbine Hall.
+			controller.selection.set_ids(PackedInt32Array(ids))
+			for _frame: int in 3:
+				await await_idle_frame()
+			var why: String = "%s %s" % [size, ids]
+			var chip: Control = _bar.find_child("Chip", true, false) as Control
+			assert_bool(chip.is_visible_in_tree()).override_failure_message(why).is_true()
+			assert_str(String(chip.theme_type_variation)).override_failure_message(why).is_equal(
+				"OrderChip"
+			)
+			var rect: Rect2 = chip.get_global_rect()
+			var key: Rect2 = clear.get_global_rect()
+			var where: String = "%s: chip %s, Clear %s" % [why, rect, key]
+			assert_float(rect.size.y).override_failure_message(where).is_equal_approx(
+				key.size.y, 1.0
+			)
+			assert_float(rect.end.y).override_failure_message(where).is_equal_approx(key.end.y, 1.0)
+		var more: Control = _bar.find_child("More", true, false) as Control
+		assert_str(String(more.theme_type_variation)).is_equal("OrderChip")
+
+
 ## The words are at least 14 sp in the theme file itself (a fresh copy: the running theme's sizes
 ## are scaled by dp, so they could not fail this).
 func test_the_words_are_at_least_14_sp_in_the_theme_file() -> void:
@@ -113,7 +148,9 @@ func _open(size: Vector2i) -> void:
 	await await_idle_frame()
 	_main = auto_free((load("res://scenes/main.tscn") as PackedScene).instantiate())
 	var runner: MatchRunner = _main.get_node("MatchRunner")
-	runner.scenario = Rig.scenario([Rig.spawn(1, "light_tank", 15, 14)] as Array[SpawnDef])
+	runner.scenario = Rig.scenario(
+		[Rig.spawn(1, "light_tank", 15, 14), Rig.spawn(1, "power_plant", 9, 9)] as Array[SpawnDef]
+	)
 	runner.paused = true
 	add_child(_main)
 	await await_idle_frame()
