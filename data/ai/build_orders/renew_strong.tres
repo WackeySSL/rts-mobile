@@ -6,6 +6,6 @@
 script = ExtResource("1_order")
 id = &"renew_strong"
 tier = 2
-; P251: the airfield right after the radar (ADR 0036 section 14), now that the AI flies raids. The engineering centre and space centre stay out until the AI can use them (P252, P295b; AI1).
+; The airfield, engineering centre and space centre are left out (AI1). AiAir (P251) can fly raids, guard and escort; the airfield returns in P251c with a credit reserve for pad repairs. The engineering and space centres wait for P252 and P295b.
 ; AI2c: the standard opening first (barracks before the factory), then the strong extras.
-steps = Array[StringName]([&"renew_power", &"renew_refinery", &"renew_barracks", &"renew_power", &"renew_factory", &"renew_refinery", &"renew_radar", &"renew_airfield", &"renew_defence", &"renew_power", &"renew_strike", &"renew_defence"])
+steps = Array[StringName]([&"renew_power", &"renew_refinery", &"renew_barracks", &"renew_power", &"renew_factory", &"renew_refinery", &"renew_radar", &"renew_defence", &"renew_power", &"renew_strike", &"renew_defence"])

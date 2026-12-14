@@ -232,7 +232,6 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 | the-computer-opponent-repair | Damage the computer's buildings | Normal and Hard repair their damaged buildings (the Headquarters free); Easy never | |
 | the-computer-opponent-wave | Beat back a wave | On Normal and Hard, a group that has lost too much pulls back home and comes again with the next wave; Hard also pulls single damaged units back and fires at your weakest unit first | |
 | the-computer-opponent-rebuild | Destroy the computer's Headquarters | On Normal and Hard it builds its own HQ vehicle, if it still has a vehicle factory and a radar, and sets up a new Headquarters where the old one stood, or close by; Easy never does | |
-| the-computer-opponent-air | Play against Normal or Hard | It builds an airfield after its radar. Its bombers raid in pairs, once they are reloaded, and go for the building with the least anti-air around it, the most valuable first; its fighters attack your aircraft near its Headquarters, and on Hard they fly with the bombers; damaged aircraft fly home to be repaired. Easy builds no aircraft | |
 
 ## Winning
 | Id | Action | Result | Teach |
