@@ -91,7 +91,10 @@ var map_size: StringName = &"medium"  ## One of the catalog's `size_ids`.
 var _progression: ProgressionScript
 var _flow: FlowScript
 var _steppers: Dictionary[StringName, MenuStepper] = {}  ## &"side", &"map", &"level".
-var _map_seed: int = 0  ## Drawn when the screen opens: the map START plays and the preview shows.
+## The player's map seed: drawn when the screen opens and by NEW MAP, and nothing else moves it. The
+## map played is the first usable one from it (`_spec`), so a size or side whose map passes over a
+## refused seed never changes the seed of the others.
+var _map_seed: int = 0
 var _spec: MapSpec = null  ## The usable spec of the current choice (null: the template's map).
 var _title: Label
 var _summary: Label
@@ -233,9 +236,10 @@ static func tiles_of(map: StringName, size_id: StringName) -> int:
 	return preset.sizes[at]
 
 
-## The map seed the screen shows (after any refused seeds were passed over).
+## The seed of the map the screen shows and START plays (after any refused seeds were passed over),
+## or the player's seed when the template's own map is played.
 func map_seed() -> int:
-	return _map_seed
+	return _spec.map_seed if _spec != null else _map_seed
 
 
 ## NEW MAP: a fresh seed from the flow (outside the sim), then the first usable one from it.
@@ -562,7 +566,8 @@ func _build_preview(parent: Control) -> void:
 
 ## The line under the picture: the map code (to show and share; entering one is a later step, ADR
 ## 0055 question 13) and NEW MAP; the code stands over the button where the pane is too narrow for
-## both, so it is never cut. Hidden while the template's own map is played.
+## both, so it is never cut. Hidden while maps are not generated (no preset, or generated skirmishes
+## off); with no usable seed in reach only the code hides, and NEW MAP stays to draw the next seed.
 func _build_code_row(parent: Control) -> void:
 	_code_row = BoxContainer.new()
 	_code_row.name = &"MapCodeRow"
@@ -589,9 +594,10 @@ func _show_preview() -> void:
 	var opponent_side: StringName = RENEW if side == FOSSIL else FOSSIL
 	var path: String = catalog.scenario_path(map_id, side, opponent_side)
 	_spec = usable_spec(catalog, map_id, side, _map_seed, size_tiles())
-	if _spec != null:
-		_map_seed = _spec.map_seed
-	_code_row.visible = _spec != null
+	# The line stands while maps are generated, so NEW MAP can leave a run of refused seeds; the
+	# code only while there is a generated map to name.
+	_code_row.visible = spec_for(map_id, _map_seed, size_tiles()) != null
+	_code.visible = _spec != null
 	_code.text = MapCode.encode(_spec) if _spec != null else ""
 	_new_map.disabled = _starting
 	var texture: ImageTexture = (

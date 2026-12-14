@@ -114,12 +114,14 @@ func test_each_stepper_shows_its_choice_and_the_summary_follows_it() -> void:
 	assert_str(steppers[&"side"].name_label.text).is_equal("IRONWARD")
 	assert_str(steppers[&"map"].name_label.text).is_equal("OPEN PLAINS")
 	assert_str(steppers[&"level"].name_label.text).is_equal("NORMAL")
-	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · MEDIUM · NORMAL")
+	assert_str(_screen._summary.text).is_equal(
+		"IRONWARD\u00a0· OPEN PLAINS\u00a0· MEDIUM\u00a0· NORMAL"
+	)
 	steppers[&"side"].next.pressed.emit()
 	steppers[&"level"].prev.pressed.emit()
 	assert_str(steppers[&"side"].name_label.text).is_equal("FACET")
 	assert_str(steppers[&"level"].name_label.text).is_equal("EASY")
-	assert_str(_screen._summary.text).is_equal("FACET · OPEN PLAINS · MEDIUM · EASY")
+	assert_str(_screen._summary.text).is_equal("FACET\u00a0· OPEN PLAINS\u00a0· MEDIUM\u00a0· EASY")
 	# An open value shows no lock row; only the stepper's own words are lit.
 	for stepper: MenuStepper in steppers.values():
 		assert_bool(stepper.is_locked()).is_false()

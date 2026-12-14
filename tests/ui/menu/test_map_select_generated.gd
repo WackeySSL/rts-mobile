@@ -111,7 +111,9 @@ func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> v
 	assert_str(picker.choice_buttons[&"medium"].text).is_equal("MEDIUM")
 	assert_object(picker._arts[&"kestrel_flats"].texture).is_not_same(picture)
 	assert_int(_screen.map_spec().size).is_equal(64)
-	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · LARGE · NORMAL")
+	assert_str(_screen._summary.text).is_equal(
+		"IRONWARD\u00a0· OPEN PLAINS\u00a0· LARGE\u00a0· NORMAL"
+	)
 	picker.choice_buttons[&"medium"].pressed.emit()
 	assert_int(_screen.map_spec().size).is_equal(56)
 	assert_int(_screen.map_spec().map_seed).is_equal(31)  # The size keeps the seed.
@@ -159,7 +161,7 @@ func test_the_size_words_come_from_the_presets_sizes() -> void:
 	assert_int(MapSelect.tiles_of(&"no_such_landscape", &"small")).is_equal(0)
 
 
-func test_a_template_that_makes_no_map_plays_its_own_map_with_no_code() -> void:
+func test_a_template_that_makes_no_map_plays_its_own_map_and_new_map_stays() -> void:
 	var template: ScenarioDef = (load(KESTREL) as ScenarioDef).duplicate() as ScenarioDef
 	template.local_player = 3  # No third start: `GeneratedMatch.scenario_for` refuses it.
 	assert_int(ResourceSaver.save(template, BAD_TEMPLATE)).is_equal(OK)
@@ -183,11 +185,38 @@ func test_a_template_that_makes_no_map_plays_its_own_map_with_no_code() -> void:
 	assert_object(MapSelect.usable_spec(catalog, &"kestrel_flats", &"fossil", 31)).is_null()
 	await _open(UiProfiles.all()[&"desktop"], catalog)
 	assert_object(_screen.map_spec()).is_null()
-	assert_bool(_screen._code_row.visible).is_false()
-	assert_str(_screen._summary.text).is_equal("IRONWARD · OPEN PLAINS · NORMAL")
+	# The code hides; NEW MAP stays, so the player can draw the next seed (lead review, item 4).
+	assert_bool(_screen._code_row.visible).is_true()
+	assert_bool(_screen._code.visible).is_false()
+	assert_bool(_screen._new_map.visible).is_true()
+	_screen._new_map.pressed.emit()
+	assert_int(_screen.map_seed()).is_equal(7)
+	assert_object(_screen.map_spec()).is_null()
+	assert_str(_screen._summary.text).is_equal("IRONWARD\u00a0· OPEN PLAINS\u00a0· NORMAL")
 	var setup: MatchSetup = _screen.build_setup()
 	assert_object(setup.map_spec).is_null()
 	assert_str(setup.scenario_path).is_equal(BAD_TEMPLATE)
+
+
+## Lead review item 3: a refused seed at one size moves only that size's map; the player's seed
+## stays, so going back shows the map it showed before. The refusal is planted in the picture's
+## cache, the check the screen asks (`MapPreview.makes_map`).
+func test_a_refused_seed_at_one_size_leaves_the_others_on_the_players_seed() -> void:
+	MapPreview.forget()
+	await _open(UiProfiles.all()[&"desktop"])
+	assert_int(_screen.map_spec().map_seed).is_equal(31)
+	var large: MapSpec = MapGen.spec_for(31, &"kestrel_flats", 64)
+	MapPreview._refused["%s@%s" % [MapCode.encode(large), KESTREL]] = true
+	_screen.map_size = &"large"
+	_screen._refresh()
+	assert_int(_screen.map_spec().size).is_equal(64)
+	assert_int(_screen.map_spec().map_seed).is_equal(32)  # 31 is refused at LARGE.
+	assert_int(_screen.map_seed()).is_equal(32)
+	assert_str(_screen._code.text).is_equal(MapCode.encode(_screen.map_spec()))
+	_screen.map_size = &"medium"
+	_screen._refresh()
+	assert_int(_screen.map_spec().map_seed).is_equal(31)  # Back on the player's seed.
+	MapPreview.forget()
 
 
 func test_with_generated_maps_off_there_is_no_code_row() -> void:
@@ -212,8 +241,6 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 		UiProfiles.all(), UiProfiles.portrait(), UiProfiles.smallest_phone()
 	]:
 		for profile_name: StringName in group:
-			if profile_name == &"web_phone_small":
-				continue  # Its own row (lead, 2026-12-14): the right pane was over before P698.
 			profiles.append(group[profile_name])
 			names.append(profile_name)
 	for index: int in profiles.size():
@@ -222,9 +249,12 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 		var label: String = str(profile.window_size)
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
 		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
-		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
-			TOLERANCE_PX
-		)
+		# web_phone_small's right pane was taller than its room before P698 (the lead's own row,
+		# 2026-12-14): its scroll is that row's; the code line is checked there all the same.
+		if names[index] != &"web_phone_small":
+			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+				TOLERANCE_PX
+			)
 		var button: Rect2 = _screen._new_map.get_global_rect()
 		assert_float(button.size.y).override_failure_message(label).is_greater_equal(
 			UiScale.dp(48.0) - TOLERANCE_PX

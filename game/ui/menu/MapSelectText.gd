@@ -50,8 +50,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	HELP_SIDE: "Select side",
 	HELP_MAP: "Select map",
 	HELP_LEVEL: "Select level",
-	SUMMARY: "%s · %s · %s",
-	SUMMARY_SIZED: "%s · %s · %s · %s",
+	# A no-break space before each "·", so a wrapped line never starts with the dot.
+	SUMMARY: "%s\u00a0· %s\u00a0· %s",
+	SUMMARY_SIZED: "%s\u00a0· %s\u00a0· %s\u00a0· %s",
 	CAP_SIZE: "SIZE",
 	SIZE_SMALL: "SMALL",
 	SIZE_MEDIUM: "MEDIUM",

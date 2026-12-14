@@ -91,6 +91,8 @@ static func makes_map(path: String, spec: MapSpec) -> bool:
 	var code: String = MapCode.encode(spec) if spec != null else ""
 	if code.is_empty() or not ResourceLoader.exists(path):
 		return false
+	if _refused.has("%s@%s" % [code, path]):
+		return false
 	texture_for_spec(path, spec)
 	return _textures.has("%s@%s" % [code, path])
 

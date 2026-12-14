@@ -202,6 +202,7 @@ func _build_choices() -> void:
 	_line.add_child(_title)
 	_choices = HBoxContainer.new()
 	_choices.name = &"Choices"
+	_choices.set_meta(&"menu_tabs", true)  # Like a tab bar: on every page, and the fit guard walks it.
 	_choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_line.add_child(_choices)
 	if choices_caption != "":

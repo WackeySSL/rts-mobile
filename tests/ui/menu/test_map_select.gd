@@ -153,7 +153,9 @@ func test_locks_follow_the_rank() -> void:
 	_press_next(&"map")
 	assert_str(String(_screen.map_id)).is_equal("map_2")
 	assert_bool(_steppers(&"map").is_locked()).is_false()
-	assert_str(_screen._summary.text).is_equal("FACET · RIVER VALLEY · MEDIUM · NORMAL")
+	assert_str(_screen._summary.text).is_equal(
+		"FACET\u00a0· RIVER VALLEY\u00a0· MEDIUM\u00a0· NORMAL"
+	)
 
 
 func test_a_locked_start_sends_nothing() -> void:
