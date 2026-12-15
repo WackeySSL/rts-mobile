@@ -19,17 +19,26 @@ func _listen(tick: int) -> void:
 func test_the_longest_frame_is_split_into_its_parts_and_what_lies_outside_the_window() -> void:
 	var x: PerfExtras = PerfExtras.new()
 	x.note_think(7, 2.0)
-	x.note_frame(16667, 9000, 2000, 1000)
+	x.note_frame(16667, 9000, 2000, 1000, true)
 	x.note_think(8, 0.0)
-	x.note_frame(54000, 12000, 3000, 2500)  # The longest: 39 ms of it outside the work window.
-	x.note_frame(20000, 15000, 3000, 0)
+	x.note_frame(54000, 12000, 3000, 2500, true)  # The longest: 39 ms outside the work window.
+	x.note_frame(20000, 15000, 3000, 0, true)
 	var s: Dictionary = x.summary()
 	assert_float(s["frame_max_process_ms"]).is_equal_approx(12.0, 0.0001)
 	assert_float(s["frame_max_render_ms"]).is_equal_approx(3.0, 0.0001)
 	assert_float(s["frame_max_outside_ms"]).is_equal_approx(39.0, 0.0001)
 	assert_float(s["frame_max_handlers_ms"]).is_equal_approx(2.5, 0.0001)
-	assert_float(s["frame_max_think_ms"]).is_equal_approx(0.0, 0.0001)  # The last tick's think.
+	assert_float(s["frame_max_think_ms"]).is_equal_approx(0.0, 0.0001)  # That frame's tick had none.
 	assert_bool(s.has("tick_handler_p95_ms")).is_false()  # No probes, no key.
+
+
+func test_the_longest_frame_without_a_tick_reports_no_think_not_an_old_one() -> void:
+	var x: PerfExtras = PerfExtras.new()
+	x.note_think(7, 53.0)  # An earlier tick's think.
+	x.note_frame(54000, 12000, 3000, 0, false)  # The longest frame published nothing.
+	assert_float(x.summary()["frame_max_think_ms"]).is_equal(-1.0)
+	x.note_frame(60000, 12000, 3000, 900, true)  # A longer one with a tick: its tick's think.
+	assert_float(x.summary()["frame_max_think_ms"]).is_equal_approx(53.0, 0.0001)
 
 
 func test_the_tick_of_the_longest_think_is_kept_and_a_reset_clears_it() -> void:
@@ -49,7 +58,7 @@ func test_the_tick_of_the_longest_think_is_kept_and_a_reset_clears_it() -> void:
 	assert_int(x.summary()["ai_wait_max_tick"]).is_equal(-1)
 
 
-func test_each_probe_has_its_p95_over_the_publish_frames_only() -> void:
+func test_each_probe_has_its_p95_over_the_heavy_publish_frames_only() -> void:
 	var x: PerfExtras = PerfExtras.new()
 	var a: HandlerProbe = HandlerProbe.new(_listen, "A")
 	var b: HandlerProbe = HandlerProbe.new(_listen, "B")
@@ -59,6 +68,9 @@ func test_each_probe_has_its_p95_over_the_publish_frames_only() -> void:
 		a.usec += 1000  # A: 1 ms in every frame, publish or not.
 		b.usec += 4000 if frame % 4 == 0 else 0  # B works on the publish frames (every fourth).
 		x.end_frame(frame % 4 == 0)
+	x.begin_frame()  # A light publish frame (too few rigs): a slow handler there is left out.
+	b.usec += 90000
+	x.end_frame(false)
 	var by_name: Dictionary = x.summary()["tick_handler_p95_ms"]
 	assert_float(by_name["A"]).is_equal_approx(1.0, 0.0001)
 	assert_float(by_name["B"]).is_equal_approx(4.0, 0.0001)
@@ -105,7 +117,7 @@ func test_attach_keeps_the_order_and_the_flags_and_calls_through() -> void:
 func test_probes_add_keys_and_move_no_old_key_and_no_verdict() -> void:
 	var plain: PerfHud = auto_free(Rig.hud())
 	var probed: PerfHud = auto_free(Rig.hud())
-	probed.set_probes([HandlerProbe.new(_listen, "Layer")] as Array[HandlerProbe])
+	probed.add_probes([HandlerProbe.new(_listen, "Layer")] as Array[HandlerProbe])
 	for hud: PerfHud in [plain, probed]:
 		for i: int in 120:
 			hud.record_frame(16667, 4000, 1000, 10, 150, i % 4 == 0, 25, -1)
@@ -115,6 +127,38 @@ func test_probes_add_keys_and_move_no_old_key_and_no_verdict() -> void:
 		assert_that(b[key]).override_failure_message(key).is_equal(a[key])
 	for key: String in b:
 		if not a.has(key):
-			assert_str(key).is_equal("tick_handler_p95_ms")
+			assert_bool(key.begins_with("tick_handler")).is_true()
 	assert_array(b["verdicts"]).is_equal(a["verdicts"])
 	assert_bool(b["gate_pass"]).is_equal(a["gate_pass"])
+
+
+class Doomed:
+	extends Node
+
+	func on_tick(_tick: int) -> void:
+		pass
+
+
+func test_a_freed_handler_leaves_the_signal_and_a_second_attach_wraps_only_new_ones() -> void:
+	var emitter: Node = auto_free(Node.new())
+	emitter.add_user_signal("ticked", [{"name": "tick", "type": TYPE_INT}])
+	var doomed: Doomed = Doomed.new()
+	var steady: Doomed = auto_free(Doomed.new())
+	emitter.connect("ticked", doomed.on_tick)
+	emitter.connect("ticked", steady.on_tick)
+	var ticked: Signal = Signal(emitter, "ticked")
+	var kept: Array[HandlerProbe] = HandlerProbe.attach(ticked)  # The owner keeps them alive.
+	assert_int(kept.size()).is_equal(2)
+	assert_int(HandlerProbe.attach(ticked).size()).is_equal(0)  # Nothing new, nothing wrapped.
+	assert_int(HandlerProbe.unprobed(ticked)).is_equal(0)
+	var late: Doomed = auto_free(Doomed.new())  # Connected after: it runs unprobed, and is counted.
+	emitter.connect("ticked", late.on_tick)
+	assert_int(HandlerProbe.unprobed(ticked)).is_equal(1)
+	var more: Array[HandlerProbe] = HandlerProbe.attach(ticked)
+	assert_int(more.size()).is_equal(1)  # Only the late one.
+	kept.append_array(more)
+	assert_int(HandlerProbe.unprobed(ticked)).is_equal(0)
+	doomed.free()  # Its node goes: the probe must not call it, and leaves the signal.
+	emitter.emit_signal("ticked", 1)
+	assert_int(emitter.get_signal_connection_list("ticked").size()).is_equal(2)
+	assert_int(kept.size()).is_equal(3)

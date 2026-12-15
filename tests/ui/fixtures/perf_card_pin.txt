@@ -37,7 +37,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 (-1: no tick in it) | longest think at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -305,7 +305,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 40.0 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 36.0 | think of that tick 0.0 | longest think at tick -1
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 36.0 | think of that tick -1.0 (-1: no tick in it) | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -374,7 +374,7 @@ GATE: FAIL
   "frame_max_outside_ms": 36.0,
   "frame_max_process_ms": 3.0,
   "frame_max_render_ms": 1.0,
-  "frame_max_think_ms": 0.0,
+  "frame_max_think_ms": -1.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -576,7 +576,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 (-1: no tick in it) | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -843,7 +843,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 (-1: no tick in it) | longest think at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -1113,7 +1113,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 (-1: no tick in it) | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -1381,7 +1381,7 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
-longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick 450
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 (-1: no tick in it) | longest think at tick 450
 GATE: PASS
 {
   "ai_think_max_ms": 2.5,

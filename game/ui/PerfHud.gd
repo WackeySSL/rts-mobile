@@ -287,9 +287,9 @@ func _process(_delta: float) -> void:
 	_ref_usec = _work_start_usec - began
 
 
-## The perf arena puts timing probes on the `ticked` handlers and hands them over here (row 211).
-func set_probes(probes: Array[HandlerProbe]) -> void:
-	_x.probes = probes
+## The perf arena puts timing probes on the `ticked` handlers and hands the new ones over (row 211).
+func add_probes(probes: Array[HandlerProbe]) -> void:
+	_x.probes.append_array(probes)
 
 
 ## A new run: every sample cleared, the rates read again, the card hidden and the runner (which the
@@ -396,7 +396,8 @@ func record_frame(
 	_col(&"rowchg").append(int(rows_changed))
 	_col(&"handlers").append(tick_usec.x / 1000.0)
 	_col(&"runner").append(tick_usec.y / 1000.0)
-	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x)
+	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x, published)
+	_x.end_frame(published and drawn_rigs >= _heavy_rigs())
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)
@@ -719,6 +720,8 @@ func summary() -> Dictionary:
 		"finished": _finished,
 	}
 	out.merge(_x.summary())
+	if not _x.probes.is_empty():
+		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
 	var lines: Array[String] = _card.verdicts(out)
 	out["verdicts"] = lines
 	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.failed)
@@ -814,7 +817,6 @@ func _on_post_draw() -> void:
 		_rows_changed,
 		_tick_usec()
 	)
-	_x.end_frame(_published)
 	_interval_usec = -1
 
 
@@ -879,11 +881,16 @@ func _col(name: StringName) -> PackedFloat64Array:
 ## The frames to judge, as rows of the frame columns: those of the heavy window (at least
 ## `heavy_rigs` rigs, `air_heavy_rigs` there) or all, and those that published (1), did not (0) or
 ## either.
+## The rigs a frame needs to be in the heavy window.
+func _heavy_rigs() -> int:
+	return gate.air_heavy_rigs if arena_kind == ARENA_AIR else gate.heavy_rigs
+
+
 func _rows(heavy: bool, published: int) -> PackedInt32Array:
 	var rows: PackedInt32Array = PackedInt32Array()
 	var rigs: PackedFloat64Array = _col(&"rigs")
 	var flags: PackedFloat64Array = _col(&"published")
-	var heavy_rigs: int = gate.air_heavy_rigs if arena_kind == ARENA_AIR else gate.heavy_rigs
+	var heavy_rigs: int = _heavy_rigs()
 	for i: int in rigs.size():
 		if (not heavy or rigs[i] >= heavy_rigs) and (published < 0 or flags[i] == published):
 			rows.append(i)

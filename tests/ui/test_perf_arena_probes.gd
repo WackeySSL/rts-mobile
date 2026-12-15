@@ -31,6 +31,21 @@ func test_every_handler_of_ticked_has_a_probe_and_the_card_has_a_line_per_run() 
 	runner.run_ticks(2)  # Both ticks went through every probe.
 	var line_has_handlers: bool = false
 	for line: String in _arena.hud.card_lines():
-		line_has_handlers = line_has_handlers or line.begins_with("handlers p95 ms: ")
+		line_has_handlers = line_has_handlers or line.begins_with("handlers p95 ms")
 	assert_bool(line_has_handlers).is_true()
 	assert_bool(_arena.hud.summary().has("tick_handler_p95_ms")).is_true()
+
+
+func test_a_handler_connected_later_is_probed_when_the_next_run_begins() -> void:
+	_arena = Rig.open(self, _calls)
+	var runner: MatchRunner = _arena.runner
+	runner.ticked.connect(_late_tick)
+	assert_int(HandlerProbe.unprobed(runner.ticked)).is_equal(1)
+	_arena.hud.run_again()  # `before_restart` probes what was connected since.
+	assert_int(HandlerProbe.unprobed(runner.ticked)).is_equal(0)
+	for connection: Dictionary in runner.ticked.get_connections():
+		assert_bool((connection["callable"] as Callable).get_object() is HandlerProbe).is_true()
+
+
+func _late_tick(_tick: int) -> void:
+	pass

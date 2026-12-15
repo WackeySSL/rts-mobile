@@ -209,7 +209,7 @@ func card_lines() -> PackedStringArray:
 	)
 	lines.append(_frame_max_line(s))
 	if s.has("tick_handler_p95_ms"):
-		lines.append(_handlers_line(s["tick_handler_p95_ms"]))
+		lines.append(_handlers_line(s["tick_handler_p95_ms"], s["tick_handlers_unprobed"]))
 	lines.append("GATE: %s" % (PASS if s["gate_pass"] else FAIL))
 	return lines
 
@@ -221,7 +221,7 @@ func _frame_max_line(s: Dictionary) -> String:
 	return (
 		(
 			"longest frame parts ms: process %.1f (handlers %.1f), render %.1f, outside %.1f | "
-			+ "think of that tick %.1f | longest think at tick %d"
+			+ "think of that tick %.1f (-1: no tick in it) | longest think at tick %d"
 		)
 		% [
 			s["frame_max_process_ms"],
@@ -235,11 +235,11 @@ func _frame_max_line(s: Dictionary) -> String:
 
 
 ## The perf arena's p95 of each `ticked` handler over the publish frames, ms.
-func _handlers_line(by_name: Dictionary) -> String:
+func _handlers_line(by_name: Dictionary, unprobed: int) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for label: String in by_name:
 		parts.append("%s %.2f" % [label, by_name[label]])
-	return "handlers p95 ms: " + ", ".join(parts)
+	return "handlers p95 ms (heavy publish frames): %s | unprobed %d" % [", ".join(parts), unprobed]
 
 
 ## ADR 0013 section 3's line: the implementation that runs, for the library its build and phases,

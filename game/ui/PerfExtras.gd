@@ -8,7 +8,7 @@ extends RefCounted
 var probes: Array[HandlerProbe] = []  ## Set by the perf arena; empty elsewhere (no keys then).
 var _frame_max_usec: int = -1
 ## The longest frame's process, render, handlers and think, us.
-var _frame_max: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
+var _frame_max: PackedInt64Array = PackedInt64Array([0, 0, 0, -1])
 var _think_ms: float = 0.0  ## The think collected with the last published tick, 0 for none.
 var _think_max_ms: float = 0.0
 var _think_max_tick: int = -1
@@ -21,6 +21,7 @@ var _flat: PackedFloat64Array = PackedFloat64Array()  ## Per publish frame, a ro
 func reset() -> void:
 	_frame_max_usec = -1
 	_frame_max.fill(0)
+	_frame_max[3] = -1
 	_think_ms = 0.0
 	_think_max_ms = 0.0
 	_think_max_tick = -1
@@ -37,20 +38,23 @@ func begin_frame() -> void:
 		_base[index] = probes[index].usec
 
 
-## A recorded frame: kept when it is the longest so far, with its parts and the think of the last
-## tick (`handlers_usec` the frame's `ticked` time).
-func note_frame(interval: int, process: int, render: int, handlers_usec: int) -> void:
+## A recorded frame: kept when it is the longest so far, with its parts and, when a tick published
+## in it, that tick's think (-1 for no tick in the frame); `handlers_usec` is its `ticked` time.
+func note_frame(
+	interval: int, process: int, render: int, handlers_usec: int, published: bool
+) -> void:
 	if interval > _frame_max_usec:
 		_frame_max_usec = interval
 		_frame_max[0] = process
 		_frame_max[1] = render
 		_frame_max[2] = handlers_usec
-		_frame_max[3] = roundi(_think_ms * 1000.0)
+		_frame_max[3] = roundi(_think_ms * 1000.0) if published else -1
 
 
-## The end of a recorded frame: on a publish frame each probe's time in it.
-func end_frame(published: bool) -> void:
-	if not published or _base.size() != probes.size():
+## The end of a recorded frame: on a heavy publish frame (the window the gate judges) each probe's
+## time in it.
+func end_frame(heavy_publish: bool) -> void:
+	if not heavy_publish or _base.size() != probes.size():
 		return
 	for index: int in probes.size():
 		_flat.append((probes[index].usec - _base[index]) / 1000.0)
@@ -79,7 +83,7 @@ func summary() -> Dictionary:
 		# What the interval holds beyond the work window: the draw, the driver, the wait.
 		"frame_max_outside_ms": maxf(_frame_max_usec - _frame_max[0] - _frame_max[1], 0) / 1000.0,
 		"frame_max_handlers_ms": _frame_max[2] / 1000.0,
-		"frame_max_think_ms": _frame_max[3] / 1000.0 if _frame_max_usec >= 0 else -1.0,
+		"frame_max_think_ms": -1.0 if _frame_max[3] < 0 else _frame_max[3] / 1000.0,
 		"ai_think_max_tick": _think_max_tick,
 		"ai_wait_max_tick": _wait_max_tick,
 	}
