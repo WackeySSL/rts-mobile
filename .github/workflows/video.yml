@@ -1,0 +1,156 @@
+name: Video
+
+# The promo and store video render (plan row V2, ADR 0058 section 6): the capture director plays a demo script
+# under Godot's Movie Maker on xvfb (scripts/capture-video.sh), and scripts/make-video.sh adds the music, normalises
+# the loudness and encodes an H.264 MP4 per shape. The MP4s are uploaded as an artifact, never committed. Started by
+# hand only: never on a push or a pull request, and never a required check.
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: "Demo script under tools/capture/demos/ (its file name without .tres)"
+        type: string
+        default: "push_short"
+      shapes:
+        description: "Shapes to render, comma-separated: wide, tall, square"
+        type: string
+        default: "wide"
+      seconds:
+        description: "Stop after this many seconds (empty: the demo's end)"
+        type: string
+        default: ""
+      music:
+        description: "Music under the clip: a file under assets/audio/music/, or none"
+        type: string
+        default: "menu_theme.ogg"
+
+permissions: {}
+
+concurrency:
+  group: video-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_VERSION: "4.7.2"
+  SCONS_VERSION: "4.9.1"
+  SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Checked before anything is installed, so a bad input fails at once. The values reach the scripts only
+      # through env, never through the shell text.
+      - name: Read the inputs
+        id: inputs
+        env:
+          DEMO: ${{ inputs.demo }}
+          SHAPES: ${{ inputs.shapes }}
+          SECONDS_IN: ${{ inputs.seconds }}
+          MUSIC: ${{ inputs.music }}
+        run: |
+          [[ "$DEMO" =~ ^[a-z0-9_]+$ ]] && [ -f "tools/capture/demos/$DEMO.tres" ] ||
+            { echo "::error::no demo tools/capture/demos/$DEMO.tres"; exit 1; }
+          [[ "$SHAPES" =~ ^(wide|tall|square)(,(wide|tall|square))*$ ]] ||
+            { echo "::error::shapes must be wide, tall or square, comma-separated"; exit 1; }
+          [ -z "$SECONDS_IN" ] || [[ "$SECONDS_IN" =~ ^[1-9][0-9]{0,3}$ ]] ||
+            { echo "::error::seconds must be empty or a positive whole number"; exit 1; }
+          if [ "$MUSIC" = none ]; then
+            music=none
+          else
+            [[ "$MUSIC" =~ ^[a-z0-9_/]+\.ogg$ ]] && [ -f "assets/audio/music/$MUSIC" ] ||
+              { echo "::error::no music assets/audio/music/$MUSIC"; exit 1; }
+            music="assets/audio/music/$MUSIC"
+          fi
+          {
+            echo "demo=res://tools/capture/demos/$DEMO.tres"
+            echo "name=$DEMO"
+            echo "shapes=${SHAPES//,/ }"
+            echo "seconds=$SECONDS_IN"
+            echo "music=$music"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install xvfb, Mesa's software GL and ffmpeg
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
+        run: bash scripts/ci/apt-install.sh xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg
+
+      - name: Install the native toolchain (SCons, binutils)
+        timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
+        run: |
+          pipx install "scons==${SCONS_VERSION}"
+          bash scripts/ci/apt-install.sh binutils
+
+      - name: Read the native cache key
+        id: native-key
+        run: echo "key=$(bash scripts/build-native.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+
+      # Restore only: ci.yml's checks job and tests shards save this key on every push to main.
+      - name: Restore godot-cpp and the SCons object cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/godot-cpp
+            ${{ env.SCONS_CACHE }}
+          key: ${{ steps.native-key.outputs.key }}
+
+      - name: Build the library (build-native.sh)
+        run: bash scripts/build-native.sh
+
+      - name: Restore the Godot editor and web export templates
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/opt/godot-${{ env.GODOT_VERSION }}
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-web-${{ hashFiles('scripts/ci/install-godot.sh', 'scripts/ci/remote_zip.py') }}
+
+      - name: Install Godot (editor + web no-threads templates only)
+        run: bash scripts/ci/install-godot.sh
+
+      - name: Import the project
+        run: |
+          bash scripts/seed-extension-list.sh >/dev/null
+          godot --headless --path . --import >/dev/null 2>&1
+
+      - name: Capture and encode each shape (capture-video.sh, make-video.sh)
+        env:
+          DEMO: ${{ steps.inputs.outputs.demo }}
+          NAME: ${{ steps.inputs.outputs.name }}
+          SHAPES: ${{ steps.inputs.outputs.shapes }}
+          SECONDS_IN: ${{ steps.inputs.outputs.seconds }}
+          MUSIC: ${{ steps.inputs.outputs.music }}
+        run: |
+          limit=()
+          [ -z "$SECONDS_IN" ] || limit=(--seconds "$SECONDS_IN")
+          for shape in $SHAPES; do
+            bash scripts/capture-video.sh --demo "$DEMO" --shape "$shape" "${limit[@]}" \
+              --out "build/video/clips/${NAME}_${shape}.avi"
+            bash scripts/make-video.sh --shape "$shape" --music "$MUSIC" \
+              --out "build/video/${NAME}_${shape}.mp4" "build/video/clips/${NAME}_${shape}.avi"
+          done
+          {
+            echo "### Video: $NAME"
+            echo
+            for file in build/video/*.mp4; do
+              echo "- $(basename "$file"): $(du -h "$file" | cut -f1)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the videos
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: video-${{ steps.inputs.outputs.name }}-${{ github.sha }}
+          path: build/video/*.mp4
+          if-no-files-found: error
+          retention-days: 30
