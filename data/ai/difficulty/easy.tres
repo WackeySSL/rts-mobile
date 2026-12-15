@@ -65,6 +65,7 @@ walk_after_refinery = 1
 dock_cut_max = 20
 exit_guard = 1
 exit_guard_producers = 1
+exit_guard_pockets = 200
 ; P251: Easy builds no aircraft (tier 0 has no air weights), so no air army.
 raid_size = 0
 raid_aa_radius_tiles = 0
