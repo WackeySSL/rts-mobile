@@ -50,6 +50,9 @@ extends Resource
 @export var counter_percent: int = 30
 ## Whether the level builds and fires its side's superweapon (0 or 1).
 @export var uses_strike: int = 1
+## Whether the level fires the map sweep of its space centre (0 or 1; ADR 0062 section 8, plan row
+## P848). 0 by default, so the `perf_ai` frozen files play as before.
+@export var uses_sweep: int = 0
 ## Building repair (ADR 0037 section 4, plan row P274): `AiEconomy` switches a building's `MEND` on
 ## when its hp is under `mend_below_percent` percent of the maximum (0 = never, the script default,
 ## so the `perf_ai` frozen files play as before; 100 = any damage) while the credits left after the
