@@ -159,6 +159,12 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   kit fallbacks; generation at most 150 ms typical and 400 ms worst on the reference phone (CI's
   report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
   sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
+  - Status 2026-12-15 (P699): met: every skirmish map generated in three types and three sizes
+    (P698, P698c, P698d), transpose-symmetric and validated, the spec in replays, resumes and map
+    codes, draw calls 18 / 19 / 25. Open: the "0 kit fallbacks" number (the latest sweep has 0
+    problems but 3,759 ground-edge fallbacks over 1,800 maps; waits on Michael), the generated
+    balance sweep on `main` (dispatched), and the phone card's generation time and relief budgets.
+    Details: the plan's "P699 close-out"
 - [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
   Michael's look check per row
@@ -254,7 +260,7 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
 - [ ] `release.yml` (workflow_dispatch with a version input) tags `main` and calls the Android and iOS workflows as reusable workflows
 - [ ] `ios-testflight.yml` with the iOS AdMob plugin and an App Store Connect API key
 - [ ] Trademark search for the name (ADR 0006), the logo and every chosen faction, unit, building and upgrade name (ADR 0006's 2026-10-26 note, ADR 0032, ADR 0036 §16, ADR 0037 §14; "Zenith" first), and the missions' names (ADR 0056 §19: the chapter names "The Treadline" and "Still Air", the twelve mission titles, the commanders Ada Ferrow and Teo Saarel, the mission-only Line Crew, Pump Crew, Bore Rig and Pump Head); English store texts and screenshots in `docs/store/`
-- [ ] New splash with key art and a real loading bar (ADR 0058 §2: the key art under Cover as the boot splash and the menu's backdrop)
+- [x] New splash with key art and a real loading bar (ADR 0058 §2: the key art under Cover as the boot splash and the menu's backdrop) (2026-12-15: SP1 #811 the menu backdrop, SP2a #833 and SP2b #852 the boot splash under Cover and IntroPlayer v2, approved by Michael 2026-11-30, SP3 #873, B15 #871, P898 #1192 the visible bar on the real progress with its percentage)
 - [ ] Intro on first launch, skippable, with a replay (ADR 0058 §3: still pictures with pan and zoom under the menu track, no AI video, no voice)
 - [ ] Play promo video linked (ADR 0058 §6: at least 80 % real gameplay, gameplay within the first 10 s; the URL in Play, plan row V5)
 - [ ] Gate: live on Google Play and an approved TestFlight build

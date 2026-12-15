@@ -16,7 +16,9 @@ extends Node
 ## camera follows the keys at the tick plus the runner's alpha, and the run quits after `end_tick`.
 ## `--shape=wide|tall` overrides the script's shape (the zooms and the expected frame size).
 ## Row V1: the script's orders are played by a DemoPlayer, and its cards are drawn as lower thirds
-## (a scrim, an accent bar, the title in Roboto Condensed and the line in Inter).
+## (a scrim, an accent bar, the title in Roboto Condensed and the line in Inter). Row V3: the
+## script's video cards (the wordmark, the title, the tagline, the end card, the captions) are drawn
+## by a CardLayer above them.
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const DEMO_ARG: String = "--demo="
@@ -47,6 +49,7 @@ var _wait: int = 0
 var _player: DemoPlayer
 var _overlay: CanvasLayer
 var _shown: Array[DemoCard] = []
+var _video_cards: CardLayer
 
 
 func _ready() -> void:
@@ -80,6 +83,8 @@ func _ready() -> void:
 	_overlay = CanvasLayer.new()
 	_overlay.layer = 50
 	add_child(_overlay)
+	_video_cards = CardLayer.new()
+	add_child(_video_cards)
 	_aim(0.0)
 	_show_cards(0)
 
@@ -206,6 +211,7 @@ func _fail(message: String) -> void:
 
 ## Draws the cards of `tick` when they differ from the ones shown.
 func _show_cards(tick: int) -> void:
+	_video_cards.show_at(demo.video_cards, tick, get_viewport().get_visible_rect().size)
 	var due: Array[DemoCard] = demo.cards_at(tick)
 	if due == _shown:
 		return

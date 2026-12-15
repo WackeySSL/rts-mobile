@@ -241,9 +241,11 @@ const GHOST_ARRAYS: Array[StringName] = [
 ]
 ## State that follows from the hashed state (ADR 0016), rebuilt when `rows_version` moves and in
 ## no hash section: the power totals per player; the ascending rows of buildings, harvesters,
-## aircraft and airfields, the airfields' cached pad points and `Air.run`'s per-aircraft field
-## (P893f); and, from ADR 0061 section 2, `ore_kind`: derived once at load from `ore_cell`, the
-## tick-0 rows, the registered factions and `type_harvest_kind`, all of them already in a hash.
+## aircraft and airfields and the airfields' cached pad points (P893f); `air_field`, which is not
+## derived but `Air.run`'s per-tick scratch, rewritten before every read (kept here, unhashed and
+## uncopied like the lists it indexes); and, from ADR 0061 section 2, `ore_kind`: derived once at
+## load from `ore_cell`, the tick-0 rows, the registered factions and `type_harvest_kind`, all of
+## them already in a hash.
 const DERIVED_ARRAYS: Array[StringName] = [
 	&"power_made",
 	&"power_used",

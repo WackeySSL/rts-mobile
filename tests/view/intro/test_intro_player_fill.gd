@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## skips the wait. The label reads the shown value as a whole percentage.
 
 const MENU_PATH: String = "res://scenes/menu/main_menu.tscn"
+const SETTINGS_PATH: String = "res://data/intro_settings.tres"
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 
 var _rig: IntroRig = IntroRig.new()
@@ -25,7 +26,7 @@ func _player() -> IntroPlayer:
 
 
 func test_the_settings_give_a_visible_bar_and_a_minimum_fill() -> void:
-	var settings: IntroSettings = load("res://data/intro_settings.tres") as IntroSettings
+	var settings: IntroSettings = load(SETTINGS_PATH) as IntroSettings
 	assert_int(settings.bar_rect.size.y).is_greater_equal(12)  # About 9 dp on a 1080x2400 phone.
 	assert_int(settings.bar_min_fill_ms).is_equal(1200)
 	assert_int(settings.bar_hold_ms).is_equal(200)
@@ -118,3 +119,44 @@ func test_the_percentage_shows_in_the_theme_face_once_the_theme_has_loaded() -> 
 	var face: Font = ui.get_font(&"font", player.settings.bar_label_type)
 	assert_object(player.bar_label.label_settings.font).is_same(face)
 	assert_str(player.bar_label.text).is_equal("16 %")
+
+
+## The UI theme is the intro's one extra load: `ui_theme_path` is `load_paths[0]` in the shipped
+## settings and in the defaults, so the label's face never waits on a path the intro does not load.
+func test_the_ui_theme_is_the_first_of_the_loads() -> void:
+	var shipped: IntroSettings = load(SETTINGS_PATH) as IntroSettings
+	for settings: IntroSettings in [shipped, IntroSettings.new()]:
+		assert_bool(settings.load_paths.is_empty()).is_false()
+		assert_str(settings.ui_theme_path).is_equal(settings.load_paths[0])
+
+
+## On the real settings a tap before the loads ends the motion but not the wait: the open-out
+## starts on the first step after they are done (no fill or hold after the tap).
+func test_a_tap_before_the_loads_still_waits_for_them() -> void:
+	var player: IntroPlayer = _player()
+	_rig.at(player, 0)
+	_rig.at(player, 100)
+	player.skip()
+	_rig.at(player, 101)
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)
+	_rig.at(player, 5000)
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.SETTLED)  # Still loading.
+	_rig.loader.finish()
+	_rig.at(player, 5001)
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
+
+
+## A theme that fails to load leaves the percentage hidden (there is no face for it) while the bar
+## still runs, and the intro opens out as usual: a failed load counts as done.
+func test_the_label_stays_hidden_when_the_theme_load_fails() -> void:
+	var player: IntroPlayer = _player()
+	_rig.loader.finish()
+	_rig.loader.states[player.settings.ui_theme_path] = IntroLoader.State.FAILED
+	_rig.at(player, 0)
+	_rig.at(player, 600)
+	assert_bool(player.bar_label.visible).is_false()
+	assert_float(player.shown).is_greater(0.0)
+	_rig.at(player, 1200)
+	_rig.at(player, 1400)
+	assert_bool(player.bar_label.visible).is_false()
+	assert_int(player.phase).is_equal(IntroPlayer.Phase.OPEN)
