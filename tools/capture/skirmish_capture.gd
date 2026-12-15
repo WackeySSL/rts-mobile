@@ -3,7 +3,8 @@ extends Node
 ## seeds, and of the MAP picker with its SIZE row, for Michael's look gate. Not part of the game.
 ##   xvfb-run -a -s "-screen 0 WxHx24" godot --rendering-driver opengl3 --resolution WxH --path . \
 ##     res://tools/capture/skirmish_capture.tscn -- --out=<dir> --tag=<name>
-## `--profile=<UiProfiles name>` lays it out as that phone (run at the profile's window size).
+## `--profile=<UiProfiles name>` lays it out as that phone (run at the profile's window size);
+## `--upright` turns that profile's window (run at the turned size).
 ## Writes `<name>_<map>_<seed>.png` per landscape and seed, `<name>_picker.png` (MEDIUM) and
 ## `<name>_picker_large.png`. The rank stub (every map open) and the Play level stub are loaded
 ## by path at run time, never preloaded: the export filter leaves `tests/` out. The PNGs are never
@@ -19,6 +20,7 @@ const SETTLE_FRAMES: int = 12
 var _out: String = ""
 var _tag: String = ""
 var _profile: String = ""  ## A `UiProfiles` name (e.g. smallest_cut): its scale and safe area.
+var _upright: bool = false  ## `--upright`: that profile's window turned, its safe area dropped.
 
 
 func _ready() -> void:
@@ -29,6 +31,8 @@ func _ready() -> void:
 			_tag = arg.trim_prefix("--tag=")
 		elif arg.begins_with("--profile="):
 			_profile = arg.trim_prefix("--profile=")
+		elif arg == "--upright":
+			_upright = true
 	if _out.is_empty():
 		# Opened without --out (the scene scan instantiates every scene): it does nothing.
 		print("skirmish_capture: pass --out=<dir> after -- to save the shots")
@@ -40,6 +44,15 @@ func _ready() -> void:
 func _run() -> void:
 	if not _profile.is_empty():
 		var metrics: UiMetrics = (load(PROFILES) as GDScript).call(&"by_name", StringName(_profile))
+		if _upright:  # The profile held the other way (row 175: web_phone_small has no twin).
+			metrics = UiMetrics.create(
+				metrics.os_name,
+				metrics.dpi,
+				metrics.screen_scale,
+				metrics.stretch_scale,
+				Vector2i(metrics.window_size.y, metrics.window_size.x),
+				Rect2i()
+			)
 		UiScale.set_override(metrics)
 	var rank: Node = (load(FAKE_RANK) as GDScript).new()
 	rank.set("rank_now", 99)

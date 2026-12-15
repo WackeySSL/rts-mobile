@@ -3067,7 +3067,7 @@ table says only what the player sees and which fields set it.
 | Cannon shell (`tank_cannon`, `heavy_cannon`, `turret_gun`, `redoubt_gun`; air class `burst_stack_gun`, `sky_needle_gun`) | muzzle flash (32 px for `tank_cannon`), the shell appears one tick later | a hot streak, no body and no outline: orange glow, a `JET` streak fading to its tail and a white-yellow core; the air class is thinner and hotter. Flies level at its muzzle height | impact flash on the ground point over the `dust` puff | `proj_shell`, `shell_default`, `shell_streak`, `shell_core`, `shell_glow`, `shell_age`, `shell_streak_ms`; the paragraph "Shell streak" |
 | Artillery shell (`artillery_gun`, `arcline_gun`) | muzzle flash; the shell rises | the same streak on a lob, tilted with the arc, a soft ground shadow under it that shrinks at the peak | impact flash and dust, as the cannon's, on the shadow | the cannon's fields plus `proj_arc`, `proj_arc_height`, `proj_shadow`, `proj_shadow_fade`, `proj_pitch`, `proj_pitch_max`; "Climb, arc and shadow" |
 | Missile (`breaker_rocket` as `breaker_missile`, 29 px; `rocket` as `wildcatter_rocket`, 27 px) | muzzle flash (24 px); no launch puff (tried and dropped, Michael 2026-12-02); the body appears one tick later | the baked body of the heading's frame (16 headings, turned by the remainder), a hot exhaust at the nozzle, a soft warm-grey smoke trail behind it, a climb then a gentle sink with a ground shadow | impact flash and dust (112 px for a rocket's dust) | `proj_kind`, `proj_px`, `proj_tail`, `proj_rim`, `proj_flame`, `proj_core`, `proj_halo`, `proj_flame_age` ("Missile exhaust"), `proj_trail_*` ("Missile smoke trail"), the `climb` profile of `proj_arc` |
-| Bomb (`drillhead_bombs`, `sunfall_bombs`; hitscan) | the bomb leaves the belly of the bomber at once; the muzzle flash stays at the bomber | the baked `bomb` body falls level along the ground track and drops as 1 - t ^ 1.5 of the release height over 450 ms, tumbling 6 degrees either way, its frame the nearest heading of the track | the target's own effects (burst or fade of a kill, a building's hit flash and chips) start at the landing; its health bar and the kill are the sim's, at the release | `bomb_kind`, `bomb_fall_ms`, `bomb_tumble_deg`, `bomb_drop_power`, `proj_px[bomb]` (22) |
+| Bomb (`drillhead_bombs`, `sunfall_bombs`; hitscan) | the bomb leaves the belly of the bomber at once; the muzzle flash stays at the bomber | the baked `bomb` body falls level along the ground track and drops as 1 - t ^ 1.5 of the release height over 450 ms, tumbling 6 degrees either way, its frame the nearest heading of the track | the bomb's own blast and crater (P753, below) and the target's own effects (burst or fade of a kill, a building's hit flash and chips) start at the landing; its health bar and the kill are the sim's, at the release | `bomb_kind`, `bomb_fall_ms`, `bomb_tumble_deg`, `bomb_drop_power`, `proj_px[bomb]` (22); `impact_px`, `bomb_crater_milli`, `bomb_crater_slots` |
 
 **The muzzle point (P896, Michael 2026-12-14: "the shot comes out of the turret's centre, not the end
 of the barrel").** One point serves the flash, the tracer, the bomb's release, the muzzle smoke and the
@@ -3103,18 +3103,44 @@ width (80, 112) or of a splash's circle if that is wider, the halo `impact_flash
 the core `impact_flash_core.x` (0.5) of it, alpha 1 until `impact_flash_hold_ms` (20 ms) then linear to
 0 at `impact_flash_life_ms` (80 ms); the dust under it is unchanged. None under reduced effects.
 
-**Impacts and deaths** (not shots, drawn by the same layer, unchanged):
+**Impacts and deaths** (not shots, drawn by the same layer; every burst has P773's fireball over its smoke, below):
 
 | Effect | Trigger | Region | Size (world px) | Motion and lifetime | Layer |
 | --- | --- | --- | --- | --- | --- |
 | Impact puff | `IMPACT` (projectiles only) | the `dust` flipbook (P765) | 80 (`tank_cannon`), 112 (`rocket`): the late frames' width | The dust's base on the ground point, one cell by age. Alpha 1 until `impact_hold_ms` (0 ms: it fades from birth), then linear to 0 at `impact_life_ms` (500 ms) | z 130 |
-| Vehicle death | `DIED` of a type that is not infantry | the `explosion_smoke` flipbook (P765) | 80: the late frames' width | The smoke's base on the ground point, one cell by age. Alpha 1 until `blast_hold_ms` (300 ms), then linear to 0 at `blast_life_ms` (1400 ms) | z 130 |
+| Vehicle death | `DIED` of a type that is not infantry | the `explosion_smoke` flipbook (P765) and the fireball (P773) | 80: the late frames' width | The smoke's base on the ground point, one cell by age. Alpha 1 until `blast_hold_ms` (300 ms), then linear to 0 at `blast_life_ms` (1400 ms) | z 130 |
+| Other bursts | a flyer's crash (`AirLayer`, `BURST_PX`), a mine blast and a splash `IMPACT` (the damage circle), a rupture (its radius), a bomb's landing (`impact_px`, P753) | as the vehicle death | as named | as the vehicle death | z 130 |
 | Infantry death | `DIED` of an infantry type | `PUFF` | 24, no growth | At the event position, alpha 0.7 linear to 0 over 700 ms | z 130 |
 
 `PUFF` (56) is now only the infantry-death fade (24 px, scaled down); a shell's puff is the `dust`
 flipbook and a burst the `explosion_smoke` flipbook (`assets/art/fx/`, P765), drawn to the `puff_px`
 target widths (80 px, 112 px for a rocket) and `BURST_PX` (80 px), their late frames as wide as the
 target. A slot's lifetimes are `impact_life_ms` and `blast_life_ms`. P894 (Michael, 2026-12-14: the smoke of a fight hid the fight): the dust of a shell is a short puff behind the hit flash, 500 ms from birth, a blast's smoke 1400 ms with 300 ms at full alpha, and the muzzle puff `muzzle_smoke_ms` 300 ms; in a fight of about 15 tanks a side the effects covered 19 to 33 % of the units' pixels at zoom 1 (the dust and death smoke most of it) and now cover 14 to 25 %.
+
+**Fireball (P773, plan `docs/plans/2026-11-29-realistic-fx.md`; look approved by Michael
+2026-12-15).** Every burst plans one coded quad of the FX uber shader's fireball branch (mode 8,
+`FlashPlan.add_fireball`) into the FxUber item, over its smoke, so it costs no draw call: a round ball
+whose edge billows with two octaves of smooth value noise (a smoothstep fade, the two octave grids
+turned apart, so a large ball shows no square steps), held inside its quad (nothing reaches r = 1),
+white-hot in its core at birth and cooled through the flame ramp to red by `fireball_cool` (0.9). It
+swells from `fireball_size.x` to `.y` (0.35 to 0.8) of the burst's width over `fireball_life_ms` (600),
+its centre `fireball_rise` (0.45) of its diameter above the ground point, alpha `fireball_alpha` (1)
+until `fireball_hold_ms` (120) then linear to 0. Reduced effects draw no fireball; the smoke stays.
+
+**Bomb blasts, craters and scorches (P753, ADR 0059 section 6; look approved by Michael
+2026-12-15).** A bomb (a weapon with an `impact_px` row: `drillhead_bombs`, `sunfall_bombs`, 96 px)
+bursts at its landing, `bomb_fall_ms` after the SHOT: the fireball over the `explosion_smoke`
+flipbook, `impact_px` wide, its base on the target's ground point, and a crater of the baked sheet
+(the variant by the blast's look) of ground radius `bomb_crater_milli` (600) there. A shell's or a
+missile's `IMPACT` on the ground leaves the sheet's `scorch_shell` at its own radius (340 milli) on
+the ground point; flak (a weapon that cannot hit the ground) and a hit on a flyer leave none. The
+marks are pooled rings in `DecalLayer` (z 1): `scorch_slots` (48) scorches and `bomb_crater_slots`
+(16) craters. A ring's oldest `scorch_fade_marks` (8) fade by rank, each 1/9 fainter than the next,
+so the mark a new one replaces is already faint at any rate of fire; a bomb's crater takes its slot
+at the landing. A flat ring draws its marks in its own `_draw`, one item and one draw call (P780: a
+sprite per mark broke the batch at every alpha); a mark on a plateau goes to a lifted ring of
+sprites y-sorted in the world with a lifted crater's sort key (ADR 0055 section 9). The fog rule is
+the shot's. Rupture and collapse craters stay for the match, as before.
 
 **Climb, arc and shadow (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2 point 5;
 look approved by Michael 2026-12-02).** A shot's flight is drawn at a height above its ground path,
@@ -3330,6 +3356,9 @@ Derrick League, 169 to 213 for the Lumen Accord). Every colour of both files is 
   mid #FFE98A (48.7), core #FFF8D2 (50.7) and heart #FFFFFF, inside a neutral charcoal edge
   #2C2C2C (a neutral edge keeps the hue of a yellow that blends into it; no orange or red anywhere,
   which is also why a fire here is a bright yellow one and never the Derrick League's orange).
+  Since P771 these sprites draw only under reduced effects: the shader's flames are realistic orange
+  under ADR 0059's answer 2 (at most 25 % of opaque texels in the key band, the core yellow-white;
+  "Flames, glow and jet" above), which amends this rule for the shader only.
 - **Smoke** (rim, shade, mid, light): #23282C, #3B4247, #59636A, #707D86. **Soot**: #14171A, #22262A,
   #353B40, #4A5258. **Steam**: #6F7D86, #AEB9C0, #D2DBE0, #F2F6F8. **Puff**: #3A4146, #6E767C,
   #939CA2, #B0B8BD. **Exhaust**: #14171A, #2F353A, #474F55, #5E686F.
@@ -4763,3 +4792,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-14 | v1.146 (P890, Michael's request "Man skal altid kunne se hvor skadet en bygning er"): "Health bars". A complete building under its max hp shows its bar all the time, own and enemy (the fog rule is unchanged: none for a building the fog hides); a site keeps the selected-or-hit rule, since its hp rises as it is built; a building at full hp and every unit keep the old rule. No art file changed. |
 | 2026-12-10 | v1.144 (P610, touch-ux-dev; v1.143 is P610a's): the command bar's look. `CommandBar` uses `glyph_mend` for Mend (Repair keeps `glyph_repair`); the gallery's Hud page shows it in the Bar row, an eleventh glyph at a 4 px gap, the small rows at a 1 px gap for 22. Every key and order button wears a flat raised plate (`OrderButton`, #18262D, 1 px #33434A edge, square; pressed and hover #23353E; dim #101A20), words `OrderWord*` at 14 sp, and the lit toggle is `OrderLit` in the ok green. No art file changed. |
 | 2026-12-14 | v1.147 (P896, art-director, no new art; v1.145 is P891's and P894's, v1.146 P890's): the muzzle point of a shot is the barrel's tip, one `Muzzle.point` for flash, tracer, smoke and shell, from `muzzle_barrel` in `data/life_settings.tres` ("Combat effects"); a SHOT turns its turret to the shot's bearing at once. Look to be approved by Michael on the phone preview |
+| 2026-12-15 | v1.148 (P781, the close-out of the realistic FX plan, architect, no new art; v1.147 is P896's): "Combat effects" gains the fireball (P773) and the bomb blasts, bomb craters and shell scorches (P753) with their data and the rank fade; the bursts' table names every burst; "Life effects" notes that the yellow SVG flames draw only under reduced effects since P771, the shader's flames being realistic orange (ADR 0059 answer 2). |

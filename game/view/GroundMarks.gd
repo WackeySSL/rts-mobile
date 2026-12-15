@@ -1,11 +1,15 @@
 class_name GroundMarks
 extends Node2D
 ## A pooled ring of marks on the ground (P753, ADR 0059 section 6): the shells' scorches and the
-## bombs' craters of `DecalLayer`, regions of the baked crater sheet (`CraterRegions`). The ring
-## holds at most `slots` marks as that many `Sprite2D` children made once, the first time a mark
-## comes, so a match makes no node per shot. A mark is drawn with its region's anchor on its ground
-## point at the scale of its ground radius (`DecalLayer.crater_sprite`'s rule), its sort point
-## `key` px lower when the ring is y-sorted in the world (a mark on a plateau, ADR 0055 section 9).
+## bombs' craters of `DecalLayer`, regions of the baked crater sheet (`CraterRegions`), at most
+## `slots` marks in packed arrays made once, the first time a mark comes, so a match makes nothing
+## per shot. A mark is drawn with its region's anchor on its ground point at the scale of its ground
+## radius (`DecalLayer.crater_sprite`'s rule). A flat ring draws every mark in its own `_draw`, one
+## canvas item and so one draw call whatever the alphas: the Compatibility renderer breaks a batch
+## of sprites at every change of modulate, and the fade gives the marks several (48 scorch sprites
+## took about 10 calls, P780). A ring that is y-sorted in the world (`y_sort_enabled`, a mark on a
+## plateau, ADR 0055 section 9) keeps one `Sprite2D` child per slot instead, so each mark sorts with
+## the world's objects, its sort point `key` px lower.
 ##
 ## A mark may be added before it is born (a bomb's crater at its landing): it waits in a queue of as
 ## many entries as the ring has slots and takes its slot only at its birth (`follow`), so the crater
@@ -20,7 +24,9 @@ var _serial: int = 0  ## The serial the next placed mark gets: its rank is `_ser
 var _head: int = 0  ## The slot the next mark takes: the oldest once the ring is full.
 var _count: int = 0
 var _order: PackedInt64Array = PackedInt64Array()  ## Per slot, the mark's serial.
-var _alpha: PackedFloat32Array = PackedFloat32Array()  ## The alpha each sprite was last given.
+var _alpha: PackedFloat64Array = PackedFloat64Array()  ## The alpha each mark was last given.
+var _rect: PackedVector2Array = PackedVector2Array()  ## Per slot, the drawn rect: position, size.
+var _region: PackedVector2Array = PackedVector2Array()  ## Per slot, the region: position, size.
 ## The queue of marks not yet born: region, ground point, radius, birth and sort key.
 var _wait_id: Array[StringName] = []
 var _wait_at: PackedVector2Array = PackedVector2Array()
@@ -67,14 +73,19 @@ func follow(now_ms: int) -> void:
 		_place(_wait_head)
 		_wait_head = (_wait_head + 1) % _order.size()
 		_waiting -= 1
+	var changed: bool = false
 	for slot: int in _count:
 		var alpha: float = alpha_of(slot)
 		if alpha == _alpha[slot]:
 			continue
 		_alpha[slot] = alpha
-		var sprite: Sprite2D = get_child(slot) as Sprite2D
-		sprite.visible = alpha > 0.0
-		sprite.modulate.a = alpha
+		changed = true
+		if y_sort_enabled:
+			var sprite: Sprite2D = get_child(slot) as Sprite2D
+			sprite.visible = alpha > 0.0
+			sprite.modulate.a = alpha
+	if changed and not y_sort_enabled:
+		queue_redraw()
 
 
 ## The alpha of the placed mark in `slot` by its rank (0 the newest): 1 for the newest
@@ -106,9 +117,23 @@ func head() -> int:
 	return _head
 
 
-## The sprite of `slot`, for tests and the shots.
+## The rect the placed mark in `slot` is drawn into (local px), its region on the sheet and
+## whether it shows; for tests and the shots.
+func mark_rect(slot: int) -> Rect2:
+	return Rect2(_rect[slot * 2], _rect[slot * 2 + 1])
+
+
+func mark_region(slot: int) -> Rect2:
+	return Rect2(_region[slot * 2], _region[slot * 2 + 1])
+
+
+func shown(slot: int) -> bool:
+	return slot < _count and _alpha[slot] > 0.0
+
+
+## The sprite of `slot` in a y-sorted ring (null in a flat one, which has none).
 func sprite(slot: int) -> Sprite2D:
-	return get_child(slot) as Sprite2D
+	return get_child(slot) as Sprite2D if y_sort_enabled else null
 
 
 ## Forgets every mark (a new match); the sprites stay for the next.
@@ -121,6 +146,17 @@ func clear() -> void:
 	_waiting = 0
 	for child: Node in get_children():
 		(child as Sprite2D).visible = false
+	queue_redraw()
+
+
+func _draw() -> void:
+	if y_sort_enabled or texture == null:
+		return
+	for slot: int in _count:
+		if _alpha[slot] > 0.0:
+			draw_texture_rect_region(
+				texture, mark_rect(slot), mark_region(slot), Color(1.0, 1.0, 1.0, _alpha[slot])
+			)
 
 
 func _place(entry: int) -> void:
@@ -131,14 +167,21 @@ func _place(entry: int) -> void:
 	_serial += 1
 	var id: StringName = _wait_id[entry]
 	var scale_by: float = CraterRegions.draw_scale(id, _wait_radius[entry])
+	var region: Rect2 = Rect2(CraterRegions.region(id))
+	_region[slot * 2] = region.position
+	_region[slot * 2 + 1] = region.size
+	_rect[slot * 2] = _wait_at[entry] - CraterRegions.anchor(id) * scale_by
+	_rect[slot * 2 + 1] = region.size * scale_by
+	_alpha[slot] = -1.0  # `follow` sets it, and draws, this frame.
+	if not y_sort_enabled:
+		return
 	var key: float = _wait_key[entry]
 	var sprite: Sprite2D = get_child(slot) as Sprite2D
 	sprite.texture = texture
-	sprite.region_rect = Rect2(CraterRegions.region(id))
+	sprite.region_rect = region
 	sprite.offset = -CraterRegions.anchor(id) - Vector2(0.0, key / scale_by)
 	sprite.position = _wait_at[entry] + Vector2(0.0, key)
 	sprite.scale = Vector2.ONE * scale_by
-	_alpha[slot] = -1.0  # `follow` sets it this frame.
 
 
 func _make(slots: int) -> void:
@@ -152,7 +195,9 @@ func _make(slots: int) -> void:
 	_wait_radius.resize(slots)
 	_wait_born.resize(slots)
 	_wait_key.resize(slots)
-	for slot: int in slots:
+	_rect.resize(slots * 2)
+	_region.resize(slots * 2)
+	for slot: int in slots if y_sort_enabled else 0:
 		var sprite: Sprite2D = Sprite2D.new()
 		sprite.region_enabled = true
 		sprite.centered = false
