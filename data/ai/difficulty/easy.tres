@@ -25,6 +25,7 @@ unit_retreat_hp_percent = 0
 focus_fire = 0
 counter_percent = 0
 uses_strike = 0
+uses_sweep = 0
 mend_below_percent = 0
 mend_floor = 0
 repair_retreat_percent = 0

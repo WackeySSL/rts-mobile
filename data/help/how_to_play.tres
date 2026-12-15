@@ -1008,12 +1008,18 @@ id = &"superweapon-computer"
 title = "The computer's strikes"
 body = "On Hard the computer builds its side's superweapon and fires it. Ironward's Deep Bore comes with the red warning ring, so move out of it. Facet's Dusk Array comes without warning and hits your production buildings; it prefers a ring that also covers a radar building of yours that it has seen or remembers, even over one slightly richer in production buildings. Easy and Normal never build one."
 
+[sub_resource type="Resource" id="e_computer_satellite"]
+script = ExtResource("3_ent")
+id = &"superweapon-computer-satellite"
+title = "The computer's satellite"
+body = "A Normal or Hard computer that owns a finished space centre and has researched its satellite fires the sweep as soon as the space centre is charged and switched on. The sweep has no target. It does not fire while its sweep already stands, while it is low on power, or while a Dusk Array has switched its space centre off. If its Deep Bore or Dusk Array is ready at the same moment, that goes first and the sweep follows a moment later. You get the warning line and the badge at the right edge, as for any enemy sweep. Destroy its space centre to end it. Easy never fires one."
+
 [sub_resource type="Resource" id="s14"]
 script = ExtResource("2_sec")
 id = &"superweapon"
 title = "Superweapon"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124b"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
+entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124b"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130"), SubResource("e_computer_satellite")])
 
 [sub_resource type="Resource" id="e131"]
 script = ExtResource("3_ent")
