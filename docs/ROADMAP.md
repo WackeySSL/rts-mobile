@@ -157,8 +157,9 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   in three landscape types and three sizes, transpose-symmetric, validated before use; replays,
   resumes and map codes store only the spec. Numbers: 200 seeds per type and size validate with 0
   problems, and the kit fallbacks are counted and reported (Michael, 2026-12-15); generation at
-  most 150 ms typical and 400 ms worst on the reference phone (CI's report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
-  sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
+  most 150 ms typical and 400 ms worst on the reference phone (CI's report); draw calls
+  18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance sweep's seat split
+  within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
   - Status 2026-12-15 (P699): met: every skirmish map generated in three types and three sizes
     (P698, P698c, P698d), transpose-symmetric and validated, the spec in replays, resumes and map
     codes, draw calls 18 / 19 / 25, and 0 problems over 200 seeds per type and size. The fallback
