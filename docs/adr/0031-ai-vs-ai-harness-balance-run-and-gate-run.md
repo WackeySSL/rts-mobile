@@ -330,6 +330,14 @@ them) and count for the set check, but §6's check 4 ("used" in half the matches
 50-400 per-mille flag skip them (`balance_summary.gd`'s `ungated_of`). Michael's answer A ("every
 unit type is used") is read as every volume unit type; confirmed by Michael 2026-12-01.
 
+Note (2026-12-15, P266; the lead): the transports and the drone squads (`fossil_transport`,
+`renew_transport`, `fossil_drone`, `renew_drone`) are player-only. They joined the rosters in P266
+(the rosters' unit types are 26 now), but the AI has no airfield and builds none of them: the AI air
+work waits on an architect's plan, and P267 (drops) is not scheduled. So they are reported like every
+type and counted by the set check, but §6's check 4 and §4's 50-400 per-mille flag skip them, as the
+`owned_max` types are (`balance_summary.gd`'s `PLAYER_ONLY`, read by `ungated_of`). Remove an id from
+`PLAYER_ONLY` when the AI builds that type.
+
 ### 5. The balance run (`balance.yml`, release-engineer, P190)
 - **What it is:** a development tool that runs on GitHub's machines, like the CI that checks every
   pull request; players never see it, and the game stays offline with no server.

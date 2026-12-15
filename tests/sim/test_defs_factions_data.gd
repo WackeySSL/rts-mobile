@@ -13,16 +13,6 @@ const Rig: GDScript = preload("res://tests/sim/support/production_worlds.gd")
 ## The shipped unit files: this suite checks every shipped faction, so it builds on them.
 const UNITS_DIR: String = "res://data/units"
 const FACTIONS_DIR: String = "res://data/factions"
-## Files with no roster entry yet: the transports and the drone squads (P266). Each row removes its
-## own names (P245 rostered the fighters and bombers, P249 the engineering centres, P279 the repair
-## buildings, P280 the medic squads, P291 the ground carriers, P292 the minelayers).
-const AIR_UNLISTED: Array[String] = [
-	# The transports and drone squads (P266).
-	"fossil_transport",
-	"renew_transport",
-	"fossil_drone",
-	"renew_drone",
-]
 ## The sidebar tabs (World.Tab): the Headquarters is the building that produces STRUCTURES.
 const STRUCTURES: int = 0
 ## The tabs every faction has one producer of (the Headquarters, the barracks, the vehicle
@@ -70,6 +60,8 @@ func test_every_requires_chain_stays_in_its_faction_and_reaches_its_headquarters
 				"artillery": "fossil_radar",
 				"fossil_shot_truck": "fossil_radar",
 				"fossil_hq_vehicle": "fossil_radar",
+				"fossil_transport": "fossil_airfield",
+				"fossil_drone": "fossil_airfield",
 			}
 		)
 	)
@@ -96,6 +88,8 @@ func test_every_requires_chain_stays_in_its_faction_and_reaches_its_headquarters
 				"renew_artillery": "renew_radar",
 				"renew_seeder": "renew_radar",
 				"renew_hq_vehicle": "renew_radar",
+				"renew_transport": "renew_airfield",
+				"renew_drone": "renew_airfield",
 			}
 		)
 	)
@@ -468,12 +462,11 @@ func _owned(faction: FactionDef, also: Array[FactionDef] = []) -> World:
 	return world
 
 
-## P242: none for the fighter and bomber (P245); it removes its skip. P245b rostered the airfield.
+## Every shipped unit file: each row that added files with no roster entry yet rostered them (the
+## last, P266, the transports and the drone squads).
 func _units() -> Array[UnitDef]:
 	var units: Array[UnitDef] = []
 	for path: String in FileScan.list_files(UNITS_DIR, ".tres"):
-		if path.get_file().get_basename() in AIR_UNLISTED:
-			continue
 		units.append(load(path))
 	return units
 

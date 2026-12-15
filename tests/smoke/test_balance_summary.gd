@@ -28,11 +28,11 @@ func after_test() -> void:
 	_folders.clear()
 
 
-func test_the_rosters_are_the_twenty_two_unit_types_and_a_missing_roster_is_refused() -> void:
+func test_the_rosters_are_the_twenty_six_unit_types_and_a_missing_roster_is_refused() -> void:
 	# Three squads (the medics, P280), four vehicles, carrier, layer, two aircraft, the HQ vehicle
-	# (P859).
-	assert_int(_fossil.size()).is_equal(12)
-	assert_int(_renew.size()).is_equal(12)
+	# (P859), the transport and the drone squad (P266).
+	assert_int(_fossil.size()).is_equal(14)
+	assert_int(_renew.size()).is_equal(14)
 	# Every listed id is an Infantry, Vehicles or Flight type, never a structure. A type a player may
 	# own only `owned_max` of (the HQ vehicles, P859) is listed and reported, and `ungated_of` names
 	# it: the share band and check 4 skip it.
@@ -49,7 +49,11 @@ func test_the_rosters_are_the_twenty_two_unit_types_and_a_missing_roster_is_refu
 				limited.append(String(unit.type_id))
 	limited.sort()
 	assert_array(limited).is_equal(["fossil_hq_vehicle", "renew_hq_vehicle"])
-	assert_array(Summary.ungated_of(FACTIONS)).is_equal(limited)
+	# The transports and the drone squads are `PLAYER_ONLY` (P266): reported, not gated.
+	var ungated: Array[String] = limited.duplicate()
+	ungated.append_array(Summary.PLAYER_ONLY)
+	ungated.sort()
+	assert_array(Summary.ungated_of(FACTIONS)).is_equal(ungated)
 	var nobody: Array[String] = ["nobody"]
 	assert_int(Summary.rosters_of(nobody)["nobody"].size()).is_equal(0)
 	# A faction without a roster file fails the merge with a message, never a silent gap.
@@ -156,7 +160,7 @@ func test_per_type_rows_and_the_roster_fills_in_the_types_that_never_occurred() 
 	assert_int(absent["share_permille"]).is_equal(0)
 	assert_int(absent["survival_permille"]).is_equal(0)
 	assert_int(absent["matches_built"]).is_equal(0)
-	assert_int(summary["types"].size()).is_equal(24)  # The HQ vehicles are reported too (P859).
+	assert_int(summary["types"].size()).is_equal(28)  # The HQ vehicles (P859) and P266's four too.
 	assert_bool(summary["types"].has("a_structure_type")).is_false()
 	assert_int(summary["types"][_renew[0]]["share_permille"]).is_equal(1000)
 	# Kills per 1000 credits round half up: 1 kill over 6 credits is 16666.67, so 16667.

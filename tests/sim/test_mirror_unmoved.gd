@@ -28,15 +28,19 @@ extends GdUnitTestSuite
 ## Re-taken for P846 (the satellite upgrades): the type tables grew by one research type per
 ## faction. On all four scenarios only the "mission" section of the hash moved (it is sized by
 ## the type count); every other section (`WorldHash.hash_parts`) equals the one before.
+## Re-taken for P266 (the transports and the drone squads, appended to both rosters): the type
+## tables grew by two types per faction (28 to 30). On all four scenarios only the "mission"
+## section moved, as for P846; every other section equals the one before. Before:
+## -7365660365136449931, -1847938595636148404, -6455490846048573216, -5732190655001733660.
 ## Before: 8702994353448575258,
 ## -7970970925829924188, -674343118199740451, -768654070236800232.
 const SEED: int = 42
 const TICKS: int = 900
 const BEFORE: Dictionary[String, int] = {
-	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": -7365660365136449931,
-	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": -1847938595636148404,
-	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": -6455490846048573216,
-	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": -5732190655001733660,
+	"res://data/scenarios/skirmish_kestrel_flats_fossil_mirror.tres": -6710488406138603362,
+	"res://data/scenarios/skirmish_kestrel_flats_renew_mirror.tres": 8299422948211280597,
+	"res://data/scenarios/skirmish_curlew_crags_fossil_mirror.tres": 8435348894229130641,
+	"res://data/scenarios/skirmish_heron_fords_renew_mirror.tres": 5983099650465040328,
 }
 
 

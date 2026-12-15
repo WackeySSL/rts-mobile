@@ -48,9 +48,16 @@ const MEDIAN_MAX: int = 9000
 const TYPE_MIN: int = 50
 const TYPE_MAX: int = 400
 const HASH_MIN_PERCENT: int = 95
+## Player-only types (P266): the AI has no airfield and builds no transport or drone squad, so they
+## are reported but not gated, like the `owned_max` types (`ungated_of`; ADR 0031, note of
+## 2026-12-15). Remove an id when the AI builds that type.
+const PLAYER_ONLY: Array[String] = [
+	"fossil_transport", "renew_transport", "fossil_drone", "renew_drone"
+]
 ## The gate set (section 6): 100 matches of seeds 1001-1100, or with the one rerun 200 of 1001-1200,
 ## Normal against Normal on `cross`, every unit type of both rosters (16 with the aircraft, P245;
-## 18 with the carriers, P291; 20 with the minelayers, P292; 22 with the medics, P280). The rerun
+## 18 with the carriers, P291; 20 with the minelayers, P292; 22 with the medics, P280; 26 with the
+## transports and drone squads, P266). The rerun
 ## band applies at exactly 100.
 const GATE_SEED_FIRST: int = 1001
 const GATE_MATCHES: int = 100
@@ -209,7 +216,7 @@ static func build(reports: Array[Dictionary], names: Array[String], gate: bool) 
 ## The unit types of the rosters of `factions` that a player may own only `owned_max` of (the HQ
 ## vehicles, ADR 0063 section 1), sorted. They are reported like every type but not gated: no volume
 ## unit, so the per-type share band of the flags and check 4 (least built type) skip them (ADR 0031,
-## note of 2026-12-01, P859).
+## note of 2026-12-01, P859). The `PLAYER_ONLY` types (P266) are not gated either.
 static func ungated_of(factions: Array) -> Array[String]:
 	var found: Array[String] = []
 	for faction: String in factions:
@@ -217,7 +224,10 @@ static func ungated_of(factions: Array) -> Array[String]:
 			continue
 		var def: FactionDef = load(FACTION_PATH % faction) as FactionDef
 		for unit: UnitDef in def.roster:
-			if unit.tab >= World.Tab.INFANTRY and unit.owned_max > 0:
+			if (
+				unit.tab >= World.Tab.INFANTRY
+				and (unit.owned_max > 0 or String(unit.type_id) in PLAYER_ONLY)
+			):
 				found.append(String(unit.type_id))
 	found.sort()
 	return found
