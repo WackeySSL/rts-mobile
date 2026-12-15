@@ -57,9 +57,9 @@ var _stride: int = 1
 var _power_margin: int = 0
 var _tries_max: int = 0
 var _tankers_per_refinery: int = 0
-## Long walks (plan row P697k): a refinery placed with its dock more than `_far_walk` (10 a tile)
-## from the known own-kind ore wants `_far_extra` more tankers; `_far_placed` counts the refineries
-## placed so (never more than stand: see `_far_tankers`). 0: off.
+## Long walks (plan row P697k): a first refinery placed with its dock more than `_far_walk` (10 a
+## tile) from the known own-kind ore wants `_far_extra` more tankers; `_far_placed` counts the first
+## refineries placed so (never more than stand: see `_far_tankers`). 0: off.
 var _far_walk: int = 0
 var _far_extra: int = 0
 var _far_placed: int = 0
@@ -495,11 +495,14 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 	_dense_resume = (start + tries) % count
 
 
-## P697k: counts a refinery `head` placed on `tile` whose dock the known own-kind ore reaches only
-## by a walk longer than `_far_walk` (a dock no walk reaches is not counted: a tanker there would
-## not shorten anything). Off while `_far_extra` or `_far_walk` is 0.
+## P697k: counts the side's first refinery `head` (none stands or is building yet), placed on
+## `tile`, when the known own-kind ore reaches its dock only by a walk longer than `_far_walk` (a
+## dock no walk reaches is not counted: a tanker there would not shorten anything). Only the first:
+## a later refinery goes out to a farther field while the ore near it is still unexplored, so its
+## walk reads long on any map; the first one's is the base's own. Off while `_far_extra` or
+## `_far_walk` is 0.
 func _note_far(view: PlayerView, head: int, tile: Vector2i) -> void:
-	if _far_extra == 0 or _far_walk == 0 or not view.is_refinery(head):
+	if _far_extra == 0 or _far_walk == 0 or not view.is_refinery(head) or _refineries > 0:
 		return
 	if _dense_by_walk(view, head).is_empty():
 		return
