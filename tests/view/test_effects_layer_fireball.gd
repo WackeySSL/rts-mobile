@@ -84,6 +84,28 @@ func test_the_twin_shades_a_fireball_code_as_added_light() -> void:
 	assert_float(got.g).is_equal_approx(rgb.y * float(code.a8) / 255.0, 0.0001)
 
 
+func test_the_smooth_noise_meets_the_texels_and_is_flat_at_them() -> void:
+	var side: float = float(FxNoise.SIDE)
+	for cell: Vector2i in [Vector2i(0, 0), Vector2i(5, 9), Vector2i(127, 64)]:
+		var x: float = (cell.x + 0.5) / side
+		var y: float = (cell.y + 0.5) / side
+		var note: String = "texel %s" % cell
+		var at: float = FxNoise.smooth_value(x, y)
+		assert_float(at).override_failure_message(note).is_equal_approx(
+			FxNoise.texel(cell.x, cell.y), 0.0001
+		)
+		# Flat at the texel: a tenth of a texel on, the fade is 0.028 where the linear weight is 0.1.
+		var step: float = 0.1 / side
+		var smooth: float = absf(FxNoise.smooth_value(x + step, y) - at)
+		var linear: float = absf(FxNoise.value(x + step, y) - FxNoise.value(x, y))
+		assert_bool(smooth <= linear * 0.3 + 0.00001).override_failure_message(note).is_true()
+		# Halfway between two texels both noises are their mean.
+		var mid: float = (cell.x + 1.0) / side
+		assert_float(FxNoise.smooth_value(mid, y)).override_failure_message(note).is_equal_approx(
+			FxNoise.value(mid, y), 0.0001
+		)
+
+
 func test_a_death_burst_plans_one_fireball_that_swells_and_rises_from_the_ground() -> void:
 	var life: LifeSettings = _layer.life
 	var ground: Vector2 = IsoProjection.ground_to_px(AT.x, AT.y)

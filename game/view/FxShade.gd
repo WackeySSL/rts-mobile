@@ -26,6 +26,9 @@ const OCTAVES: Array[float] = [0.0234375, 0.046875, 0.09375, 0.1875]
 const SHIFTS: Array[Vector2] = [
 	Vector2(0.0, 0.0), Vector2(0.37, 0.61), Vector2(0.74, 0.22), Vector2(0.11, 0.83)
 ]
+## The turns (cos, sin) of the fireball's two octaves round the quad's middle (P773): apart, so
+## their texel grids never line up into squares.
+const FIREBALL_TURNS: Array[Vector2] = [Vector2(0.8, 0.6), Vector2(0.96, -0.28)]
 
 ## The flame's flow and flicker repeat every FLOW_MS of match time (a whole number of noise tiles).
 const FLOW_MS: float = 320000.0
@@ -136,8 +139,9 @@ static func flame(code: Color, luv: Vector2, now_ms: float, look: LifeSettings =
 
 
 ## The fireball's premultiplied colour (rgb, alpha not yet applied) at the local UV `luv` (P773): a
-## round ball whose edge billows with two octaves of the rising noise, hot in its core; age cools it
-## by `fireball_cool` through the ramp, white-hot at birth and red near its end.
+## round ball whose edge billows with two octaves of the rising smooth noise
+## (`FxNoise.smooth_value`), hot in its core; age cools it by `fireball_cool` through the ramp,
+## white-hot at birth and red near its end.
 static func fireball(
 	code: Color, luv: Vector2, now_ms: float, look: LifeSettings = null
 ) -> Vector3:
@@ -149,11 +153,15 @@ static func fireball(
 	var o: Vector2 = Vector2(seed_byte / 256.0, seed_byte / 100.0)
 	var n: Array[float] = [0.0, 0.0]
 	for k: int in 2:
+		var cs: Vector2 = FIREBALL_TURNS[k]
+		var d: Vector2 = luv - Vector2(0.5, 0.5)
+		var turned: Vector2 = Vector2(cs.x * d.x - cs.y * d.y, cs.y * d.x + cs.x * d.y)
+		turned += Vector2(0.5, 0.5)
 		var flow: float = fposmod(ms * (0.0012 * OCTAVES[k + 1]), 1.0)
-		var at: Vector2 = luv * OCTAVES[k + 1] + Vector2(0.0, flow) + o + SHIFTS[k + 1]
-		n[k] = FxNoise.value(at.x, at.y)
+		var at: Vector2 = turned * OCTAVES[k + 1] + Vector2(0.0, flow) + o + SHIFTS[k + 1]
+		n[k] = FxNoise.smooth_value(at.x, at.y)
 	var edge: float = 1.0 - r + (n[0] * 0.6 + n[1] * 0.4 - 0.5) * 0.6
-	var inten: float = clampf(edge * 3.0, 0.0, 1.0)
+	var inten: float = clampf(edge * 2.0, 0.0, 1.0)
 	var core: float = clampf(1.0 - r * 1.2 + (n[1] - 0.5) * 0.4, 0.0, 1.0)
 	var heat: float = clampf(core * 1.2 + 0.15 - age * data.fireball_cool, 0.0, 1.0)
 	return ramp(heat, data) * inten
