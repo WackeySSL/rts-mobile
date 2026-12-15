@@ -294,7 +294,14 @@ func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 			. override_failure_message(label)
 			. is_greater_equal(UiScale.dp(MapSelect.PREVIEW_MIN_DP) - TOLERANCE_PX)
 		)
-		assert_bool(_screen._summary.visible).override_failure_message(label).is_true()
+		# Plan row 180a (Michael's (b)): one column has no summary line; the size stands by the code.
+		assert_bool(_screen._summary.visible).override_failure_message(label).is_equal(_screen._two)
+		var size_word: String = MapSelectText.ENGLISH[MapSelect.SIZE_TEXT[_screen.map_size]]
+		(
+			assert_bool(code.text.ends_with("\u00a0· " + size_word))
+			. override_failure_message("%s: %s" % [label, code.text])
+			. is_equal(not _screen._two)
+		)
 		_close()
 		UiScale.clear_override()
 
@@ -311,7 +318,7 @@ func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -
 	var outcome: Dictionary[StringName, Array] = {
 		&"smallest": [true, false],
 		&"smallest_cut": [true, false],
-		&"smallest_cut_portrait": [true, false],
+		&"smallest_cut_portrait": [false, false],  # 180a: one column has no summary line.
 		&"smallest_portrait": [false, false],
 		&"notch_design": [true, false],
 		&"notch_design_portrait": [false, false],
