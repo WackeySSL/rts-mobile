@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="DemoScript" format=3]
+
+; The card scene preview (plan row V3): one still per card kind on push_short's match, wide and
+; tall. Not under demos/, so it needs no golden hash: it is never cut into a video.
+
+[ext_resource type="Script" path="res://tools/capture/DemoScript.gd" id="1_demo"]
+[ext_resource type="Script" path="res://tools/capture/CameraKey.gd" id="2_key"]
+[ext_resource type="Resource" path="res://data/scenarios/skirmish_curlew_crags.tres" id="3_scenario"]
+[ext_resource type="Resource" path="res://data/ai/opponent_fossil.tres" id="4_fossil"]
+[ext_resource type="Resource" path="res://data/ai/opponent_renew.tres" id="5_renew"]
+[ext_resource type="Resource" path="res://data/ai/difficulty/hard.tres" id="6_hard"]
+[ext_resource type="Script" path="res://tools/capture/cards/VideoCard.gd" id="9_video"]
+
+[sub_resource type="Resource" id="Key_start"]
+script = ExtResource("2_key")
+tick = 0
+cell = Vector2i(9, 9)
+zoom = 1.0
+zoom_tall = 0.8
+
+[sub_resource type="Resource" id="Key_push"]
+script = ExtResource("2_key")
+tick = 240
+cell = Vector2i(24, 24)
+zoom = 0.8
+zoom_tall = 0.6
+
+[sub_resource type="Resource" id="Video_0_wordmark"]
+script = ExtResource("9_video")
+kind = &"wordmark"
+from_tick = 0
+to_tick = 15
+
+[sub_resource type="Resource" id="Video_1_title"]
+script = ExtResource("9_video")
+kind = &"title"
+from_tick = 15
+to_tick = 60
+
+[sub_resource type="Resource" id="Video_2_caption"]
+script = ExtResource("9_video")
+kind = &"caption"
+from_tick = 60
+to_tick = 120
+text = "Ironward came for the oil and the gas. Their old wells are running dry, and the deep fields are all they have left."
+
+[sub_resource type="Resource" id="Video_3_tagline"]
+script = ExtResource("9_video")
+kind = &"tagline"
+from_tick = 120
+to_tick = 180
+
+[sub_resource type="Resource" id="Video_4_caption"]
+script = ExtResource("9_video")
+kind = &"caption"
+from_tick = 120
+to_tick = 180
+text = "Facet came with the wind and the sun. Their turbines turn on every ridge, and the grid lives on them."
+
+[sub_resource type="Resource" id="Video_5_end"]
+script = ExtResource("9_video")
+kind = &"end"
+from_tick = 180
+to_tick = 241
+
+[resource]
+script = ExtResource("1_demo")
+title = "The card scene preview (row V3)"
+scenario = ExtResource("3_scenario")
+match_seed = 7
+seats = Array[Resource]([ExtResource("4_fossil"), ExtResource("5_renew")])
+level = ExtResource("6_hard")
+end_tick = 240
+stills = PackedInt32Array(5, 30, 90, 150, 220)
+camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_push")])
+video_cards = Array[Resource]([SubResource("Video_0_wordmark"), SubResource("Video_1_title"), SubResource("Video_2_caption"), SubResource("Video_3_tagline"), SubResource("Video_4_caption"), SubResource("Video_5_end")])

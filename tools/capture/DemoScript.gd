@@ -39,6 +39,10 @@ const SIZES: Dictionary[StringName, Vector2i] = {
 @export var commands: Array[Resource] = []
 ## Lower-third cards (row V1).
 @export var cards: Array[Resource] = []
+## The video's own cards (row V3, VideoCard): the wordmark, the title, the tagline, the end card
+## and the captions, drawn by CardLayer over (or, for the wordmark and the end card, instead of)
+## the gameplay.
+@export var video_cards: Array[Resource] = []
 ## The runner's last hash at `end_tick`, played headless (tests/tools/test_demo_golden.gd); 0 = no
 ## golden yet. A sim PR that moves it re-pins it headless (the test's failure message names how).
 @export var golden_hash: int = 0
@@ -106,6 +110,12 @@ func problems() -> PackedStringArray:
 			found.append("a card has no ticks inside the script")
 		elif card.title.is_empty() and card.line.is_empty():
 			found.append("the card at tick %d has no text" % card.from_tick)
+	for entry: Resource in video_cards:
+		var video_card: VideoCard = entry as VideoCard
+		if video_card == null:
+			found.append("a video card is empty or not a VideoCard")
+		else:
+			found.append_array(video_card.problems(end_tick))
 	if scenario != null:
 		var size: Vector2i = scenario.map_size_tiles
 		for entry: Resource in camera_keys:
