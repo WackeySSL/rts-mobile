@@ -144,9 +144,7 @@ var _from: float = 0.0
 var _elapsed: float = 0.0  ## Ms into the slide.
 var _duration: float = 0.0  ## Ms the slide takes: the share of `menu_slide_ms` its distance needs.
 var _open_px: float = 0.0  ## The open drawer's extent along its axis, base px.
-var _rect: Rect2 = Rect2()  ## The drawer's rect, base px: `_base_rect`, upright on whole rows.
-var _base_rect: Rect2 = Rect2()  ## The drawer's rect from `HudCorners.place`, base px.
-var _safe_top: float = 0.0  ## The safe rect's top, base px: an upright sheet grows no higher.
+var _rect: Rect2 = Rect2()  ## The drawer's rect from `HudCorners.place`, base px.
 var _edge: float = 0.0  ## From the safe rect to the screen's edge the drawer leaves by, base px.
 var _dp_px: float = 1.0  ## `UiScale.base_px_per_dp()` and the orientation, read by `_measure`: the
 var _portrait: bool = false  ## frames of a slide ask `UiScale` for nothing.
@@ -671,27 +669,6 @@ func _show_tab() -> void:
 	_grid.columns = columns
 
 
-## Upright the sheet ends on a whole row of cards (`SheetRows`), the same on every tab so the tabs
-## never move under a finger; sideways the panel keeps its rect.
-func _snap_sheet() -> void:
-	var fit: Rect2 = SheetRows.fit(_base_rect, _safe_top, _chrome_px(), _dp_px, GAP_DP)
-	_rect = fit if _portrait else _base_rect
-	_open_px = _rect.size.y if _portrait else _rect.size.x
-
-
-## From the sheet's top to its card list, base px: the panel's margin, the handle row and the tabs.
-func _chrome_px() -> float:
-	var gap: float = float(_stack.get_theme_constant(&"separation"))
-	var high: float = _backdrop.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
-	for child: Node in _stack.get_children():
-		if child == _items:
-			break
-		var part: Control = child as Control
-		if part != null and part.visible:
-			high += part.get_combined_minimum_size().y + gap
-	return high
-
-
 ## The Flight and Research tabs show only while the faction has items on them, so the tab
 ## row holds three tabs, then four (P244), then five (P248). Every tab shows its name while the
 ## names fit the row
@@ -864,7 +841,6 @@ func _apply_dp() -> void:
 	_grid_room.add_theme_constant_override(
 		"margin_bottom", pad + roundi(_edge) + panel_foot if _portrait else 0
 	)
-	_snap_sheet()
 	_show_tab()
 	_place(true)
 	if is_open():
@@ -899,9 +875,8 @@ func _measure() -> void:
 	var safe: Rect2 = SafeAreaMargin.rect_inside(full, margin_dp)
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
 	shown.drawer = true
-	_base_rect = HudCorners.place(safe, _portrait, _dp_px, false, shown)[HudCorners.DRAWER]
-	_safe_top = safe.position.y
-	_rect = _base_rect  # Upright, `_snap_sheet` puts it on whole rows once the rows are set.
+	_rect = HudCorners.place(safe, _portrait, _dp_px, false, shown)[HudCorners.DRAWER]
+	_open_px = _rect.size.y if _portrait else _rect.size.x
 	_edge = full.end.y - safe.end.y if _portrait else full.end.x - safe.end.x
 
 
