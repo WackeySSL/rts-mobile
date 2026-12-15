@@ -28,6 +28,10 @@ extends Node2D
 ## shader's (P771): their quads are painted into the FxUber child with `fx_uber.gdshader`'s FLAME
 ## mode, the glow with GLOW; `life.reduced` has no material and draws them as the sprites, in this
 ## item, exactly as before the shader.
+## A refinery pumps while a tanker is docked at its bay (`DockView.bay_busy`, plan P804): its
+## emitters puff at `life.pump_emit_ms` and each such puff is `life.pump_scale` times its size, so
+## the Oil Works' flare burns bigger and the Salt Hall's pans steam more; the anchors stay the
+## emitters' (ADR 0059 answer 6: a puff's base on its roof point).
 ## The ambient is dropped by `life.reduced`: nothing is born and the ring is emptied on the switch;
 ## a new match empties it too. An ambient emitter stops from the stage its sheet's `emitter_quiet`
 ## names (an empty one reads as all zeros: it never stops), when the building is that damaged.
@@ -76,6 +80,9 @@ const MAX_LIFE_MS: int = 2000
 @export var building_layer: BuildingLayer
 ## Says which units are shown and where their rigs are drawn (the damaged vehicles' smoke).
 @export var unit_layer: UnitLayer
+## Which refineries have a tanker at their bay (P804); null reads `unit_layer.docks`, which the unit
+## layer begins every frame. A test sets its own.
+var docks: DockView = null
 
 var _page: FxPage = FxPage.shared()  ## The effects page: the one texture of this layer.
 var _regions: Array[Rect2] = []  ## The frames of every kind, kind after kind.
@@ -84,6 +91,8 @@ var _frames: PackedInt32Array = PackedInt32Array()
 var _anchors: PackedVector2Array = PackedVector2Array()
 var _mirror: PackedByteArray = PackedByteArray()  ## Per kind: 1 when it may be drawn mirrored.
 var _emit_ms: PackedInt32Array = PackedInt32Array()  ## Per kind, from `life` at the last tick.
+var _pump_ms: PackedInt32Array = PackedInt32Array()  ## Per kind, the rate while pumping (P804).
+var _pump_scale: PackedFloat32Array = PackedFloat32Array()  ## Per kind, the size while pumping.
 var _life_ms: PackedInt32Array = PackedInt32Array()
 var _serial: int = -1  ## match_serial the ring belongs to.
 var _types_serial: int = -1  ## match_serial the emitter table was made for.
@@ -94,6 +103,7 @@ var _em_index: PackedByteArray = PackedByteArray()  ## The emitter's index in it
 var _em_at: PackedVector2Array = PackedVector2Array()  ## World px from the footprint centre.
 ## The stage (1 or 2) from which the emitter goes quiet, 0 for never.
 var _em_quiet: PackedByteArray = PackedByteArray()
+var _type_pumps: PackedByteArray = PackedByteArray()  ## Per type: 1 when its sheet has a bay.
 var _dmg: DamageFx = DamageFx.new()
 ## The other rings, planned and drawn with the ambient one: a ring is added with one line here.
 var _hit: HitFx = HitFx.new()
@@ -113,6 +123,7 @@ var _kind: PackedByteArray = PackedByteArray()
 var _seed: PackedInt32Array = PackedInt32Array()  ## The look each puff was given (shader seed).
 var _frame: PackedByteArray = PackedByteArray()
 var _flip: PackedByteArray = PackedByteArray()
+var _scale: PackedFloat32Array = PackedFloat32Array()  ## Per puff: 1, or the pumping size.
 ## The frame's plan, one quad per live puff: its bounding rect at 4i, kind, frame, flip and alpha.
 var _quad_rect: PackedFloat32Array = PackedFloat32Array()
 var _quad_kind: PackedByteArray = PackedByteArray()
@@ -161,6 +172,8 @@ func _ready() -> void:
 	_fx = FxUber.attach(self)
 	_fx.painter = _paint_coded
 	_emit_ms.resize(EMITTERS.size())
+	_pump_ms.resize(EMITTERS.size())
+	_pump_scale.resize(EMITTERS.size())
 	_life_ms.resize(EMITTERS.size())
 	_late.resize(EMITTERS.size())
 	if building_layer != null:  # The layer starts the collapse puffs and the crater smoke here.
@@ -400,6 +413,7 @@ func _make_ring_if_resized() -> void:
 	_seed.resize(_size)
 	_frame.resize(_size)
 	_flip.resize(_size)
+	_scale.resize(_size)
 	_quad_rect.resize(_size * 4)
 	_quad_kind.resize(_size)
 	_quad_frame.resize(_size)
@@ -416,6 +430,9 @@ func _read_numbers() -> void:
 		var sprite: StringName = LifeRegions.EMITTER_SPRITE[EMITTERS[kind]]
 		var every: int = life.emit_ms.get(sprite, 0)
 		_emit_ms[kind] = maxi(every, MIN_EMIT_MS) if every > 0 else 0
+		var pumped: int = life.pump_emit_ms.get(sprite, every)
+		_pump_ms[kind] = maxi(pumped, MIN_EMIT_MS) if pumped > 0 and every > 0 else _emit_ms[kind]
+		_pump_scale[kind] = maxf(life.pump_scale.get(sprite, 1.0), 0.0)
 		_life_ms[kind] = clampi(life.emit_life_ms.get(sprite, 0), 0, MAX_LIFE_MS)
 		if _strips[kind] != &"":  # A flipbook swells by itself: one scale, the same for every puff.
 			var grown: Vector2 = Vector2(life.emit_grow_from, life.emit_grow_to)
@@ -438,11 +455,14 @@ func _sync_types(snap: MatchSnapshot) -> bool:
 	_em_index.clear()
 	_em_at.clear()
 	_em_quiet.clear()
+	_type_pumps.resize(snap.type_ids.size())
+	_type_pumps.fill(0)
 	for type: int in snap.type_ids.size():
 		_type_first.append(_em_kind.size())
 		var sheet: IsoSheetDef = sort.sheet(snap.type_ids[type])
 		if sheet == null or not WorldSort.is_building(snap, type):
 			continue
+		_type_pumps[type] = 1 if sheet.emitters.has(DockView.BAY_KIND) else 0
 		for index: int in sheet.emitters.size():
 			var kind: int = _emitter_kind(sheet.emitters[index])
 			if kind >= 0:
@@ -524,6 +544,7 @@ func _emit_ambient(snap: MatchSnapshot, view: Rect2) -> void:
 	var building: PackedInt32Array = snap.build_left
 	var offline: PackedInt32Array = snap.offline_until
 	var ids: PackedInt32Array = snap.unit_id
+	var bays: DockView = docks if docks != null else (unit_layer.docks if unit_layer else null)
 	for row: int in ids.size():
 		var first: int = _type_first[types[row]]
 		var last: int = _type_first[types[row] + 1]
@@ -531,11 +552,15 @@ func _emit_ambient(snap: MatchSnapshot, view: Rect2) -> void:
 			continue
 		if not building_layer.is_shown(row):
 			continue
+		# A refinery with a tanker at its bay pumps (P804): its own rate and size.
+		var pumping: bool = (
+			bays != null and _type_pumps[types[row]] == 1 and bays.bay_busy(ids[row])
+		)
 		var centre: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
 		var stage: int = -1  # Read when an emitter of the row can go quiet.
 		for em: int in range(first, last):
 			var kind: int = _em_kind[em]
-			var every: int = _emit_ms[kind]
+			var every: int = _pump_ms[kind] if pumping else _emit_ms[kind]
 			if every <= 0:
 				continue
 			if _em_quiet[em] > 0:
@@ -548,7 +573,8 @@ func _emit_ambient(snap: MatchSnapshot, view: Rect2) -> void:
 				continue
 			var spot: Vector2 = centre + _em_at[em]
 			if view.has_point(spot):
-				_add(spot, tick, kind, LifeClock.mix(ids[row], SALT_LOOK + tick + em))
+				var look: int = LifeClock.mix(ids[row], SALT_LOOK + tick + em)
+				_add(spot, tick, kind, look, _pump_scale[kind] if pumping else 1.0)
 
 
 ## The damage stage of building row `row` (`BuildingDamage.stage_of` with the building lines).
@@ -558,14 +584,15 @@ func _stage_of(snap: MatchSnapshot, row: int) -> int:
 
 
 ## The newest puff takes the next slot, which holds the oldest once the ring is full. `look` picks
-## the frame and the mirroring.
-func _add(spot: Vector2, tick: int, kind: int, look: int) -> void:
+## the frame and the mirroring, `scale` the size (1, or a pumping refinery's, P804).
+func _add(spot: Vector2, tick: int, kind: int, look: int, scale: float = 1.0) -> void:
 	_born[_head] = tick
 	_at[_head] = spot
 	_kind[_head] = kind
 	_seed[_head] = look & LifeClock.MASK31
 	_frame[_head] = look % _frames[kind]
 	_flip[_head] = (look >> 16) & _mirror[kind]
+	_scale[_head] = scale
 	_head = (_head + 1) % _size
 	_count = mini(_count + 1, _size)
 
@@ -599,6 +626,7 @@ func _plan(snap: MatchSnapshot) -> void:
 		if _strips[kind] != &"":  # A flipbook: a cell by age, a constant scale, no growth.
 			grow = _late[kind]
 			frame = FxRegions.once_frame(t)
+		grow *= _scale[slot]
 		var anchor: Vector2 = _anchors[kind]
 		var size: Vector2 = _regions[_first_region[kind] + frame].size * grow
 		var moved: float = 0.0 if kind == FLAME else t  # A flame stays on its stack.
