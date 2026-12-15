@@ -109,7 +109,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		4000,
 		25,
 		300,
-		8100,  # AI1: the all-in 3 min earlier (was 10800).
+		7200,  # Row 206 data A/B (was 8100, AI1); Hard stays at 8100 (row 143).
 		25,
 		350,
 		0,
@@ -179,6 +179,7 @@ func test_easy_never_uses_the_strike_and_no_level_gets_a_money_bonus() -> void:
 func test_the_script_defaults_of_a_level_are_normals_file() -> void:
 	var skip: Array[String] = []
 	skip.assign(_OFF_BY_DEFAULT.keys())
+	skip.append("all_in_tick")  # Row 206 data A/B: Normal's file holds 7200, the default 8100.
 	_assert_defaults_equal(AiDifficultyDef.new(), Rig.level_of("normal"), skip)
 
 

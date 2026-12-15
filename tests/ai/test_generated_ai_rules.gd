@@ -86,8 +86,9 @@ func test_a_generated_maps_first_kill_is_judged_at_the_match_end() -> void:
 
 ## The wave bar is Normal's all-in as the runner's watch (once a second) records it.
 func test_the_wave_bar_is_normals_all_in_tick_at_the_watchs_second() -> void:
-	var normal: AiDifficultyDef = load("res://data/ai/difficulty/normal.tres") as AiDifficultyDef
-	assert_int(Rules.WAVE_BAR_GENERATED).is_equal(normal.all_in_tick + Sim.TICK_RATE)
+	# Row 206 data A/B: Normal's all_in_tick is 7200 on this branch; the ai-maps bar stays at the
+	# shipped all-in, 8100, until Michael picks a value.
+	assert_int(Rules.WAVE_BAR_GENERATED).is_equal(8100 + Sim.TICK_RATE)
 
 
 func test_the_pass_tick_is_the_latest_first_tick_or_never() -> void:
