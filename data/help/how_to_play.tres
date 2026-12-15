@@ -166,7 +166,7 @@ body = "Open the Flight tab of the build drawer. The card stays locked until you
 script = ExtResource("3_ent")
 id = &"units-look-transport"
 title = "Your transports"
-body = "A transport hovers above its shadow. The Skyhauler is a wide, low gunmetal slab with a big fan at each corner, and its deck and fan rims wear your team colour. The Ferrywing is a broad diamond sail in your team colour with a pod slung under it and an upright fan at each side. A transport's chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
+body = "A transport hovers above its shadow. The Skyhauler is a heavy cargo helicopter: a boxy gunmetal body with a five-blade rotor, a rear ramp and wheels, its upper body and tail fin in your team colour. The Ferrywing is a light white utility helicopter with a four-blade rotor, a shrouded tail fan and skids, and team-colour panels along its flanks and tail. A transport's chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
 
 [sub_resource type="Resource" id="e_p266_2"]
 script = ExtResource("3_ent")
@@ -178,7 +178,7 @@ body = "Drone squads are built at a barracks, on the Infantry tab, like any squa
 script = ExtResource("3_ent")
 id = &"units-look-drone-squad"
 title = "Your drone squads"
-body = "A drone squad hovers low above its shadow. The Hoist Crew are three stocky soldiers in dark kit, each hanging under a heavy frame with six rotors; their hard hats and the tops of the frames wear your team colour. The Kite Crew are three lean soldiers in white and graphite, each under a light diamond kite wing in your team colour. You see an enemy drone squad only where you can see the ground under it."
+body = "A drone squad flies low above its shadow. The Hoist Crew are three soldiers in open single-seat gyrocopters, each with a rotor on a mast and a propeller behind; their hard hats, tubs and tail fins wear your team colour. The Kite Crew are three soldiers on powered hang-glider trikes, each hanging under a delta wing in your team colour. You see an enemy drone squad only where you can see the ground under it."
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_sec")

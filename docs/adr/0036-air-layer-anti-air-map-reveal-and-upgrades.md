@@ -569,6 +569,14 @@ both counted for nobody.
   - The Lumen Accord's is three soldiers on light white kite-wing drones: fast and fragile.
   - Neither uses jet packs or rocket packs. Those are other games' looks (§16).
 
+Note (2026-12-15, P266; the lead, Michael): Faction takes change (Michael, 2026-12-15): the P266
+transports are single-main-rotor helicopters and the drone squads ride gyrocopters and powered
+hang-glider trikes, grounded rather than sci-fi; rotors are drawn still (a spinning rotor is a
+separate later task). This replaces the bullets above that name the six-rotor lifting drone and
+the kite-wing drone. The Derrick League's squad is three soldiers each in an open single-seat
+gyrocopter, sturdy; the Lumen Accord's is three soldiers each on a powered hang-glider trike
+under a team-colour delta wing, light and fast. Roster, stats and rules are unchanged.
+
 ### 10. Engineering centre and upgrades (PRODUCTION and the readers, GDScript only)
 - **Research.** A research item is queued on RESEARCH at a complete engineering centre. QUEUE is
   dropped when the upgrade's bit is set or the item is already queued. When it completes,
@@ -1055,6 +1063,17 @@ one version each, in GDScript. The port rule (ADR 0013 §1) is read again at the
     (8-direction shadows, trimmed shadow cells, or a third page) must exist first, and **P204 does
     not start until that row exists**.
 
+Note (2026-12-15, P266; the lead, Michael): the redraw as built. Faction takes change (Michael,
+2026-12-15): the P266 transports are single-main-rotor helicopters (the Skyhauler a heavy cargo
+helicopter with a five-blade rotor, a rear ramp and wheels; the Ferrywing a light white utility
+helicopter with an enclosed tail fan and skids) and the drone squads ride gyrocopters (Hoist Crew)
+and powered hang-glider trikes (Kite Crew), grounded rather than sci-fi; rotors are drawn still
+(a spinning rotor is a separate later task). `fly_px` (22 and 24) and `low_fly_px` (10 and 8) are
+unchanged, and so are the directions (16 and 8) and the frame kinds, so the table above holds.
+Page 2 after the redraw is 3,232, 1,924 and 1,884 rows (cross-faction, Derrick League mirror,
+Lumen Accord mirror), +410, +318 and +314 over the 2,822, 1,606 and 1,570 before P266, inside the
+420-row cross-faction allocation.
+
 ### 16. Legal screen (ADR 0023 §13 extended)
 - **Method.** Names were checked against the games of ADR 0023 §13 and against real military
   aircraft, vehicles and programmes, from the architect's knowledge. "No known hit" is not a
@@ -1076,11 +1095,18 @@ one version each, in GDScript. The port rule (ADR 0013 §1) is read again at the
   - Overcast: an old programme name.
 - **Looks refused:**
   - tandem twin-rotor transports (TD and RA's Chinook);
+  - tilt-rotor and ducted-fan transports (Orca and Nighthawk looks);
   - jet-pack or rocket-pack infantry (TS, RA2);
   - a satellite dish uplink in RA's GPS look;
   - a "tech" building with RA's dome.
 
   The drawer tab is not called "Air".
+- **Comparison set (P266 redraw, 2026-12-15).** The helicopter and light-aircraft designs are
+  screened by eye, frame by frame, against Chinook, Orca, Nighthawk, Comanche, Hind, Longbow, Black
+  Hawk, Mi-8 and Bell, and at 32 px in greyscale against this repo's own units (limit 0.85). The
+  designs are generic: a single main rotor with a tail rotor or shrouded fan, no tandem rotors, no
+  tilt rotors, no ducted-fan lift, no gunship nose, and no copy of one real model or product. This
+  is not a trademark search.
 - **Candidates.** Two per item per faction, listed in the GDD section. Michael picks (question 1).
 - **Note (2026-11-12, P26br, the lead; changes no accepted text above).** Like every chosen name,
   the space centres' names from the GDD, Skyrig (Derrick League) and Zenith (Lumen Accord), go to

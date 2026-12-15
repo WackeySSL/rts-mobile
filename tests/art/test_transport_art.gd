@@ -1,14 +1,16 @@
 extends GdUnitTestSuite
 ## The transports' and drone squads' art (plan row P266, STYLE.md "The transports and the drone
-## squads"): the Derrick League's Skyhauler (`fossil_transport`) and Hoist Crew (`fossil_drone`),
-## the Lumen Accord's Ferrywing (`renew_transport`) and Kite Crew (`renew_drone`). A transport is a
+## squads", redrawn 2026-12-15 as single-rotor helicopters, autogyros and hang-glider trikes): the
+## Derrick League's Skyhauler (`fossil_transport`) and Hoist Crew (`fossil_drone`), the Lumen
+## Accord's Ferrywing (`renew_transport`) and Kite Crew (`renew_drone`). A transport is a
 ## vehicle model with a hull in 16 directions, a cast shadow, an item card and a lift (`fly_px`); a
 ## drone squad is a squad model with a hull in 8 directions, a cast shadow, an item card and a low
 ## lift (`low_fly_px`), no walk and no idle frames (a flyer has no animation frames, ADR 0036
 ## section 15). It pins the sheets' parts and lifts, that nothing touches the ground (so the shadow
 ## has neither a pad nor a contact line), the team share at zoom 1 (30 to 65 % in the default view
-## and 25 to 75 % in every direction at detail 2, the key band), a shadow that is one connected mark
-## in every direction, and the silhouettes at 32 px in greyscale against the faction's other
+## and 25 to 75 % in every direction at detail 2, the key band), a helicopter's shadow that is one
+## main mark in every direction, one main rotor of the right blade count on each transport, and
+## the silhouettes at 32 px in greyscale against the faction's other
 ## flyers, carriers and squads. That the bytes equal a fresh run is test_artgen.gd.
 
 const MODEL: String = "res://assets/art/models/%s/%s.tres"
@@ -60,6 +62,11 @@ const TEAM_EVERY: Vector2 = Vector2(0.25, 0.75)
 const FLY_PX: Vector2i = Vector2i(16, 36)
 const LOW_FLY_PX: Vector2i = Vector2i(4, 16)
 const MAX_OVERLAP: float = 0.85
+## The blades of each transport's one main rotor (rods drawn still, from one hub).
+const BLADES: Dictionary[StringName, int] = {&"fossil_transport": 5, &"renew_transport": 4}
+## A helicopter's thin rotor blades and tail boom cast thin marks that may part from the body's: the
+## largest connected mark keeps at least this share of the shadow's ink.
+const MAIN_MARK: float = 0.85
 
 var _index: IsoIndex = null
 
@@ -144,6 +151,26 @@ func test_the_faction_marks_are_on_each() -> void:
 			assert_int(lamp).override_failure_message(String(id)).is_greater(0)
 
 
+## A helicopter has one main rotor: the rods at the highest rod height share one hub (no tandem
+## pair, no rotor on a wing tip), five blades on the Skyhauler and four on the Ferrywing.
+func test_a_transport_has_one_main_rotor_of_still_blades() -> void:
+	for id: StringName in BLADES:
+		var rods: Array[ArtPrim] = []
+		var top: float = 0.0
+		for prim: ArtPrim in _model(id).primitives(&"hull"):
+			if prim.shape == &"rod":
+				rods.append(prim)
+				top = maxf(top, maxf(prim.rod_a.z, prim.rod_b.z))
+		var hub: Vector3 = Vector3.INF
+		var blades: int = 0
+		for rod: ArtPrim in rods:
+			if is_equal_approx(rod.rod_a.z, top) and is_equal_approx(rod.rod_b.z, top):
+				if hub == Vector3.INF:
+					hub = rod.rod_a
+				blades += int(rod.rod_a.is_equal_approx(hub))
+		assert_int(blades).override_failure_message(String(id)).is_equal(BLADES[id])
+
+
 func test_a_transport_has_an_exhaust_and_a_damage_point_and_a_squad_none() -> void:
 	for id: StringName in IDS:
 		var kinds: Array[StringName] = []
@@ -174,7 +201,7 @@ func test_the_team_share_holds_in_every_direction_at_zoom_1() -> void:
 			)
 
 
-func test_the_cast_shadow_is_one_connected_mark_in_every_direction() -> void:
+func test_the_cast_shadow_of_a_helicopter_is_one_main_mark_in_every_direction() -> void:
 	for id: StringName in IDS:
 		if _squad(id):
 			continue  # Three figures cast three marks, one each, by design.
@@ -188,10 +215,11 @@ func test_the_cast_shadow_is_one_connected_mark_in_every_direction() -> void:
 				for x: int in shadow.get_width():
 					if shadow.get_pixel(x, y).a > 0.0:
 						shadow.set_pixel(x, y, Color.BLACK)
+			var share: float = _largest_piece_share(shadow)
 			(
-				assert_int(Support.pieces(shadow))
-				. override_failure_message("%s d%02d" % [id, dir])
-				. is_equal(1)
+				assert_float(share)
+				. override_failure_message("%s d%02d: main mark %.3f of the ink" % [id, dir, share])
+				. is_greater_equal(MAIN_MARK)
 			)
 
 
@@ -211,6 +239,43 @@ func test_each_reads_apart_from_the_neighbours_at_32_px_in_greyscale() -> void:
 				. override_failure_message("%s against %s: %.2f" % [id, other, overlap])
 				. is_less(MAX_OVERLAP)
 			)
+
+
+## The share of the shadow's opaque pixels (more than half opaque, 8 neighbours) that lie in its
+## largest connected mark.
+func _largest_piece_share(image: Image) -> float:
+	image.convert(Image.FORMAT_RGBA8)
+	var data: PackedByteArray = image.get_data()
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	var seen: PackedByteArray = PackedByteArray()
+	seen.resize(w * h)
+	var total: int = 0
+	var best: int = 0
+	for first: int in w * h:
+		if data[first * 4 + 3] > 127:
+			total += 1
+		if seen[first] == 1 or data[first * 4 + 3] <= 127:
+			continue
+		var size: int = 1
+		seen[first] = 1
+		var stack: PackedInt32Array = PackedInt32Array([first])
+		while not stack.is_empty():
+			var at: int = stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var x: int = at % w + dx
+					var y: int = at / w + dy
+					if x < 0 or y < 0 or x >= w or y >= h:
+						continue
+					var next: int = y * w + x
+					if seen[next] == 0 and data[next * 4 + 3] > 127:
+						seen[next] = 1
+						size += 1
+						stack.append(next)
+		best = maxi(best, size)
+	return float(best) / float(maxi(total, 1))
 
 
 func _squad(id: StringName) -> bool:
