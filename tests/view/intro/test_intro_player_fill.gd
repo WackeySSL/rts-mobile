@@ -100,3 +100,21 @@ func test_the_label_fades_with_the_bar_in_the_open_out() -> void:
 	_rig.at(player, 1600)  # Half of the 400 ms open-out: the bar is gone after its first 40 %.
 	assert_float(player.bar_label.modulate.a).is_equal(player.bar_fill.modulate.a)
 	assert_float(player.bar_label.modulate.a).is_equal(0.0)
+
+
+## Only the theme names a font (plan row P118): the percentage hides until the UI theme has loaded,
+## then shows in the theme's `bar_label_type` face.
+func test_the_percentage_shows_in_the_theme_face_once_the_theme_has_loaded() -> void:
+	var player: IntroPlayer = _player()
+	assert_bool(player.settings.load_paths.has(player.settings.ui_theme_path)).is_true()
+	_rig.at(player, 0)
+	assert_bool(player.bar_label.visible).is_false()
+	_rig.at(player, 100)
+	assert_bool(player.bar_label.visible).is_false()  # The theme is still loading.
+	_rig.loader.states[player.settings.ui_theme_path] = IntroLoader.State.LOADED
+	_rig.at(player, 200)
+	assert_bool(player.bar_label.visible).is_true()
+	var ui: Theme = load(player.settings.ui_theme_path) as Theme
+	var face: Font = ui.get_font(&"font", player.settings.bar_label_type)
+	assert_object(player.bar_label.label_settings.font).is_same(face)
+	assert_str(player.bar_label.text).is_equal("16 %")

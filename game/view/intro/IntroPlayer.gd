@@ -158,7 +158,6 @@ func build() -> void:
 	picture.add_child(bar_fill)
 	bar_label = Label.new()
 	var look: LabelSettings = LabelSettings.new()
-	look.font = load(settings.bar_label_font) as Font
 	look.font_size = settings.bar_label_px
 	look.font_color = settings.bar_label_color
 	bar_label.label_settings = look
@@ -166,8 +165,9 @@ func build() -> void:
 	bar_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	bar_label.position = Vector2(settings.bar_label_rect.position)
 	bar_label.size = Vector2(settings.bar_label_rect.size)
+	bar_label.visible = false  # Until the theme gives it its face (`_dress_label`).
 	picture.add_child(bar_label)
-	_fill_bar(0.0)  # "0 %" from the first frame.
+	_fill_bar(0.0)  # "0 %" as soon as it shows.
 	var parts: Array[Control] = [_bg, picture, bar_fill, bar_label]
 	parts.append_array(flares)
 	for part: Control in parts:
@@ -260,7 +260,20 @@ func step() -> void:
 		return
 	if phase == Phase.DRIVE and not reduced:
 		_drive(t)
+	_dress_label()
 	_fill_bar(shown)
+
+
+## Shows the percentage in the theme's face once the theme has loaded (the threaded load holds it
+## in the cache, so `load` only fetches it); until then the bar fills without its number.
+func _dress_label() -> void:
+	if bar_label.visible or loader.state(settings.ui_theme_path) != IntroLoader.State.LOADED:
+		return
+	var ui: Theme = load(settings.ui_theme_path) as Theme
+	if ui == null:
+		return
+	bar_label.label_settings.font = ui.get_font(&"font", settings.bar_label_type)
+	bar_label.visible = true
 
 
 ## The fill shown `t` ms after the first frame for the real progress `real`: never ahead of it,

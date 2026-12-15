@@ -4,9 +4,6 @@ extends Resource
 ## by `game/sim`. The instance is `res://data/intro_settings.tres`; the defaults here are the ones
 ## that file holds. P520's icon-layer fields retired with its art in plan row SP3.
 
-## The title's face (`scripts/gen-splash.sh` bakes the title in it); the percentage uses it too.
-const LABEL_FONT: String = "res://assets/art/fonts/roboto-condensed/RobotoCondensed-Bold.ttf"
-
 ## Timing (ms): the open-out starts when loading is done and `min_ms` has passed; after `max_ms`
 ## the drift and the flicker settle.
 @export var min_ms: int = 600
@@ -18,6 +15,9 @@ const LABEL_FONT: String = "res://assets/art/fonts/roboto-condensed/RobotoConden
 ## The menu the intro opens into and the extra loads it holds until then.
 @export var menu_path: String = "res://scenes/menu/main_menu.tscn"
 @export var load_paths: PackedStringArray = ["res://game/ui/theme.tres"]
+## The UI theme (one of `load_paths`): the percentage takes its face from its `bar_label_type`
+## once it has loaded, as only the theme names a font (plan row P118).
+@export var ui_theme_path: String = "res://game/ui/theme.tres"
 
 ## The key-art splash (plan rows SP2a and SP2b, ADR 0058 section 2): one square PNG, made by
 ## `scripts/gen-splash.sh` from the dawn key art, the title, the wordmark and the empty bar track.
@@ -39,7 +39,7 @@ const LABEL_FONT: String = "res://assets/art/fonts/roboto-condensed/RobotoConden
 @export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.35)
 @export var bar_label_rect: Rect2i = Rect2i(490, 782, 300, 30)
 @export var bar_label_px: int = 24
-@export var bar_label_font: String = LABEL_FONT
+@export var bar_label_type: StringName = &"PillWord"  # Roboto Condensed Bold, 2 px tracking.
 @export var bar_label_color: Color = Color(0.94, 0.93, 0.91, 0.95)
 ## The shown fill runs from 0 to 1 in no less than this (it never runs ahead of the real progress),
 ## and the full bar holds `bar_hold_ms` before the open-out, so a fast load still shows the bar
