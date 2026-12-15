@@ -14,6 +14,8 @@ const FACT_KEYS: Array[String] = [
 	"enemy_seen_ago",
 	"flow_slots",
 	"flow_slots_used",
+	"hold",
+	"moves",
 	"search",
 	"wave",
 ]
@@ -38,6 +40,40 @@ func test_a_short_match_reports_every_fact_for_each_ai() -> void:
 			assert_int(building["hp"]).is_less_equal(building["hp_max"])
 		if not facts["wave"].is_empty():
 			assert_int(facts["wave"]["list"].size()).is_less_equal(Closeout.MEMBERS_MAX)
+		assert_int(facts["hold"]["idle_free"]).is_less_equal(facts["hold"]["idle"])
+		# The base estimate is set at the first think, so it has moved at least once.
+		assert_int(facts["moves"]["base_moves"]).is_greater_equal(1)
+		assert_int(facts["moves"]["base_moved_tick"]).is_between(0, record["ticks"])
+
+
+## The watch counts a change of the base estimate or the wave's goal once, at its tick.
+func test_the_watch_notes_each_move_once() -> void:
+	var levels: Array[String] = ["normal", "normal"]
+	var setup: Dictionary = Smoke.start(1, "cross", levels)
+	var controllers: Array[AiController] = setup["controllers"]
+	var watch: RefCounted = Closeout.Watch.new(controllers)
+	var memory: AiMemory = (controllers[0] as OpponentAi).memory
+	var world: World = setup["world"]
+	memory.squad_goal_x.resize(AiArmy.WAVE + 1)
+	memory.squad_goal_y.resize(AiArmy.WAVE + 1)
+	memory.squad_goal_x[AiArmy.WAVE] = AiMemory.NONE  # No goal yet: not a move.
+	memory.squad_goal_y[AiArmy.WAVE] = AiMemory.NONE
+	memory.base_x = 5
+	memory.base_y = 6
+	world.tick = 40
+	watch.each_tick(world)
+	world.tick = 41
+	watch.each_tick(world)
+	assert_dict(watch.moves(0)).contains_key_value("base_moved_tick", 40)
+	assert_dict(watch.moves(0)).contains_key_value("base_moves", 1)
+	memory.base_x = 9
+	memory.squad_goal_x[AiArmy.WAVE] = 3
+	world.tick = 55
+	watch.each_tick(world)
+	assert_dict(watch.moves(0)).is_equal(
+		{"base_moved_tick": 55, "base_moves": 2, "goal_moved_tick": 55, "goal_moves": 1}
+	)
+	assert_dict(watch.moves(5)).is_empty()
 
 
 func test_a_controller_that_is_not_the_opponent_reports_nothing() -> void:

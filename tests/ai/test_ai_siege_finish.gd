@@ -1,9 +1,10 @@
 extends "res://tests/ai/support/control_suite.gd"
 ## The siege's close-out finish (the lead's row after the generated sweep, M1; `AiSiege._finish`):
-## while the siege keeps its target and no seen enemy unit is near the front, the wave's members
-## out of their weapon's range of it get the siege's `ATTACK_MOVE` to its cell again, at most once
-## each `siege_finish_ticks`; and an armed building whose ring the Headquarters' ground does not
-## reach is no target. The wave stands on the control suite's field spot (tile 20, 20).
+## while the siege keeps its target and no seen enemy unit is near the front, the wave's idle
+## members (M1b: order IDLE, no target) out of their weapon's range of it get the siege's
+## `ATTACK_MOVE` to its cell again, at most once each `siege_finish_ticks`; and an armed building
+## whose ring the Headquarters' ground does not reach is no target. The wave stands on the control
+## suite's field spot (tile 20, 20).
 
 const SIEGE_TILES: int = 9
 const UNITS: int = 50
@@ -97,6 +98,33 @@ func test_a_member_in_range_is_not_sent_again() -> void:
 	assert_int(sent.size()).is_equal(1)
 	assert_bool(sent[0].unit_ids.has(wave[0])).is_false()
 	assert_int(sent[0].unit_ids.size()).is_equal(wave.size() - 1)
+
+
+## M1b: a member busy on another building (it shoots: a target) and one still on its way (order
+## ATTACK_MOVE) are never pulled away; only the idle ones, order IDLE with no target, are sent.
+func test_a_busy_member_is_not_sent_again() -> void:
+	_sieged()
+	var wave: PackedInt32Array = _members(AiArmy.WAVE)
+	var hut: int = AiRig.give(_world, 2, "barracks", 20, 32)  # Outside the siege radius.
+	_world.target[_row_in_world(wave[0])] = hut
+	_world.order[_row_in_world(wave[1])] = World.Order.ATTACK_MOVE
+	_think(LAUNCH + 15 + FINISH)
+	assert_int(_army.siege.finishes).is_equal(1)  # The kept target's finish, not a new siege.
+	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
+	assert_int(sent.size()).is_equal(1)
+	assert_bool(sent[0].unit_ids.has(wave[0])).is_false()
+	assert_bool(sent[0].unit_ids.has(wave[1])).is_false()
+	assert_int(sent[0].unit_ids.size()).is_equal(wave.size() - 2)
+
+
+## With every member busy nothing is sent, and the finish does not count.
+func test_an_all_busy_wave_gets_no_finish() -> void:
+	_sieged()
+	for id: int in _members(AiArmy.WAVE):
+		_world.order[_row_in_world(id)] = World.Order.ATTACK_MOVE
+	_think(LAUNCH + 15 + FINISH)
+	assert_array(_out).is_empty()
+	assert_int(_army.siege.finishes).is_equal(0)
 
 
 func test_seen_enemy_units_near_the_front_hold_the_finish() -> void:

@@ -759,7 +759,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# each 150 ticks) moved row 144's [4, 4, 521] and [0, 0, 349] to [4, 4, 530] and [0, 0, 361] by
 	# its own orders (with `siege_finish_ticks` 0 every pin holds, M2's search included); Hard seed 1
 	# is unchanged. Every drop is expired.
-	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 530]], [1, NORMAL, [0, 0, 361]]]
+	# M1b (the finish sends only the idle members with no target) moved them to [4, 4, 524] and
+	# [0, 0, 349] (Normal seed 1 back on row 144's pin); Hard seed 1 is unchanged.
+	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 524]], [1, NORMAL, [0, 0, 349]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

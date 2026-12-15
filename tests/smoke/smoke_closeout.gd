@@ -20,7 +20,14 @@ extends RefCounted
 ##   `MEMBERS_MAX` members, the order (`World.Order`), the target's type ("" for none), whether the
 ##   target is a building whose ring the member's class reaches over terrain, the member's distance
 ##   to the wave's goal in tiles, and whether the base estimate lies within its weapon's range; and
-##   each enemy building's `hp` and `hp_max`.
+##   each enemy building's `hp` and `hp_max`;
+## - `hold` (the M1b round: the wave's goal is not the base estimate): what holds the goal, the
+##   assembly point (`AiAssembly`: point, launch and first-arrival ticks, -1 for none), the plateau
+##   staging of `AiArmy._aim` (the mouth staged at, the foot cell, the plateau climbed, the base
+##   estimate's plateau and the Headquarters'), the wave members that are idle (order IDLE) and
+##   the idle ones with no target;
+## - `moves` (added by `watch` and `moves`, read each tick): the tick the base estimate and the
+##   wave's goal last changed and how often each changed, -1 for never.
 ## Reads the World and the controller only; draws nothing, sends nothing. Not a test suite.
 
 const NEAR_TILES: int = 3
@@ -47,8 +54,95 @@ static func facts(world: World, controller: AiController, player: int) -> Dictio
 		"flow_slots_used": _slots_used(world),
 		"flow_slots": world.flow_cache_size,
 		"army": _army(opponent, memory),
+		"hold": _hold(world, memory, base),
 	}
 	return data
+
+
+## What holds the wave's goal away from the base estimate `base` (see the header).
+@warning_ignore("integer_division")
+static func _hold(world: World, memory: AiMemory, base: Vector2i) -> Dictionary:
+	var idle: int = 0
+	var free: int = 0
+	for at: int in memory.member_id.size():
+		if memory.member_squad[at] != AiArmy.WAVE:
+			continue
+		var row: int = world.index_of(memory.member_id[at])
+		if row < 0 or world.order[row] != World.Order.IDLE:
+			continue
+		idle += 1
+		if world.target[row] == 0:
+			free += 1
+	var foot: Array = []
+	var base_plateau: int = NONE
+	var home_plateau: int = NONE
+	if memory.relief_on():
+		var relief: ReliefFacts = memory.relief
+		home_plateau = relief.home_plateau
+		var cell: int = _cell(world, base)
+		if cell >= 0:
+			base_plateau = relief.plateau_at(cell)
+		if memory.wave_stage >= 0 and memory.wave_stage < relief.mouth_foot.size():
+			var at_foot: int = relief.mouth_foot[memory.wave_stage]
+			foot = [at_foot % world.map_cols, at_foot / world.map_cols]
+	return {
+		"assembly": [memory.assembly_x, memory.assembly_y],
+		"assembly_tick": memory.assembly_tick,
+		"assembly_arrived": memory.assembly_arrived,
+		"stage_mouth": memory.wave_stage,
+		"stage_foot": foot,
+		"climbed": memory.wave_climbed,
+		"base_plateau": base_plateau,
+		"home_plateau": home_plateau,
+		"idle": idle,
+		"idle_free": free,
+	}
+
+
+## A per-tick watch of every OpponentAi in `controllers` for `moves` (see the header): the base
+## estimate and the wave's goal it saw last, the tick each last changed and their change counts.
+## `each_tick` for `SmokeRun.run`; `moves(player index)` reads it back.
+class Watch:
+	extends RefCounted
+	var _memories: Array[AiMemory] = []
+	var _last: Array[PackedInt32Array] = []
+
+	func _init(controllers: Array[AiController]) -> void:
+		for controller: AiController in controllers:
+			var opponent: OpponentAi = controller as OpponentAi
+			_memories.append(opponent.memory if opponent != null else null)
+			# base x, y, moved tick, moves; goal x, y, moved tick, moves.
+			_last.append(PackedInt32Array([NONE, NONE, NONE, 0, NONE, NONE, NONE, 0]))
+
+	func each_tick(world: World) -> void:
+		for index: int in _memories.size():
+			var memory: AiMemory = _memories[index]
+			if memory == null or memory.squad_goal_x.size() <= AiArmy.WAVE:
+				continue
+			var last: PackedInt32Array = _last[index]
+			_note(last, 0, memory.base_x, memory.base_y, world.tick)
+			var wave: int = AiArmy.WAVE
+			_note(last, 4, memory.squad_goal_x[wave], memory.squad_goal_y[wave], world.tick)
+			_last[index] = last
+
+	func moves(index: int) -> Dictionary:
+		if index < 0 or index >= _last.size() or _memories[index] == null:
+			return {}
+		var last: PackedInt32Array = _last[index]
+		return {
+			"base_moved_tick": last[2],
+			"base_moves": last[3],
+			"goal_moved_tick": last[6],
+			"goal_moves": last[7],
+		}
+
+	static func _note(last: PackedInt32Array, at: int, x: int, y: int, tick: int) -> void:
+		if last[at] == x and last[at + 1] == y:
+			return
+		last[at] = x
+		last[at + 1] = y
+		last[at + 2] = tick
+		last[at + 3] += 1
 
 
 static func _base_kind(world: World, memory: AiMemory, player: int, base: Vector2i) -> String:

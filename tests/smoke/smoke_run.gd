@@ -127,12 +127,18 @@ static func play(
 	var world: World = match_setup["world"]
 	var counter: SmokeCount = match_setup["counter"]
 	var controllers: Array[AiController] = match_setup["controllers"]
-	var expired: int = run(world, match_setup["loop"], controllers, ticks, counter)
+	var watch: SmokeCloseout.Watch = SmokeCloseout.Watch.new(controllers)  # Report only (M1b).
+	var expired: int = run(world, match_setup["loop"], controllers, ticks, counter, watch.each_tick)
 	if counter.first_drop_tick >= 0:
 		drops[match_seed] = counter.first_drop_tick
 	var record: Dictionary = record_of(
 		world, match_seed, match_setup["path"], match_setup["seats"], controllers, counter
 	)
+	var players: Array = record["players"]
+	for index: int in players.size():
+		var closeout: Dictionary = players[index]["closeout"]
+		if not closeout.is_empty():
+			closeout["moves"] = watch.moves(index)
 	record["expired_commands"] = expired
 	if not landscape.is_empty():
 		record["map_spec"] = match_setup["map_spec"]
