@@ -71,7 +71,8 @@ Not in scope but on the same textures: `GroundFx` (dust, life atlas), `StrikeFx`
   `balance.yml`, so they come in three rows only:
   - P752: `impact_life_ms` 350 and `blast_life_ms` 600 at today's values;
   - P765: those two at 1600 and 2600;
-  - P753: `impact_px` per bomb weapon id, `scorch_slots` 48, `scorch_fade_ms`.
+  - P753: `impact_px` per bomb weapon id, `bomb_crater_milli`, `bomb_crater_slots` 16,
+    `scorch_slots` 48, `scorch_fade_marks` 8 (a rank fade; it replaced `scorch_fade_ms`).
   - P764's flipbook lengths go into P765's edit if both are in review together.
 
 ## Look per effect (settled)
@@ -128,7 +129,8 @@ Frame times come from CI and the phone card only (CLAUDE.md token budget).
     tool, and the row stops.
 - **Bombs and scorches (P753):**
   - a bomb SHOT plans a blast and a crater at the target and no tracer; a rifle keeps its tracer;
-  - scorches never above 48, the oldest fading; fog as an IMPACT's.
+  - scorches never above 48, the oldest fading by rank (no slot reused while a mark is strong);
+    fog as an IMPACT's.
 - **Not headless:** the look (Michael), the phone frame time and the first-use hitch (the phone
   card), the web size (CI's export report).
 
@@ -143,7 +145,7 @@ preview check with no look change.
 | P750 | **Row 0: Michael's route decision.** **Decision done 2026-11-29** (the mix, answers 1-6 in ADR 0059, accepted). In the same PR: the lead's CLAUDE.md Legal/Layout edit (ADR 0059 §7) and the ROADMAP row | Michael, architect, lead | the spike | 0 | ADR 0059 accepted; CLAUDE.md edited by the lead before any FX PNG merges; 1 docs lens |
 | P751 | **Animated kinds in `FxRing`**: frame by age (one-shot, loop with phase), base anchor per kind, per-quad age/seed for the vertex colour; today's kinds keep 1 frame, so nothing looks different | touch-ux-dev | P750 | ~120 | ring tests; lead |
 | P752 | **`EffectsLayer` on match time**: `LifeClock` in place of `Time.get_ticks_msec`, variant by `LifeClock.mix`; PUFF/BURST lifetimes move from code constants to `life_settings.tres` (`impact_life_ms` 350, `blast_life_ms` 600, unchanged); STYLE.md clock line | touch-ux-dev | P750 (beside P751) | ~140 | pause freezes a burst; same tick, same plan; lead |
-| P753 | **Bomb blasts, craters and shell scorches** (answer 3): a SHOT of a weapon with an `impact_px` row draws a blast (P773 fireball + P765 smoke) and lays a crater at the target, no tracer; a shell IMPACT leaves a scorch in `DecalLayer`'s pooled ring (`scorch_slots` 48, the oldest fades over `scorch_fade_ms`); the data fields | touch-ux-dev | P765, P766, P773 | ~220 | bomb and scorch tests; **anchoring: a blast's fireball and smoke rise from the ground point**; **Gate: Michael** |
+| P753 | **Bomb blasts, craters and shell scorches** (answer 3): a SHOT of a weapon with an `impact_px` row draws a blast (P773 fireball + P765 smoke) and lays a crater at the target, no tracer; a shell IMPACT leaves a scorch in `DecalLayer`'s pooled ring (`scorch_slots` 48, the oldest `scorch_fade_marks` fade by rank; flak and hits on flyers leave none; bomb craters in a ring of `bomb_crater_slots`, placed at the landing; marks on relief y-sorted); the data fields | touch-ux-dev | P765, P766, P773 | ~220 | bomb and scorch tests; **anchoring: a blast's fireball and smoke rise from the ground point**; **Gate: Michael** |
 | P760 | **FX bake tool**: `tools/prerender/bake_fx.gd`, the raymarched noise volume with a shadow march to the sun on `BakeRig`'s camera and sun, 16 frames, 96 px cells with the base anchor, strip writer, manifest lines, `FxRegions` data, the budget test; written fresh (the spike is not copied) | art-director | P750 (CLAUDE.md edit merged) | ~350 tools | manifest and budget tests on fixtures; `prerender.sh --check` |
 | P761 | **Crater and scorch**: heightfield crater on a grid mesh (no polar creases; bowl, thrown rim, scorched pit, debris; up to 3 variants at 192x112) and a shell scorch (64x40) as model data in `assets/art/models/fx/`; one crater sheet; CREDITS row; STYLE.md "Fields" | art-director | P760 | ~80 + art | manifest; ground circle and anchor pins; **Gate: Michael** (craters on grass, sand, a plateau). *Note: 2026-12-01, P761 as built: 288x160 cells at 2x (864x200 sheet, 691 KB raw), over the 192x112 budget because the ground circle stays radius 1500; accepted by the lead, Michael approved the look at this size.* |
 | P762 | **Flipbooks**: smoke, soot, dust and explosion smoke, 16 frames each at 96 px cells (2.25 MiB raw, budget 3.4 MiB raw, about 0.9 MiB ASTC; PNG about 0.6-0.9 MB, so the web/APK delta is about the same); no fire, jet, glow or fireball (A); CREDITS row; STYLE.md "Life effects"; the gallery's Life page | art-director | P760 (beside P761) | ~60 + art | manifest, page fit, byte budget, no ink on cell edges; **Gate: Michael** (gallery sheet) |
