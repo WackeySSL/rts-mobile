@@ -49,9 +49,8 @@ const MEDIAN_MAX: int = 9000
 const TYPE_MIN: int = 50
 const TYPE_MAX: int = 400
 const HASH_MIN_PERCENT: int = 95
-const PLAYER_ONLY: Array[String] = [
-	"fossil_transport", "renew_transport", "fossil_drone", "renew_drone"
-]
+## No AI builds these (P266); the drones left in row 218 PR 1, named by the AI (0 until 218a).
+const PLAYER_ONLY: Array[String] = ["fossil_transport", "renew_transport"]
 ## The gate set (section 6): 100 matches of seeds 1001-1100, or with the one rerun 200 of 1001-1200,
 ## Normal against Normal on `cross`, every unit type of both rosters (16 with the aircraft, P245;
 ## 18 with the carriers, P291; 20 with the minelayers, P292; 22 with the medics, P280; 24 with the
