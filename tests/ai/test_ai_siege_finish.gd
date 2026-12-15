@@ -55,10 +55,10 @@ func _cell_of(id: int) -> Vector2i:
 	return _view().row_pos(_view().row_of(id)) / PlayerView.MILLI_PER_TILE
 
 
+## The split (the lead's fallback): the finish ships off in every level until it passes the bar.
 func test_the_levels_and_the_frozen_copies() -> void:
-	for level: String in ["normal", "hard"]:
-		assert_int(Rig.level_of(level).siege_finish_ticks).is_equal(FINISH)
-	assert_int(Rig.level_of("easy").siege_finish_ticks).is_equal(0)
+	for level: String in ["easy", "normal", "hard"]:
+		assert_int(Rig.level_of(level).siege_finish_ticks).is_equal(0)
 	assert_int(AiDifficultyDef.new().siege_finish_ticks).is_equal(0)
 
 

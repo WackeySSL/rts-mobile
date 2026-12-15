@@ -55,7 +55,7 @@ recall_wave_percent = 50
 ; AI2b starting values, tuned by the balance run.
 siege_radius_tiles = 9
 siege_units_percent = 60
-siege_finish_ticks = 150
+siege_finish_ticks = 0
 search_visit_tiles = 4
 sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
