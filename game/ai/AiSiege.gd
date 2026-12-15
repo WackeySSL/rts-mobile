@@ -46,12 +46,19 @@ var sieges: int = 0
 var progress: int = 0
 ## Scratch kept between runs: the ids of the members a finish sends (no allocation per think).
 var _late: PackedInt32Array
-## Scratch kept between runs (M1d): the last finish check's snapshot, by memory member index, of
-## each wave member's id (0: none) and position, and its tick (NONE: none since the last send).
+## Scratch kept between runs (M1d): the last finish check's snapshot of every wave member, its ids
+## ascending (looked up by bsearch, so a death elsewhere in the member list shifts nothing) and
+## positions, and its tick (NONE: none since the last send); the snapshot being built; and the id
+## the last check's comparisons stopped after, where the next one starts (the tests budget may cut
+## a check short, and the cut must not fall on the same members each time).
 var _snap_id: PackedInt32Array
 var _snap_x: PackedInt32Array
 var _snap_y: PackedInt32Array
 var _snap_tick: int = AiMemory.NONE
+var _new_id: PackedInt32Array
+var _new_x: PackedInt32Array
+var _new_y: PackedInt32Array
+var _cursor: int = AiMemory.NONE
 
 
 static func create(level: AiDifficultyDef, def: OpponentDef) -> AiSiege:
@@ -132,33 +139,48 @@ func _finish(
 	var late: PackedInt32Array = _late
 	late.clear()
 	var compare: bool = _snap_tick != AiMemory.NONE
-	var size: int = memory.member_id.size()
-	if _snap_id.size() != size:
-		_snap_id.resize(size)  # The ids no longer line up: no entry matches (an id check below).
-		_snap_x.resize(size)
-		_snap_y.resize(size)
-	_snap_tick = view.tick
-	var budget: bool = true
-	for index: int in size:
-		var id: int = memory.member_id[index]
-		var unit: int = view.row_of(id) if memory.member_squad[index] == AiArmy.WAVE else -1
-		budget = budget and army.tests < army.tests_max
-		var known: bool = compare and _snap_id[index] == id
-		_snap_id[index] = id if unit >= 0 and budget else 0
-		if _snap_id[index] == 0:
-			continue
+	_new_id.clear()
+	_new_x.clear()
+	_new_y.clear()
+	for index: int in memory.member_id.size():
+		var unit: int = view.row_of(memory.member_id[index])
+		if memory.member_squad[index] == AiArmy.WAVE and unit >= 0:
+			var pos: Vector2i = view.row_pos(unit)
+			_new_id.append(memory.member_id[index])  # Ascending, as the member list is.
+			_new_x.append(pos.x)
+			_new_y.append(pos.y)
+	var count: int = _new_id.size()
+	var first: int = _new_id.bsearch(_cursor + 1) if _cursor != AiMemory.NONE else 0
+	for step: int in count if compare else 0:
+		if army.tests >= army.tests_max:
+			break
 		army.tests += 1
-		var pos: Vector2i = view.row_pos(unit)
-		var moved: Vector2i = pos - Vector2i(_snap_x[index], _snap_y[index])
-		_snap_x[index] = pos.x
-		_snap_y[index] = pos.y
-		if not known or moved.length_squared() >= progress * progress or view.row_target(unit) != 0:
+		var at_new: int = (first + step) % count
+		var id: int = _new_id[at_new]
+		_cursor = id
+		var old: int = _snap_id.bsearch(id)
+		if old >= _snap_id.size() or _snap_id[old] != id:
+			continue  # Joined since the last check: no window to judge.
+		var unit: int = view.row_of(id)
+		var pos: Vector2i = Vector2i(_new_x[at_new], _new_y[at_new])
+		var moved: Vector2i = pos - Vector2i(_snap_x[old], _snap_y[old])
+		if moved.length_squared() >= progress * progress or view.row_target(unit) != 0:
 			continue  # Walking on or shooting: busy, never pulled away.
 		var type: int = view.row_type(unit)
 		var reach: int = view.type_range[type] if type < view.type_range.size() else 0
 		var gap: Vector2i = pos - at
 		if gap.x * gap.x + gap.y * gap.y > reach * reach:
 			late.append(id)
+	var swap: PackedInt32Array = _snap_id
+	_snap_id = _new_id
+	_new_id = swap
+	swap = _snap_x
+	_snap_x = _new_x
+	_new_x = swap
+	swap = _snap_y
+	_snap_y = _new_y
+	_new_y = swap
+	_snap_tick = view.tick
 	if late.is_empty():
 		return
 	var tile: Vector2i = at / PlayerView.MILLI_PER_TILE
@@ -204,7 +226,9 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 		var type: int = view.row_type(row)
 		if AiEnemyScan.armed(view, row):
 			if finish_ticks > 0 and not _ring_reached(memory, view, row):
-				continue  # M1: a gun the wave cannot walk to holds it forever.
+				# M1: a gun the wave cannot walk to holds it forever. A producer is not skipped: it
+				# must fall to end the match, and the search and the climb bring the wave to it.
+				continue
 			# An anti-air gun cannot hurt the wave: no target (it is no producer either).
 			if (
 				AiEnemyScan.hit_mask(view, type) & PlayerView.Layer.GROUND != 0
@@ -292,9 +316,9 @@ static func _ring_reached(memory: AiMemory, view: PlayerView, row: int) -> bool:
 	)
 	for line: int in range(origin.y - 1, origin.y + height + 1):
 		for col: int in range(origin.x - 1, origin.x + width + 1):
-			if col < 0 or line < 0 or col >= view.map_cols or line >= view.map_rows:
+			if col < 0 or line < 0 or col >= relief.cols or line >= relief.rows:
 				continue
-			var cell: int = line * view.map_cols + col
+			var cell: int = line * relief.cols + col
 			if cell < relief.ground.size() and relief.ground[cell] >= 0:
 				return true
 	return false

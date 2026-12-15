@@ -168,6 +168,47 @@ func test_a_new_siege_target_drops_the_snapshot() -> void:
 	assert_int(_army.siege.finishes).is_equal(0)
 
 
+## Lens 1, B1: a death between the two checks (the first member, so every later index would shift)
+## does not lose the others' snapshot: the stuck ones are still sent.
+func test_a_death_between_the_checks_keeps_the_others_snapshot() -> void:
+	_sieged()
+	var wave: PackedInt32Array = _members(AiArmy.WAVE)
+	_think(LAUNCH + 15 + FINISH)
+	_world.hp[_row_in_world(wave[0])] = 0
+	AiRig.step(_world, _loop, [])
+	_think(SEND)
+	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
+	assert_int(sent.size()).is_equal(1)
+	assert_bool(sent[0].unit_ids.has(wave[0])).is_false()
+	assert_int(sent[0].unit_ids.size()).is_equal(wave.size() - 1)
+
+
+## Lens 1, B2: a check the tests budget cuts short starts the next one after the last member it
+## compared, so the tail of the wave is not left out every time.
+func test_a_cut_check_starts_the_next_one_where_it_stopped() -> void:
+	_sieged()
+	var wave: PackedInt32Array = _members(AiArmy.WAVE)
+	_think(LAUNCH + 15 + FINISH)
+	_army.siege._cursor = wave[wave.size() - 2]  # As if the last check stopped there.
+	_army.tests_max = _army.tests + 1
+	var first: Array[Command] = _finish_once()
+	assert_int(first.size()).is_equal(1)
+	assert_array(first[0].unit_ids).is_equal(PackedInt32Array([wave[wave.size() - 1]]))
+
+
+## The siege's finish alone at `SEND` on the kept target, with the army's tests as they stand.
+func _finish_once() -> Array[Command]:
+	var out: Array[Command] = []
+	var view: PlayerView = _view()
+	var goal: Vector2i = Vector2i(
+		_memory.squad_goal_x[AiArmy.WAVE], _memory.squad_goal_y[AiArmy.WAVE]
+	)
+	_world.tick = SEND
+	view = _view()
+	_army.siege._finish(_army, view, _memory, out, view.row_of(_memory.siege_target), goal)
+	return out
+
+
 ## After a finish the next check only takes the snapshot again; the one after sends.
 func test_the_first_check_after_a_finish_sends_nothing() -> void:
 	_sieged()
@@ -209,9 +250,9 @@ func test_with_the_finish_off_a_kept_target_sends_nothing_more() -> void:
 		assert_array(_out).is_empty()
 
 
-## An armed building whose ring the Headquarters' ground does not reach is passed over (a gun on a
-## walled plateau would hold the siege forever): the producer is the target instead.
-func test_a_gun_the_ground_does_not_reach_is_no_target() -> void:
+## A gun and a barracks seen near the wave, the gun's ring walled off from the Headquarters'
+## ground; returns [gun id, barracks id].
+func _walled_gun() -> Array[int]:
 	_two_tanks()
 	_to_field()
 	var turret: int = AiRig.give(_world, 2, "defence_turret", 24, 20)
@@ -219,15 +260,32 @@ func test_a_gun_the_ground_does_not_reach_is_no_target() -> void:
 	_see_all()
 	var relief: ReliefFacts = ReliefFacts.new()
 	relief.active = true
+	relief.cols = _world.map_cols
+	relief.rows = _world.map_rows
 	relief.ground.resize(_world.map_cols * _world.map_rows)
 	relief.ground.fill(10)
 	for line: int in range(17, 24):
 		for col: int in range(21, 28):
 			relief.ground[line * _world.map_cols + col] = ReliefFacts.NONE
 	_memory.relief = relief
+	return [turret, shed]
+
+
+## An armed building whose ring the Headquarters' ground does not reach is passed over (a gun on a
+## walled plateau would hold the siege forever): the producer is the target instead.
+func test_a_gun_the_ground_does_not_reach_is_no_target() -> void:
+	var ids: Array[int] = _walled_gun()
 	_think(LAUNCH + 15)
-	assert_int(_memory.siege_target).is_equal(shed)
-	assert_int(turret).is_not_equal(shed)
+	assert_int(_memory.siege_target).is_equal(ids[1])
+
+
+## Lens 1, B8: the same layout with the finish off picks the gun, so the skip is what moves the
+## target.
+func test_with_the_finish_off_the_walled_gun_is_the_target() -> void:
+	_arm_waves(_finishing(0), _no_stall())
+	var ids: Array[int] = _walled_gun()
+	_think(LAUNCH + 15)
+	assert_int(_memory.siege_target).is_equal(ids[0])
 
 
 ## One flow key for the whole finish: the late members are one attack-move group, so after the sim
