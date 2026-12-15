@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## The transports' and drone squads' data (plan row P264, ADR 0036 sections 2, 8, 9 and 16,
 ## docs/GDD.md): per faction one air transport on the Flight tab and one low-flying drone squad on
-## the Infantry tab. The roster entries come with P266 (art, item card): none is buildable yet.
+## the Infantry tab. The roster entries came with P266 (art, item card): each faction's roster ends
+## with its transport and then its drone squad.
 ## The GDD gives names, cost, hit points, speed (tiles a second, here milli-tiles a tick at 15 Hz),
 ## the squads a transport holds and the Hoist Crew's range. Build times, sight, radii, armour of
 ## the transports, the guns' damage, cooldown and armour percents are starting values for the
@@ -126,12 +127,19 @@ func test_each_type_requires_its_factions_airfield() -> void:
 		assert_int(field.pads).is_greater(0)
 
 
-func test_not_in_a_roster_yet() -> void:
-	for id: String in TRANSPORTS.keys() + DRONES.keys():
-		var def: UnitDef = _def(id)
-		var faction: FactionDef = load("res://data/factions/%s.tres" % def.faction)
-		# The roster entry comes with P266 (art, item card), as the anti-air's came with P239b.
-		assert_bool(faction.roster.has(def)).override_failure_message(id).is_false()
+## P266 rostered them, at the end of each roster (the transport, then the drone squad), so the
+## types a second faction registers keep their order relative to the first (a cross match
+## registers the first player's roster, then the second's).
+func test_each_roster_ends_with_its_transport_and_its_drone_squad() -> void:
+	for faction_id: String in ["fossil", "renew"]:
+		var faction: FactionDef = load("res://data/factions/%s.tres" % faction_id)
+		var last: int = faction.roster.size() - 1
+		assert_str(String(faction.roster[last - 1].type_id)).is_equal(faction_id + "_transport")
+		assert_str(String(faction.roster[last].type_id)).is_equal(faction_id + "_drone")
+		for id: String in TRANSPORTS.keys() + DRONES.keys():
+			var def: UnitDef = _def(id)
+			if def.faction == faction.id:
+				assert_bool(faction.roster.has(def)).override_failure_message(id).is_true()
 
 
 func _def(id: String) -> UnitDef:

@@ -46,6 +46,18 @@ func test_a_seed_plays_the_same_twice_and_the_setup_applies() -> void:
 		assert_int(MenuFlow.mission_setup(mission).apply(runner)).is_equal(OK)
 
 
+## Ridge Watch keeps the Skyhauler and the Hoist Crew from the player for the whole mission (P266,
+## Michael 2026-12-15): the ridge is taken up its ramps, never dropped onto from the air. No trigger
+## opens them; the jets stay as they were.
+func test_ridge_watch_forbids_the_transport_and_the_drone_squad() -> void:
+	var rules: MissionRulesDef = (load(_mission(&"c1m3").scenario_path) as ScenarioDef).mission
+	assert_array(Array(rules.forbidden_players)).is_equal([1, 1])
+	assert_array(rules.forbidden_types).is_equal([&"fossil_transport", &"fossil_drone"])
+	for trigger: MissionTriggerDef in rules.triggers:
+		for action: MissionActionDef in trigger.actions:
+			assert_int(action.kind).is_not_equal(MissionActionDef.Kind.ALLOW)
+
+
 func test_neither_is_a_mixed_match() -> void:
 	for id: StringName in IDS:
 		var world: World = World.from_scenario(

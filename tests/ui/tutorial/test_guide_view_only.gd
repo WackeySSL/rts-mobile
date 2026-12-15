@@ -110,9 +110,13 @@ const GOLDEN_TICKS: int = 1194
 ## the "mission" section of the hash grow by one research type each; Basics plays the same): only
 ## the hash moved, the ticks and the command words did not. Before: 217284359390557872 landscape
 ## and 7113951827258090296 portrait.
-const GOLDEN_HASH: int = 2585150334032403189
+## Re-pinned for P266 (the transports and the drone squads join both rosters, 56 types to 60; Basics
+## plays the same): only the hash moved, and in `WorldHash.hash_parts` only the "mission" section
+## (landscape), the ticks and the command words did not. Before: 2585150334032403189 landscape and
+## -604610621334043641 portrait.
+const GOLDEN_HASH: int = 7754991315208722364
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -604610621334043641
+const GOLDEN_HASH_PORTRAIT: int = -7119356987083570906
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -240,9 +240,10 @@ func test_the_index_loads_every_sheet_of_both_factions() -> void:
 		per_faction[sheet.faction] += 1
 		var first: int = sheet.directions(&"hull")[0]
 		assert_bool(FileAccess.file_exists(sheet.path(&"hull", first))).is_true()
-	assert_int(per_faction[&"fossil"]).is_equal(26)  # 14 + 3 + 2 aircraft + 5 + 1 captive + Spudder
-	# 14 + 3 + 2 aircraft + 5 more + 1 captive + the Hubcar (P858).
-	assert_int(per_faction[&"renew"]).is_equal(26)
+	assert_int(per_faction[&"fossil"]).is_equal(28)  # 14 + 3 + 2 aircraft + 5 + 1 captive + Spudder
+	# 14 + 3 + 2 aircraft + 5 more + 1 captive + the Hubcar (P858); the transport and the drone squad
+	# (P266) make 28 of each.
+	assert_int(per_faction[&"renew"]).is_equal(28)
 
 
 func test_every_direction_of_a_part_holds_its_own_frame_for_each_player() -> void:
@@ -503,6 +504,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# Works' dock arm (P805): 5 frames. The Facet gun turret and flak tower's `head_dmg2` frames
 	# (P647b, row 114): 2 x 16 = 32.
 	# The Ironward defence tower and AA tower's `head_dmg2` frames (row 114c): 2 x 16 = 32.
+	# The transports (P266): 16 hull and 16 shadow frames each = 64, and the drone squads: 8 and 8
+	# each = 32.
 	assert_int(frames).is_equal(
 		(
 			480
@@ -526,6 +529,8 @@ func _assert_every_frame_has_its_rasterised_size(
 			+ 3
 			+ 5
 			+ 32
+			+ 32
+			+ 64
 			+ 32
 		)
 	)

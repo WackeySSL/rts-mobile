@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ArtModel" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/ArtModel.gd" id="1_model"]
+
+[resource]
+script = ExtResource("1_model")
+art_id = &"renew_transport"
+faction = &"renew"
+category = &"veh"
+silhouette = "Ferrywing: a light fast utility helicopter with a sleek white ceramic fuselage on a hexagonal section, a glass nose, a team-colour flank panel and a hexagonal team-colour engine cowling under a slim four-blade rotor with a mint hub, a slender tail boom ending in a white fin with a team-colour ring round a shrouded tail fan, a mint nose light and a pair of graphite skids."
+fly_px = 24
+detail = 2
+prims = PackedStringArray(
+"prism hull ceramic 0 0 0.385 0.702 0.27 0.27 axis=x sides=10",
+"wedge hull ceramic 0.414 0 0.385 0.18 0.252 0.234 slope=1",
+"box hull team 0 0 0.385 0.63 0.18 0.032 chamfer=0.04 detail=1",
+"wedge hull glass 0.306 0 0.493 0.216 0.225 0.135 slope=1",
+"box hull team -0.018 -0.138 0.403 0.45 0.011 0.153 detail=1",
+"box hull glass 0.198 -0.126 0.529 0.09 0.011 0.072",
+"box hull team -0.018 0.138 0.403 0.45 0.011 0.153 detail=1",
+"box hull glass 0.198 0.126 0.529 0.09 0.011 0.072",
+"prism hull team -0.072 0 0.619 0.414 0.216 0.09 axis=x sides=6 detail=1",
+"prism hull ceramic -0.072 0 0.583 0.36 0.18 0.045 axis=x sides=6",
+"box hull interior 0.126 0 0.637 0.027 0.126 0.036",
+"box hull titanium 0 0 0.709 0.054 0.054 0.09",
+"prism hull mint 0 0 0.799 0.108 0.108 0.036 sides=6",
+"prism hull team -0.54 0 0.493 0.522 0.108 0.108 axis=x sides=6 detail=1",
+"box hull team -0.81 0 0.475 0.126 0.054 0.27 detail=1",
+"box hull team -0.855 0 0.673 0.09 0.063 0.09 detail=1",
+"prism hull team -0.846 0 0.565 0.18 0.081 0.18 axis=y sides=10 detail=1",
+"prism hull interior -0.846 0 0.588 0.126 0.086 0.126 axis=y sides=10",
+"rod hull titanium -0.9 0.045 0.655 -0.792 0.045 0.655 2",
+"rod hull titanium -0.873 0.045 0.608 -0.819 0.045 0.702 2",
+"rod hull titanium -0.819 0.045 0.608 -0.873 0.045 0.702 2",
+"box hull ceramic -0.738 0 0.511 0.09 0.252 0.023",
+"rod hull graphite 0.342 -0.18 0.277 -0.378 -0.18 0.277 3",
+"rod hull graphite 0.342 -0.18 0.277 0.414 -0.18 0.349 3",
+"rod hull graphite 0.18 -0.108 0.412 0.18 -0.18 0.277 2",
+"rod hull graphite -0.18 -0.108 0.412 -0.18 -0.18 0.277 2",
+"rod hull graphite 0.342 0.18 0.277 -0.378 0.18 0.277 3",
+"rod hull graphite 0.342 0.18 0.277 0.414 0.18 0.349 3",
+"rod hull graphite 0.18 0.108 0.412 0.18 0.18 0.277 2",
+"rod hull graphite -0.18 0.108 0.412 -0.18 0.18 0.277 2",
+"box hull mint 0.522 0 0.439 0.027 0.045 0.027",
+"rod hull graphite 0 0 0.826 0.457 0.213 0.826 2",
+"rod hull graphite 0 0 0.826 -0.213 0.457 0.826 2",
+"rod hull graphite 0 0 0.826 -0.457 -0.213 0.826 2",
+"rod hull graphite 0 0 0.826 0.213 -0.457 0.826 2"
+)
+emitters = PackedStringArray(
+"exhaust -0.7 0 0.55",
+"damage 0.0 0 0.8"
+)

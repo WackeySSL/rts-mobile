@@ -56,6 +56,8 @@ func test_the_faction_file_lists_the_roster_in_the_adr_order() -> void:
 		"fossil_bunk_wagon",
 		"fossil_shot_truck",
 		"fossil_hq_vehicle",
+		"fossil_transport",
+		"fossil_drone",
 	]
 	var faction: FactionDef = load("res://data/factions/fossil.tres")
 	var listed: Array[String] = []
@@ -94,6 +96,8 @@ func test_the_data_holds_the_thirteen_buildings_and_the_eleven_units() -> void:
 		"fossil_bunk_wagon",
 		"fossil_shot_truck",
 		"fossil_hq_vehicle",
+		"fossil_transport",
+		"fossil_drone",
 	]
 	assert_array(ids).contains_exactly_in_any_order(wanted)
 	for id: String in wanted:
@@ -255,7 +259,7 @@ func test_the_new_weapon_files_hold_their_starting_stats() -> void:
 	# P110d: no gun, test_defs_strike_data) or the two anti-air guns (P239, test_defs_anti_air, held by
 	# the Burst Stack and the Sky Needle, rostered by P239b) or the four air weapons (P242,
 	# test_defs_air_units: the fighters' and bombers' guns, whose types have no roster entry until
-	# P245) or the two drone squads' guns (P264, test_defs_carriers, until P266) or the two mines
+	# P245) or the two drone squads' guns (P264, test_defs_carriers, rostered by P266) or the two mines
 	# (P290, test_defs_ground_support, held by the minelayers until P292) or the Dusk Array's overload
 	# (renew_overload, P572: no gun, test_defs_strike_data), each used by what names it.
 	var files: Array[String] = FileScan.list_files(WEAPONS_DIR, ".tres")
@@ -474,7 +478,9 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 	assert_array(producers[FLIGHT]).is_equal(["fossil_airfield"])
 	assert_array(producers[RESEARCH]).is_equal(["fossil_engineering"])
 	assert_array(buildable[RESEARCH]).is_empty()
-	assert_array(buildable[FLIGHT]).is_equal(["fossil_bomber", "fossil_fighter"])  # P245.
+	assert_array(buildable[FLIGHT]).is_equal(
+		["fossil_bomber", "fossil_fighter", "fossil_transport"]
+	)  # P245, P266.
 	assert_array(producers[VEHICLES]).is_equal(["vehicle_factory"])
 	assert_array(buildable[STRUCTURES]).is_equal(
 		[
@@ -492,7 +498,9 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 			"vehicle_factory"
 		]
 	)
-	assert_array(buildable[INFANTRY]).is_equal(["fossil_patchers", "rifle_squad", "rocket_squad"])
+	assert_array(buildable[INFANTRY]).is_equal(
+		["fossil_drone", "fossil_patchers", "rifle_squad", "rocket_squad"]
+	)
 	assert_array(buildable[VEHICLES]).is_equal(
 		[
 			"artillery",
@@ -508,18 +516,11 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 
 ## The paths of the unit files of the faction these cases read, in file order.
 ## P245b rostered the airfield, P245 the fighter and the bomber, P249 the engineering centre,
-## P291 the Bunk Wagon, P292 the Shot Truck, P279 the Weld Shed, P280 the Patchers.
+## P291 the Bunk Wagon, P292 the Shot Truck, P279 the Weld Shed, P280 the Patchers, P266 the
+## transport and the drone squad.
 func _own_files() -> Array[String]:
 	var found: Array[String] = []
 	for path: String in FileScan.list_files(UNITS_DIR, ".tres"):
-		if (
-			path.get_file().get_basename()
-			in [
-				"fossil_transport",
-				"fossil_drone",
-			]
-		):
-			continue
 		if (load(path) as UnitDef).faction == FACTION:
 			found.append(path)
 	return found

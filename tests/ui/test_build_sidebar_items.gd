@@ -128,6 +128,48 @@ func test_a_tile_is_locked_by_a_missing_requirement_or_a_missing_producer() -> v
 	assert_int(_state("rifle_squad")).is_equal(AVAILABLE)  # The own barracks still stands.
 
 
+## Row 207: a site (`build_left` above 0) meets no requirement and is no producer, as in the sim
+## (`Production._owns`, `Production.producer_row`), so its cards stay locked until it is finished:
+## a power plant site keeps the barracks locked, a barracks site the infantry, and an airfield site
+## the transport (the airfield is both its requirement and the Flight tab's producer); finished,
+## each unlocks them. A type's owned_max still counts its sites (`Deploy.at_owned_max`).
+func test_a_site_unlocks_nothing_until_it_is_finished() -> void:
+	await _open()
+	var world: World = Sw.world()
+	var rows: PackedInt32Array = Sw.own(world, ["headquarters", "power_plant"])
+	var plant: int = world.index_of(rows[1])
+	world.build_left[plant] = 500
+	_publish(world)
+	assert_int(_state("barracks")).is_equal(LOCKED)
+	world.build_left[plant] = 0
+	_publish(world)
+	assert_int(_state("barracks")).is_equal(AVAILABLE)
+	var barracks: int = world.index_of(Sw.own(world, ["barracks"])[0])
+	world.build_left[barracks] = 500
+	_publish(world)
+	assert_array(_states(INFANTRY)).is_equal([LOCKED, LOCKED])
+	world.build_left[barracks] = 0
+	_publish(world)
+	assert_array(_states(INFANTRY)).is_equal([AVAILABLE, AVAILABLE])
+	world.type_owned_max[Sw.type_of(world, "power_plant")] = 2  # One finished: one more allowed.
+	_publish(world)
+	assert_int(_state("power_plant")).is_equal(AVAILABLE)
+	world.build_left[world.index_of(Sw.own(world, ["power_plant"])[0])] = 500
+	_publish(world)
+	assert_int(_state("power_plant")).is_equal(FULL)  # A site counts against owned_max.
+	var ids: Array[String] = Sw.IDS.duplicate()
+	ids.append_array(["fossil_airfield", "fossil_transport"])
+	world = Sw.Worlds.open(Sw.COLS, Sw.ROWS, ids)
+	rows = Sw.own(world, ["headquarters", "power_plant", "fossil_airfield"])
+	var airfield: int = world.index_of(rows[2])
+	world.build_left[airfield] = 500
+	_publish(world, 1)
+	assert_int(_state("fossil_transport")).is_equal(LOCKED)
+	world.build_left[airfield] = 0
+	_publish(world, 1)
+	assert_int(_state("fossil_transport")).is_equal(AVAILABLE)
+
+
 ## A type the mission forbids the local player (`mission_allowed` 0, P711; Michael 2026-11-30:
 ## option a) has no card: the grid closes up with no gap, a type forbidden to the other player still
 ## shows, a tab whose every type is forbidden stays with an empty grid, an ALLOW (the entry back at

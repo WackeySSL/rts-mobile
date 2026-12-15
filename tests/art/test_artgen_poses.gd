@@ -393,7 +393,8 @@ func test_every_squad_of_both_rosters_walks_1_5_to_3_5_cycles_a_second_at_its_sp
 	var infantry: Dictionary[StringName, bool] = {}
 	for path: String in ArtGen.model_paths():
 		var model: ArtModel = load(path) as ArtModel
-		if model.category == &"inf":
+		# A drone squad flies (P266): it has no walk, so no stride to hold.
+		if model.category == &"inf" and not model.flies():
 			infantry[model.art_id] = true
 	var seen: Array[String] = []
 	for file: String in DirAccess.get_files_at("res://data/units"):

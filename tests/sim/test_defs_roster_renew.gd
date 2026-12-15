@@ -89,6 +89,8 @@ func test_the_faction_file_lists_the_thirteen_buildings_and_the_eleven_units_in_
 		"renew_linecar",
 		"renew_seeder",
 		"renew_hq_vehicle",
+		"renew_transport",
+		"renew_drone",
 	]
 	var faction: FactionDef = load(FACTION_PATH)
 	var listed: Array[String] = []
@@ -490,7 +492,8 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 	assert_array(producers[FLIGHT]).is_equal(["renew_airfield"])
 	assert_array(producers[RESEARCH]).is_equal(["renew_engineering"])
 	assert_array(buildable[RESEARCH]).is_empty()
-	assert_array(buildable[FLIGHT]).is_equal(["renew_bomber", "renew_fighter"])  # P245.
+	# P245 the aircraft, P266 the transport.
+	assert_array(buildable[FLIGHT]).is_equal(["renew_bomber", "renew_fighter", "renew_transport"])
 	assert_array(producers[VEHICLES]).is_equal(["renew_factory"])
 	(
 		assert_array(buildable[STRUCTURES])
@@ -511,7 +514,9 @@ func test_every_buildable_file_has_a_tab_that_exactly_one_building_produces() ->
 			]
 		)
 	)
-	assert_array(buildable[INFANTRY]).is_equal(["renew_menders", "renew_rifle", "renew_rocket"])
+	assert_array(buildable[INFANTRY]).is_equal(
+		["renew_drone", "renew_menders", "renew_rifle", "renew_rocket"]
+	)
 	assert_array(buildable[VEHICLES]).is_equal(
 		[
 			"renew_artillery",
@@ -539,14 +544,6 @@ func _per_second(gun: WeaponDef, armour: int) -> int:
 func _own_files() -> Array[String]:
 	var found: Array[String] = []
 	for path: String in FileScan.list_files(UNITS_DIR, ".tres"):
-		if (
-			path.get_file().get_basename()
-			in [
-				"renew_transport",
-				"renew_drone",
-			]
-		):
-			continue
 		if (load(path) as UnitDef).faction == FACTION:
 			found.append(path)
 	return found
