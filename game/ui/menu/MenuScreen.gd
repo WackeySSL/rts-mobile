@@ -26,6 +26,7 @@ extends Control
 signal page_turn(step: int)
 
 const GAP_DP: float = 12.0
+const PIN_FRAMES: int = 3  ## The frames a page settles before its length pins the back link.
 const BUTTON_DP: Vector2 = Vector2(0.0, 48.0)
 const FLOOR_DP: float = 360.0  ## The short side of the safe rect at the smallest supported phone.
 const CUE_DP: float = 48.0
@@ -66,6 +67,8 @@ var _frame: MarginContainer
 var _gap: MarginContainer
 var _footer_on: bool = false
 var _back_name: String = ""
+var _pin_size: Vector2 = Vector2(-1.0, -1.0)  ## The window size `_pinned` was measured for.
+var _pinned: bool = false
 var _paged: PagedView
 var _chevron: TextureRect
 var _shared: Control
@@ -175,15 +178,8 @@ func _build_cue() -> void:
 	more.pivot_offset = Vector2(icon, icon) / 2.0
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
 	bar.changed.connect(_update_cue)
-	bar.changed.connect(_on_page_length)
 	bar.value_changed.connect(func(_value: float) -> void: _update_cue())
 	scroll.resized.connect(_update_cue)
-
-
-## Below the floor in a web tab the page's length decides where the link stands (`_place_shared`).
-func _on_page_length() -> void:
-	if _shared != null and UiScale.current().os_name == "Web" and below_floor():
-		_place_shared.call_deferred()
 
 
 ## Shows the cue while the scroll has more below, below the floor, in a web tab.
@@ -373,9 +369,7 @@ func _place_shared() -> void:
 	# only place a menu may scroll) keeps the link in the fixed bar: the web has no back event, so
 	# a page scrolled to its end must still show it (P672a). Measured first, so the bar never makes
 	# the scroll it is there to survive.
-	var pinned: bool = (
-		UiScale.current().os_name == "Web" and below_floor() and _scrolls_with_link_in_row()
-	)
+	var pinned: bool = _pinned_for(get_viewport().get_visible_rect().size)
 	var beside: bool = not pinned and _link_px(_link_word) + gap + title_px <= room
 	var compact: bool = not pinned and not beside and _link_px("") + gap + title_px <= room
 	beside = beside or compact
@@ -395,6 +389,32 @@ func _place_shared() -> void:
 	if label != null:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF if beside else _shared_wrap
 	top_bar.visible = _footer_on and not beside
+
+
+## Whether the link is pinned to the bar in a window of `size`. Below the floor in a web tab the
+## page is measured once per size, a few frames after it is laid out with the link in its row
+## (`_judge_pin`), and the answer holds until the size changes: a screen that fits its content to
+## the room (MapSelect's picture) would otherwise flip the link between the two every frame.
+func _pinned_for(size: Vector2) -> bool:
+	if UiScale.current().os_name != "Web" or not below_floor():
+		_pin_size = Vector2(-1.0, -1.0)
+		return false
+	if size != _pin_size:
+		_pin_size = size
+		_pinned = false
+		_judge_pin(size)
+	return _pinned
+
+
+func _judge_pin(size: Vector2, frames: int = PIN_FRAMES) -> void:
+	if not is_inside_tree() or size != _pin_size:
+		return
+	if frames > 0:  # A one-shot hook on the tree: it goes with this screen if it is freed.
+		get_tree().process_frame.connect(_judge_pin.bind(size, frames - 1), CONNECT_ONE_SHOT)
+		return
+	_pinned = _scrolls_with_link_in_row()
+	if _pinned:
+		_apply()  # The bar takes room: the screen lays itself out again, as after a resize.
 
 
 ## Whether the page is taller than its scroll with the link in the title row: the room then is the
