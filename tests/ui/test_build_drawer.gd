@@ -20,7 +20,6 @@ const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const Sw: GDScript = preload("res://tests/ui/support/sidebar_world.gd")
 const AtlasCache: GDScript = preload("res://tests/ui/support/atlas_cache.gd")
 const CUTOUT_PX: int = 100
-const HANDLE_MIN_DP: float = 32.0
 const TOLERANCE_PX: float = 1.5
 const BASE: Array[String] = [
 	"headquarters", "power_plant", "barracks", "refinery", "vehicle_factory"
@@ -88,14 +87,28 @@ func test_the_drawer_fills_its_side_or_its_half_and_its_parts_are_inside_the_saf
 			)
 			var panel: float = (back.size.x - (full.end.x - safe.end.x)) / dp
 			assert_float(panel).override_failure_message(why).is_between(311.5, 420.5)
-		# The panel token of ADR 0025 section 13, and the sheet's handle (upright only).
+		# The panel token of ADR 0025 section 13, and upright the handle row (row 214): one close
+		# button as wide as the row and 48 dp high, as the row was, its chevron in the middle.
 		assert_str(_hud("Backdrop").theme_type_variation).is_equal("HudPlate")
-		var handle: Control = _hud("Handle") as Control
-		assert_bool(handle.visible).override_failure_message(why).is_equal(HudLayout.is_portrait())
-		if handle.visible:
-			var grab: Rect2 = _rect("Grab")
-			assert_bool(grab.grow(TOLERANCE_PX).encloses(handle.get_global_rect())).is_true()
-			assert_float(handle.size.x).is_greater_equal(UiScale.dp(HANDLE_MIN_DP) - TOLERANCE_PX)
+		var grab: Control = _hud("Grab") as Control
+		assert_bool(grab.visible).override_failure_message(why).is_equal(HudLayout.is_portrait())
+		if grab.visible:
+			var close: Rect2 = _rect("Close")
+			var row: Rect2 = _rect("Grab")
+			assert_float(row.size.y).override_failure_message(why).is_equal_approx(
+				UiScale.dp(HudCorners.CLOSE_DP), 1.0
+			)
+			assert_float(close.size.x).override_failure_message(why).is_equal_approx(
+				row.size.x, TOLERANCE_PX
+			)
+			assert_float(close.size.y).override_failure_message(why).is_equal_approx(
+				row.size.y, TOLERANCE_PX
+			)
+			var glyph: Control = _hud("Close").find_children("*", "TextureRect", false, false)[0]
+			var middle: Vector2 = glyph.get_global_transform() * (glyph.size * 0.5)  # Turned down.
+			assert_that(middle).override_failure_message(why).is_equal_approx(
+				row.get_center(), Vector2(1.0, 1.0)
+			)
 		var least: float = UiScale.dp(48.0) - TOLERANCE_PX
 		var parts: Array[Control] = [_hud("Close") as Control]
 		for tab: String in TABS:

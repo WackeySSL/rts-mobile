@@ -643,6 +643,27 @@ drag on the panel, upright a drag on the handle row or the tabs). The tab row ha
 width, so the names show whenever they fit; where even the open tab's name does not fit beside the
 other icons every tab shows its icon alone (measured, `BuildSidebar._fit_tabs`).
 
+Note (2026-12-15, the P266 follow-up, row 213; Michael approved the shots, #1217). It amends "half
+the screen height, at least ... (about 312 dp)" in **Portrait** above: the sheet starts there and
+goes to the nearest whole number of card rows (a 100 dp card and its 8 dp gap) under the 128 dp
+above the cards (`SHEET_CHROME_DP`: the panel's margin, the handle row, the tabs and two gaps), at
+least one row and no higher than the safe rect, so no card stands cut at the sheet's foot with its
+name out of sight until a scroll (on a 360 x 640 dp phone the 312 dp sheet left 1.78 rows; it is
+336 dp, two whole rows). The height is the same on every tab, so the tabs never move under a finger:
+the rows are one caption line high, and the Research tab's taller cards are one row (each faction
+has three upgrades). Taller content still scrolls. Sideways nothing changes. The rule is in
+`HudCorners._drawer`, so every part placed from the drawer's rect follows it.
+
+Note (Michael, 2026-12-15, row 214). Upright the handle row no longer holds a 40 x 4 dp grab line in
+its middle and the close chevron at its right end, which both closed the drawer and read as doubled:
+the row is one close button, as wide as the sheet and 48 dp high (the height the row had, so the
+whole-row sheet keeps its `SHEET_CHROME_DP`), with the chevron centred in it, pointing down toward
+the edge the sheet leaves by. A tap anywhere on the row closes the drawer; the swipe that starts on
+the row or the tabs is unchanged. This replaces "upright it is at the right end of the handle row
+above the tabs (the row is 48 dp high, the handle stays centred in it)" in the note of 2026-11-15
+above and the sheet's handle (§5, "Swipe to close": "the sheet's head with its handle"). Sideways
+nothing changes.
+
 ### 6. What this does to ADR 0024's parts
 | Part (ADR 0024) | Here | Why |
 | --- | --- | --- |
