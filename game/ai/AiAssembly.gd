@@ -98,6 +98,29 @@ func leg(view: PlayerView, memory: AiMemory, target: Vector2i, stopped: bool) ->
 	return target
 
 
+## Whether the wave staged at the plateau foot `point` (tiles, `AiArmy._aim`), `units` of them
+## and `idle` of those without an order, climbs now: every unit idle (ADR 0055 amendment R7), or,
+## while the assembly is on, its own release rule and numbers at the foot (no new ones; the lead's
+## row after the M1b probe, where one stuck mover or one shooter held a whole wave at the foot to
+## the timeout): `release_percent` of its value within `reach_tiles` of the foot, or `timeout_ticks`
+## since its first unit came that close (`AiMemory.stage_arrived`). With the assembly off
+## (`assembly_tiles` 0, the frozen files) only every unit idle climbs.
+func climbs(view: PlayerView, memory: AiMemory, point: Vector2i, units: int, idle: int) -> bool:
+	if units <= 0:
+		return false
+	if idle >= units:
+		return true
+	if assembly_tiles <= 0:
+		return false
+	var share: Vector2i = _share(view, memory, point)
+	if share.x > 0 and memory.stage_arrived == AiMemory.NONE:
+		memory.stage_arrived = view.tick
+	var arrived: int = memory.stage_arrived
+	if timeout_ticks > 0 and arrived != AiMemory.NONE and view.tick - arrived >= timeout_ticks:
+		return true
+	return share.y > 0 and share.x * 100 >= share.y * release_percent
+
+
 ## No assembly (a launch, a release, a wave that ended, the all-in).
 static func clear(memory: AiMemory) -> void:
 	memory.assembly_x = AiMemory.NONE
@@ -110,6 +133,14 @@ static func clear(memory: AiMemory) -> void:
 ## the memory's member list, no pass over the view's rows); the first think a unit is that close
 ## records the tick (`AiMemory.assembly_arrived`).
 func _gathered(view: PlayerView, memory: AiMemory, point: Vector2i) -> bool:
+	var share: Vector2i = _share(view, memory, point)
+	if share.x > 0 and memory.assembly_arrived == AiMemory.NONE:
+		memory.assembly_arrived = view.tick
+	return share.y > 0 and share.x * 100 >= share.y * release_percent
+
+
+## The wave's value within the reach of `point` (x) and its whole value (y).
+func _share(view: PlayerView, memory: AiMemory, point: Vector2i) -> Vector2i:
 	var total: int = 0
 	var there: int = 0
 	var reach: int = reach_tiles * reach_tiles
@@ -123,9 +154,7 @@ func _gathered(view: PlayerView, memory: AiMemory, point: Vector2i) -> bool:
 		total += value
 		if AiIntel.distance2(AiIntel.tile_of(view.row_pos(row)), point) <= reach:
 			there += value
-	if there > 0 and memory.assembly_arrived == AiMemory.NONE:
-		memory.assembly_arrived = view.tick
-	return total > 0 and there * 100 >= total * release_percent
+	return Vector2i(there, total)
 
 
 ## The clearance the assembly point needs back from `goal` (tiles) on the line `along` (from the

@@ -23,12 +23,13 @@ extends RefCounted
 ## The close-out finish (the lead's row after the generated sweep, M1: in 6 timeouts the wave stood
 ## round a visible producer with only 6-10 of its units in range while the owner mended it):
 ## with `finish_ticks` above 0, while the target is kept and no seen enemy unit is within half the
-## defence radius of the front, the idle members (order IDLE and no target: M1b, a member that
-## moves or shoots, say at another building, is never pulled away) out of their weapon's range of
-## the target get the siege's `ATTACK_MOVE` to its cell again, at most once each `finish_ticks`
-## (one Command per send, never per think; the group shares the cell's flow key, one per move
-## class). The member order is the memory's list order. And an armed building whose ring the
-## Headquarters' ground does not reach (`ReliefFacts.ground`; any cell on a flat map) is no target.
+## defence radius of the front, the members with no target (M1c: a member that shoots, say at
+## another building, is never pulled away; an idle one or an attack-mover stuck short is sent) out
+## of their weapon's range of the target get the siege's `ATTACK_MOVE` to its cell again, at most
+## once each `finish_ticks` (one Command per send, never per think; the group shares the cell's
+## flow key, one per move class). The member order is the memory's list order. And an armed
+## building whose ring the Headquarters' ground does not reach (`ReliefFacts.ground`; any cell on a
+## flat map) is no target.
 ## Copied from the level: the radius round the front (milli-tiles) and the share of the wave's value
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
 var radius: int = 0
@@ -87,10 +88,10 @@ func run(
 	return true
 
 
-## The close-out finish of the kept target at `row` (see the header): the idle members (order IDLE,
-## no target) out of their weapon's range of it get one `ATTACK_MOVE` to its cell, once
-## `finish_ticks` have passed since the last send, while no seen enemy unit is near the front. A
-## member that moves or shoots is never pulled away. Each member checked is one of the army's tests.
+## The close-out finish of the kept target at `row` (see the header): the members with no target
+## out of their weapon's range of it get one `ATTACK_MOVE` to its cell, once `finish_ticks` have
+## passed since the last send, while no seen enemy unit is near the front. A member that shoots is
+## never pulled away. Each member checked is one of the army's tests.
 @warning_ignore("integer_division")
 func _finish(
 	army: AiArmy, view: PlayerView, memory: AiMemory, out: Array[Command], row: int, goal: Vector2i
@@ -129,8 +130,8 @@ func _finish(
 		if army.tests >= army.tests_max:
 			break
 		army.tests += 1
-		if view.row_order(unit) != PlayerView.Order.IDLE or view.row_target(unit) != 0:
-			continue  # Moving or shooting: busy, never pulled away.
+		if view.row_target(unit) != 0:
+			continue  # Shooting: busy, never pulled away (an attack-mover stuck short is not).
 		var type: int = view.row_type(unit)
 		var reach: int = view.type_range[type] if type < view.type_range.size() else 0
 		var gap: Vector2i = view.row_pos(unit) - at

@@ -187,6 +187,9 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
+## The tick the staged wave's first unit came within `AiAssembly.reach_tiles` of the foot (NONE:
+## none yet, or not staging), from which the climb's timeout counts (`AiAssembly.released_at`).
+var stage_arrived: int = NONE
 ## The wave's assembly (`AiAssembly`, AI2a): the point it is sent to first (tiles), the launch
 ## tick (NONE: not assembling) and the tick its first unit came within the reach of the point (NONE:
 ## none yet), from which the timeout counts.

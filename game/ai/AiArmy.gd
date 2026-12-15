@@ -699,29 +699,32 @@ func _launch(
 
 ## Where the wave goes to reach `target` (tiles): the target itself, or, while it stands on a
 ## plateau the Headquarters is not on, the foot of the plateau's best mouth (ADR 0055 amendment R7)
-## until the wave has gathered there, every unit idle at the foot; then the target again, ordered
-## to the whole wave at once so it climbs as one group. A flat map, a target on low ground and a
-## plateau with no way up give the target. The memory keeps the mouth being staged at and the
-## plateau climbed.
+## until the wave has gathered there (`AiAssembly.climbs`); then the target again, ordered to the
+## whole wave at once so it climbs as one group. A flat map, a target on low ground and a plateau
+## with no way up give the target. The memory keeps the mouth being staged at, the tick the wave
+## first reached its foot and the plateau climbed.
 @warning_ignore("integer_division")
 func _aim(view: PlayerView, memory: AiMemory, target: Vector2i) -> Vector2i:
 	if not memory.relief_on() or target.x < 0 or target.x >= view.map_cols:
 		return target
 	var relief: ReliefFacts = memory.relief
 	var plateau: int = relief.plateau_at(target.y * view.map_cols + target.x)
-	if plateau == AiMemory.NONE or plateau == relief.home_plateau or plateau == memory.wave_climbed:
-		memory.wave_stage = AiMemory.NONE
-		return target
-	var mouth: int = relief.best_mouth(plateau)
+	var mouth: int = AiMemory.NONE
+	if plateau != relief.home_plateau and plateau != memory.wave_climbed and plateau >= 0:
+		mouth = relief.best_mouth(plateau)
 	if mouth == AiMemory.NONE:
 		memory.wave_stage = AiMemory.NONE
+		memory.stage_arrived = AiMemory.NONE
 		return target
 	var foot: int = relief.mouth_foot[mouth]
 	var stage: Vector2i = Vector2i(foot % view.map_cols, foot / view.map_cols)
 	var sent: bool = memory.squad_goal_x[WAVE] == stage.x and memory.squad_goal_y[WAVE] == stage.y
-	if memory.wave_stage == mouth and sent and _wave_units > 0 and _wave_idle >= _wave_units:
+	if memory.wave_stage != mouth:
+		memory.stage_arrived = AiMemory.NONE  # A new foot: the timeout starts over.
+	elif sent and assembly.climbs(view, memory, stage, _wave_units, _wave_idle):
 		memory.wave_climbed = plateau
 		memory.wave_stage = AiMemory.NONE
+		memory.stage_arrived = AiMemory.NONE
 		return target
 	memory.wave_stage = mouth
 	return stage
