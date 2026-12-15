@@ -195,7 +195,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._lane.cut_max = maxi(level.dock_cut_max, 0)
 	economy._exit.on = level.exit_guard > 0
 	economy._exit.producers = level.exit_guard_producers > 0
-	economy._exit.pockets = level.exit_guard_pockets > 0
+	economy._exit.pockets = maxi(level.exit_guard_pockets, 0)
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
 	for value: int in economy._spiral:
@@ -281,7 +281,7 @@ func _find_fielded(view: PlayerView, faction: int) -> void:
 ## guard is off.
 @warning_ignore("integer_division")
 func _cuts_exit(view: PlayerView, head: int, tile: Vector2i) -> bool:
-	if not _exit.on or (view.is_refinery(head) and not _exit.pockets):
+	if not _exit.on or (view.is_refinery(head) and _exit.pockets == 0):
 		return false
 	if _anchor.x < 0 or _hq_type < 0:
 		return false
