@@ -179,6 +179,7 @@ func _goal_in(
 	if origin.x < 0:
 		origin = mirror
 	var away: Vector2i = Vector2i(signi(mirror.x - home.x), signi(mirror.y - home.y))
+	var reflect: bool = _reflects(view, away)
 	var rect: Rect2i = _rect(view, sector, intel)
 	var best: int = AiMemory.NONE
 	var best_distance: int = 0
@@ -191,6 +192,8 @@ func _goal_in(
 			var at: Vector2i = Vector2i(col, line)
 			var distance: int = AiIntel._distance(at, origin)
 			var key: Vector2i = (at - origin) * away
+			if reflect:
+				key = Vector2i(key.y, key.x)
 			if (
 				best < 0
 				or distance < best_distance
@@ -247,6 +250,7 @@ func _pick(
 	enemy_half: bool
 ) -> int:
 	var away: Vector2i = Vector2i(signi(mirror.x - home.x), signi(mirror.y - home.y))
+	var reflect: bool = _reflects(view, away)
 	var best: int = -1
 	var best_distance: int = 0
 	var best_key: Vector2i = Vector2i.ZERO
@@ -261,6 +265,8 @@ func _pick(
 			memory.search_skipped[sector] = 1  # No unexplored cell the ground reaches: given up.
 			continue
 		var key: Vector2i = (doubled - 2 * mirror) * away
+		if reflect:
+			key = Vector2i(key.y, key.x)
 		if (
 			best < 0
 			or distance < best_distance
@@ -321,11 +327,7 @@ func _pick_sweep(
 	intel: AiIntel
 ) -> int:
 	var away: Vector2i = Vector2i(signi(mirror.x - home.x), signi(mirror.y - home.y))
-	var reflect: bool = (
-		view.map_symmetry == MapRelief.SYM_TRANSPOSE
-		and view.map_cols == view.map_rows
-		and away.x < 0
-	)
+	var reflect: bool = _reflects(view, away)
 	var best: int = -1
 	var best_distance: int = 0
 	var best_key: Vector2i = Vector2i.ZERO
@@ -357,6 +359,18 @@ static func _doubled(view: PlayerView, sector: int, intel: AiIntel) -> Vector2i:
 	return Vector2i(
 		2 * origin_col + mini(side, view.map_cols - origin_col) - 1,
 		2 * origin_line + mini(side, view.map_rows - origin_line) - 1
+	)
+
+
+## Whether a tie key taken toward the enemy (`away`) is reflected (its parts swapped) for this seat:
+## on a square transpose map for the seat whose enemy lies to the west, as `AiEconomy._orient`
+## reflects, so both seats break a tie on mirrored cells (lens 2: the transpose mirror maps x to
+## y, and `_before` compares x first).
+static func _reflects(view: PlayerView, away: Vector2i) -> bool:
+	return (
+		view.map_symmetry == MapRelief.SYM_TRANSPOSE
+		and view.map_cols == view.map_rows
+		and away.x < 0
 	)
 
 
