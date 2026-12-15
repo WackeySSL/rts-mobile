@@ -81,7 +81,7 @@ const IDLE_MARGIN_PX: float = IsoProjection.HALF_W * 2.0
 var clock: Callable = Time.get_ticks_msec
 var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
-var rig_passes: int = 0  ## Full `_update_rigs` passes so far (a test hook).
+var rig_passes: int = 0  ## Full `_update_rigs` passes so far.
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
@@ -112,8 +112,7 @@ var _made: int = 0  ## Rigs made, which are the pool's misses.
 var _last_hp: PackedInt32Array = PackedInt32Array()
 var _hit_ms: PackedInt64Array = PackedInt64Array()
 var _hp_tick: int = -1  ## Tick of the snapshot whose hp is in _last_hp, -1 before the first.
-## A merge left rows for the frame's `_process` to place; a reader of positions places them.
-var _unplaced: bool = false
+var _only: PackedInt32Array = PackedInt32Array()  ## The rows of a merge's `_update_rigs`.
 var _merged: bool = false  ## A merge since the last `_process`: its silhouettes catch up there.
 var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _poses: SquadPoses = null  ## Writes the squads' poses to their Hulls (P142), made in `_ready`.
@@ -147,11 +146,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var snap: MatchSnapshot = _sync_rigs(false)
+	var snap: MatchSnapshot = _sync_rigs()
 	if snap != null:
 		_update_rigs(snap, delta)
-		_unplaced = false
-		if _merged:  # What the merge's own pass used to give: a second silhouette step (P893a).
+		if _merged:  # The second silhouette step the merge's pass gave (P893a).
 			_merged = false
 			RigSilhouette.catch_up(_rigs, snap, walls)
 		_kick_rigs(snap)
@@ -209,9 +207,9 @@ func count_in(view: Rect2) -> int:
 ## the frame, `set_selected`, `unit_screen_position` and `fill_pick_snapshot` start with. Call it
 ## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves (they
 ## answer as the last entry point left them; a synced accessor would cost 150 syncs a frame).
-## New rows are placed by the frame's `_process`, not here (one pass a frame, not two).
+## Rigs of rows made or claimed here are placed at once; the others wait for `_process`'s pass.
 func sync_rows() -> void:
-	_sync_rigs(false)
+	_sync_rigs()
 
 
 ## The frame clock (`clock`, ms) at which unit row `row` last lost hp, as seen between two
@@ -295,8 +293,9 @@ func fill_pick_snapshot(snap: PickSnapshot, min_radius_px: float) -> void:
 
 
 ## Reads `runner.snapshot` afresh and brings the rigs up to it: all new for another match_serial,
-## merged by unit id when rows_version changed. Returns the snapshot, null while there is none.
-func _sync_rigs(place: bool = true) -> MatchSnapshot:
+## merged by unit id when rows_version changed (the new and claimed rigs placed, `_merge`). Returns
+## the snapshot, null while there is none.
+func _sync_rigs() -> MatchSnapshot:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null:
 		return null
@@ -309,16 +308,9 @@ func _sync_rigs(place: bool = true) -> MatchSnapshot:
 		_rows_version = snap.rows_version
 		_merge(snap)
 		_merged = true
-		_unplaced = true
-		_cargo_rows.clear()  # The rigs moved: list the tankers' again.
-		for row: int in _rigs.size():
-			if _rigs[row] != null and (_rigs[row] as Rig).cargo != null:
-				_cargo_rows.append(row)
+		_cargo_rows = TankerCargo.rows_of(_rigs)  # The rigs moved: list the tankers' again.
 	if snap.tick != _hp_tick:
 		_note_hits(snap)
-	if place and _unplaced:  # `_process` places with its delta, so it asks not to.
-		_unplaced = false
-		_update_rigs(snap, 0.0)
 	return snap
 
 
@@ -366,6 +358,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	var last_hp: PackedInt32Array = PackedInt32Array()
 	var hit_ms: PackedInt64Array = PackedInt64Array()
 	var claimed: PackedInt32Array = PackedInt32Array()  # Rows dressed anew for a new owner (B36).
+	var fresh: PackedInt32Array = PackedInt32Array()  # Rows given a rig now.
 	rings.resize(count)
 	heading.resize(count)
 	aim.resize(count)
@@ -412,6 +405,7 @@ func _merge(snap: MatchSnapshot) -> void:
 				var stride: int = sheets[row].stride_milli if sheets[row] != null else 0
 				walk.append_array([0, 0, -1, LifeClock.pick(ids[row], 0, stride), 0])
 				world_sort.add_child(node)  # Other nodes of the sort stand beside it.
+				fresh.append(row)
 				rings[row] = (node as Rig).ring  # A pooled rig brings its hidden Ring, if it has one.
 			rigs.append(node)
 			last_hp[row] = snap.hp[row]
@@ -438,6 +432,10 @@ func _merge(snap: MatchSnapshot) -> void:
 		_show_hull(row, snap.owner[row])  # A claimed row is a vehicle: it has a rig and a sheet.
 		if _layers[row * PARTS + TURRET] != null:
 			_show_turret(row, snap.owner[row])
+	if not fresh.is_empty():  # Only these; the frame's pass places the rest (P211).
+		_only = fresh
+		_update_rigs(snap, 0.0)
+		_only = PackedInt32Array()
 
 
 ## Stamps the clock on every row whose hp is lower than the layer last saw it, and remembers the
@@ -677,7 +675,8 @@ static func frame_of(angle: float, counts: int) -> int:
 
 ## Places the rigs and turns what they show. Allocates nothing: it only sets properties.
 func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
-	rig_passes += 1
+	var only: PackedInt32Array = _only  # A merge's: just its new rows, and no shot is used.
+	rig_passes += int(only.is_empty())
 	var alpha: float = runner.alpha()
 	var step: float = turn_rate * delta
 	var prev_x: PackedInt32Array = snap.prev_pos_x
@@ -714,7 +713,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
-	for row: int in rigs.size():
+	for index: int in only.size() if only else rigs.size():
+		var row: int = only[index] if only else index
 		if rigs[row] == null:
 			continue  # A building: BuildingLayer draws it.
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
@@ -830,7 +830,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var swing: float = angle_difference(_turret[row], want)
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
 			_show_turret(row, owners[row])
-	_shots.clear()
+	if only.is_empty():
+		_shots.clear()
 
 
 ## Shows the hull frame (and its shadow's) of row `row`'s heading, and the turret at that frame's

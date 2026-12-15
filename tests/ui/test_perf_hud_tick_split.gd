@@ -55,3 +55,20 @@ func test_the_snapshot_that_moves_rows_version_marks_its_frame() -> void:
 	moved.tick = 2
 	hud.record_snapshot(moved)
 	assert_bool(hud._rows_changed).is_true()
+
+
+func test_a_frame_with_two_ticks_counts_as_rows_if_the_first_moved_them() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	var first: MatchSnapshot = MatchSnapshot.new()
+	first.rows_version = 4
+	hud.record_snapshot(first)
+	hud._rows_changed = false  # The top of the next frame.
+	var moved: MatchSnapshot = MatchSnapshot.new()
+	moved.rows_version = 5
+	moved.tick = 1
+	hud.record_snapshot(moved)  # The frame's first tick moves the rows,
+	var plain: MatchSnapshot = MatchSnapshot.new()
+	plain.rows_version = 5
+	plain.tick = 2
+	hud.record_snapshot(plain)  # its second does not: the frame is still a merge frame.
+	assert_bool(hud._rows_changed).is_true()

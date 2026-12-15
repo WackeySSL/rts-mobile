@@ -53,6 +53,15 @@ static func make(rig: Node2D) -> TankerCargo:
 	return bar
 
 
+## The rows of `rigs` that have a cargo bar, in order.
+static func rows_of(rigs: Array[Node2D]) -> PackedInt32Array:
+	var rows: PackedInt32Array = PackedInt32Array()
+	for row: int in rigs.size():
+		if rigs[row] != null and (rigs[row] as UnitRig).cargo != null:
+			rows.append(row)
+	return rows
+
+
 ## Brings the bar of every tanker rig of `rigs` (null for a building) up to the snapshot `snap`, at
 ## the world px of a dp (`dp_px` base px over the zoom of `camera`, if any). `rows` lists the rows
 ## whose rig holds a bar (plan P893a: `UnitLayer` lists them when its rigs change, so a frame walks

@@ -1,24 +1,26 @@
 extends GdUnitTestSuite
 ## A frame that merges new rows (a death, P211) runs one full pass over the rigs, not two: the sync
 ## a `ticked` handler makes (`sync_rows`) only merges, and the frame's `_process` places every rig.
-## A reader of positions outside a frame still finds them placed. On controls_test, as
+## The rows a sync makes (a new match, a spawn, a claim) have their rigs placed at once, so a
+## `ticked` handler that reads a position right after `sync_rows()` is right. On controls_test, as
 ## test_unit_layer_rows.gd.
 
 const SCENARIO: String = "res://data/scenarios/controls_test.tres"
 
 var _runner: MatchRunner
 var _layer: UnitLayer
+var _camera: RtsCamera
 
 
 func before_test() -> void:
 	_runner = auto_free(MatchRunner.new())
 	_runner.scenario = load(SCENARIO)
 	_runner.start()
-	var camera: RtsCamera = auto_free(RtsCamera.new())
-	add_child(camera)
+	_camera = auto_free(RtsCamera.new())
+	add_child(_camera)
 	_layer = auto_free(UnitLayer.new())
 	_layer.runner = _runner
-	_layer.camera = camera
+	_layer.camera = _camera
 	add_child(_layer)
 	_layer.set_process(false)  # Frames come only from the calls here.
 	_layer._process(0.0)
@@ -50,14 +52,16 @@ func test_a_frame_with_its_own_merge_runs_one_pass() -> void:
 	assert_int(_layer.rig_passes).is_equal(before + 1)
 
 
-func test_a_reader_of_positions_finds_new_rows_placed() -> void:
-	_runner.world.hp[0] = 0
-	_runner.run_ticks(1)
-	_layer.sync_rows()
-	var before: int = _layer.rig_passes
-	var at: Vector2 = _layer.unit_screen_position(0)  # Syncs and places.
-	assert_int(_layer.rig_passes).is_equal(before + 1)
+func test_new_rows_have_their_rigs_placed_right_after_sync_rows() -> void:
+	var fresh: UnitLayer = auto_free(UnitLayer.new())  # Every row of a new match is new.
+	fresh.runner = _runner
+	fresh.camera = _camera
+	fresh.set_process(false)
+	add_child(fresh)  # Its _ready syncs.
 	var snap: MatchSnapshot = _runner.snapshot
-	var want: Vector2 = IsoProjection.ground_to_px(snap.prev_pos_x[0], snap.prev_pos_y[0])
-	assert_vector(_layer.rig(0).position).is_equal_approx(want, Vector2(0.001, 0.001))
-	assert_bool(at != Vector2.ZERO).is_true()
+	assert_int(fresh.rig_passes).is_equal(0)  # Placing the new rows is not a full pass.
+	for row: int in snap.unit_count():
+		var from: Vector2 = IsoProjection.ground_to_px(snap.prev_pos_x[row], snap.prev_pos_y[row])
+		var to: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
+		var want: Vector2 = from.lerp(to, _runner.alpha())
+		assert_vector(fresh.rig(row).position).is_equal_approx(want, Vector2(0.001, 0.001))

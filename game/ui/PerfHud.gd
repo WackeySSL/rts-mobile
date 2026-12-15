@@ -174,7 +174,8 @@ var _skipped: int = 0  ## The start frames left out so far.
 var _match_build_usec: int = -1  ## The longest of them, -1 when none was left out.
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
-var _rows_changed: bool = false  ## The tick of this frame moved `rows_version`: a merge frame.
+var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
+var _handlers_base: int = 0  ## `runner.ticked_usec_total` at the top of the frame.
 var _last_hash: int = 0
 var _checkpoint_ticks: PackedInt32Array = PackedInt32Array()
 var _checkpoint_hex: PackedStringArray = PackedStringArray()
@@ -265,6 +266,7 @@ func _process(_delta: float) -> void:
 	_last_top_usec = now
 	_published = false
 	_rows_changed = false
+	_handlers_base = runner.ticked_usec_total if runner != null else 0
 	if _interval_usec < 0:
 		return
 	ref_step.call(gate.ref_iterations)
@@ -388,7 +390,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	if _finished:
 		return
 	_skip_waiting = false  # The run's first tick: START_SKIP_FRAMES more frames, then the gate.
-	_rows_changed = _last_rows >= 0 and snap.rows_version != _last_rows
+	_rows_changed = _rows_changed or (_last_rows >= 0 and snap.rows_version != _last_rows)
 	_last_rows = snap.rows_version
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
@@ -769,7 +771,7 @@ func _on_post_draw() -> void:
 		_ref_usec,
 		int(fog_source.call()),
 		_rows_changed,
-		runner.last_ticked_usec if _published and runner != null else 0
+		runner.ticked_usec_total - _handlers_base if _published and runner != null else 0
 	)
 	_interval_usec = -1
 
