@@ -42,6 +42,7 @@ const BAR_DP: Vector2 = Vector2(120.0, 106.0)
 ## The SHORT bar's height (units off, one row): a chip's 64 dp, the pre-P581 height, which also
 ## holds one 48 dp row.
 const BAR_SHORT_DP: float = 64.0
+const BAR_ROW_DP: float = 56.0  ## A third order row: a 48 dp button and the 8 dp gap (P299).
 const GROUP_DP: float = 56.0
 const REVEAL_DP: float = 48.0  ## The enemy sweep's badge (P235), a square.
 const REVEAL_LINE_DP: Vector2 = Vector2(160.0, 220.0)  ## The warning line's least and most width.
@@ -92,6 +93,8 @@ class Shown:
 	var bar: bool = false  ## The command bar (a selection, or the slot a mode keeps).
 	var bar_width: float = 0.0  ## Content width; 0 is the least.
 	var bar_tall: bool = true  ## The bar is `BAR_DP.y` high (else `BAR_SHORT_DP`).
+	## The tall bar's order rows: 2, or 3 where 2 do not fit (P299); each more is `BAR_ROW_DP`.
+	var bar_rows: int = 2
 	var ready: bool = false  ## The Ready chip (until ADR 0026's UI row).
 	var strike: bool = false  ## The strike button.
 	var aim: bool = false  ## The strike aim's check mark and X.
@@ -274,9 +277,12 @@ static func _drawer(w: float, h: float, portrait: bool) -> Rect2:
 	return Rect2(w - width, 0.0, width, h)
 
 
-## The height of the bar in use: tall (`BAR_DP.y`) or short (`BAR_SHORT_DP`).
+## The height of the bar in use: tall (`BAR_DP.y`, a row more for a third order row) or short
+## (`BAR_SHORT_DP`).
 static func bar_height(shown: Shown) -> float:
-	return BAR_DP.y if shown.bar_tall else BAR_SHORT_DP
+	if not shown.bar_tall:
+		return BAR_SHORT_DP
+	return BAR_DP.y + maxi(shown.bar_rows - 2, 0) * BAR_ROW_DP
 
 
 ## The command bar: bottom left, as wide as its content and no wider than the room beside BUILD

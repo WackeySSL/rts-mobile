@@ -209,7 +209,8 @@ border_color = Color(0.68627451, 0.77254902, 0.55294118, 1)
 
 ; The command bar's order and key plates (P610, STYLE.md "Treadline UI look"): flat and square, 1 px #33434A edge. At rest
 ; the raised plate #18262D; pressed and hover the touch plate #23353E (pressed with the dim text colour #94A6AB as edge);
-; dimmed (a disabled order) the panel plate #101A20 with the same edge.
+; dimmed (a disabled order) the panel plate #101A20 with the same edge. The selection chips and "+N" wear the plate at rest
+; (OrderChip, P299: Michael 2026-12-14, every part of the bar one design and one height).
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_order_plate"]
 bg_color = Color(0.094117647, 0.14901961, 0.17647059, 1)
 border_width_left = 1
@@ -1694,6 +1695,8 @@ OrderButton/styles/hover = SubResource("StyleBoxFlat_order_plate_hover")
 OrderButton/styles/hover_pressed = SubResource("StyleBoxFlat_order_plate_down")
 OrderButton/styles/normal = SubResource("StyleBoxFlat_order_plate")
 OrderButton/styles/pressed = SubResource("StyleBoxFlat_order_plate_down")
+OrderChip/base_type = &"PanelContainer"
+OrderChip/styles/panel = SubResource("StyleBoxFlat_order_plate")
 OrderWord/base_type = &"Label"
 OrderWord/colors/font_color = Color(0.91372549, 0.9254902, 0.90588235, 1)
 OrderWord/font_sizes/font_size = 14

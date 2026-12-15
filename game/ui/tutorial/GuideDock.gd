@@ -55,7 +55,8 @@ static func shown_for_dock(
 	ready: bool = false,
 	aim: bool = false,
 	bar: bool = false,
-	bar_tall: bool = true
+	bar_tall: bool = true,
+	bar_rows: int = 2
 ) -> HudCorners.Shown:
 	var shown: HudCorners.Shown = HudCorners.Shown.new()
 	shown.map = map_open or not portrait
@@ -67,6 +68,7 @@ static func shown_for_dock(
 	shown.ready = ready
 	shown.bar = bar
 	shown.bar_tall = bar_tall
+	shown.bar_rows = bar_rows
 	return shown
 
 
@@ -86,6 +88,7 @@ static func hud_for_dock(
 	open.ready = shown.ready
 	open.bar = shown.bar
 	open.bar_tall = shown.bar_tall
+	open.bar_rows = shown.bar_rows
 	open.bar_width = shown.bar_width
 	open.pill_width = shown.pill_width
 	open.toast = true
