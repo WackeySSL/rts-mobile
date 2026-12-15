@@ -8,7 +8,8 @@ const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 
 
 ## A site is placed at one tick and done at the tick its `build_left` reaches 0; a refinery placed
-## complete is done at once; one that dies as a site stays -1; a plant is not a refinery.
+## complete is done at once; one that dies as a site is -2, one still a site at the end -1; a
+## plant is not a refinery.
 func test_a_refinerys_placed_and_done_ticks_are_recorded() -> void:
 	var world: World = Smoke.world_of(1, Smoke.FLATS)
 	var counter: SmokeCount = SmokeCount.new(2)
@@ -36,13 +37,16 @@ func test_a_refinerys_placed_and_done_ticks_are_recorded() -> void:
 	world.hp[world.index_of(doomed)] = 0
 	world.remove_dead()
 	world.events = PackedInt32Array()
+	var late: int = Buildings.add(world, 1, refinery, 20, 36, false)
+	world.build_left[world.index_of(late)] = 30 * Production.PROGRESS_PER_TICK
 	counter.after_step(world)
 	world.tick = 50
+	world.events = PackedInt32Array()
 	counter.after_step(world)
 	var one: Dictionary = counter.player_counts(world, 1)["refinery_ticks"]
-	assert_array(one["placed"]).is_equal([10, 10])
-	assert_array(one["done"]).is_equal([40, -1])
+	assert_array(one["placed"]).is_equal([10, 10, 40])
+	assert_array(one["done"]).is_equal([40, -2, -1])
 	var two: Dictionary = counter.player_counts(world, 2)["refinery_ticks"]
 	assert_array(two["placed"]).is_equal([11])
 	assert_array(two["done"]).is_equal([11])
-	assert_str(JSON.stringify(one)).contains('"done":[40,-1]')
+	assert_str(JSON.stringify(one)).contains('"done":[40,-2,-1]')

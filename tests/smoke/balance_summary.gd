@@ -23,6 +23,7 @@ const TABLE_HEAD: String = (
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const StrikeSummary: GDScript = preload("res://tests/smoke/strike_summary.gd")
 const FlowKeysSummary: GDScript = preload("res://tests/smoke/flow_keys_summary.gd")
+const RefinerySummary: GDScript = preload("res://tests/smoke/refinery_summary.gd")
 
 const PREFIX: String = "balance-summary: "
 const FACTION_PATH: String = "res://data/factions/%s.tres"
@@ -124,8 +125,7 @@ static func run(args: PackedStringArray) -> int:
 	return 0
 
 
-## Where the markdown of the JSON file `out` goes: `.json` becomes `.md`, any other name gets `.md`
-## added.
+## Where the markdown of the JSON file `out` goes: `.json` becomes `.md`, else `.md` is added.
 static func markdown_path(out: String) -> String:
 	return out.trim_suffix(".json") + ".md" if out.ends_with(".json") else out + ".md"
 
@@ -333,6 +333,7 @@ static func summarize(
 	var flow_keys: Dictionary = FlowKeysSummary.build(matches)
 	if not flow_keys.is_empty():
 		summary["flow_keys"] = flow_keys
+	summary["refineries"] = RefinerySummary.build(matches)
 	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
@@ -421,10 +422,9 @@ static func _types(matches: Array, rosters: Dictionary[String, Array]) -> Dictio
 
 
 ## The air and tech block (P254): `reveals` (sweeps started, all players), `reveal_players` (the
-## player-matches that started one), `research` (`{upgrade id: player-matches that owned it at
-## the end}`) and
-## `kills_by_layer` (`ground`, `air`, `low_air`: credited kills by the dead row's layer). A report
-## from before these fields counts 0.
+## player-matches that started one), `research` (`{upgrade id: player-matches that owned it at the
+## end}`) and `kills_by_layer` (`ground`, `air`, `low_air`: credited kills by the dead row's layer).
+## A report from before these fields counts 0.
 static func _air_tech(matches: Array) -> Dictionary:
 	var research: Dictionary[String, int] = {}
 	var layers: Dictionary[String, int] = {"ground": 0, "air": 0, "low_air": 0}
@@ -517,13 +517,12 @@ static func _flags(summary: Dictionary) -> Array[String]:
 
 ## The gate block (ADR 0031 section 6): `matches` and `verdict` ("pass", "rerun" or "fail") and the
 ## `checks`, each with `id`, `name`, `value`, `min`, `max` (the limits, ints), `detail` and its own
-## verdict. `set` comes first and fails unless this is a gate set: 100 matches of seeds 1001-1100
-## or 200 of 1001-1200, Normal against Normal on `cross`, every unit type of both rosters (16).
-## Checks `3a` and `3b`
-## together are section 6's check 3. A faction or seat share of 350-399 or 601-650 asks for the one
-## rerun at exactly 100 matches; the 200 together decide against 400-600, and checks 3 to 7 are
-## judged on all of them with the same proportions (half built, 95 percent distinct). Any failing
-## check makes the verdict `fail`, whatever order the checks come in.
+## verdict. `set` comes first and fails unless this is a gate set: 100 matches of seeds 1001-1100 or
+## 200 of 1001-1200, Normal against Normal on `cross`, every unit type of both rosters (16). Checks
+## `3a` and `3b` together are section 6's check 3. A faction or seat share of 350-399 or 601-650
+## asks for the one rerun at exactly 100 matches; the 200 together decide against 400-600, and
+## checks 3 to 7 are judged on all of them with the same proportions (half built, 95 percent
+## distinct). Any failing check makes the verdict `fail`, whatever order the checks come in.
 static func _gate(
 	summary: Dictionary, report: Dictionary, rosters: Dictionary[String, Array]
 ) -> Dictionary:
@@ -605,8 +604,8 @@ static func _set_check(
 	return _check("set", "a gate set", 0 if problems else 1, 1, 1, detail)
 
 
-## Check 1 or 2: the share farthest from 500 among `shares`, against 400-600 with the rerun band
-## (at exactly 100 matches).
+## Check 1 or 2: the share farthest from 500 among `shares`, against 400-600 with the rerun band (at
+## exactly 100 matches).
 static func _share_check(id: String, name: String, shares: Dictionary, count: int) -> Dictionary:
 	var worst: int = 500
 	var detail: Array[String] = []
@@ -833,6 +832,7 @@ static func markdown(report: Dictionary) -> String:
 	StrikeSummary.append_lines(summary["strikes"], lines)
 	if summary.has("flow_keys"):
 		FlowKeysSummary.append_lines(summary["flow_keys"], lines)
+	RefinerySummary.append_lines(summary.get("refineries", {}), lines)
 	lines.append("### Flags")
 	lines.append("")
 	if summary["flags"].is_empty():
