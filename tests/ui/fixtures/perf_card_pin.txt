@@ -22,6 +22,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 16.7 ms | extra slots [1000, 0, 0, 0] | jitter 100.0 %
 dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
@@ -138,6 +139,7 @@ GATE: PASS
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
+  "norm_method": "min_burst_run_p5",
   "os": "Linux",
   "parts_noncp_ms": [
     0.0,
@@ -194,8 +196,11 @@ GATE: PASS
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
@@ -275,6 +280,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 40.0 ms | extra slots [999, 1, 0, 0] | jitter 99.9 %
 dropped 1 (heavy 1) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.44 p50 10.00 p95 10.00 p99 30.00 max 30.00 | latency max 0 us
@@ -393,6 +399,7 @@ GATE: FAIL
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
+  "norm_method": "min_burst_run_p5",
   "os": "Linux",
   "parts_noncp_ms": [
     0.0,
@@ -449,8 +456,11 @@ GATE: FAIL
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
@@ -530,6 +540,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 16.7 ms | extra slots [1000, 0, 0, 0] | jitter 100.0 %
 dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
@@ -647,6 +658,7 @@ GATE: FAIL
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
+  "norm_method": "min_burst_run_p5",
   "os": "Linux",
   "parts_noncp_ms": [
     0.0,
@@ -703,8 +715,11 @@ GATE: FAIL
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
@@ -783,6 +798,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 16.7 ms | extra slots [1000, 0, 0, 0] | jitter 100.0 %
 dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
@@ -902,6 +918,7 @@ GATE: PASS
     "FLOW",
     "MOVE"
   ],
+  "norm_method": "min_burst_run_p5",
   "os": "Android",
   "parts_noncp_ms": [
     0.0,
@@ -958,8 +975,11 @@ GATE: PASS
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
@@ -1038,6 +1058,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 16.7 ms | extra slots [1000, 0, 0, 0] | jitter 100.0 %
 dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
@@ -1154,6 +1175,7 @@ GATE: FAIL
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
+  "norm_method": "min_burst_run_p5",
   "os": "Android",
   "parts_noncp_ms": [
     0.0,
@@ -1210,8 +1232,11 @@ GATE: FAIL
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
@@ -1290,6 +1315,7 @@ refresh 60.00 to 60.00 Hz | P 16.67 ms | dropped above 25.00 ms
 intervals p50 16.7 p95 16.7 p99 16.7 max 16.7 ms | extra slots [1000, 0, 0, 0] | jitter 100.0 %
 dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
+ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
@@ -1407,6 +1433,7 @@ GATE: PASS
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
+  "norm_method": "min_burst_run_p5",
   "os": "Linux",
   "parts_noncp_ms": [
     0.0,
@@ -1463,8 +1490,11 @@ GATE: PASS
     0.0,
     0.0
   ],
+  "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
+  "ref_peak_used_us": 25.0,
   "refresh_hz_end": 60.0,
   "refresh_hz_start": 60.0,
   "relief_props": 0,
