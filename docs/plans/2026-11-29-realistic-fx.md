@@ -159,7 +159,7 @@ preview check with no look change.
 | P772 | *Dropped 2026-11-29 (answer 1: smoke is B); id retired* | — | — | 0 | — |
 | P773 | **Fireball** in the A shader: the fireball branch (swells, cools white → red) in `EffectsLayer`'s additive item for bursts, ruptures, mine blasts and flyer crashes, over P765's smoke; render-test cases | gameplay-dev | P770, P765 | ~180 | twin at most 1/255; **Gate: Michael** (the shots include a splash IMPACT burst, ADR 0064 §8; ECO1s3 turns splash on only after this gate) |
 | P774 | *Dropped 2026-11-29 (answer 1: the baked crater replaces `crater.svg`); id retired* | — | — | 0 | — |
-| P780 | **Budget proof**: draw calls at most 20 / 21 / 27 on the perf arena; the FX page memory and the web size in CI's report; the phone card with effects full and reduced on Michael's phone; the ROADMAP box | qa-engineer | P753, P771 | ~60 | CI's report; **Gate: Michael** (phone card) |
+| P780 | **Closed by Michael 2026-12-15** (#1204, #1205; the ROADMAP row is ticked with the numbers: Mesa draw calls 12 / 14 / 14 against 20 / 21 / 27, CI's FX page and web size lines, the Pixel 9a phone cards full and reduced at 59.97 / 60.02 fps with no p95 change from effects; the work_tick gate overshoot of 5.67-5.86 ms against 5.60 is a separate perf row). **Budget proof**: draw calls at most 20 / 21 / 27 on the perf arena; the FX page memory and the web size in CI's report; the phone card with effects full and reduced on Michael's phone; the ROADMAP box | qa-engineer | P753, P771 | ~60 | CI's report; **Gate: Michael** (phone card) |
 | P781 | **Close-out**: STYLE.md, dated notes in ADR 0027 §4, ADR 0029 §6, ADR 0053 §1/§2/§6 | architect | P780 | 0 | 1 docs lens |
 
 ## Lanes (parallel after P750)
