@@ -17,7 +17,8 @@ extends RefCounted
 ## `winner` (the player that won, 0 for none), `match_end_tick` (0 = still running),
 ## `state_hash` (16 hex digits of `World.state_hash()`), `dropped_commands`, `expired_commands` (the
 ## drops whose unit or target was gone, counted outside the sim by expired_in()), `spawn_refused`,
-## `flow_full_ticks` and `players`, one entry per player in player order. A player has `player`,
+## `flow_full_ticks`, `flow_full_keys` (`SmokeCount.flow_full_keys`, P1215-1b) and `players`, one
+## entry per player in player order. A player has `player`,
 ## `faction`, `seat`, `ai` (the AiDef id), `level`, `credits`, `units` and `buildings` (the rows
 ## alive at the end), `built`, `lost_units`, `lost_buildings`, `harvested`, `defeated_tick`, the
 ## per type maps of SmokeCount (`produced`, `free`, `lost`, `kills`, `spent`, `structures`), its
@@ -471,6 +472,7 @@ static func record_of(
 		"dropped_commands": world.dropped_commands,
 		"spawn_refused": world.spawn_refused,
 		"flow_full_ticks": counter.flow_full_ticks,
+		"flow_full_keys": counter.flow_full_keys(),
 		"players": players,
 	}
 
