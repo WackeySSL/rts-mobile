@@ -14,6 +14,9 @@ const HELP_LEVEL: StringName = &"MAPSEL_HELP_LEVEL"
 const SUMMARY: StringName = &"MAPSEL_SUMMARY"
 ## The summary of a generated map: side, landscape, size, level (P698).
 const SUMMARY_SIZED: StringName = &"MAPSEL_SUMMARY_SIZED"
+## The map code with its size, in one column (plan row 180a, Michael's (b), 2026-12-15): the code,
+## then the size word ("K56-0000-16JDW · MEDIUM").
+const CODE_SIZED: StringName = &"MAPSEL_CODE_SIZED"
 ## The MAP picker's size row (P698): its word and the three sizes.
 const CAP_SIZE: StringName = &"MAPSEL_CAP_SIZE"
 const SIZE_SMALL: StringName = &"MAPSEL_SIZE_SMALL"
@@ -53,6 +56,7 @@ const ENGLISH: Dictionary[StringName, String] = {
 	# A no-break space before each "·", so a wrapped line never starts with the dot.
 	SUMMARY: "%s\u00a0· %s\u00a0· %s",
 	SUMMARY_SIZED: "%s\u00a0· %s\u00a0· %s\u00a0· %s",
+	CODE_SIZED: "%s\u00a0· %s",
 	CAP_SIZE: "SIZE",
 	SIZE_SMALL: "SMALL",
 	SIZE_MEDIUM: "MEDIUM",

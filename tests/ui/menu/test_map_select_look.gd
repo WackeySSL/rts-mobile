@@ -56,13 +56,16 @@ func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes()
 		var offer: Rect2 = (
 			(_screen.find_child("OfferSlot", true, false) as Control).get_global_rect()
 		)
-		# The title over the picture over the summary; SIDE over MAP over LEVEL, the same width.
+		# The title over the picture (over the summary in two panes; one column has none, plan row
+		# 180a, and the code with the size stands under the picture); SIDE over MAP over LEVEL.
 		assert_float(title.end.y).override_failure_message(label).is_less_equal(
 			picture.position.y + TOLERANCE_PX
 		)
-		assert_float(picture.end.y).override_failure_message(label).is_less_equal(
-			summary.position.y + TOLERANCE_PX
-		)
+		assert_bool(_screen._summary.visible).override_failure_message(label).is_equal(_screen._two)
+		if _screen._two:
+			assert_float(picture.end.y).override_failure_message(label).is_less_equal(
+				summary.position.y + TOLERANCE_PX
+			)
 		assert_float(side.end.y).override_failure_message(label).is_less_equal(
 			map.position.y + TOLERANCE_PX
 		)
@@ -76,8 +79,12 @@ func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes()
 			assert_float(summary.end.x).override_failure_message(label).is_less_equal(
 				side.position.x + TOLERANCE_PX
 			)
-		else:  # One column: the steppers under the summary.
-			assert_float(summary.end.y).override_failure_message(label).is_less_equal(
+		else:  # One column: the steppers under the picture and its code line.
+			var code: Rect2 = _screen._code_row.get_global_rect()
+			assert_float(code.position.y).override_failure_message(label).is_greater_equal(
+				picture.end.y - TOLERANCE_PX
+			)
+			assert_float(code.end.y).override_failure_message(label).is_less_equal(
 				side.position.y + TOLERANCE_PX
 			)
 		# The offer's slot is under the steppers, in the right pane; START is in the footer.
@@ -92,6 +99,20 @@ func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes()
 		_assert_one_line(label)
 		_close()
 		UiScale.clear_override()
+
+
+## Plan row 180a: the upright tablet (960 dp wide, taller than wide) stacks in one column, and its
+## picture grows past the two-pane cap (`PREVIEW_MAX_DP`) toward `STACKED_MAX_DP`, square, inside
+## the column, with nothing scrolling.
+func test_the_upright_tablet_stacks_with_a_large_picture() -> void:
+	await _open(_profile_with_window(Vector2i(1536, 2048)))
+	assert_bool(_screen._two).is_false()
+	var side: float = _screen._preview.custom_minimum_size.y
+	assert_float(side).is_greater(UiScale.dp(MapSelect.PREVIEW_MAX_DP))
+	assert_float(side).is_less_equal(UiScale.dp(MapSelect.STACKED_MAX_DP) + TOLERANCE_PX)
+	var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+	assert_float(bar.max_value - bar.page).is_less(1.0)
+	assert_bool(_screen._summary.visible).is_false()
 
 
 func test_the_words_the_emblem_and_no_numbered_steps() -> void:
