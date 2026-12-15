@@ -30,7 +30,9 @@ const Z_AIR: int = 20
 const HULL: StringName = &"hull"
 const SHADOW: StringName = &"shadow"
 const ROTOR: StringName = &"rotor"
-const SALT_ROTOR: int = 0x52
+const SALT_ROTOR: int = 0x52  ## Plus the hub's index for a second or third rotor.
+## The sheet's emitter name at a hub (`ArtRotor.EMITTER`), as the sheet stores it.
+const ROTOR_EMITTER: String = "rotor"
 const NO_FRAME: int = -1
 const SALT_BOB: int = 0x41
 ## A shadow whose ground point lies in a raised cell (`WallLayer.is_wall`) is drawn this far up,
@@ -106,6 +108,7 @@ class Rig:
 	var blurs: Array[Sprite2D] = []
 	var hubs: PackedInt32Array = PackedInt32Array()
 	var hub_px: PackedVector2Array = PackedVector2Array()  ## Each hub from the hull, this frame.
+	var hub_phase: PackedFloat32Array = PackedFloat32Array()  ## Each rotor's own start (radians).
 	var spin: float = 0.0  ## The blade angle, radians.
 	var spin_rev_s: float = 0.0
 	var spin_ms: float = -1.0  ## The match time of the last turn; -1 before the first.
@@ -526,7 +529,7 @@ func _spin(rig: Rig, target: float, now_ms: float) -> void:
 	rig.spin_rev_s = speed
 	var alpha: float = RotorSpin.blur_alpha(speed, life)
 	for k: int in rig.hubs.size():
-		rig.blades[k].rotation = rig.spin + RotorSpin.PLAN_TURN
+		rig.blades[k].rotation = rig.spin + rig.hub_phase[k] + RotorSpin.PLAN_TURN
 		rig.blurs[k].modulate.a = alpha
 
 
@@ -536,7 +539,7 @@ func _dress_rotors(rig: Rig, sheet: IsoSheetDef) -> void:
 	rig.hubs = PackedInt32Array()
 	if sheet.has_part(ROTOR):
 		for index: int in sheet.emitters.size():
-			if sheet.emitters[index] == String(ROTOR):
+			if sheet.emitters[index] == ROTOR_EMITTER:
 				rig.hubs.append(index)
 	while rig.rotors.size() < rig.hubs.size():
 		var node: Node2D = Node2D.new()
@@ -553,18 +556,22 @@ func _dress_rotors(rig: Rig, sheet: IsoSheetDef) -> void:
 		rig.blurs.append(blur)
 		rig.blades.append(blade)
 	rig.hub_px.resize(rig.hubs.size())
+	rig.hub_phase.resize(rig.hubs.size())
 	for k: int in rig.rotors.size():
 		var on: bool = k < rig.hubs.size()
 		rig.rotors[k].visible = on
 		if not on:
 			continue
 		rig.rotors[k].rotation = 0.0
-		for sprite: Sprite2D in [rig.blurs[k], rig.blades[k]]:
-			world_sort.dress(sprite, sheet, ROTOR)
+		# The first rotor turns at the rig's angle; the others each at their own (a squad's three).
+		var phase: int = LifeClock.pick(rig.id, SALT_ROTOR + k, 360) if k > 0 else 0
+		rig.hub_phase[k] = deg_to_rad(float(phase))
+		world_sort.dress(rig.blurs[k], sheet, ROTOR)
+		world_sort.dress(rig.blades[k], sheet, ROTOR)
 		world_sort.show_frame(rig.blurs[k], sheet, ROTOR, -1, rig.owner_id, RotorSpin.BLUR)
 		world_sort.show_frame(rig.blades[k], sheet, ROTOR, -1, rig.owner_id, RotorSpin.BLADES)
 		rig.blurs[k].modulate.a = 0.0
-		rig.blades[k].rotation = rig.spin + RotorSpin.PLAN_TURN
+		rig.blades[k].rotation = rig.spin + rig.hub_phase[k] + RotorSpin.PLAN_TURN
 
 
 ## Stands `rig`, whose node is at its flat ground point, at the ground lift `ground` (px): the node,

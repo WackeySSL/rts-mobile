@@ -193,6 +193,32 @@ func test_a_rotor_craft_has_its_blades_in_the_rotor_part_round_one_hub() -> void
 
 ## The small props (the tail rotors, the Ferrywing's fan, the pushers of both crews) are flat blur
 ## discs in the hull frames at the rotor's blur opacity, never blades and a disc together (row 209).
+func test_the_rotor_check_catches_a_blade_off_its_hub_and_an_unlike_rotor() -> void:
+	# The Hoist Crew's three rotors pass; a blade lifted off its hub's height, and a second rotor
+	# turned a quarter from the first (the view draws the first rotor at every hub), do not.
+	var path: String = MODEL % [&"fossil", &"fossil_drone"]
+	assert_array(Array(ArtRotor.problems(load(path)))).is_empty()
+	var lifted: ArtModel = (load(path) as ArtModel).duplicate()
+	var turned: ArtModel = (load(path) as ArtModel).duplicate()
+	var rod: String = "rod rotor gunmetal -0.315 -0.702 0.727 -0.315 -0.198 0.727 4"
+	var at: int = Array(lifted.prims).find(rod)
+	assert_int(at).is_greater_equal(0)
+	lifted.prims[at] = "rod rotor gunmetal -0.315 -0.702 0.9 -0.315 -0.198 0.9 4"
+	turned.prims[at] = "rod rotor gunmetal -0.567 -0.45 0.727 -0.063 -0.45 0.727 4"
+	var off: PackedStringArray = ArtRotor.problems(lifted)
+	(
+		assert_bool(" ".join(off).contains("off its hub's height"))
+		. override_failure_message(str(off))
+		. is_true()
+	)
+	var unlike: PackedStringArray = ArtRotor.problems(turned)
+	(
+		assert_bool(" ".join(unlike).contains("unlike the first"))
+		. override_failure_message(str(unlike))
+		. is_true()
+	)
+
+
 func test_the_small_props_are_flat_blur_discs_in_the_hull() -> void:
 	var discs: Dictionary[StringName, int] = {
 		&"fossil_transport": 1, &"renew_transport": 1, &"fossil_drone": 3, &"renew_drone": 3

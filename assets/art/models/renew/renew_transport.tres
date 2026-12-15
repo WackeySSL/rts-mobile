@@ -23,7 +23,7 @@ prims = PackedStringArray(
 "prism hull ceramic -0.072 0 0.583 0.36 0.18 0.045 axis=x sides=6",
 "box hull interior 0.126 0 0.637 0.027 0.126 0.036",
 "box hull titanium 0 0 0.709 0.054 0.054 0.09",
-"prism hull mint 0 0 0.799 0.108 0.108 0.036 sides=6",
+"prism rotor mint 0 0 0.799 0.108 0.108 0.036 sides=6",
 "prism hull team -0.54 0 0.493 0.522 0.108 0.108 axis=x sides=6 detail=1",
 "box hull team -0.81 0 0.475 0.126 0.054 0.27 detail=1",
 "box hull team -0.855 0 0.673 0.09 0.063 0.09 detail=1",

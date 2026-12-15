@@ -4,9 +4,9 @@ extends RefCounted
 ## only, never read by the sim (rule 1). `AirLayer` turns each rig's rotor frame (`ArtRotor`, the
 ## blades seen from straight above) at every hub of its sheet: the blades in a node scaled (1, 0.5)
 ## and turned by the blade angle plus 45 degrees match the dimetric frames exactly, at any angle.
-## The speed eases to its target on match time (`LifeClock`), so a paused match stops the blades and
-## a capture or a replay turns them the same way every run:
-## - full speed (`rotor_full_rev_s`) in the air, idle (`rotor_idle_rev_s`) when parked on an own
+## The speed eases to its target on match time (`LifeClock`), so a paused match stops the blades;
+## each rotor starts at an angle picked from its unit id and hub, so rotors seldom turn in step:
+## - full speed (`rotor_full_rev_s`) in the air, idle (`rotor_idle_rev_s`) when parked on its home
 ##   airfield's pad (`parked`), never a full stop while it flies (the hull still hovers there);
 ## - a new rig starts at its target speed (a flyer first seen out of the fog or at a load is
 ##   already flying); after that the speed eases up per `rotor_spinup_ms` (0 to full) and down per
@@ -65,10 +65,10 @@ static func airfields(snap: MatchSnapshot) -> PackedInt32Array:
 
 
 ## Whether flyer row `row` is parked: it is a high-air craft (low air, the drone squads, is never
-## seated on a pad), it did not move in the tick and its ground point lies over
-## the footprint of an airfield of its owner (of `fields`), as `Air` seats an idle aircraft on its
-## pad there. The snapshot has no pad points (the sim's derived lists are not copied), so the
-## footprint stands in for them. Integers only, no allocation.
+## seated on a pad) with a home airfield (`home`, 0 for none), it did not move in the tick and its
+## ground point lies over that airfield's footprint (of `fields`, built), as `Air` seats an idle
+## aircraft on its home pad. The snapshot has no pad points (the sim's derived lists are not
+## copied), so the footprint stands in for them. Integers only, no allocation.
 @warning_ignore("integer_division")
 static func parked(snap: MatchSnapshot, row: int, fields: PackedInt32Array) -> bool:
 	var own: int = snap.type_index[row]
@@ -76,13 +76,18 @@ static func parked(snap: MatchSnapshot, row: int, fields: PackedInt32Array) -> b
 		return false
 	if snap.type_layer_bit[own] != World.Layer.AIR:
 		return false
+	var home: int = snap.home[row] if row < snap.home.size() else 0
+	if home == 0:
+		return false
 	var x: int = snap.pos_x[row]
 	var y: int = snap.pos_y[row]
 	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:
 		return false
 	for field: int in fields:
-		if field >= snap.owner.size() or snap.owner[field] != snap.owner[row]:
+		if snap.unit_id[field] != home:
 			continue
+		if field < snap.build_left.size() and snap.build_left[field] > 0:
+			return false
 		var type: int = snap.type_index[field]
 		var w: int = snap.type_foot_w[type] * World.MILLI_PER_TILE
 		var h: int = snap.type_foot_h[type] * World.MILLI_PER_TILE
@@ -92,13 +97,3 @@ static func parked(snap: MatchSnapshot, row: int, fields: PackedInt32Array) -> b
 		if x >= left and y >= top and x < left + w and y < top + h:
 			return true
 	return false
-
-
-## The degrees a rotor of `blades` blades turns between two frames at `fps` at `rev_s`, and the
-## most it may before it strobes (half the spacing of its blades): the art lens's aliasing limit.
-static func degrees_per_frame(rev_s: float, fps: float) -> float:
-	return rev_s * 360.0 / fps
-
-
-static func strobe_limit_degrees(blades: int) -> float:
-	return 360.0 / float(maxi(blades, 1)) / 2.0

@@ -23,11 +23,14 @@ Changes to the plan, as built:
   opacity follows the speed with one `modulate.a` write a frame: 0 at idle, 1 at full speed.
 - b. The blades take the material's top tone, a lighter root (the light edge, to 30 % of the
   radius) and a darker tip band (the right-face tone, from 82 %), no directional gradient; at least
-  4 px wide at 2x (2 px at zoom 1).
-- c. `LifeSettings`: `rotor_full_rev_s` 2.5, `rotor_idle_rev_s` 0.7, `rotor_spinup_ms` 1200,
+  8 px wide at 2x in the plan frame, so still 2 px at zoom 1 after the view's (1, 0.5) squash at
+  every angle (review lens 2; 4 px left a blade along screen x 1 px thin). A hub cap (a `prism` of
+  the `rotor` part) is drawn over the blade roots in the same frame (the Ferrywing's mint cap).
+- c. `LifeSettings`: `rotor_full_rev_s` 2.0, `rotor_idle_rev_s` 0.7, `rotor_spinup_ms` 1200,
   `rotor_spindown_ms` 1400. The strobe limit is half the blade spacing a frame: for the five-blade
-  Skyhauler 36 degrees, so 6 rev/s at 60 fps and only 3 rev/s at 30 fps. 2.5 rev/s is 15 degrees
-  a frame at 60 fps and 30 at 30 fps; `test_air_rotors.gd` pins every craft under its 30 fps limit.
+  Skyhauler 36 degrees, so 6 rev/s at 60 fps and only 2.5 rev/s at 25 fps. 2.0 rev/s is 12 degrees
+  a frame at 60 fps and 28.8 at 25 fps (a 40 ms frame); `test_air_rotors.gd` pins every craft under
+  its 25 fps limit (review lens 2: 2.5 rev/s left no margin for a slow frame).
 - d. The hull keeps its mast and hub (only the blade rods moved to the `rotor` part). The gallery's
   last row shows the hull alone at 32 px in grey for the silhouette check.
 - e. `scenes/dev/art_gallery.tscn` (the Iso page): each rotor craft in both team colours on grass and
@@ -43,6 +46,9 @@ Built differently from the draft:
   Only high-air craft park: a low-air drone squad (Hoist Crew) is never seated, so it stays at full.
 - A new rig starts at its target speed, not at 0: a flyer first seen out of the fog, at a load or
   in a replay is already flying (review lens 1). The spin-up rate still eases every later change.
+- Parked needs the craft's `home` airfield (0: never parked), built (`build_left` 0), not any
+  airfield of its owner (review lens 2). Each rotor after the first turns from its own start angle
+  (`LifeClock.pick` with the hub's index), so a Hoist Crew's three do not turn in lockstep.
 - The hubs are the centres of the `rotor` part's `disc` primitives (axis z); the sheet gets one
   `rotor` emitter per hub from them, so a model states each hub once.
 - No `IsoSheetDef.keyed` change: an SVG frame is keyed by its text, and the rotor frames carry no

@@ -15,7 +15,8 @@ const MODELS: Array[String] = [
 	"res://assets/art/models/renew/renew_transport.tres",
 	"res://assets/art/models/fossil/fossil_drone.tres",
 ]
-const LOADED_FPS: float = 30.0  ## A loaded phone: the art lens's strobe check.
+const LOADED_FPS: float = 25.0  ## A slow frame of 40 ms: the strobe check's margin.
+const MIN_SCREEN_PX: float = 2.0  ## The art lens: a blade at least 2 px wide at zoom 1.
 
 var _runner: MatchRunner
 var _layer: AirLayer
@@ -35,21 +36,21 @@ func before_test() -> void:
 	_layer.set_process(false)
 
 
-func test_the_settings_turn_every_craft_under_its_strobe_limit_at_30_fps() -> void:
+func test_the_settings_turn_every_craft_under_its_strobe_limit_at_25_fps() -> void:
+	# The degrees a frame at full speed against half the blade spacing, past which the blades seem
+	# to turn backwards (the art lens's aliasing limit).
+	var turn: float = LIFE.rotor_full_rev_s * 360.0 / LOADED_FPS
 	for path: String in MODELS:
 		var model: ArtModel = load(path)
 		var blades: int = ArtRotor.blade_count(model)
-		var turn: float = RotorSpin.degrees_per_frame(LIFE.rotor_full_rev_s, LOADED_FPS)
+		var limit: float = 360.0 / float(maxi(blades, 1)) / 2.0
 		assert_int(blades).override_failure_message(path).is_greater(1)
 		(
 			assert_float(turn)
 			. override_failure_message(
-				(
-					"%s: %.1f degrees a frame at 30 fps, strobes from %.1f"
-					% [path, turn, RotorSpin.strobe_limit_degrees(blades)]
-				)
+				"%s: %.1f degrees a frame at 25 fps, strobes from %.1f" % [path, turn, limit]
 			)
-			. is_less(RotorSpin.strobe_limit_degrees(blades))
+			. is_less(limit)
 		)
 	assert_int(ArtRotor.blade_count(load(MODELS[0]))).is_equal(5)
 	assert_int(ArtRotor.blade_count(load(MODELS[1]))).is_equal(4)
@@ -100,9 +101,10 @@ func test_the_blur_disc_is_clear_at_idle_and_whole_at_full_speed() -> void:
 	assert_float(RotorSpin.blur_alpha(middle, LIFE)).is_equal_approx(0.5, 1e-5)
 
 
-func test_a_flyer_is_parked_only_still_and_over_an_own_airfield() -> void:
-	# Row 0 a flyer of player 1; row 1 a 3 x 2 airfield centred at (10.5, 10) tiles, so its
-	# footprint covers x 9000 to 11999 and y 9000 to 10999 milli; type 1 has pads.
+func test_a_flyer_is_parked_only_still_and_over_its_built_home_airfield() -> void:
+	# Row 0 a flyer of player 1 whose home is unit 2; row 1 that 3 x 2 airfield centred at
+	# (10.5, 10) tiles, so its footprint covers x 9000 to 11999 and y 9000 to 10999 milli; type 1
+	# has pads.
 	var snap: MatchSnapshot = MatchSnapshot.new()
 	snap.unit_id = PackedInt32Array([1, 2])
 	snap.pos_x = PackedInt32Array([9000, 10500])
@@ -115,6 +117,8 @@ func test_a_flyer_is_parked_only_still_and_over_an_own_airfield() -> void:
 	snap.type_foot_w = PackedInt32Array([0, 3])
 	snap.type_foot_h = PackedInt32Array([0, 2])
 	snap.type_layer_bit = PackedInt32Array([World.Layer.AIR, World.Layer.GROUND])
+	snap.home = PackedInt32Array([2, 0])
+	snap.build_left = PackedInt32Array([0, 0])
 	var fields: PackedInt32Array = RotorSpin.airfields(snap)
 	assert_array(Array(fields)).is_equal([1])
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_true()  # The footprint's corner cell.
@@ -125,9 +129,14 @@ func test_a_flyer_is_parked_only_still_and_over_an_own_airfield() -> void:
 	snap.prev_pos_y[0] = 9990
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # It moved in the tick.
 	snap.prev_pos_y[0] = 10000
-	snap.owner[1] = 2
-	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # Another player's airfield.
-	snap.owner[1] = 1
+	snap.home[0] = 0
+	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # No home.
+	snap.home[0] = 7
+	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # Another airfield is its home.
+	snap.home[0] = 2
+	snap.build_left[1] = 30
+	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # Its home is still a site.
+	snap.build_left[1] = 0
 	snap.type_layer_bit[0] = World.Layer.LOW_AIR
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # A drone squad: never seated.
 	snap.type_layer_bit[0] = World.Layer.AIR
@@ -193,6 +202,135 @@ func test_a_new_rig_starts_at_its_target_speed() -> void:
 	_layer._place(_runner.snapshot, 500.0, 0.0)
 	assert_float(rig.spin_rev_s).is_equal(LIFE.rotor_full_rev_s)
 	assert_float(rig.blurs[0].modulate.a).is_equal(1.0)
+
+
+func test_the_angle_is_pinned_per_unit_id_and_match_time() -> void:
+	_layer._process(0.0)
+	for rig: AirLayer.Rig in _rigs():
+		rig.spin = deg_to_rad(float(LifeClock.pick(rig.id, AirLayer.SALT_ROTOR, 360)))
+		rig.spin_ms = -1.0
+		var start: float = rig.spin
+		_layer._place(_runner.snapshot, 2000.0, 0.0)  # A new rig: at its target, not turned yet.
+		_layer._place(_runner.snapshot, 2100.0, 0.016)  # 100 ms at full speed.
+		var want: float = fposmod(start + TAU * LIFE.rotor_full_rev_s * 0.1, TAU)
+		assert_float(rig.spin).is_equal_approx(want, 1e-4)
+		for k: int in rig.hubs.size():
+			var phase: int = LifeClock.pick(rig.id, AirLayer.SALT_ROTOR + k, 360) if k > 0 else 0
+			assert_float(rig.blades[k].rotation).is_equal_approx(
+				rig.spin + deg_to_rad(float(phase)) + RotorSpin.PLAN_TURN, 1e-4
+			)
+
+
+func test_a_squads_three_rotors_do_not_turn_in_lockstep() -> void:
+	_layer._process(0.0)
+	for rig: AirLayer.Rig in _rigs():
+		if rig.hubs.size() < 3:
+			continue
+		_layer._place(_runner.snapshot, 500.0, 0.0)
+		var angles: Dictionary[int, bool] = {}
+		for k: int in rig.hubs.size():
+			angles[roundi(rad_to_deg(fposmod(rig.blades[k].rotation, TAU)))] = true
+		assert_int(angles.size()).is_equal(3)
+		return
+	fail("no Hoist Crew rig")
+
+
+func test_a_fall_spins_the_rotors_down_towards_a_stop() -> void:
+	_layer._process(0.0)
+	var rig: AirLayer.Rig = _rigs()[0]
+	rig.spin_ms = 1000.0
+	rig.spin_rev_s = LIFE.rotor_full_rev_s
+	rig.born_ms = 1000.0
+	rig.origin = rig.position
+	rig.drift = Vector2.ZERO
+	_layer._falling.append(rig)
+	_layer._fall(1300.0)
+	assert_float(rig.spin_rev_s).is_equal_approx(
+		RotorSpin.eased(LIFE.rotor_full_rev_s, 0.0, 300.0, LIFE), 1e-5
+	)
+	assert_float(rig.spin_rev_s).is_less(LIFE.rotor_full_rev_s)
+	assert_float(rig.blurs[0].modulate.a).is_less(1.0)
+
+
+func test_the_hubs_follow_the_hull_when_it_turns() -> void:
+	_layer._process(0.0)
+	for rig: AirLayer.Rig in _rigs():
+		var views: int = rig.views
+		for step: int in [1, views / 2, views - 1]:
+			rig.heading = TAU * float(step) / float(views)
+			_layer._turn(rig)
+			var dir: int = UnitLayer.frame_of(rig.heading, views)
+			assert_int(rig.frame).is_equal(dir)
+			for k: int in rig.hubs.size():
+				var hub: Vector2 = rig.sheet.emitter_point(rig.hubs[k], dir) * WorldSort.ART_SCALE
+				assert_vector(rig.rotors[k].position).is_equal_approx(
+					rig.hull.position + hub, Vector2.ONE * 1e-3
+				)
+
+
+func test_a_pooled_rig_reused_for_another_craft_shows_only_its_hubs() -> void:
+	_layer._process(0.0)
+	var squad: AirLayer.Rig = null
+	for rig: AirLayer.Rig in _rigs():
+		if rig.hubs.size() == 3:
+			squad = rig
+	assert_object(squad).is_not_null()
+	_layer._pool_rig(squad)
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = -1
+	for at: int in snap.unit_id.size():
+		if snap.type_ids[snap.type_index[at]] == &"fossil_transport":
+			row = at
+	var reused: AirLayer.Rig = _layer._new_rig(snap, row)
+	assert_object(reused).is_same(squad)
+	assert_int(reused.hubs.size()).is_equal(1)
+	assert_int(reused.rotors.size()).is_equal(3)  # Kept with the rig, the extra two hidden.
+	assert_bool(reused.rotors[0].visible).is_true()
+	assert_bool(reused.rotors[1].visible).is_false()
+	assert_bool(reused.rotors[2].visible).is_false()
+	assert_object(reused.blades[0].texture).is_not_null()
+	reused.heading = 0.3
+	_layer._turn(reused)
+	var hub: Vector2 = reused.sheet.emitter_point(reused.hubs[0], reused.frame)
+	assert_vector(reused.rotors[0].position).is_equal_approx(
+		reused.hull.position + hub * WorldSort.ART_SCALE, Vector2.ONE * 1e-3
+	)
+
+
+func test_spinning_frames_allocate_no_node_and_make_no_rig() -> void:
+	_layer._process(0.0)
+	var nodes: float = Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	var made: int = _layer.rigs_made()
+	for frame: int in 60:
+		_layer._place(_runner.snapshot, 1000.0 + frame * 16.0, 0.016)
+	assert_float(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)).is_equal(nodes)
+	assert_int(_layer.rigs_made()).is_equal(made)
+
+
+func test_every_blade_is_at_least_2_px_wide_on_screen_at_every_angle() -> void:
+	# The plan frame at 2x, drawn at ART_SCALE and squashed (1, 0.5): a blade lying along screen x
+	# (beta 0) keeps only half its width, the thinnest it gets.
+	for path: String in MODELS:
+		var model: ArtModel = load(path)
+		var blades: Array[ArtRender.Poly] = ArtRotor.frame(model, ArtRotor.BLADES)
+		assert_bool(blades.is_empty()).is_false()
+		for poly: ArtRender.Poly in blades:
+			if poly.points.size() != 4:
+				continue  # The hub cap.
+			var along: Vector2 = poly.points[1] - poly.points[0]
+			var down: float = 0.0
+			var top: float = INF
+			for point: Vector2 in poly.points:
+				var drawn: Vector2 = (
+					point.rotated(-along.angle()) * WorldSort.ART_SCALE * RotorSpin.SQUASH
+				)
+				down = maxf(down, drawn.y)
+				top = minf(top, drawn.y)
+			(
+				assert_float(down - top)
+				. override_failure_message("%s: a blade %.2f px thin" % [path, down - top])
+				. is_greater_equal(MIN_SCREEN_PX - 1e-4)
+			)
 
 
 func test_reduced_effects_keep_the_spin() -> void:

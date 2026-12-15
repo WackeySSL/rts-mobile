@@ -11,15 +11,18 @@ extends RefCounted
 ## blades. Every rotor of a model is the same (the Hoist Crew's three), so the frame is drawn about
 ## the first hub from the rods that start at it or pass through it. The blades take the material's
 ## top tone, a lighter root and a darker tip band, with no gradient, so no highlight turns with
-## them. The blur disc, a frame of its own (`BLUR`), lies under them at `BLUR_OPACITY`. The hull's
-## cast shadow gains one soft disc per hub, `SHADOW_SCALE` of the blade circle, at
-## `SHADOW_OPACITY` inside the shadow group.
+## them. A `prism` of the part at the hub (axis z) is its cap, drawn over the blade roots. The blur
+## disc, a frame of its own (`BLUR`), lies under them at `BLUR_OPACITY`. The hull's cast shadow
+## gains one soft disc per hub, `SHADOW_SCALE` of the blade circle, at `SHADOW_OPACITY` inside the
+## shadow group.
 
 ## The blur disc: 12 to 18 % of the tint, no gradient, no filter (the art lens).
 const BLUR_OPACITY: String = "0.15"
 const ROOT_SHARE: float = 0.3  ## The root band: from the hub to this share of the radius.
 const TIP_SHARE: float = 0.82  ## The tip band: from this share of the radius to the tip.
-const MIN_BLADE_PX: float = 4.0  ## At 2x: 2 px at zoom 1, never thinner (the art lens).
+## The least blade width at 2x in the plan frame. The view squashes the frame by (1, 0.5), so a
+## blade lying along screen x keeps half of it: 8 is 2 px at zoom 1 at every angle (the art lens).
+const MIN_BLADE_PX: float = 8.0
 const AT_HUB: float = 0.05  ## Tiles: a rod this close to the hub is one of its blades.
 const SHADOW_SCALE: float = 0.85  ## The shadow disc, a bit smaller than the blade circle.
 const SHADOW_OPACITY: String = "0.5"  ## Inside the shadow group's 35 %.
@@ -63,14 +66,19 @@ static func frame(model: ArtModel, frame_index: int) -> Array[ArtRender.Poly]:
 		blur.fill_opacity = BLUR_OPACITY
 		out.append(blur)
 		return out
+	var hub: Vector2 = discs[0].centre
+	for prim: ArtPrim in _rods_at(model, hub):
+		out.append_array(_blade(model.faction, prim, hub, reach))
 	for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
-		if prim.shape == &"rod" and _near_hub(prim, discs[0].centre):
-			out.append_array(_blade(model.faction, prim, discs[0].centre, reach))
+		if prim.shape == &"prism" and prim.axis == 2 and prim.centre.distance_to(hub) <= AT_HUB:
+			out.append(_cap(model.faction, prim, hub))
 	return out
 
 
 ## What is wrong with the model's rotor, one text per problem: a `rotor` part only on an aircraft,
-## with at least one hub disc, every hub disc the same size, and at least one blade at the first.
+## with at least one hub disc, every hub disc the same size, at least one blade at the first, every
+## blade at its hub's height, and every other hub with the first's blades (the view draws the first
+## rotor at each hub).
 static func problems(model: ArtModel) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var all: Array[ArtPrim] = model.primitives(ArtPrim.ROTOR)
@@ -85,6 +93,14 @@ static func problems(model: ArtModel) -> PackedStringArray:
 			found.append("%s: every rotor is the same: %s" % [model.art_id, disc.line])
 	if frame(model, BLADES).is_empty():
 		found.append("%s: the first rotor has no blade at its hub" % model.art_id)
+	var first: PackedStringArray = _blade_keys(model, discs[0])
+	for disc: ArtPrim in discs:
+		var hub_z: float = disc.z0 + disc.size.z / 2.0
+		for rod: ArtPrim in _rods_at(model, disc.centre):
+			if absf(rod.rod_a.z - hub_z) > AT_HUB or absf(rod.rod_b.z - hub_z) > AT_HUB:
+				found.append("%s: a blade off its hub's height: %s" % [model.art_id, rod.line])
+		if _blade_keys(model, disc) != first:
+			found.append("%s: a rotor unlike the first: %s" % [model.art_id, disc.line])
 	return found
 
 
@@ -113,12 +129,11 @@ static func blade_count(model: ArtModel) -> int:
 	if discs.is_empty():
 		return count
 	var hub: Vector2 = discs[0].centre
-	for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
-		if prim.shape == &"rod" and _near_hub(prim, hub):
-			var a: Vector2 = Vector2(prim.rod_a.x, prim.rod_a.y)
-			var b: Vector2 = Vector2(prim.rod_b.x, prim.rod_b.y)
-			var ends_out: bool = a.distance_to(hub) > AT_HUB and b.distance_to(hub) > AT_HUB
-			count += 2 if ends_out else 1
+	for prim: ArtPrim in _rods_at(model, hub):
+		var a: Vector2 = Vector2(prim.rod_a.x, prim.rod_a.y)
+		var b: Vector2 = Vector2(prim.rod_b.x, prim.rod_b.y)
+		var ends_out: bool = a.distance_to(hub) > AT_HUB and b.distance_to(hub) > AT_HUB
+		count += 2 if ends_out else 1
 	return count
 
 
@@ -129,6 +144,31 @@ static func _hub_discs(model: ArtModel) -> Array[ArtPrim]:
 		if prim.shape == &"disc" and prim.axis == 2:
 			found.append(prim)
 	return found
+
+
+## The blade rods of the rotor at `hub`: those that start at it or pass through it.
+static func _rods_at(model: ArtModel, hub: Vector2) -> Array[ArtPrim]:
+	var found: Array[ArtPrim] = []
+	for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
+		if prim.shape == &"rod" and _near_hub(prim, hub):
+			found.append(prim)
+	return found
+
+
+## The blades at the hub disc `disc` as sorted texts of their ends from the hub (0.01 tiles), so
+## two rotors compare equal when they carry the same blades.
+static func _blade_keys(model: ArtModel, disc: ArtPrim) -> PackedStringArray:
+	var keys: PackedStringArray = PackedStringArray()
+	var hub: Vector3 = Vector3(disc.centre.x, disc.centre.y, 0.0)
+	for rod: ArtPrim in _rods_at(model, disc.centre):
+		var ends: PackedStringArray = PackedStringArray()
+		for end: Vector3 in [rod.rod_a, rod.rod_b]:
+			var at: Vector2 = Vector2(end.x - hub.x, end.y - hub.y).snapped(Vector2.ONE * 0.01)
+			ends.append("%.2f,%.2f" % [at.x, at.y])
+		ends.sort()
+		keys.append("|".join(ends))
+	keys.sort()
+	return keys
 
 
 ## Whether the rod starts at `hub` or passes through it (seen from above).
@@ -179,6 +219,18 @@ static func _band(at: Vector2, reach: float) -> int:
 	if share < ROOT_SHARE:
 		return 0
 	return 2 if share >= TIP_SHARE else 1
+
+
+## The hub cap `prim` (a prism, axis z) seen from above, about `hub`: its ring of `sides` corners
+## (its size is across the flats), in the material's top tone.
+static func _cap(faction: StringName, prim: ArtPrim, hub: Vector2) -> ArtRender.Poly:
+	var poly: ArtRender.Poly = ArtRender.Poly.new()
+	var centre: Vector2 = (prim.centre - hub) * ArtRender.TILE_PX
+	var corner: float = prim.size.x / 2.0 / cos(PI / prim.sides) * ArtRender.TILE_PX
+	for k: int in prim.sides:
+		poly.points.append(centre + ArtMesh.dir(k * 360.0 / prim.sides) * corner)
+	poly.fill = ArtPalette.tone(faction, prim.material, ArtPalette.TOP)
+	return poly
 
 
 ## A ring of `SHADOW_POINTS` about `centre` (px), `radius_px` wide.

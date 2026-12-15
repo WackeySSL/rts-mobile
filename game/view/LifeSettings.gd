@@ -374,9 +374,10 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## `rotor_idle_rev_s` when parked on a pad (never 0 while it flies). A new rig starts at its
 ## target speed; from there the speed eases up at full speed per `rotor_spinup_ms` and down (a fall
 ## towards 0, a landing on the pad towards idle) at full speed per `rotor_spindown_ms`. The full
-## speed stays under the strobe limit of the five-blade Skyhauler at 30 fps: 2.5 rev/s is 30
-## degrees a frame there, under 36 (half its 72 degree blade spacing). `reduced` keeps the spin.
-@export var rotor_full_rev_s: float = 2.5
+## speed stays under the strobe limit of the five-blade Skyhauler at 25 fps (a frame of 40 ms):
+## 2.0 rev/s is 28.8 degrees a frame there, under 36 (half its 72 degree blade spacing). `reduced`
+## keeps the spin.
+@export var rotor_full_rev_s: float = 2.0
 @export var rotor_idle_rev_s: float = 0.7
 @export var rotor_spinup_ms: int = 1200
 @export var rotor_spindown_ms: int = 1400

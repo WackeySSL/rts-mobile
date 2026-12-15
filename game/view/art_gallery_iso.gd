@@ -55,7 +55,6 @@ const DAMAGE_STAGES: int = 2  ## The stages a vehicle is shown at.
 ## The loose part's scale on every vehicle (STYLE.md "Damage overlays"; the scar's is `scar_milli`):
 ## an alias of the view's one constant, `VehicleDamage.LOOSE_SCALE`.
 const LOOSE_SCALE: float = VehicleDamage.LOOSE_SCALE
-const BLADES_GROUP: StringName = &"gallery_rotor_blades"
 const GREY_PX: float = 32.0  ## The silhouette check: the hull's canvas this wide.
 const GREY_ZOOM: float = 4.0
 const GREY_DIRS: int = 4  ## Directions in the check, spread round the turn.
@@ -72,6 +71,7 @@ var _icon: TextureRect = null
 var _content: Control = null
 var _textures: Dictionary[String, ImageTexture] = {}
 var _neutral: IsoSheetDef = null  ## The damage overlays' sheet, null while it is not there.
+var _blades: Array[Node2D] = []  ## The rotor blades on show, which `_process` turns.
 
 
 func _init() -> void:
@@ -90,8 +90,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	var turn: float = TAU * LIFE.rotor_full_rev_s * delta
-	for node: Node in get_tree().get_nodes_in_group(BLADES_GROUP):
-		(node as Node2D).rotation += turn
+	for node: Node2D in _blades:
+		node.rotation += turn
 
 
 ## The list, the two buttons and the title, built when the page is first shown, so that a gallery
@@ -160,6 +160,7 @@ func _fill() -> void:
 		_content.remove_child(child)
 		child.queue_free()
 	_textures.clear()
+	_blades.clear()
 	var model: ArtModel = load(_paths[_index]) as ArtModel
 	_title.text = (
 		"%d / %d  %s: %s (%s)"
@@ -496,7 +497,7 @@ func _rig(
 				model, ArtPrim.ROTOR, -1, layout, triad, zoom, ArtRotor.BLADES
 			)
 			blades.rotation = RotorSpin.PLAN_TURN + dir * 0.4
-			blades.add_to_group(BLADES_GROUP)
+			_blades.append(blades)
 			rotor.add_child(blades)
 			rig.add_child(rotor)
 	for part: StringName in [&"turret", &"head"]:
