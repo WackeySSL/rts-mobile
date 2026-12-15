@@ -68,9 +68,13 @@ static func nearest_ore(
 
 
 ## The walk to `point`, a tile on the ring of the footprint at `origin` of `size`, that goes round
-## the footprint: the least, over the ring tiles the walk reaches, of the walk there plus 10 a ring
-## step from there to `point` (the shorter way round). -1 when none is reached or `point` is not
-## on the ring (a dock with no open ring tile keeps its own tile, which `walk` gives then).
+## the footprint: the least, over the ring tiles reached along an open arc of the ring from `point`
+## (each way, up to the first ring tile the walk does not reach: relief, a building or ground cut
+## off), of the walk there plus 10 a ring step from there to `point`. Only an entry counts: a ring
+## tile with a reached neighbour off the ring and off the footprint, since `walk` was made without
+## the footprint and may run through it (P697j: a dock in a pocket that only the footprint opened
+## read as reached). -1 when no entry is on either arc or `point` is not on the ring (a dock with
+## no open ring tile keeps its own tile, which `walk` gives then).
 static func ring_walk_to(
 	walk: PackedInt32Array, origin: Vector2i, size: Vector2i, point: Vector2i, cols: int, lines: int
 ) -> int:
@@ -85,15 +89,45 @@ static func ring_walk_to(
 			return -1
 		return walk[point.y * cols + point.x]
 	var best: int = -1
-	for at: int in length:
-		var tile: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
-		if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
-			continue
-		var there: int = walk[tile.y * cols + tile.x]
-		if there < 0:
-			continue
-		var round: int = absi(at - at_point)
-		var steps: int = there + 10 * mini(round, length - round)
-		if best < 0 or steps < best:
-			best = steps
+	for way: int in [1, -1]:
+		for steps: int in length:
+			var at: int = posmod(at_point + way * steps, length)
+			var tile: Vector2i = ProductionSpawn.ring_tile(origin, size, at)
+			var there: int = _walk_at(walk, tile, cols, lines)
+			if there < 0:
+				break
+			if _entry(walk, origin, size, tile, cols, lines):
+				var total: int = there + 10 * steps
+				best = total if best < 0 else mini(best, total)
 	return best
+
+
+## `walk` at `tile`, -1 off the map.
+static func _walk_at(walk: PackedInt32Array, tile: Vector2i, cols: int, lines: int) -> int:
+	if tile.x < 0 or tile.y < 0 or tile.x >= cols or tile.y >= lines:
+		return -1
+	return walk[tile.y * cols + tile.x]
+
+
+## Whether the ring tile `tile` of the footprint at `origin` of `size` has a neighbour (of its 8)
+## that is neither on the ring nor in the footprint and that the walk reaches; a diagonal one only
+## when neither tile of the corner it crosses is unreached (the ground walk cuts no blocked corner).
+static func _entry(
+	walk: PackedInt32Array, origin: Vector2i, size: Vector2i, tile: Vector2i, cols: int, lines: int
+) -> bool:
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var next: Vector2i = tile + Vector2i(dx, dy)
+			var gap: Vector2i = next - origin
+			if gap.x >= -1 and gap.y >= -1 and gap.x <= size.x and gap.y <= size.y:
+				continue  # The footprint or its ring.
+			if _walk_at(walk, next, cols, lines) < 0:
+				continue
+			if dx == 0 or dy == 0:
+				return true
+			if (
+				_walk_at(walk, tile + Vector2i(dx, 0), cols, lines) >= 0
+				and _walk_at(walk, tile + Vector2i(0, dy), cols, lines) >= 0
+			):
+				return true
+	return false
