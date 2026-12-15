@@ -88,6 +88,11 @@ var search_sector: int = NONE
 var search_spent: int = 0
 var search_last: int = NONE
 var search_skipped: PackedInt32Array = PackedInt32Array()
+## With `search_explored_percent` above 0: per sector 1 once that share of its cells was found
+## explored (explored cells never turn back, so a sector is counted until it is done, then never
+## again), and the cell the wave now walks to inside `search_sector` (NONE: none yet).
+var search_done: PackedInt32Array = PackedInt32Array()
+var search_goal: int = NONE
 ## The last stand (plan row P866, ADR 0063 section 11): the enemy deployer (HQ vehicle) last seen,
 ## nearest the own Headquarters, by id and tile (NONE: none, or the spot was looked at and it was
 ## gone), and the tick it was last seen (NONE: never; it stays set once a deployer was seen, so the
@@ -235,6 +240,7 @@ static func create(def: OpponentDef) -> AiMemory:
 	memory.scout_picked.resize(memory.sectors_max)
 	memory.scout_picked.fill(NONE)
 	memory.search_skipped.resize(memory.sectors_max)
+	memory.search_done.resize(memory.sectors_max)
 	memory.search_swept.resize(memory.sectors_max)
 	return memory
 

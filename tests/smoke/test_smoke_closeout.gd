@@ -34,6 +34,9 @@ func test_a_short_match_reports_every_fact_for_each_ai() -> void:
 		assert_int(facts["enemy_buildings"].size()).is_less_equal(Closeout.BUILDINGS_MAX)
 		for building: Dictionary in facts["enemy_buildings"]:
 			assert_bool(building["visible"] and not building["explored"]).is_false()
+			assert_int(building["hp"]).is_less_equal(building["hp_max"])
+		if not facts["wave"].is_empty():
+			assert_int(facts["wave"]["list"].size()).is_less_equal(Closeout.MEMBERS_MAX)
 
 
 func test_a_controller_that_is_not_the_opponent_reports_nothing() -> void:

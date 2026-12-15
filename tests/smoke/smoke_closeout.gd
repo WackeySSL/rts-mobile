@@ -13,11 +13,17 @@ extends RefCounted
 ## - `enemy_buildings`: every enemy building left (at most `BUILDINGS_MAX`), with its tile, whether
 ##   it is a producer, whether its tile is explored and visible for this player, whether a ghost of
 ##   it is kept, and whether the wave's lead move class reaches it over terrain;
-## - `flow_slots_used`: the distinct flow cache slots the rows hold at the end, of `flow_slots`.
+## - `flow_slots_used`: the distinct flow cache slots the rows hold at the end, of `flow_slots`;
+## - `wave.list` (the M1 round: a known target the wave does not finish): for the first
+##   `MEMBERS_MAX` members, the order (`World.Order`), the target's type ("" for none), whether the
+##   target is a building whose ring the member's class reaches over terrain, the member's distance
+##   to the wave's goal in tiles, and whether the base estimate lies within its weapon's range; and
+##   each enemy building's `hp` and `hp_max`.
 ## Reads the World and the controller only; draws nothing, sends nothing. Not a test suite.
 
 const NEAR_TILES: int = 3
 const BUILDINGS_MAX: int = 8
+const MEMBERS_MAX: int = 16
 const NONE: int = -1
 
 
@@ -82,13 +88,67 @@ static func _wave(world: World, memory: AiMemory, base: Vector2i) -> Dictionary:
 		var grid: PackedByteArray = reaches[move_class]
 		if cell >= 0 and cell < grid.size() and grid[cell] != 0:
 			reached += 1
+	var goal: Vector2i = Vector2i(memory.squad_goal_x[wave], memory.squad_goal_y[wave])
 	return {
+		"list": _members(world, memory, base, goal),
 		"state": memory.squad_state[wave],
 		"goal": [memory.squad_goal_x[wave], memory.squad_goal_y[wave]],
 		"members": members,
 		"no_field": no_field,
 		"reach": reached,
 	}
+
+
+## The first `MEMBERS_MAX` living wave members, one small record each (see the header).
+static func _members(world: World, memory: AiMemory, base: Vector2i, goal: Vector2i) -> Array:
+	var found: Array = []
+	var reaches: Dictionary[int, PackedByteArray] = {}
+	for at: int in memory.member_id.size():
+		if found.size() >= MEMBERS_MAX:
+			break
+		if memory.member_squad[at] != AiArmy.WAVE:
+			continue
+		var row: int = world.index_of(memory.member_id[at])
+		if row < 0:
+			continue
+		var type: int = world.type_index[row]
+		var tile: Vector2i = _tile(world, row)
+		var target: int = world.index_of(world.target[row]) if world.target[row] != 0 else NONE
+		var target_type: String = ""
+		var building: bool = false
+		var reached: bool = false
+		if target >= 0:
+			var kind: int = world.type_index[target]
+			target_type = String(world.type_ids[kind])
+			building = world.type_foot_w[kind] > 0
+			if building:
+				var move_class: int = world.type_move_class[type]
+				if not reaches.has(move_class):
+					reaches[move_class] = _reach(world, tile, move_class)
+				reached = _ring_reached(
+					world, _tile(world, target), world.type_foot_w[kind], reaches[move_class]
+				)
+		var weapon: int = world.type_weapon[type] if type < world.type_weapon.size() else NONE
+		var reach_milli: int = (
+			world.weapon_range[weapon] if weapon >= 0 and weapon < world.weapon_range.size() else 0
+		)
+		var at_base: Vector2i = base * World.MILLI_PER_TILE + Vector2i(500, 500)
+		var dx: int = world.pos_x[row] - at_base.x
+		var dy: int = world.pos_y[row] - at_base.y
+		(
+			found
+			. append(
+				{
+					"order": world.order[row],
+					"target": target_type,
+					"target_building": building,
+					"target_reach": reached,
+					"goal_tiles": _tile_distance(tile, goal) if goal.x >= 0 else NONE,
+					"base_in_range": base.x >= 0 and dx * dx + dy * dy <= reach_milli * reach_milli,
+				}
+			)
+		)
+	return found
 
 
 static func _seen_ago(world: World, memory: AiMemory) -> int:
@@ -131,6 +191,8 @@ static func _buildings(world: World, player: int, reach: PackedByteArray) -> Arr
 				{
 					"type": String(world.type_ids[type]),
 					"tile": [tile.x, tile.y],
+					"hp": world.hp[row],
+					"hp_max": world.type_max_hp[type],
 					"producer": _producer(world, type),
 					"explored": cell >= 0 and world.fog.is_explored(player, cell),
 					"visible": cell >= 0 and world.fog.is_visible(player, cell),
