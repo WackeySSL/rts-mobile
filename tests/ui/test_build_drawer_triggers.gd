@@ -453,6 +453,38 @@ func test_a_match_starts_closed_and_build_close_and_the_map_unfold_it() -> void:
 		assert_bool(_sidebar.is_open()).override_failure_message(why).is_false()
 
 
+## Row 214 (Michael, 2026-12-15): upright the handle row is one close button, so a tap anywhere on
+## it closes the drawer: its middle, its left end and its right end; a tap on the tabs below it does
+## not. Sideways the 48 dp handle on the panel's edge closes it, as before.
+func test_upright_a_tap_anywhere_on_the_handle_row_closes_the_drawer() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(size)
+		var why: String = str(size)
+		if not HudLayout.is_portrait():
+			_tap((_hud("Close") as Control).get_global_rect().get_center())
+			assert_bool(_sidebar.is_open()).override_failure_message(why).is_false()
+			continue
+		var tabs: Rect2 = (_hud("Tabs") as Control).get_global_rect()
+		_tap(tabs.get_center())
+		assert_bool(_sidebar.is_open()).override_failure_message(why).is_true()
+		var row: Rect2 = (_hud("Grab") as Control).get_global_rect()
+		var inset: float = UiScale.dp(4.0)
+		for at: Vector2 in [
+			row.get_center(),
+			Vector2(row.position.x + inset, row.get_center().y),
+			Vector2(row.end.x - inset, row.get_center().y)
+		]:
+			_sidebar.open()
+			await _settle()
+			_tap(at)
+			(
+				assert_bool(_sidebar.is_open())
+				. override_failure_message("%s at %s" % [why, at])
+				. is_false()
+			)
+			assert_int(_told).override_failure_message(why).is_equal(0)  # A HUD touch, no map gesture.
+
+
 ## ADR 0025 section 5: a drag toward the edge the drawer came from, past `drawer_swipe_dp`, closes
 ## it. Landscape: any horizontal drag on the panel; upright: one that starts on the handle or on the
 ## tabs row, while a vertical drag on the grid scrolls it and a drag the wrong way or too short
@@ -478,7 +510,7 @@ func test_a_swipe_toward_the_edge_closes_the_drawer_from_the_panel_or_the_handle
 		else:
 			_swipe(head, Vector2(0.0, far * 1.5))  # Vertical: the grid scrolls.
 			assert_bool(_sidebar.is_open()).override_failure_message(why).is_true()
-		if portrait:  # The tabs row is a swipe zone as much as the 8 dp handle strip is.
+		if portrait:  # The tabs row is a swipe zone as much as the handle row is.
 			_swipe((_hud("Tabs") as Control).get_global_rect().get_center(), toward * far)
 			assert_bool(_sidebar.is_open()).override_failure_message(why).is_false()
 			_sidebar.open()
