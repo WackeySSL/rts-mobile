@@ -251,4 +251,3 @@ func _ready_economy(world: World, guard: int = -1) -> AiEconomy:
 ## every case again at the shipped value (row 210).
 func _pockets() -> int:
 	return 0
-
