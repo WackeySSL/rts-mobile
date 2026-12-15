@@ -330,12 +330,12 @@ func test_the_focus_search_skips_a_target_the_group_cannot_hit() -> void:
 	assert_int(AiEnemyScan.weakest(view, ids, Vector2i(10000, 9500), 5000, 0, 0, 99).x).is_equal(-1)
 
 
-func test_the_shipped_orders_carry_no_air_or_space_tech_until_the_ai_uses_it() -> void:
+## The airfield is back since row 218a (test_opponent_def_data has its tiers); the engineering
+## and space centres wait for P252 and P295b.
+func test_the_shipped_orders_carry_no_research_or_space_tech_until_the_ai_uses_it() -> void:
 	for faction: String in Rig.FACTIONS:
 		var tech: Array[StringName] = [
-			StringName(faction + "_airfield"),
-			StringName(faction + "_engineering"),
-			StringName(faction + "_space")
+			StringName(faction + "_engineering"), StringName(faction + "_space")
 		]
 		for order: AiBuildOrderDef in Rig.def_of(faction).build_orders:
 			(

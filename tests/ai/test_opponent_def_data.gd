@@ -339,6 +339,21 @@ func test_only_the_strong_tier_has_the_strike_and_only_the_weak_tier_has_no_rada
 		assert_int(def.role_weight(tier, OpponentDef.Role.ARTILLERY)).is_greater(0)
 
 
+## Row 218a (P251c): the standard and strong tiers end with the airfield, behind the tech gate,
+## so AiAir and the craft draw run in AI-vs-AI; the weak tier (Easy) builds none (row 218).
+func test_the_standard_and_strong_tiers_end_with_the_airfield_and_the_weak_tier_has_none(
+	faction: String, _test_parameters := _factions()
+) -> void:
+	var def: OpponentDef = Rig.def_of(faction)
+	var airfield: StringName = StringName(faction + "_airfield")
+	assert_int(_building(airfield).produces).is_equal(World.Tab.FLIGHT)
+	assert_array(def.build_orders[0].steps).not_contains([airfield])
+	for tier: int in [1, 2]:
+		var steps: Array[StringName] = def.build_orders[tier].steps
+		assert_int(steps.count(airfield)).is_equal(1)
+		assert_str(String(steps.back())).is_equal(String(airfield))
+
+
 ## AI2c: the strong tier opens as the standard tier does (barracks before the factory), so Hard has
 ## a unit producer from the start; its second refinery and the strike come after that opening.
 func test_the_strong_tier_opens_as_the_standard_tier_then_adds_the_second_refinery(
