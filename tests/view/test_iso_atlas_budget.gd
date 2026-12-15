@@ -225,7 +225,8 @@ const TODAY2_CROSS: int = 3232
 ## P249: 1094 + 64
 ## (P245: 782 + 312; P245b: 780 + 2).
 ## P266: 1606 + 318 (the Skyhauler and the Hoist Crew).
-const TODAY2_MIRROR_DERRICK: int = 1924
+## Row 209: 1924 - 8 (the rotor blades leave the hulls for one top-down rotor frame each).
+const TODAY2_MIRROR_DERRICK: int = 1916
 ## P858: 1480 + 116 (the Hubcar's 16 shadows);
 ## P643: 1480 + 0 (the aircraft 0); P642: 1480 + 0; P641: 1478 + 2;
 ## P639: 1478 + 0; P280: 1408 + 70; P279: 1386 + 22; P292: 1286 + 100; P291: 1244
