@@ -3,8 +3,9 @@ extends CanvasLayer
 ## The still card that covers the match-start bake (plan P536, Michael's answer 10 of ADR 0043;
 ## the look is ADR 0052 section 3, P668): the loading picture under the `MenuScrim` shade (the
 ## `MenuBackdrop` class, built when the card shows and freed when it closes, so the picture does
-## not stay in memory), the word DEPLOYING, the map's name and one tip line. The tip is the next in
-## `DeployCardText.TIPS`, by a counter in `MenuPrefs` that moves once per card. The text sits on
+## not stay in memory), the word DEPLOYING, the map's name (a generated map's landscape, with its
+## map code under it: P698) and one tip line. The tip is the next in `DeployCardText.TIPS`, by a
+## counter in `MenuPrefs` that moves once per card. The text sits on
 ## the shaded side: the left in the wide crop, the top in the tall one. It shows on
 ## `MenuFlow.match_loading`;
 ## MenuFlow then waits two process frames (a start from a tap arrives before its frame is drawn, so
@@ -39,6 +40,7 @@ var _column: VBoxContainer = null
 var _inner: MarginContainer = null
 var _backdrop: MenuBackdrop = null
 var _map: Label = null
+var _code: Label = null  ## The map code of a generated map (P698), hidden for a fixed map.
 var _tip: Label = null
 var _old_runner: MatchRunner = null
 var _since_ms: int = 0  ## When the start began, or the last ad closed.
@@ -76,6 +78,11 @@ func map_name() -> String:
 	return _map.text if _map != null else ""
 
 
+## The map code the card shows ("" for a fixed map).
+func map_code() -> String:
+	return _code.text if _code != null and _code.visible else ""
+
+
 func _on_match_loading(setup: MatchSetup) -> void:
 	_old_runner = _flow.current_runner()  # A restart still holds the old match until the new one.
 	_since_ms = int(now_ms.call())
@@ -83,6 +90,8 @@ func _on_match_loading(setup: MatchSetup) -> void:
 	_started = false
 	_map.text = _title_of(setup)
 	_map.visible = _map.text != ""
+	_code.text = MapCode.encode(setup.map_spec) if setup != null and setup.map_spec != null else ""
+	_code.visible = _code.text != ""
 	_tip.text = tr(DeployCardText.tip_key(MenuPrefs.take_tip(DeployCardText.TIPS.size())))
 	_apply_dp()
 	_open_backdrop()
@@ -181,6 +190,9 @@ func _build() -> void:
 	_inner.add_child(_column)
 	_label(&"CapsBigTitle", tr(DeployCardText.TITLE))
 	_map = _label(&"CapsTitle", "")
+	_code = _label(&"MenuEyebrow", "")
+	_code.name = &"MapCode"
+	_code.visible = false
 	_tip = _label(&"", "")
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_apply_dp()

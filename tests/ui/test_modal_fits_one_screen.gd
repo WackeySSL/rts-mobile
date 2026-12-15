@@ -175,6 +175,9 @@ func _pause(id: StringName, label: String) -> Array[String]:
 		runner.snapshot = shown
 		feed.state.open(HudState.Unfold.PAUSE)
 	else:
+		# A skirmish plays a generated map (P698): the card shows the landscape and, at its foot,
+		# the map code; the longest landscape name and the largest size.
+		(_main.get_node("MatchRunner") as MatchRunner).map_spec = MapGen.spec_for(31, &"map_2", 64)
 		_main.get_node("Hud/EconomyPill").menu_pressed.emit()
 	await Cases.frames(SETTLE_FRAMES)
 	assert_bool(menu.visible).override_failure_message(label + ": the menu did not open").is_true()

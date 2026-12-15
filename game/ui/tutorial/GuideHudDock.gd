@@ -63,6 +63,7 @@ func refresh(
 	shown.bar = false
 	shown.bar_width = 0.0
 	shown.bar_tall = true
+	shown.bar_rows = 2
 	if hud != null:
 		hud.fill(shown)
 		hud.fill_bar(shown)
@@ -84,7 +85,12 @@ func refresh(
 		| int(shown.bar_tall) << 7
 	)
 	var key: int = (
-		flags | groups << 8 | roundi(shown.bar_width) << 16 | int(mirror) << 30 | pill << 32
+		flags
+		| groups << 8
+		| roundi(shown.bar_width) << 16
+		| int(mirror) << 30
+		| int(shown.bar_rows > 2) << 31  # A third order row (P299).
+		| pill << 32
 	)
 	key |= (roundi(safe_rect.size.x) & 0xFFF) << 40 | (roundi(safe_rect.size.y) & 0xFFF) << 52
 	if key == dock_key and band == dock_band:
@@ -100,7 +106,8 @@ func refresh(
 		ready,
 		aim != null and aim.active,
 		shown.bar,
-		shown.bar_tall
+		shown.bar_tall,
+		shown.bar_rows
 	)
 	dock_shown.bar_width = shown.bar_width
 	dock_shown.pill_width = pill * PILL_STEP_DP

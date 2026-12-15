@@ -31,6 +31,9 @@ atlas bake 12.5 ms | page 4096x2258 at 1.000 | page 2 4096x1040 (no verdict)
 last hash a7bb0d0000000000 | units alive 0
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 16.7 ms at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -93,10 +96,12 @@ GATE: PASS
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
   "frame_max_ms": 16.667,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": true,
   "golden_checked": 6,
   "golden_match": true,
@@ -132,6 +137,28 @@ GATE: PASS
   "native_build": "",
   "native_phases": [],
   "os": "Linux",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,
@@ -246,6 +273,9 @@ atlas bake 12.5 ms | page 4096x2258 at 1.000 | page 2 4096x1040 (no verdict)
 last hash a7bb0d0000000000 | units alive 0
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 40.0 ms at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -308,10 +338,12 @@ GATE: FAIL
   "fog_updates": 84,
   "fps_avg": 59.9149220090462,
   "frame_max_ms": 40.0,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": false,
   "golden_checked": 6,
   "golden_match": true,
@@ -349,6 +381,28 @@ GATE: FAIL
   "native_build": "",
   "native_phases": [],
   "os": "Linux",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,
@@ -464,6 +518,9 @@ last hash a7bb0d0000000000 | units alive 0
 draw calls p95 40 | forecast 20, 21 while a strike is aimed or in flight, about 27 at worst (one is the silhouettes, while a unit stands behind a wall), plus the HUD (no verdict)
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 16.7 ms at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -526,10 +583,12 @@ GATE: FAIL
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
   "frame_max_ms": 16.667,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": false,
   "golden_checked": 0,
   "golden_match": false,
@@ -565,6 +624,28 @@ GATE: FAIL
   "native_build": "",
   "native_phases": [],
   "os": "Linux",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,
@@ -678,6 +759,9 @@ atlas bake 12.5 ms | page 4096x2258 at 1.000 | page 2 4096x1040 (no verdict)
 last hash a7bb0d0000000000 | units alive 0
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 16.7 ms at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -740,10 +824,12 @@ GATE: PASS
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
   "frame_max_ms": 16.667,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": true,
   "golden_checked": 6,
   "golden_match": true,
@@ -782,6 +868,28 @@ GATE: PASS
     "MOVE"
   ],
   "os": "Android",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,
@@ -895,6 +1003,9 @@ atlas bake 12.5 ms | page 4096x2258 at 1.000 | page 2 4096x1040 (no verdict)
 last hash a7bb0d0000000000 | units alive 0
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 16.7 ms at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -957,10 +1068,12 @@ GATE: FAIL
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
   "frame_max_ms": 16.667,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": false,
   "golden_checked": 6,
   "golden_match": true,
@@ -996,6 +1109,28 @@ GATE: FAIL
   "native_build": "",
   "native_phases": [],
   "os": "Android",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,
@@ -1110,6 +1245,9 @@ last hash a7bb0d0000000000 | units alive 0
 arena ai | ai_think_p95_ms 0.50 | ai_think_max_ms 2.50 | ai_thinks 180 | watch p95 at or below 1.00 ms | ai_wait_p95_ms 0.00 | ai_wait_max_ms 0.00 | ai_waits 0 (no verdict)
 phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
+ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
+longest frame 16.7 ms at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 2.5,
@@ -1172,10 +1310,12 @@ GATE: PASS
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
   "frame_max_ms": 16.667,
+  "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
   "frame_p99_ms": 16.667,
   "frames": 1000,
+  "fx_warm": false,
   "gate_pass": true,
   "golden_checked": 0,
   "golden_match": false,
@@ -1211,6 +1351,28 @@ GATE: PASS
   "native_build": "",
   "native_phases": [],
   "os": "Linux",
+  "parts_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "parts_p95_noncp_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
   "period_ms": 16.6666666666667,
   "phases_ms": [
     0.0,

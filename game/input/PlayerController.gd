@@ -172,6 +172,16 @@ func stop() -> bool:
 	return true
 
 
+## The command bar's Hold (ADR 0037 section 15, P299): one STANCE with the selected units, hold
+## position on (`hold`) or off, with the light buzz. Nothing with a building or nothing selected.
+func hold(on: bool) -> bool:
+	if not _units_selected():
+		return false
+	command_sink.call(Command.stance(_local_player(), selection.selected, on))
+	_buzz()
+	return true
+
+
 ## The command bar's Mend (ADR 0037 section 4): one MEND for the one own complete building selected,
 ## its repair switched on or off, with the light buzz. False when the selection is anything else.
 func mend(on: bool) -> bool:

@@ -330,7 +330,7 @@ body = "Hold and drag a box with none of your units inside, and the selection is
 script = ExtResource("3_ent")
 id = &"selection-chip"
 title = "What you selected"
-body = "The bar at the bottom left shows your selection. There is one card for each unit type, with its picture, how many there are and a health bar. A building shows its picture and health bar, with no name, so Mend and Sell stay on the screen. Types that do not fit are counted in a +N card. An enemy building's card has amber corners and an amber bar with a notch. The bar goes away when nothing is selected. Tapping a card does nothing."
+body = "The bar at the bottom left shows your selection. There is one card for each unit type, with its picture, how many there are and a health bar. A building shows its picture and health bar, with no name, so Mend and Sell stay on the screen. Types that do not fit are counted in a +N card. An enemy building's card has amber corners and an amber bar with a notch. A small shield on a card means those units hold position. On a narrow phone held upright the count stands on the picture. The bar goes away when nothing is selected. Tapping a card does nothing."
 
 [sub_resource type="Resource" id="e46"]
 script = ExtResource("3_ent")
@@ -356,6 +356,12 @@ script = ExtResource("3_ent")
 id = &"orders-stop"
 title = "Stop"
 body = "Select units and tap Stop, the button above CLEAR at the left end of the bar. They stop where they are. A tanker you stop goes back to work by itself after a few seconds. There is no Attack button. Tap the ground to move, and tap an enemy to attack."
+
+[sub_resource type="Resource" id="e173"]
+script = ExtResource("3_ent")
+id = &"orders-hold"
+title = "Hold position"
+body = "Select units and tap HOLD. They hold position: they still fire at enemies in range and still follow your orders, but they no longer leave their path to chase. HOLD is lit while all of them hold, and a small shield shows on their picture in the chip. Tap it again to let them chase again."
 
 [sub_resource type="Resource" id="e49"]
 script = ExtResource("3_ent")
@@ -458,7 +464,7 @@ script = ExtResource("2_sec")
 id = &"orders"
 title = "Orders"
 group = &"controls"
-entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy"), SubResource("e_orders_deploy_refused")])
+entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e173"), SubResource("e49"), SubResource("e50"), SubResource("e51"), SubResource("e52"), SubResource("e_attack_move_double_tap"), SubResource("e53"), SubResource("e54"), SubResource("e55"), SubResource("e56"), SubResource("e57"), SubResource("e58"), SubResource("e59"), SubResource("e60"), SubResource("e61"), SubResource("e_orders_deploy"), SubResource("e_orders_deploy_refused")])
 
 [sub_resource type="Resource" id="e62"]
 script = ExtResource("3_ent")
@@ -728,7 +734,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e85"), SubResource("e86"), S
 script = ExtResource("3_ent")
 id = &"pause-menu"
 title = "The pause menu"
-body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the goal, the time and your units lost. Under Resume are How to play and Settings, then Restart, Surrender and Exit. The Vibration, Sound and Music switches are in the last row. The menu also opens when the game goes to the background."
+body = "Tap the menu button at the top left of the pill. The match pauses and a card shows the map (in a skirmish its landscape and map code), the goal, the time and your units lost. Under Resume are How to play and Settings, then Restart, Surrender and Exit. The Vibration, Sound and Music switches are in the last row. The menu also opens when the game goes to the background."
 
 [sub_resource type="Resource" id="e90"]
 script = ExtResource("3_ent")
@@ -1172,7 +1178,7 @@ body = "In Settings, tap Battle music to choose what plays during a match. Each 
 script = ExtResource("3_ent")
 id = &"menus-deploy"
 title = "Starting a match"
-body = "When you tap START on Skirmish, or start a lesson, a still card covers the screen while the match is made. It shows a picture, the word DEPLOYING, the map's name and one tip line, a new tip each time. It goes away by itself when the match is ready, and also if the match could not start."
+body = "When you tap START on Skirmish, or start a lesson, a still card covers the screen while the match is made. It shows a picture, the word DEPLOYING, the map's name (in a skirmish its landscape, with the map code under it) and one tip line, a new tip each time. It goes away by itself when the match is ready, and also if the match could not start."
 
 [sub_resource type="Resource" id="e149"]
 script = ExtResource("3_ent")

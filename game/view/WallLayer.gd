@@ -32,6 +32,11 @@ extends Node
 ## hidden behind a wall (plan risk 18); `UnitLayer` and `PlayerController` read this layer.
 
 enum State { HIDDEN, DIM, LIT }
+## What the perf arena lets this layer draw (P893c, a dev and perf switch only; the game never
+## sets it): everything, everything but the props (trees and houses), or nothing. The sim, the
+## silhouette mask and the fog states run as ever; only the drawing of the pieces is held back, so
+## one perf card each isolates the view cost of the props and of the whole relief.
+enum PerfShow { ALL, NO_PROPS, NONE }
 
 const KIT_PATH: String = "res://assets/art/terrain/kit.tres"
 const LOOK_KIT_PATH: String = "res://assets/art/terrain/looks/%s/kit.tres"
@@ -66,6 +71,9 @@ var loader: Callable = Callable()
 var raises_walls: bool:
 	get:
 		return _raises(_look_of_runner()) if runner != null else walls_enabled
+## Perf arena only (P893c): what this layer draws, a `PerfShow`. It holds through a rebuild.
+var perf_show: int = PerfShow.ALL:
+	set = _set_perf_show
 
 var _serial: int = -1
 var _version: int = -1
@@ -498,6 +506,38 @@ func _clear() -> void:
 	_writes = 0
 
 
+func _set_perf_show(mode: int) -> void:
+	if mode == perf_show:
+		return
+	perf_show = mode
+	_apply_perf_show()
+
+
+## Whether piece `at` is a prop (a tree or a house), told by its key.
+func _is_prop_piece(at: int) -> bool:
+	var key: String = String(_pieces.key(at))
+	return (
+		key.begins_with(String(PropKit.WOODS) + "/") or key.begins_with(String(PropKit.HOUSE) + "/")
+	)
+
+
+## The rows and grounds shown or hidden (NONE), and each prop piece hidden (NO_PROPS) or shown again
+## as its cell's state says.
+func _apply_perf_show() -> void:
+	for node: Node2D in _rows.values() + _grounds.values():
+		node.visible = perf_show != PerfShow.NONE
+	for cell: int in _first.size():
+		if _first[cell] < 0:
+			continue
+		for at: int in range(_first[cell], _first[cell] + _count[cell]):
+			if not _is_prop_piece(at):
+				continue
+			if perf_show == PerfShow.NO_PROPS or _state[cell] == State.HIDDEN:
+				_pieces.hide(at)
+			else:
+				_show_piece(at, _state[cell])
+
+
 ## A sort node of the sorted world at `y`, named `name`.
 func _new_row(name: String, y: int) -> Node2D:
 	var node: Node2D = Node2D.new()
@@ -524,6 +564,8 @@ func _build(map_rows: int) -> void:
 			_state[cell] = 255  # Unset, so the first write happens.
 			_set_state(cell, _fog_state(cell))
 	_flush_mask()
+	if perf_show != PerfShow.ALL:
+		_apply_perf_show()
 	_writes = 0
 
 
@@ -645,19 +687,21 @@ func _set_state(cell: int, state: int) -> void:
 		_mask[cell] = 0 if state == State.HIDDEN else 255
 		_mask_dirty = true
 	for at: int in range(_first[cell], _first[cell] + _count[cell]):
-		if state == State.HIDDEN:
+		if state == State.HIDDEN or (perf_show == PerfShow.NO_PROPS and _is_prop_piece(at)):
 			_pieces.hide(at)
 		else:
-			_pieces.show_region(
-				at,
-				Rect2(_atlas.wall_region(_pieces.key(at))),
-				IsoAtlas.state_colour(
-					state == State.DIM,
-					world_sort.wall_shade,
-					fog.fog_rgb if fog != null else Color.BLACK
-				)
-			)
+			_show_piece(at, state)
 		_writes += 1
+
+
+func _show_piece(at: int, state: int) -> void:
+	_pieces.show_region(
+		at,
+		Rect2(_atlas.wall_region(_pieces.key(at))),
+		IsoAtlas.state_colour(
+			state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
+		)
+	)
 
 
 func _on_painted(cells: PackedInt32Array) -> void:

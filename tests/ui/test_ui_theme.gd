@@ -309,8 +309,8 @@ func test_the_box_overlay_draws_with_the_three_colours_of_its_theme_type() -> vo
 func test_a_theme_with_another_look_restyles_the_whole_hud_from_the_file_alone() -> void:
 	await _open(ScreenSizes.LANDSCAPE[0])
 	var other: Theme = HudThemes.scaled()
-	var backdrop: StyleBoxFlat = other.get_stylebox("panel", "SelectionPanel")
-	backdrop.bg_color = Color(0.9, 0.1, 0.1, 0.5)
+	var plate: StyleBoxFlat = other.get_stylebox("panel", "OrderChip")  # The chip's (P299).
+	plate.bg_color = Color(0.9, 0.1, 0.1, 0.5)
 	other.set_font_size("font_size", "Button", 31)
 	other.set_font_size("font_size", "Label", 23)
 	other.set_font_size("font_size", "NumberLabel", 27)
@@ -383,31 +383,25 @@ func _assert_hud_resolves(why: String) -> void:
 		sizes.append(_hud(node_name).get_theme_font_size("font_size"))
 	var pinned: Array[int] = [_px(NUMBER_FONT_DP)]
 	assert_array(sizes).override_failure_message(why).is_equal(pinned)
+	# P299 (Michael 2026-12-14, one design for the bar): the chip wears the order buttons' plate at
+	# rest, `OrderChip`, which the theme file gives the very stylebox of `OrderButton`'s normal.
 	var panel: PanelContainer = _hud("Chip") as PanelContainer
-	var backdrop: StyleBoxFlat = panel.get_theme_stylebox("panel")
-	assert_object(backdrop).override_failure_message(why).is_same(
-		theme.get_stylebox("panel", "SelectionPanel")
+	var plate: StyleBoxFlat = panel.get_theme_stylebox("panel")
+	assert_object(plate).override_failure_message(why).is_same(
+		theme.get_stylebox("panel", "OrderChip")
 	)
-	assert_that(backdrop.bg_color).override_failure_message(why).is_equal(BACKDROP)
-	for side: int in 4:
-		(
-			assert_float(backdrop.get_content_margin(side))
-			. override_failure_message(why)
-			. is_equal_approx(UiScale.dp(PAD_DP), 0.0001)
-		)
-		assert_int(backdrop.get_corner_radius(side)).override_failure_message(why).is_equal(
-			_px(PAD_DP)
-		)
-	# Every stored property, not the few above: the HUD shares this box with every script that gets
-	# it from get_theme_stylebox, so a write in place on it changes the look outside the theme.
-	var differing: Array[String] = _stored_differences(backdrop, _scaled_backdrop())
+	# Every stored property: the HUD shares this box with every script that gets it from
+	# get_theme_stylebox, so a write in place on it changes the look outside the theme.
+	var differing: Array[String] = _stored_differences(plate, _scaled_plate())
 	(
 		assert_array(differing)
 		. override_failure_message(
-			"%s: the backdrop differs from the theme's own in %s" % [why, differing]
+			"%s: the chip's plate differs from the theme's own in %s" % [why, differing]
 		)
 		. is_empty()
 	)
+	var key: StyleBoxFlat = _hud("Deselect").get_theme_stylebox("normal") as StyleBoxFlat
+	assert_array(_stored_differences(plate, key)).override_failure_message(why).is_empty()
 	var box: BoxOverlay = _main.get_node("Hud/BoxOverlay")
 	assert_that(box.draw_colors()[&"fill"]).override_failure_message(why).is_equal(FILL)
 	assert_that(box.draw_colors()[&"outline"]).is_equal(OUTLINE)
@@ -424,6 +418,11 @@ func _assert_hud_resolves(why: String) -> void:
 
 ## The theme's own backdrop in base px at the current dp factor, made again from the file (not
 ## from the resource cache, which a write in place would reach too): what the HUD roots hold.
+func _scaled_plate() -> StyleBoxFlat:
+	var scaled: Theme = HudTheme.scaled(HudThemes.pristine(), UiScale.base_px_per_dp())
+	return scaled.get_stylebox("panel", "OrderChip") as StyleBoxFlat
+
+
 func _scaled_backdrop() -> StyleBoxFlat:
 	var scaled: Theme = HudTheme.scaled(HudThemes.pristine(), UiScale.base_px_per_dp())
 	return scaled.get_stylebox("panel", "SelectionPanel") as StyleBoxFlat
