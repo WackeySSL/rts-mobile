@@ -43,19 +43,24 @@ func test_salvage_is_lost_when_the_team_holds_the_rig() -> void:
 		assert_int(lost["winner"]).is_equal(2)
 
 
-## Glass Farm closes the Motor Hall to the player at the start and opens it at 4:00.
-func test_glass_farm_opens_the_motor_hall_at_four_minutes() -> void:
+## Glass Farm closes the Motor Hall and the Kite Crew to the player at the start and opens both at
+## 4:00 (the Kite Crew since P266, Michael 2026-12-15: the early raids are tanks, which cannot hit a
+## drone squad, so it would make the hold free).
+func test_glass_farm_opens_the_motor_hall_and_the_kite_crew_at_four_minutes() -> void:
 	var scenario: ScenarioDef = load(_mission(&"c2m3").scenario_path) as ScenarioDef
 	var rules: MissionRulesDef = scenario.mission
-	assert_array(Array(rules.forbidden_players)).is_equal([1])
-	assert_array(rules.forbidden_types).is_equal([&"renew_factory"])
-	var opened: int = -1
+	assert_array(Array(rules.forbidden_players)).is_equal([1, 1])
+	assert_array(rules.forbidden_types).is_equal([&"renew_factory", &"renew_drone"])
+	var opened: Dictionary[StringName, int] = {}
 	for trigger: MissionTriggerDef in rules.triggers:
 		for action: MissionActionDef in trigger.actions:
-			if action.kind == MissionActionDef.Kind.ALLOW and action.unit_type == &"renew_factory":
+			if action.kind == MissionActionDef.Kind.ALLOW:
 				assert_int(action.value).is_equal(1)
-				opened = trigger.tick
-	assert_int(opened).is_equal(FOUR_MINUTES)
+				assert_int(action.player).is_equal(1)
+				opened[action.unit_type] = trigger.tick
+	assert_dict(opened).is_equal({&"renew_factory": FOUR_MINUTES, &"renew_drone": FOUR_MINUTES})
+	# The transport stays open: it carries squads only, and the valley has no barrier to skip.
+	assert_bool(rules.forbidden_types.has(&"renew_transport")).is_false()
 
 
 ## Salvage's claim ends the race: it completes the AREA_LOST fail (the rig has left its clearing)
