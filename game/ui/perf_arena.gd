@@ -209,6 +209,7 @@ func _ready() -> void:
 	# first flame (a one-time first-use hitch the player never has). Once per app run.
 	FxWarmup.start(self, MenuPrefs.reduced_effects())
 	hud.rigs_source = drawn_rigs
+	hud.set_probes(HandlerProbe.attach(runner.ticked))  # Row 211: a time for each handler.
 	hud.fog_source = fog_update_usec
 	hud.camera_source = camera.visible_world_rect
 	hud.before_restart = _before_run

@@ -25,6 +25,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -36,12 +37,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
+  "ai_think_max_tick": -1,
   "ai_think_p95_ms": 0.0,
   "ai_thinks": 0,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -97,7 +101,12 @@ GATE: PASS
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 16.667,
+  "frame_max_outside_ms": 12.667,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -221,6 +230,7 @@ GATE: PASS
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
     "dropped_pct_max: PASS (0.00 % of frames, limit 1.00)",
@@ -283,6 +293,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.44 p50 10.00 p95 10.00 p99 30.00 max 30.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -294,12 +305,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 40.0 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 36.0 | think of that tick 0.0 | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
+  "ai_think_max_tick": -1,
   "ai_think_p95_ms": 0.0,
   "ai_thinks": 0,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -355,7 +369,12 @@ GATE: FAIL
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9149220090462,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 40.0,
+  "frame_max_outside_ms": 36.0,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -481,6 +500,7 @@ GATE: FAIL
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "INVALID: app_paused",
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
@@ -543,6 +563,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -555,12 +576,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
+  "ai_think_max_tick": -1,
   "ai_think_p95_ms": 0.0,
   "ai_thinks": 0,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -616,7 +640,12 @@ GATE: FAIL
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 16.667,
+  "frame_max_outside_ms": 12.667,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -740,6 +769,7 @@ GATE: FAIL
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
     "dropped_pct_max: PASS (0.00 % of frames, limit 1.00)",
@@ -801,6 +831,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -812,12 +843,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
+  "ai_think_max_tick": -1,
   "ai_think_p95_ms": 0.0,
   "ai_thinks": 0,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -873,7 +907,12 @@ GATE: PASS
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 16.667,
+  "frame_max_outside_ms": 12.667,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -1000,6 +1039,7 @@ GATE: PASS
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
     "dropped_pct_max: PASS (0.00 % of frames, limit 1.00)",
@@ -1061,6 +1101,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -1072,12 +1113,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick -1
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
+  "ai_think_max_tick": -1,
   "ai_think_p95_ms": 0.0,
   "ai_thinks": 0,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -1133,7 +1177,12 @@ GATE: FAIL
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 16.667,
+  "frame_max_outside_ms": 12.667,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -1257,6 +1306,7 @@ GATE: FAIL
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
     "dropped_pct_max: PASS (0.00 % of frames, limit 1.00)",
@@ -1318,6 +1368,7 @@ ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
 p95 ms without checkpoint ticks: job 10.00 | job minus step: checkpoint 2.00, other 2.00
@@ -1330,12 +1381,15 @@ p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.0
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
+longest frame parts ms: process 3.0 (handlers 0.0), render 1.0, outside 12.7 | think of that tick 0.0 | longest think at tick 450
 GATE: PASS
 {
   "ai_think_max_ms": 2.5,
+  "ai_think_max_tick": 450,
   "ai_think_p95_ms": 0.5,
   "ai_thinks": 180,
   "ai_wait_max_ms": 0.0,
+  "ai_wait_max_tick": -1,
   "ai_wait_p95_ms": 0.0,
   "ai_waits": 0,
   "alive": 0,
@@ -1391,7 +1445,12 @@ GATE: PASS
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
+  "frame_max_handlers_ms": 0.0,
   "frame_max_ms": 16.667,
+  "frame_max_outside_ms": 12.667,
+  "frame_max_process_ms": 3.0,
+  "frame_max_render_ms": 1.0,
+  "frame_max_think_ms": 0.0,
   "frame_max_tick": -1,
   "frame_p50_ms": 16.667,
   "frame_p95_ms": 16.667,
@@ -1515,6 +1574,7 @@ GATE: PASS
   "tick_p50_ms": 8.0,
   "tick_p95_ms": 8.0,
   "tick_rest_p95_ms": 4.0,
+  "tick_runner_p95_ms": 0.0,
   "verdicts": [
     "heavy_frames_min: PASS (1000.00 frames, limit 600.00)",
     "dropped_pct_max: PASS (0.00 % of frames, limit 1.00)",

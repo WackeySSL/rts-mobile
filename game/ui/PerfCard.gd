@@ -100,6 +100,10 @@ const CARD_ROWS: Array = [
 		"tick_rest_p95_ms",
 	],
 	[
+		"runner outside the emit p95 %.2f ms (publish frames)",
+		"tick_runner_p95_ms",
+	],
+	[
 		"job ms mean %.2f p50 %.2f p95 %.2f p99 %.2f max %.2f | latency max %d us",
 		"job_mean_ms",
 		"job_p50_ms",
@@ -203,8 +207,39 @@ func card_lines() -> PackedStringArray:
 			]
 		)
 	)
+	lines.append(_frame_max_line(s))
+	if s.has("tick_handler_p95_ms"):
+		lines.append(_handlers_line(s["tick_handler_p95_ms"]))
 	lines.append("GATE: %s" % (PASS if s["gate_pass"] else FAIL))
 	return lines
+
+
+## Where the longest frame's time went (row 211, report only): the work window's process and render
+## parts, the `ticked` handlers inside it, what lies outside it, the think of the last tick, and the
+## tick of the longest AI think.
+func _frame_max_line(s: Dictionary) -> String:
+	return (
+		(
+			"longest frame parts ms: process %.1f (handlers %.1f), render %.1f, outside %.1f | "
+			+ "think of that tick %.1f | longest think at tick %d"
+		)
+		% [
+			s["frame_max_process_ms"],
+			s["frame_max_handlers_ms"],
+			s["frame_max_render_ms"],
+			s["frame_max_outside_ms"],
+			s["frame_max_think_ms"],
+			s["ai_think_max_tick"],
+		]
+	)
+
+
+## The perf arena's p95 of each `ticked` handler over the publish frames, ms.
+func _handlers_line(by_name: Dictionary) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for label: String in by_name:
+		parts.append("%s %.2f" % [label, by_name[label]])
+	return "handlers p95 ms: " + ", ".join(parts)
 
 
 ## ADR 0013 section 3's line: the implementation that runs, for the library its build and phases,

@@ -182,6 +182,8 @@ var _match_build_usec: int = -1  ## The longest of them, -1 when none was left o
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
 var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
+var _x: PerfExtras = PerfExtras.new()  ## Report-only extras (row 211).
+var _runner_base: int = 0  ## `runner.process_usec_total` at the top of the frame.
 var _handlers_base: int = 0  ## `runner.ticked_usec_total` at the top of the frame.
 var _last_hash: int = 0
 var _checkpoint_ticks: PackedInt32Array = PackedInt32Array()
@@ -274,6 +276,8 @@ func _process(_delta: float) -> void:
 	_published = false
 	_rows_changed = false
 	_handlers_base = runner.ticked_usec_total if runner != null else 0
+	_runner_base = runner.process_usec_total if runner != null else 0
+	_x.begin_frame()
 	if _interval_usec < 0:
 		return
 	ref_step.call(gate.ref_iterations)
@@ -281,6 +285,11 @@ func _process(_delta: float) -> void:
 	ref_step.call(gate.ref_iterations)
 	_work_start_usec = int(clock.call())
 	_ref_usec = _work_start_usec - began
+
+
+## The perf arena puts timing probes on the `ticked` handlers and hands them over here (row 211).
+func set_probes(probes: Array[HandlerProbe]) -> void:
+	_x.probes = probes
 
 
 ## A new run: every sample cleared, the rates read again, the card hidden and the runner (which the
@@ -297,6 +306,7 @@ func restart() -> void:
 	if runner != null:
 		runner.paused = false
 	_series.clear()
+	_x.reset()
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
 	_last_tick = -1
@@ -364,7 +374,7 @@ func record_frame(
 	ref_usec: int,
 	fog_usec: int,
 	rows_changed: bool = false,
-	handlers_usec: int = 0
+	tick_usec: Vector2i = Vector2i.ZERO
 ) -> void:
 	if _finished:
 		return
@@ -384,7 +394,9 @@ func record_frame(
 	_col(&"published").append(int(published))
 	_col(&"ref").append(ref_usec)
 	_col(&"rowchg").append(int(rows_changed))
-	_col(&"handlers").append(handlers_usec / 1000.0)
+	_col(&"handlers").append(tick_usec.x / 1000.0)
+	_col(&"runner").append(tick_usec.y / 1000.0)
+	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x)
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)
@@ -423,6 +435,8 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 			_col(_part_cols()[part]).append(parts[part] / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
+	_x.note_think(snap.tick, snap.think_usec / 1000.0)
+	_x.note_wait(snap.tick, snap.ai_wait_usec / 1000.0)
 	_col(&"ai_wait").append(snap.ai_wait_usec / 1000.0)  # P303: every tick, 0 when none waited.
 	_alive = snap.unit_count()
 	_last_tick = snap.tick
@@ -614,6 +628,7 @@ func summary() -> Dictionary:
 		"work_tick_plain_frames": plain_only.size(),
 		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
 		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
+		"tick_runner_p95_ms": _p(_take(&"runner", publish), 95),
 		"work_other_p95_ms": _p(_take(&"work", other), 95),
 		"work_other_p95_norm_ms": _norm(&"work", &"ref", other, used_us),
 		"fog_update_p95_ms": _p(_col(&"fog"), 95),
@@ -703,6 +718,7 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
+	out.merge(_x.summary())
 	var lines: Array[String] = _card.verdicts(out)
 	out["verdicts"] = lines
 	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.failed)
@@ -763,6 +779,14 @@ func _on_ticked(_tick_number: int) -> void:
 	record_snapshot(runner.snapshot)
 
 
+## The frame's `ticked` time (a publish frame's) and the runner's own time outside it, us.
+func _tick_usec() -> Vector2i:
+	if runner == null:
+		return Vector2i.ZERO
+	var handlers: int = runner.ticked_usec_total - _handlers_base if _published else 0
+	return Vector2i(handlers, runner.process_usec_total - _runner_base)
+
+
 func _on_pre_draw() -> void:
 	_pre_draw_usec = int(clock.call())
 
@@ -788,8 +812,9 @@ func _on_post_draw() -> void:
 		_ref_usec,
 		int(fog_source.call()),
 		_rows_changed,
-		runner.ticked_usec_total - _handlers_base if _published and runner != null else 0
+		_tick_usec()
 	)
+	_x.end_frame(_published)
 	_interval_usec = -1
 
 
