@@ -97,7 +97,8 @@ func test_new_map_draws_a_fresh_seed_and_start_plays_it() -> void:
 func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> void:
 	await _open(UiProfiles.smallest_phone()[&"smallest"])
 	var picker: SkirmishPicker = await _tap_value(&"map")
-	# SMALL, MEDIUM and LARGE from the data (Michael, 2026-12-15: SMALL is back), MEDIUM first.
+	# SMALL, MEDIUM and LARGE in that order, from the data (Michael, 2026-12-15: SMALL is back);
+	# MEDIUM is the one ticked at first (the catalog's default_size).
 	assert_array(picker.choice_buttons.keys()).is_equal(MapSelect.SIZES_IDS)
 	assert_str(picker.choice_buttons[&"medium"].text).is_equal("✓ MEDIUM")
 	assert_str(picker.choice_buttons[&"small"].text).is_equal("SMALL")
