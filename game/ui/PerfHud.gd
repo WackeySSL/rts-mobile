@@ -461,7 +461,7 @@ func run_preflight(job_in_flight: bool, with_self_check: bool) -> void:
 		var kernels: Object = kernels_source.call()
 		_sim_impl = MatchRunner.resolve_impl(_asked_impl, kernels != null, os_name)
 		var native: bool = _sim_impl == MatchRunner.SimImpl.NATIVE
-		_native_phases = _phase_names(kernels.phases()) if native else []
+		_native_phases = PerfSamples.phase_names(kernels.phases()) if native else []
 		_native_build = str(kernels.build_info()) if native else ""
 		_self_check_result = SELF_CHECK_NOT_RUN
 		if self_check_step.is_valid():
@@ -546,8 +546,8 @@ func summary() -> Dictionary:
 	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
 	var plain_only: PackedInt32Array = _split(publish, 0)
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
-	var run_us: float = run_peak(_col(&"ref"))
-	var used_us: float = used_peak(_ref_peak_us, run_us)
+	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
+	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
 	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
 	var mean_ms: float = PerfStats.mean(everything)
@@ -585,19 +585,21 @@ func summary() -> Dictionary:
 		"match_build_ms": _match_build_usec / 1000.0 if _match_build_usec >= 0 else -1.0,
 		"period_ms": period,
 		"drop_ms": drop,
-		"dropped": _count(everything, drop, 1),
-		"dropped_pct": _pct(_count(everything, drop, 1), everything.size()),
+		"dropped": PerfSamples.count(everything, drop, 1),
+		"dropped_pct": PerfSamples.pct(PerfSamples.count(everything, drop, 1), everything.size()),
 		"heavy_frames": heavy.size(),
 		"heavy_publish_frames": publish.size(),
-		"heavy_dropped": _count(heavy_ms, drop, 1),
-		"heavy_dropped_pct": _pct(_count(heavy_ms, drop, 1), heavy.size()),
+		"heavy_dropped": PerfSamples.count(heavy_ms, drop, 1),
+		"heavy_dropped_pct": PerfSamples.pct(PerfSamples.count(heavy_ms, drop, 1), heavy.size()),
 		"cadence_pct": 100.0 * period / mean_ms if mean_ms > 0.0 else 0.0,
 		"heavy_cadence_pct": 100.0 * period / heavy_mean_ms if heavy_mean_ms > 0.0 else 0.0,
-		"hitches": _count(everything, tick_ms, 0),
-		"heavy_hitches": _count(heavy_ms, tick_ms, 0),
-		"extra_slots": _extra_slots(everything, period),
-		"jitter_pct": _pct(_count(everything, gate.jitter_ms, -1), everything.size()),
-		"heavy_jitter_pct": _pct(_count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
+		"hitches": PerfSamples.count(everything, tick_ms, 0),
+		"heavy_hitches": PerfSamples.count(heavy_ms, tick_ms, 0),
+		"extra_slots": PerfSamples.extra_slots(everything, period, _slot_ms(), gate.drop_slots),
+		"jitter_pct":
+		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
+		"heavy_jitter_pct":
+		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
 		"work_p95_ms": _p(_take(&"work", heavy), 95),
@@ -629,7 +631,7 @@ func summary() -> Dictionary:
 		# ADR 0067: the run's own peak, the one the *_norm_ms verdicts use, and where it came from.
 		"ref_peak_run_us": run_us,
 		"ref_peak_used_us": used_us,
-		"ref_peak_from": peak_from(_ref_peak_us, run_us),
+		"ref_peak_from": PerfSamples.peak_from(_ref_peak_us, run_us),
 		"norm_method": NORM_METHOD,
 		"ref_peak_p95_us": _ref_peak_p95_us,
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
@@ -654,7 +656,7 @@ func summary() -> Dictionary:
 		# P303, report-only (ADR 0038 section 7): the job's wait on the AI thread's batch.
 		"ai_wait_p95_ms": _p(_col(&"ai_wait"), 95),
 		"ai_wait_max_ms": _p(_col(&"ai_wait"), 100),
-		"ai_waits": _count_above_zero(_col(&"ai_wait")),
+		"ai_waits": PerfSamples.count_above_zero(_col(&"ai_wait")),
 		"phases_ms": phases,
 		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
 		# the job time beyond Sim.step on both kinds.
@@ -818,29 +820,9 @@ func _run_self_check() -> String:
 	return SELF_CHECK_MATCH if same else SELF_CHECK_MISMATCH
 
 
-## The names of the phases whose bit is set in `mask` (a library's phases()), in id order.
-func _phase_names(mask: int) -> Array:
-	var names: Array = []
-	for phase: int in SimProbe.Phase.COUNT:
-		if (mask >> phase) & 1 == 1:
-			names.append(SimProbe.PHASE_NAMES[phase])
-	return names
-
-
-## The back-to-back RefLoop runs of one burst (`ref_burst_ms`), keeping the second half: their
-## times in us. The default of `burst_step`.
+## The default of `burst_step`.
 func _burst() -> PackedFloat64Array:
-	var kept: PackedFloat64Array = PackedFloat64Array()
-	var start: int = int(clock.call())
-	var span: int = gate.ref_burst_ms * 1000
-	var at: int = start
-	while at < start + span:
-		var began: int = at
-		ref_step.call(gate.ref_iterations)
-		at = int(clock.call())
-		if began >= start + (span >> 1):
-			kept.append(at - began)
-	return kept
+	return PerfSamples.burst(clock, ref_step, gate.ref_burst_ms, gate.ref_iterations)
 
 
 func _slot_ms() -> float:
@@ -928,72 +910,8 @@ func _norm_fog(peak_us: float) -> float:
 	return RefLoop.normalised_p95(_col(&"fog"), _col(&"fog_ref"), peak_us)
 
 
-## ADR 0067, `ref_peak_from`: the run's peak decides when it is measured and lower (or no burst).
-static func peak_from(burst_us: float, run_us: float) -> String:
-	if run_us > 0.0 and (burst_us <= 0.0 or run_us < burst_us):
-		return REF_FROM_RUN
-	return REF_FROM_BURST
-
-
-## ADR 0067: the p5 of a run's frame reference samples (frames without one, 0, left out), 0 for
-## none. A sample is the wall time of a fixed loop, so the run's frames prove the main thread ran
-## at least this fast; p5 leaves single timer outliers out.
-static func run_peak(samples: PackedFloat64Array) -> float:
-	var kept: PackedFloat64Array = PackedFloat64Array()
-	for sample: float in samples:
-		if sample > 0.0:
-			kept.append(sample)
-	if kept.is_empty():
-		return 0.0
-	kept.sort()
-	return PerfStats.percentile(kept, RUN_PEAK_PERCENTILE)
-
-
-## ADR 0067: the peak of the main-thread verdicts, the lower of the burst's and the run's, a 0
-## (none measured) ignored; 0 when neither was.
-static func used_peak(burst_us: float, run_us: float) -> float:
-	if burst_us <= 0.0:
-		return maxf(run_us, 0.0)
-	if run_us <= 0.0:
-		return burst_us
-	return minf(burst_us, run_us)
-
-
 ## 100 x ref_peak / ref_span, the span being the p25 of a class's reference samples: the class
 ## clock factor, a diagnostic. 0 without samples.
 func _speed(refs: PackedFloat64Array) -> float:
 	var span: float = _p(refs, 25)
 	return 100.0 * _ref_peak_us / span if span > 0.0 else 0.0
-
-
-## How many of `values` are above `limit` (`op` 1), at least it (0) or up to it (-1).
-func _count(values: PackedFloat64Array, limit: float, op: int) -> int:
-	var n: int = 0
-	for value: float in values:
-		n += int(value > limit if op > 0 else (value >= limit if op == 0 else value <= limit))
-	return n
-
-
-func _pct(count: int, total: int) -> float:
-	return 100.0 * count / total if total > 0 else 0.0
-
-
-## The intervals by slots beyond P, rounded up from `drop_slots` of a slot (so a dropped frame has
-## one extra slot at least): 0, 1, 2 and 3 or more.
-func _extra_slots(intervals: PackedFloat64Array, period: float) -> Array:
-	var bins: Array = [0, 0, 0, 0]
-	var slot: float = _slot_ms()
-	var slots: float = gate.drop_slots
-	for interval: float in intervals:
-		var extra: int = floori((interval - period) / slot + slots) if slot > 0.0 else 0
-		bins[clampi(extra, 0, 3)] += 1
-	return bins
-
-
-## How many entries of `values` are above 0.
-func _count_above_zero(values: PackedFloat64Array) -> int:
-	var count: int = 0
-	for value: float in values:
-		if value > 0.0:
-			count += 1
-	return count

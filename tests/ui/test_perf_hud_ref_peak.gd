@@ -18,21 +18,21 @@ func test_the_run_peak_is_the_p5_of_the_samples_with_no_sample_left_out() -> voi
 		samples.append(float(i + 1))  # 1 .. 100 us.
 	for _i: int in 50:
 		samples.append(0.0)  # Frames without a sample: left out, not counted as fast.
-	assert_float(PerfHud.run_peak(samples)).is_equal(
+	assert_float(PerfSamples.run_peak(samples)).is_equal(
 		PerfStats.percentile(_sorted(samples.slice(0, 100)), PerfHud.RUN_PEAK_PERCENTILE)
 	)
-	assert_float(PerfHud.run_peak(PackedFloat64Array([0.0, 0.0]))).is_equal(0.0)
-	assert_float(PerfHud.run_peak(PackedFloat64Array())).is_equal(0.0)
+	assert_float(PerfSamples.run_peak(PackedFloat64Array([0.0, 0.0]))).is_equal(0.0)
+	assert_float(PerfSamples.run_peak(PackedFloat64Array())).is_equal(0.0)
 	assert_int(PerfHud.RUN_PEAK_PERCENTILE).is_equal(5)
 	assert_str(PerfHud.NORM_METHOD).is_equal("min_burst_run_p5")
 
 
 func test_the_used_peak_is_the_lower_of_the_two_and_ignores_a_zero() -> void:
-	assert_float(PerfHud.used_peak(26.0, 22.0)).is_equal(22.0)
-	assert_float(PerfHud.used_peak(22.0, 26.0)).is_equal(22.0)
-	assert_float(PerfHud.used_peak(25.0, 0.0)).is_equal(25.0)  # No frame sample: the burst.
-	assert_float(PerfHud.used_peak(0.0, 24.0)).is_equal(24.0)  # A refused preflight: the run.
-	assert_float(PerfHud.used_peak(0.0, 0.0)).is_equal(0.0)  # Neither: raw, as before.
+	assert_float(PerfSamples.used_peak(26.0, 22.0)).is_equal(22.0)
+	assert_float(PerfSamples.used_peak(22.0, 26.0)).is_equal(22.0)
+	assert_float(PerfSamples.used_peak(25.0, 0.0)).is_equal(25.0)  # No frame sample: the burst.
+	assert_float(PerfSamples.used_peak(0.0, 24.0)).is_equal(24.0)  # A refused preflight: the run.
+	assert_float(PerfSamples.used_peak(0.0, 0.0)).is_equal(0.0)  # Neither: raw, as before.
 
 
 ## Every frame is at or slower than the burst (25 us): the run's p5 is not below it, so the burst
@@ -96,12 +96,12 @@ func test_a_run_faster_than_its_burst_normalises_against_its_own_peak() -> void:
 ## No burst (a refused preflight, or a harness without `burst_step`): the run's own peak decides
 ## (the min rule ignores a 0) and the card names it. Such a run is INVALID on a real card anyway.
 func test_without_a_burst_the_run_peak_decides_and_the_card_says_so() -> void:
-	assert_str(PerfHud.peak_from(0.0, 24.0)).is_equal(PerfHud.REF_FROM_RUN)
-	assert_str(PerfHud.peak_from(26.0, 22.0)).is_equal(PerfHud.REF_FROM_RUN)
-	assert_str(PerfHud.peak_from(22.0, 26.0)).is_equal(PerfHud.REF_FROM_BURST)
-	assert_str(PerfHud.peak_from(25.0, 25.0)).is_equal(PerfHud.REF_FROM_BURST)  # A tie: the burst.
-	assert_str(PerfHud.peak_from(25.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)
-	assert_str(PerfHud.peak_from(0.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)  # Raw, as before.
+	assert_str(PerfSamples.peak_from(0.0, 24.0)).is_equal(PerfHud.REF_FROM_RUN)
+	assert_str(PerfSamples.peak_from(26.0, 22.0)).is_equal(PerfHud.REF_FROM_RUN)
+	assert_str(PerfSamples.peak_from(22.0, 26.0)).is_equal(PerfHud.REF_FROM_BURST)
+	assert_str(PerfSamples.peak_from(25.0, 25.0)).is_equal(PerfHud.REF_FROM_BURST)  # A tie: the burst.
+	assert_str(PerfSamples.peak_from(25.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)
+	assert_str(PerfSamples.peak_from(0.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)  # Raw, as before.
 	var hud: PerfHud = auto_free(Rig.hud(null, PackedFloat64Array()))  # A burst with no samples.
 	var at: Dictionary = {}
 	for i: int in 250:
