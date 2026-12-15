@@ -161,7 +161,8 @@ static func fireball(
 		var at: Vector2 = turned * OCTAVES[k + 1] + Vector2(0.0, flow) + o + SHIFTS[k + 1]
 		n[k] = FxNoise.smooth_value(at.x, at.y)
 	var edge: float = 1.0 - r + (n[0] * 0.6 + n[1] * 0.4 - 0.5) * 0.6
-	var inten: float = clampf(edge * 2.0, 0.0, 1.0)
+	# The billow stays inside the quad: nothing reaches its sides (r = 1 at their midpoints).
+	var inten: float = clampf(edge * 2.0, 0.0, 1.0) * clampf((1.0 - r) * 8.0, 0.0, 1.0)
 	var core: float = clampf(1.0 - r * 1.2 + (n[1] - 0.5) * 0.4, 0.0, 1.0)
 	var heat: float = clampf(core * 1.2 + 0.15 - age * data.fireball_cool, 0.0, 1.0)
 	return ramp(heat, data) * inten

@@ -75,6 +75,24 @@ func test_the_twin_is_white_hot_at_birth_red_late_and_black_outside_the_ball() -
 			assert_float(out.length()).is_equal(0.0)
 
 
+func test_nothing_reaches_the_quads_sides_whatever_the_seed_age_or_time() -> void:
+	# r = 1 at a side's midpoint: the billow may not be cut off there by the quad's straight edge.
+	var look: LifeSettings = load(LIFE) as LifeSettings
+	var sides: Array[Vector2] = [
+		Vector2(0.0, 0.5), Vector2(1.0, 0.5), Vector2(0.5, 0.0), Vector2(0.5, 1.0)
+	]
+	for seed_byte: int in [0, 77, 140, 201, 255]:
+		for age: float in [0.0, 0.3, 0.9]:
+			for ms: float in [0.0, 1337.0, 123456.0, 299999.0]:
+				for side: Vector2 in sides:
+					var out: Vector3 = FxShade.fireball(_code(age, seed_byte), side, ms, look)
+					var note: String = "seed %d age %.1f ms %d at %s" % [seed_byte, age, ms, side]
+					assert_float(out.length()).override_failure_message(note).is_equal(0.0)
+	# Inside, near the side, the ball still shows: the mask only takes the last eighth of r.
+	var near: Vector3 = FxShade.fireball(_code(0.0, 77), Vector2(0.2, 0.5), 123456.0, look)
+	assert_float(near.length()).is_greater(0.0)
+
+
 func test_the_twin_shades_a_fireball_code_as_added_light() -> void:
 	var code: Color = _code(0.2, 9)
 	var got: Color = FxShade.shade_local(code, Color.WHITE, Vector2(0.5, 0.5), 0.0)

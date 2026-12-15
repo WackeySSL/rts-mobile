@@ -132,7 +132,8 @@ vec3 fireball(highp vec2 luv, float age, float seed, highp float ms) {
 	float n2 = smooth_octave(luv, ms, OCTAVES.y, o + vec2(0.37, 0.61), vec2(0.8, 0.6));
 	float n3 = smooth_octave(luv, ms, OCTAVES.z, o + vec2(0.74, 0.22), vec2(0.96, -0.28));
 	float edge = 1.0 - r + (n2 * 0.6 + n3 * 0.4 - 0.5) * 0.6;
-	float inten = clamp(edge * 2.0, 0.0, 1.0);
+	// The billow stays inside the quad: nothing reaches its sides (r = 1 at their midpoints).
+	float inten = clamp(edge * 2.0, 0.0, 1.0) * clamp((1.0 - r) * 8.0, 0.0, 1.0);
 	float core = clamp(1.0 - r * 1.2 + (n3 - 0.5) * 0.4, 0.0, 1.0);
 	float heat = clamp(core * 1.2 + 0.15 - age * fireball_cool, 0.0, 1.0);
 	return ramp(heat) * inten;
