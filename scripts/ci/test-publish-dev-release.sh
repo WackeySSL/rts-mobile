@@ -15,31 +15,84 @@ printf 'licences' >"$root/apk/THIRD_PARTY_LICENSES.txt"
 
 cat >"$root/bin/gh" <<'STUB'
 #!/usr/bin/env bash
+# The fake repo: release (its id; absent = none published, as for an untagged draft), assets (lines
+# "id name size"), tag (the commit it is on), pre (the release is a pre-release), next-id.
 S="$STUB_STATE"
 echo "gh $*" >>"$S/log"
-if [ "$1" = release ] && [ "$2" = delete ]; then rm -f "$S/release" "$S/tag" "$S/pre"; exit 0; fi
-if [ "$1" = release ] && [ "$2" = create ]; then
-  [ ! -f "$S/create-fails" ] || exit 1
+new_id() { local n; n="$(cat "$S/next-id" 2>/dev/null || echo 100)"; echo $((n + 1)) >"$S/next-id"; echo "$n"; }
+add_assets() { # add_assets FILE...: as gh uploads them, replacing an asset of the same name (--clobber)
+  local f n
+  for f in "$@"; do
+    n="$(basename "$f")"
+    awk -v n="$n" '$2 != n' "$S/assets" >"$S/assets.tmp" && mv "$S/assets.tmp" "$S/assets"
+    echo "$(new_id) $n $(stat -c %s "$f")" >>"$S/assets"
+  done
+}
+set_tag() { if [ -f "$S/wrong-tag" ]; then cp "$S/wrong-tag" "$S/tag"; else echo "$1" >"$S/tag"; fi; }
+not_found() { echo '{"message":"Not Found","status":"404"}'; echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+if [ "$1" = release ]; then
+  verb="$2"
+  shift 2
+  files=()
   while [ $# -gt 0 ]; do
-    [ "$1" = --target ] && echo "$2" >"$S/tag"
-    [ "$1" = --notes-file ] && cp "$2" "$S/notes"
-    [ "$1" = --prerelease ] && : >"$S/pre"
+    case "$1" in
+      --notes-file) cp "$2" "$S/notes"; shift ;;
+      --prerelease) : >"$S/pre" ;;
+      --repo | --title | --target) shift ;;
+      -*) ;;
+      *) [ -f "$1" ] && files+=("$1") ;;
+    esac
     shift
   done
-  [ ! -f "$S/wrong-tag" ] || cp "$S/wrong-tag" "$S/tag"
-  : >"$S/release"; exit 0
+  case "$verb" in
+    create) [ ! -f "$S/create-fails" ] && [ -f "$S/tag" ] || exit 1
+      new_id >"$S/release"; : >"$S/assets"; add_assets "${files[@]}" ;;
+    upload) [ ! -f "$S/upload-fails" ] && [ -f "$S/release" ] || exit 1; add_assets "${files[@]}" ;;
+    edit) [ -f "$S/release" ] || exit 1 ;;
+    *) exit 9 ;;
+  esac
+  exit 0
 fi
 [ "$1" = api ] || exit 9
 shift
-if [ "$1" = -X ]; then rm -f "$S/tag"; exit 0; fi
-path="$1"; shift
-pre=false; [ ! -f "$S/pre" ] || pre=true
-size=9; [ ! -f "$S/size" ] || size="$(cat "$S/size")"
+method=GET
+if [ "$1" = -X ]; then method="$2"; shift 2; fi
+path="$1"
+shift
+field() { # field NAME: the value of -f/-F NAME=... in the call
+  local a
+  for a in "$@"; do case "$a" in "$FIELD"=*) echo "${a#*=}" ;; esac; done
+}
+case "$method $path" in
+  "PATCH "*/git/refs/tags/*) [ -f "$S/tag" ] || not_found; set_tag "$(FIELD=sha field "$@")"; exit 0 ;;
+  "POST "*/git/refs) [ ! -f "$S/tag" ] || exit 1; set_tag "$(FIELD=sha field "$@")"; exit 0 ;;
+  "DELETE "*/releases/assets/*) id="${path##*/}"
+    grep -q "^$id " "$S/assets" || not_found
+    awk -v i="$id" '$1 != i' "$S/assets" >"$S/assets.tmp" && mv "$S/assets.tmp" "$S/assets"; exit 0 ;;
+  "PATCH "*/releases/assets/*) id="${path##*/}"
+    grep -q "^$id " "$S/assets" || not_found
+    awk -v i="$id" -v n="$(FIELD=name field "$@")" '$1 == i {$2 = n} {print}' "$S/assets" >"$S/assets.tmp" &&
+      mv "$S/assets.tmp" "$S/assets"; exit 0 ;;
+  "GET "*) ;;
+  *) exit 9 ;;
+esac
+assets_json() {
+  awk -v over="$(cat "$S/size" 2>/dev/null)" -v apk="$(cat "$S/apk-name")" '
+    { size = ($2 == apk && over != "") ? over : $3
+      printf "%s{\"id\":%s,\"name\":\"%s\",\"size\":%s,\"state\":\"uploaded\"}", (NR > 1 ? "," : ""), $1, $2, size }' "$S/assets"
+}
 case "$path" in
-  */releases/tags/*) [ -f "$S/release" ] || exit 1
-    json="{\"prerelease\":$pre,\"draft\":false,\"assets\":[{\"name\":\"$(cat "$S/apk-name")\",\"size\":$size,\"state\":\"uploaded\"},{\"name\":\"THIRD_PARTY_LICENSES.txt\",\"size\":8,\"state\":\"uploaded\"}]}" ;;
-  */git/ref/tags/*) [ -f "$S/tag" ] || exit 1; json='{}' ;;
-  */commits/*) [ -f "$S/tag" ] || exit 1; json="{\"sha\":\"$(cat "$S/tag")\"}" ;;
+  */releases/tags/*) [ -f "$S/release" ] || not_found
+    # draft-after N: GitHub drafts the release in the background after N looks at it (row 221).
+    if [ -f "$S/draft-after" ]; then
+      looks=$(($(cat "$S/looks" 2>/dev/null || echo 0) + 1)); echo "$looks" >"$S/looks"
+      [ "$looks" -le "$(cat "$S/draft-after")" ] || not_found
+    fi
+    pre=false; [ ! -f "$S/pre" ] || pre=true
+    json="{\"id\":$(cat "$S/release"),\"prerelease\":$pre,\"draft\":false,\"assets\":[$(assets_json)]}" ;;
+  */releases/*/assets*) [ -f "$S/release" ] || not_found; json="[$(assets_json)]" ;;
+  */git/ref/tags/*) [ -f "$S/tag" ] || not_found; json='{}' ;;
+  */commits/*) [ -f "$S/tag" ] || not_found; json="{\"sha\":\"$(cat "$S/tag")\"}" ;;
   */compare/*) json="{\"status\":\"$(cat "$S/compare")\"}" ;;
   *) exit 9 ;;
 esac
@@ -77,12 +130,29 @@ run_case() {
 not_in_log() { # not_in_log REGEX WHY
   if grep -Eq "$1" "$root/state/log"; then echo "FAIL: $2"; failures=$((failures + 1)); fi
 }
-reset() { # reset [release] [TAG_SHA]: a fake repo with this release and a tag on this commit
-  rm -f "$root/state"/{release,tag,pre,size,wrong-tag,create-fails,notes}
+reset() { # reset [release] [TAG_SHA]: a fake repo with this published release and a tag on this commit
+  rm -f "$root/state"/{release,tag,pre,size,wrong-tag,create-fails,upload-fails,notes,next-id,draft-after,looks}
   echo "$apk_name" >"$root/state/apk-name"
   cp "$root/apk/$apk_name" "$root/state/served"
   echo behind >"$root/state/compare"
-  for a in "$@"; do if [ "$a" = release ]; then : >"$root/state/release"; else echo "$a" >"$root/state/tag"; fi; done
+  : >"$root/state/assets"
+  for a in "$@"; do
+    if [ "$a" = release ]; then
+      echo 7 >"$root/state/release"
+      : >"$root/state/pre"
+      printf '11 %s 3\n12 THIRD_PARTY_LICENSES.txt 8\n' "$apk_name" >"$root/state/assets"
+    else echo "$a" >"$root/state/tag"; fi
+  done
+}
+# in_place: the release kept its id and holds exactly the two new assets; nothing was deleted but assets.
+in_place() {
+  local want got
+  want="$(printf '%s %s\nTHIRD_PARTY_LICENSES.txt 8' "$apk_name" "$(stat -c %s "$root/apk/$apk_name")")"
+  got="$(awk '{print $2, $3}' "$root/state/assets" | sort)"
+  if [ "$(cat "$root/state/release")" != 7 ] || [ "$got" != "$(sort <<<"$want")" ]; then
+    echo "FAIL: $1: release $(cat "$root/state/release") holds: $got"
+    failures=$((failures + 1))
+  fi
 }
 
 reset
@@ -92,27 +162,49 @@ run_case "GITHUB_SHA not a SHA" 2 'full commit SHA' "$root/apk" GITHUB_SHA=main
 run_case "KEY_KIND unknown value" 2 'KEY_KIND must be' "$root/apk" KEY_KIND=other
 run_case "empty directory" 1 'missing or empty' "$root/empty"
 
+NEVER='release delete|-X DELETE .*refs/tags' # row 221: neither the release nor its tag is ever deleted
 reset
-run_case "first publish" 0 'release create' "$root/apk"
-not_in_log 'release delete' "first publish deleted something"
+run_case "first publish" 0 'api -X POST .*git/refs -f ref=refs/tags/android-dev-latest -f sha=b+' "$root/apk"
+grep -Eq 'release create android-dev-latest .*--verify-tag' "$root/state/log" ||
+  { echo "FAIL: first publish: no release create on the tag"; failures=$((failures + 1)); }
+not_in_log "$NEVER" "first publish deleted something"
 reset release "$other"
-run_case "replace an older release" 0 'release delete.*cleanup-tag' "$root/apk"
+run_case "replace an older release in place" 0 'release upload android-dev-latest .*new-1-rts-mobile-debug\.apk' "$root/apk"
+not_in_log "$NEVER|release create" "replace: the release or tag was deleted or recreated"
+grep -Eq 'api -X PATCH .*git/refs/tags/android-dev-latest -f sha=b+ -F force=true' "$root/state/log" ||
+  { echo "FAIL: replace: the tag was not moved"; failures=$((failures + 1)); }
+grep -Eq 'release edit android-dev-latest .*--notes-file .*--draft=false' "$root/state/log" ||
+  { echo "FAIL: replace: the notes were not updated"; failures=$((failures + 1)); }
+grep -Fq "$run_sha" "$root/state/notes" || { echo "FAIL: replace: the notes do not name the commit"; failures=$((failures + 1)); }
+in_place "replace an older release in place"
+reset release "$other"
+echo "13 new-9-rts-mobile-debug.apk 4" >>"$root/state/assets"
+run_case "uploads a failed earlier run left are removed" 0 'api -X DELETE .*releases/assets/13' "$root/apk"
+in_place "uploads a failed earlier run left are removed"
 reset "$other"
-run_case "delete a stale tag without release" 0 'api -X DELETE .*refs/tags/android-dev-latest' "$root/apk"
+run_case "an untagged draft and a stale tag: move the tag, create" 0 'api -X PATCH .*git/refs/tags/android-dev-latest -f sha=b+' "$root/apk"
+grep -Eq 'release create android-dev-latest' "$root/state/log" || { echo "FAIL: stale tag: no release created"; failures=$((failures + 1)); }
+not_in_log "$NEVER" "stale tag: something was deleted"
 reset release "$run_sha"
 echo ahead >"$root/state/compare" # never consulted for the commit of this very run
-run_case "re-run of the same commit republishes" 0 'release delete' "$root/apk"
+run_case "re-run of the same commit republishes" 0 'release upload' "$root/apk"
+in_place "re-run of the same commit republishes"
 reset release "$other"
 echo ahead >"$root/state/compare"
 run_case "live tag on a newer commit is kept" 0 'keeping it' "$root/apk"
-not_in_log 'release (delete|create)' "the newer release was touched"
+not_in_log 'release (create|upload|edit)|-X ' "the newer release was touched"
 reset release "$other"
 echo diverged >"$root/state/compare"
-run_case "live tag on a diverged commit is replaced" 0 'release delete' "$root/apk"
+run_case "live tag on a diverged commit is replaced" 0 'release upload' "$root/apk"
+in_place "live tag on a diverged commit is replaced"
 
 reset
 touch "$root/state/create-fails"
 run_case "failing create exits 1" 1 'release create' "$root/apk"
+reset release "$other"
+touch "$root/state/upload-fails"
+run_case "failing upload exits 1, the old assets stay" 1 'release upload' "$root/apk"
+not_in_log 'releases/assets/1[12]' "failing upload: an old asset was touched"
 reset
 echo 3 >"$root/state/size"
 run_case "uploaded asset with the wrong size exits 1" 1 'not a published pre-release' "$root/apk"
@@ -122,6 +214,9 @@ run_case "tag not on the run commit exits 1" 1 'not on' "$root/apk"
 reset
 printf 'other' >"$root/state/served"
 run_case "stable URL serving other bytes exits 1" 1 'serves' "$root/apk"
+reset release "$other"
+echo 2 >"$root/state/draft-after" # the guard's look and the first check see it, the re-check does not
+run_case "a release drafted after its checks exits 1" 1 'not found \(a draft or gone\) 20 s after publishing' "$root/apk"
 
 # P51r: the perf profile publishes android-perf-release, with its own APK name, title and notes.
 profile=perf
@@ -134,13 +229,16 @@ grep -Fq 'key generated for this run: uninstall the previous rts-mobile build' "
 grep -Fq 'no store key' "$root/state/notes" || { echo "FAIL: perf: the notes do not say that it is no store build"; failures=$((failures + 1)); }
 not_in_log 'android-dev-latest' "perf: the dev tag was touched"
 reset release "$other"
-run_case "perf: replace an older release" 0 'release delete android-perf-release --repo o/r --yes --cleanup-tag' "$root/apk"
+run_case "perf: replace an older release in place" 0 'api -X PATCH .*git/refs/tags/android-perf-release -f sha=b+ -F force=true' "$root/apk"
+not_in_log "$NEVER|release create" "perf: replace: the release or tag was deleted or recreated"
+in_place "perf: replace an older release in place"
 reset "$other"
-run_case "perf: delete a stale tag without release" 0 'api -X DELETE .*refs/tags/android-perf-release' "$root/apk"
+run_case "perf: an untagged draft and a stale tag: move the tag, create" 0 'release create android-perf-release' "$root/apk"
+not_in_log "$NEVER" "perf: stale tag: something was deleted"
 reset release "$other"
 echo ahead >"$root/state/compare"
 run_case "perf: live tag on a newer commit is kept" 0 'android-perf-release is on newer commit' "$root/apk"
-not_in_log 'release (delete|create)' "perf: the newer release was touched"
+not_in_log 'release (create|upload|edit)|-X ' "perf: the newer release was touched"
 reset
 run_case "perf: KEY_KIND is ignored, the key is generated" 0 'release create' "$root/apk" KEY_KIND=stable
 grep -Fq 'key generated for this run' "$root/state/notes" || { echo "FAIL: perf: KEY_KIND=stable reached the notes"; failures=$((failures + 1)); }
