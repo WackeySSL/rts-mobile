@@ -7,6 +7,7 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const Rig: GDScript = preload("res://tests/sim/support/targeting_rig.gd")
 
 const FACT_KEYS: Array[String] = [
+	"army",
 	"base",
 	"base_kind",
 	"enemy_buildings",

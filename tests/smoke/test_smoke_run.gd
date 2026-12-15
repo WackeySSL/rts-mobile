@@ -755,7 +755,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [8, 7, 737], [4, 4, 521] and [0, 0, 349], as on the tree without row 100: with row 144's
 	# turns row 100's rule fires in none of the three matches. Hard seed 1 has 1 stale drop that is
 	# not expired, inside the limit.
-	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
+	# The close-out finish (M1: the siege's members out of range get its attack-move again, at most
+	# each 150 ticks) moved row 144's [4, 4, 521] and [0, 0, 349] to [4, 4, 530] and [0, 0, 361] by
+	# its own orders (with `siege_finish_ticks` 0 every pin holds, M2's search included); Hard seed 1
+	# is unchanged. Every drop is expired.
+	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 530]], [1, NORMAL, [0, 0, 361]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

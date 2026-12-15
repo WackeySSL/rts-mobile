@@ -14,6 +14,8 @@ extends RefCounted
 ##   it is a producer, whether its tile is explored and visible for this player, whether a ghost of
 ##   it is kept, and whether the wave's lead move class reaches it over terrain;
 ## - `flow_slots_used`: the distinct flow cache slots the rows hold at the end, of `flow_slots`;
+## - `army`: the army's refused orders, the siege and focus targets held, the siege's sends and
+##   finishes (M1 round);
 ## - `wave.list` (the M1 round: a known target the wave does not finish): for the first
 ##   `MEMBERS_MAX` members, the order (`World.Order`), the target's type ("" for none), whether the
 ##   target is a building whose ring the member's class reaches over terrain, the member's distance
@@ -44,6 +46,7 @@ static func facts(world: World, controller: AiController, player: int) -> Dictio
 		"enemy_buildings": _buildings(world, player, reach),
 		"flow_slots_used": _slots_used(world),
 		"flow_slots": world.flow_cache_size,
+		"army": _army(opponent, memory),
 	}
 	return data
 
@@ -149,6 +152,23 @@ static func _members(world: World, memory: AiMemory, base: Vector2i, goal: Vecto
 			)
 		)
 	return found
+
+
+## Why a wave may not follow the base estimate (M1 round): the army's orders refused for want of a
+## goal key (`starved`), whether the siege holds a target or the focus fire a squad target, and the
+## siege's sends and finishes.
+static func _army(opponent: OpponentAi, memory: AiMemory) -> Dictionary:
+	var army: AiArmy = opponent.army
+	if army == null:
+		return {}
+	var wave: int = AiArmy.WAVE
+	return {
+		"starved": army.starved,
+		"siege_held": memory.siege_target != NONE,
+		"focus_held": memory.squad_focus.size() > wave and memory.squad_focus[wave] != NONE,
+		"sieges": army.siege.sieges,
+		"finishes": army.siege.finishes,
+	}
 
 
 static func _seen_ago(world: World, memory: AiMemory) -> int:
