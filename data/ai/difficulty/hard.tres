@@ -8,6 +8,9 @@ id = &"hard"
 build_order_tier = 2
 reaction_ticks = 15
 harvesters_per_refinery = 2
+; P697k starting values: one more tanker for a refinery whose dock is over 11 tiles from the ore (the authored maps' longest is 108).
+far_walk = 110
+far_walk_tankers = 1
 refineries_max = 2
 factories_max = 2
 defences_max = 3

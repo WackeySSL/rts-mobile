@@ -57,6 +57,12 @@ var _stride: int = 1
 var _power_margin: int = 0
 var _tries_max: int = 0
 var _tankers_per_refinery: int = 0
+## Long walks (plan row P697k): a refinery placed with its dock more than `_far_walk` (10 a tile)
+## from the known own-kind ore wants `_far_extra` more tankers; `_far_placed` counts the refineries
+## placed so (never more than stand: see `_far_tankers`). 0: off.
+var _far_walk: int = 0
+var _far_extra: int = 0
+var _far_placed: int = 0
 var _refineries_max: int = 0
 var _factories_max: int = 0
 var _defences_max: int = 0
@@ -182,6 +188,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._power_margin = def.power_margin
 	economy._tries_max = maxi(def.place_tries_per_think, 0)
 	economy._tankers_per_refinery = level.harvesters_per_refinery
+	economy._far_walk = maxi(level.far_walk, 0)
+	economy._far_extra = maxi(level.far_walk_tankers, 0)
 	economy._refineries_max = level.refineries_max
 	economy._factories_max = level.factories_max
 	economy._defences_max = level.defences_max
@@ -450,6 +458,7 @@ func _place(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 				_place_dense(view, head, memory, out)
 				return
 			memory.spiral_resume = 0
+			_note_far(view, head, tile)
 			_placed_at(memory, col, line, out)
 			return
 	memory.spiral_resume = (start + tries) % slots
@@ -480,9 +489,27 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 			if _cuts_lane(view, head, tile) or _cuts_exit(view, head, tile):
 				continue
 			memory.spiral_resume = 0
+			_note_far(view, head, tile)
 			_placed_at(memory, tile.x, tile.y, out)
 			return
 	_dense_resume = (start + tries) % count
+
+
+## P697k: counts a refinery `head` placed on `tile` whose dock the known own-kind ore reaches only
+## by a walk longer than `_far_walk` (a dock no walk reaches is not counted: a tanker there would
+## not shorten anything). Off while `_far_extra` or `_far_walk` is 0.
+func _note_far(view: PlayerView, head: int, tile: Vector2i) -> void:
+	if _far_extra == 0 or _far_walk == 0 or not view.is_refinery(head):
+		return
+	if _dense_by_walk(view, head).is_empty():
+		return
+	if _tile_walk(view, head, tile) > _far_walk:
+		_far_placed += 1
+
+
+## P697k: the extra tankers the long walks want, for at most as many far refineries as stand now.
+func _far_tankers() -> int:
+	return _far_extra * mini(_far_placed, _refineries)
 
 
 ## `_dense`'s indexes for a refinery `head` (P697i): for each tile offset, the point its tankers
@@ -777,7 +804,7 @@ func _next(view: PlayerView, room: int) -> int:
 	var tanker: int = _harvester_type
 	if (
 		tanker != _NONE
-		and _have[tanker] < _tankers_per_refinery * _refineries
+		and _have[tanker] < _tankers_per_refinery * _refineries + _far_tankers()
 		and _buildable(view, tanker)
 		and _has_room(view, tanker, room)
 	):

@@ -16,6 +16,11 @@ extends Resource
 @export var reaction_ticks: int = 30
 ## Harvesters kept per own refinery (the refinery's free one included).
 @export var harvesters_per_refinery: int = 2
+## Long walks (plan row P697k; 0 by default, so the frozen files play as before): a refinery
+## placed with its dock more than `far_walk` (10 a tile) from the known own-kind ore wants
+## `far_walk_tankers` more tankers on top of `harvesters_per_refinery`. 0 = off.
+@export var far_walk: int = 0
+@export var far_walk_tankers: int = 0
 ## The caps of the loop that follows the build order.
 @export var refineries_max: int = 2
 @export var factories_max: int = 1
