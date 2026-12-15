@@ -296,3 +296,31 @@ func _busy(usec: int) -> void:
 	var until: int = Time.get_ticks_usec() + usec
 	while Time.get_ticks_usec() < until:
 		pass
+
+
+## P893d: parts are timed from the last mark or part and never move a phase's clock; spans add up
+## under their part; begin() zeroes them.
+func test_parts_and_spans_split_a_phase_without_moving_its_time() -> void:
+	var timing: TimingProbe = TimingProbe.new()
+	assert_int(timing.part_usec.size()).is_equal(SimProbe.Part.COUNT)
+	var t0: int = Time.get_ticks_usec()
+	timing.begin()
+	timing.mark(SimProbe.Phase.FOG)
+	OS.delay_usec(WAIT_USEC)
+	timing.part(SimProbe.Part.POWER)
+	OS.delay_usec(WAIT_USEC)
+	timing.part(SimProbe.Part.HARVEST)
+	timing.mark(SimProbe.Phase.ECONOMY)
+	var t1: int = Time.get_ticks_usec()
+	assert_int(timing.part_usec[SimProbe.Part.POWER]).is_greater_equal(WAIT_USEC)
+	assert_int(timing.part_usec[SimProbe.Part.HARVEST]).is_greater_equal(WAIT_USEC)
+	assert_int(timing.part_usec[SimProbe.Part.HARVEST]).is_less(2 * WAIT_USEC + (t1 - t0))
+	# ECONOMY is the whole phase, both parts in it.
+	assert_int(timing.phase_usec[SimProbe.Phase.ECONOMY]).is_greater_equal(2 * WAIT_USEC)
+	for _span: int in 2:
+		timing.span_begin()
+		OS.delay_usec(WAIT_USEC)
+		timing.span_end(SimProbe.Part.LINES)
+	assert_int(timing.part_usec[SimProbe.Part.LINES]).is_greater_equal(2 * WAIT_USEC)
+	timing.begin()
+	assert_int(timing.part_usec.count(0)).is_equal(SimProbe.Part.COUNT)

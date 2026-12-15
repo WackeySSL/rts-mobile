@@ -403,7 +403,7 @@ func _panel() -> Control:
 ## The type of each visible chip's card; a building's chip has no name label (P310).
 func _chip_cards() -> Array[String]:
 	var out: Array[String] = []
-	for chip: CommandBar.Chip in _panel().find_children("Chip*", "PanelContainer", true, false):
+	for chip: SelectionChip in _panel().find_children("Chip*", "PanelContainer", true, false):
 		if chip.visible:
 			out.append(String(chip.type))
 			assert_bool(chip.label.visible).is_false()

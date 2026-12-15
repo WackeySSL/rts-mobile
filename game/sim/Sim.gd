@@ -73,7 +73,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	Targeting.run(world)
 	if probe != null:
 		probe.mark(SimProbe.Phase.TARGETING)
-	Movement.run(world)
+	Movement.run(world, probe)
 	if probe != null:
 		probe.mark(SimProbe.Phase.INTENTS)
 	Separation.run(world)
@@ -104,15 +104,32 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	FogUpdate.run(world)
 	if probe != null:
 		probe.mark(SimProbe.Phase.FOG)
+	# The ECONOMY sub-steps each end with a part mark (P893d, report-only; `probe.part` reads the
+	# clock outside game/sim).
 	Power.run(world)
+	if probe != null:
+		probe.part(SimProbe.Part.POWER)
 	Harvest.run(world)
+	if probe != null:
+		probe.part(SimProbe.Part.HARVEST)
 	Air.run(world)
+	if probe != null:
+		probe.part(SimProbe.Part.AIR)
 	Carry.run(world)  # Unloading carriers; rebuilds the building lists after its inserts.
+	if probe != null:
+		probe.part(SimProbe.Part.CARRY)
 	Repair.run(world)  # Ground repair buildings and medics (ADR 0037 sections 5 and 6).
+	if probe != null:
+		probe.part(SimProbe.Part.REPAIR)
 	Mend.run(world)
+	if probe != null:
+		probe.part(SimProbe.Part.MEND)
 	Mines.lay(world)  # Minelayers that have arrived start and finish a lay.
+	if probe != null:
+		probe.part(SimProbe.Part.MINES_LAY)
 	Deploy.run(world)  # HQ vehicles that have arrived start their set-up (ADR 0063 section 3).
 	if probe != null:
+		probe.part(SimProbe.Part.DEPLOY)
 		probe.mark(SimProbe.Phase.ECONOMY)
 	Production.run(world)
 	Mission.run(world)  # The mission's objectives and end (ADR 0056 section 2), before Outcome.

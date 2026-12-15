@@ -131,6 +131,7 @@ const COPIED: Array[StringName] = [
 	&"type_ammo",
 	&"mod_ammo",
 	&"type_sight",  # The watch rings (P727a): sight is public type data.
+	&"stance",  # The command bar's Hold and the chip's shield (P299) read the own units' stance.
 	&"mission_areas",
 	&"mission_objectives",
 	&"mission_obj_state",
@@ -184,7 +185,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"type_door_depth",
 	&"type_door_depth_e",
 	&"carry_mode",
-	&"stance",
 	&"mine_weapon",
 	&"mine_at",
 	&"type_carry_eject_percent",
@@ -400,6 +400,9 @@ var pass_carrier: PackedInt32Array = PackedInt32Array()
 var ammo: PackedInt32Array = PackedInt32Array()
 var type_ammo: PackedInt32Array = PackedInt32Array()
 var mod_ammo: PackedInt32Array = PackedInt32Array()
+## Each row's stance, 1 while it holds position (ADR 0037 section 15): the command bar's Hold and
+## the chip's shield read the own units' (P299).
+var stance: PackedInt32Array = PackedInt32Array()
 ## The mission (ADR 0056 section 14, plan P705), copied for the objective card, the markers and the
 ## result: the area and objective records (MissionLoad.Area and Obj, static for the match), each
 ## objective's state, progress and start, the message ring (ids and ticks, oldest first) and
@@ -584,6 +587,8 @@ var stats: PackedInt32Array = PackedInt32Array()
 ## thinks (`think_usec`, ADR 0030 section 4: the time of the batch this tick collected, 0 on a tick
 ## that collects none, ADR 0038 section 7).
 var phase_usec: PackedInt64Array = PackedInt64Array()
+## The ECONOMY sub-steps and the INTENTS line checks of the same probe (P893d, report-only).
+var part_usec: PackedInt64Array = PackedInt64Array()
 var step_usec: int = 0
 var job_usec: int = 0
 var think_usec: int = 0
@@ -795,6 +800,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_move_class = world.type_move_class.duplicate()
 	pass_carrier = world.pass_carrier.duplicate()
 	ammo = world.ammo.duplicate()
+	stance = world.stance.duplicate()
 	type_ammo = world.type_ammo.duplicate()
 	mod_ammo = world.mod_ammo.duplicate()
 	mission_areas = world.mission_areas.duplicate()

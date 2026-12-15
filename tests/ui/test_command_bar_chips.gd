@@ -103,13 +103,16 @@ func test_the_chips_are_fitted_again_when_the_room_shrinks() -> void:
 	await await_idle_frame()
 	await await_idle_frame()
 	var after_ready: int = _shown_chips()
-	assert_int(after_ready).is_less(5)
-	assert_bool(_assert_fit("ready chip", 5)).is_true()
+	# P299: the chips are as narrow as the order plates now, so the Ready chip may leave all five
+	# room; the open drawer below must not.
+	assert_int(after_ready).is_less_equal(5)
+	_assert_fit("ready chip", 5)
 	_assert_stop_inside("ready chip")
 	(_hud("BuildSidebar") as BuildSidebar).open()  # The drawer takes more.
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_int(_shown_chips()).is_less_equal(after_ready)
+	assert_int(_shown_chips()).is_less(5)
 	assert_bool(_assert_fit("drawer", 5)).is_true()
 	_assert_stop_inside("drawer")
 	(_hud("BuildSidebar") as BuildSidebar).collapse()
@@ -150,7 +153,7 @@ func test_each_chip_holds_one_type_with_its_count_and_its_own_health() -> void:
 	_bar._fill(_controller.selection.selected)
 	var ids: PackedInt32Array = _controller.selection.selected
 	for index: int in ids.size():
-		var chip: CommandBar.Chip = _chip(index)
+		var chip: SelectionChip = _chip(index)
 		var row: int = snap.index_of(ids[index])
 		assert_str(str(chip.type)).is_equal(str(snap.type_ids[snap.type_index[row]]))
 		assert_str(chip.label.text).is_equal("×1")
@@ -172,7 +175,7 @@ func test_an_enemy_building_shows_amber_brackets_and_a_notched_amber_bar() -> vo
 		var bars: HealthBarLayer = _main.find_child("HealthBarLayer", true, false) as HealthBarLayer
 		await _select([ENEMY_HQ])
 		var why: String = str(profile)
-		var chip: CommandBar.Chip = _chip(0)
+		var chip: SelectionChip = _chip(0)
 		var dp: float = UiScale.base_px_per_dp()
 		var rects: Array[Rect2] = chip.frame_rects()
 		assert_int(rects.size()).override_failure_message(why).is_equal(16)
@@ -211,7 +214,7 @@ func test_an_enemy_building_shows_amber_brackets_and_a_notched_amber_bar() -> vo
 		var dark: Color = chip.get_theme_color(&"edge", CommandBar.FRAME)
 		assert_bool(dark.is_equal_approx(bars.edge_color)).override_failure_message(why).is_true()
 		# The health bar: amber, with the notch of the enemy bar in its top edge.
-		var bar: CommandBar.HealthBar = chip.health
+		var bar: ChipHealthBar = chip.health
 		assert_str(str(bar.theme_type_variation)).override_failure_message(why).is_equal(
 			str(CommandBar.ENEMY_BAR)
 		)
@@ -230,7 +233,7 @@ func test_an_enemy_building_shows_amber_brackets_and_a_notched_amber_bar() -> vo
 		assert_that(chip.get_combined_minimum_size()).override_failure_message(why).is_equal(asks)
 		for ids: Array in [[BORE], [TANK], [TANK, RIFLE]]:
 			await _select(ids)
-			var plain: CommandBar.Chip = _chip(0)
+			var plain: SelectionChip = _chip(0)
 			var own: String = "%s %s" % [why, ids]
 			assert_array(plain.frame_rects()).override_failure_message(own).is_empty()
 			assert_that(plain.health.notch_rect()).override_failure_message(own).is_equal(Rect2())
@@ -508,7 +511,7 @@ func _shown_chips() -> int:
 	return count
 
 
-func _chip(index: int) -> CommandBar.Chip:
+func _chip(index: int) -> SelectionChip:
 	return _bar._chips[index]
 
 
