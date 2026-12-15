@@ -4,8 +4,8 @@ extends Node
 ## row P770): Compatibility compiles a canvas shader at its first draw, which would be the first
 ## flame of a match. `DeployCard` calls `start` when it shows. The node draws one pixel of every
 ## coded mode into a small square viewport that updates once, waits two frames for the draw, and
-## frees itself. It does nothing under the headless display server, with `reduced` on, or on a second
-## call.
+## frees itself. It does nothing under the headless display server, with `reduced` on, or on a
+## second call.
 
 const FRAMES: int = 2
 
