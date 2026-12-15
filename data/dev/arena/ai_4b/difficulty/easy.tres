@@ -66,6 +66,7 @@ walk_after_refinery = 0
 dock_cut_max = 0
 exit_guard = 0
 exit_guard_producers = 0
+exit_guard_pockets = 0
 raid_size = 0
 raid_aa_radius_tiles = 0
 air_retreat_percent = 0

@@ -73,7 +73,7 @@ func test_a_full_cut_is_refused_and_a_kept_route_is_not() -> void:
 
 
 ## Off (`exit_guard` 0) the same plant is not refused, and it does cut the pocket off: the case
-## the guard exists for. A refinery head is never refused.
+## the guard exists for. A refinery head is never refused by row 150 alone (row 210 refuses it).
 func test_off_and_a_refinery_head_are_never_refused() -> void:
 	for symmetry: int in [MapRelief.SYM_HALF_TURN, MapRelief.SYM_TRANSPOSE]:
 		var spots: Array[Vector2i] = _spots(symmetry)
@@ -85,7 +85,8 @@ func test_off_and_a_refinery_head_are_never_refused() -> void:
 		assert_int(off._exit.floods).is_equal(0)
 		assert_int(_walk(world, World.MoveClass.FOOT, spots[3])).is_equal(-1)
 		var refinery: int = AiRig.type_of(world, "refinery")
-		assert_bool(_ready_economy(world)._cuts_exit(view, refinery, spots[3])).is_false()
+		var refused: bool = _ready_economy(world)._cuts_exit(view, refinery, spots[3])
+		assert_bool(refused).is_equal(_pockets() > 0)  # Row 210 guards a refinery too.
 
 
 ## The safety valve: once the head has been refused a whole dense set's worth of tiles, it is
@@ -234,13 +235,19 @@ func _walk(world: World, move_class: int, plant: Vector2i) -> int:
 
 
 ## A Normal fossil economy of player 1 whose census has run on `world`, with `exit_guard` as given
-## (-1: the level's own).
+## (-1: the level's own) and the pocket guard at `_pockets()`.
 func _ready_economy(world: World, guard: int = -1) -> AiEconomy:
-	var level: AiDifficultyDef = Rig.level_of("normal")
+	var level: AiDifficultyDef = Rig.level_of("normal").duplicate()
+	level.exit_guard_pockets = _pockets()
 	if guard >= 0:
-		level = level.duplicate()
 		level.exit_guard = guard
 	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, 1)
 	economy._resolve(PlayerView.of(world, 1))
 	economy._take_census(PlayerView.of(world, 1))
 	return economy
+
+
+## The pocket guard this suite runs with: 0, row 150 alone; `test_ai_exit_guard_shipped.gd` runs
+## every case again at the shipped value (row 210).
+func _pockets() -> int:
+	return 0

@@ -199,6 +199,12 @@ extends Resource
 ## that makes ground units walkable to the enemy base estimate and refuses a new producer whose exit
 ## has no walk there (`AiExitGuard.producers`), so no squad is born into a pocket. 0 = off.
 @export var exit_guard_producers: int = 0
+## The pocket guard (plan row 210; 0 by default like the fields above, so the frozen files play as
+## before): above 0, with `exit_guard` on, no building, a refinery included, may close in a region
+## of at most this many tiles the player's own ground units, its producers' spawn cells or the
+## Headquarters' ring, where they walked to the enemy base estimate (`AiExitGuard.pockets`; a larger
+## region counts as open ground). 0 = off.
+@export var exit_guard_pockets: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first
