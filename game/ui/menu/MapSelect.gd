@@ -8,11 +8,14 @@ extends MenuScreen
 ## off. The one filled button is START BATTLE, in the footer bar (P897): it builds a
 ## `MatchSetup` and awaits `MenuFlow.start_match`; a second tap while it runs does nothing, and a
 ## refused start (ERR_BUSY or another error) is reported with `push_warning` and leaves the button
-## live. The computer plays the other side. Where the measured width holds two panes (`PANES_DP`,
-## never the orientation) the title, the map's picture (P666b, `MapPreview`: its terrain in the
-## minimap's colours and each side's start in its team colour) and a one-line summary stand on the
-## left and the steppers with the offer on the right; else one column in that order. The picture
-## takes the height the rest leaves, so nothing scrolls. The slot under the steppers holds Phase 6's
+## live. The computer plays the other side. Where the measured width holds two panes (`PANES_DP`)
+## and the page is not taller than it is wide, the title, the map's picture (P666b, `MapPreview`:
+## its terrain in the minimap's colours and each side's start in its team colour) and a one-line
+## summary stand on the left and the steppers with the offer on the right; else one column (plan
+## row 180a: an upright tablet too), the picture large on top (up to `STACKED_MAX_DP`), the code
+## with the map's size ("K56-0000-16JDW · MEDIUM", Michael's (b), 2026-12-15) and no summary line,
+## since the steppers name the side, map and level. The picture takes the height the rest leaves,
+## so nothing scrolls. The slot under the steppers holds Phase 6's
 ## `StartCreditsOffer` (P433), which owns every ad call; none lives here. It is a menu: no Command,
 ## no sim.
 ## Each map row is a landscape type (ADR 0055 section 13, P695b; on since P698, which took the
@@ -42,6 +45,7 @@ const LEFT_MIN_DP: float = 176.0
 const LEFT_MAX_DP: float = 320.0
 const PREVIEW_MIN_DP: float = 96.0  ## The picture's side: at least, at most.
 const PREVIEW_MAX_DP: float = 320.0
+const STACKED_MAX_DP: float = 560.0  ## The picture's most side in one column (plan row 180a).
 ## P698c choice A (Michael, 2026-12-15): the right column's gaps where the offer fits only with
 ## them (the page's own gap, 12 dp, elsewhere).
 const TIGHT_GAP_DP: float = 4.0
@@ -463,7 +467,9 @@ func _apply() -> void:
 	var room: float = column_room_px()
 	_way_for = Vector3(-1.0, -1.0, -1.0)  # A turn, a resize or a new scale: decide the offer anew.
 	_tight = false  # Decided again from the page's own gaps.
-	_two = room >= UiScale.dp(PANES_DP)
+	_two = two_panes(Vector2(room, page_room_px().y), get_viewport_rect().size)
+	_summary.visible = _two  # One column: the steppers name it all, the size stands by the code.
+	_show_code()
 	_body.vertical = not _two
 	if _two:
 		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
@@ -493,6 +499,14 @@ func _apply() -> void:
 	_fit_later()
 
 
+## Two panes where the width holds both (`PANES_DP`) and the page is not taller than it is wide
+## (plan row 180a); `page` is the measured page room, `frame` the viewport, read while the page
+## has no height yet.
+static func two_panes(page: Vector2, frame: Vector2) -> bool:
+	var shape: Vector2 = page if page.y > 0.0 else frame
+	return page.x >= UiScale.dp(PANES_DP) and shape.x >= shape.y
+
+
 func _left_width() -> float:
 	var width: float = column.custom_minimum_size.x * LEFT_SHARE
 	return clampf(width, UiScale.dp(LEFT_MIN_DP), UiScale.dp(LEFT_MAX_DP))
@@ -509,8 +523,8 @@ func _fit() -> void:
 		return
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
-	var lines: float = _summary_px(_summary.text, wide)
-	_summary.custom_minimum_size.y = lines
+	var lines: float = _summary_px(_summary.text, wide) if _two else -gap  # One column: none.
+	_summary.custom_minimum_size.y = maxf(lines, 0.0)
 	var others: float = column_px(_title) + lines + gap  # P897: the title's row and its gap.
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
@@ -530,7 +544,8 @@ func _fit() -> void:
 		if _offer_slot.visible:
 			others += offer.held_px() + right_gap
 	var high: float = page_room_px().y - others - frame.y
-	high = minf(minf(high, (wide - frame.x) / _aspect), UiScale.dp(PREVIEW_MAX_DP))
+	var most: float = UiScale.dp(PREVIEW_MAX_DP if _two else STACKED_MAX_DP)
+	high = minf(minf(high, (wide - frame.x) / _aspect), most)
 	high = maxf(high, UiScale.dp(PREVIEW_MIN_DP))
 	var want: Vector2 = Vector2(high * _aspect, high)
 	if not want.is_equal_approx(_preview.custom_minimum_size):
@@ -572,8 +587,8 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 	var steps: float = maxf(_rows.get_child_count() - 1.0, 0.0)  # The gaps between the rows.
 	var column_high: float = 0.0
 	if not _two:
-		column_high = column_px(_title) + _worst_summary_px(wide)  # P897: the title's row and gap.
-		column_high += _code_row.get_combined_minimum_size().y + 2.0 * gap + frame_px + gap
+		column_high = column_px(_title)  # P897: the title's row and gap; no summary (180a).
+		column_high += _worst_code_px() + gap + frame_px + gap
 	var roomy: bool = _offer_fits(column_high, right, gap)
 	var kept: bool = not roomy and _offer_fits(column_high, right - steps * (gap - tight), tight)
 	offer.no_room = not roomy and not kept
@@ -612,6 +627,14 @@ func _fits(column_high: float, right: float, more: float) -> bool:
 	if not _two:
 		need += column_high + UiScale.dp(PREVIEW_MIN_DP)
 	return need <= page_room_px().y + 0.5
+
+
+## The code line's height with its longest size word (one column, 180a): one line of its face.
+func _worst_code_px() -> float:
+	return maxf(
+		_code_row.get_combined_minimum_size().y,
+		_code.get_theme_font("font").get_height(_code.get_theme_font_size("font_size"))
+	)
 
 
 ## The summary's height at `wide` px for its longest text over every side, map, size and level.
@@ -705,7 +728,7 @@ func _show_preview() -> void:
 	# code only while there is a generated map to name.
 	_new_map_row.visible = spec_for(map_id, _map_seed, size_tiles()) != null
 	_code_row.visible = _spec != null
-	_code.text = MapCode.encode(_spec) if _spec != null else ""
+	_show_code()
 	_new_map.disabled = _starting
 	var texture: ImageTexture = (
 		MapPreview.texture_for_spec(path, _spec) if not path.is_empty() else null
@@ -714,6 +737,16 @@ func _show_preview() -> void:
 	_aspect = 1.0 if texture == null else float(texture.get_width()) / texture.get_height()
 	_preview_dim.visible = map_id != &"" and not _can_start()  # A locked map or level.
 	_fit_later()
+
+
+## The map code; in one column with its size word too (180a), since no summary names the size.
+func _show_code() -> void:
+	if _code == null:
+		return
+	var code: String = MapCode.encode(_spec) if _spec != null else ""
+	if not _two and not code.is_empty():
+		code = tr(MapSelectText.CODE_SIZED) % [code, tr(SIZE_TEXT[map_size])]
+	_code.text = code
 
 
 func _refresh() -> void:

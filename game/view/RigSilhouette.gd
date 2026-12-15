@@ -78,6 +78,20 @@ func step(snap: MatchSnapshot, row: int, walls: WallLayer, shown: bool) -> void:
 			_copy(sprites[part], parts[part])
 
 
+## The stale silhouettes of `rigs` stepped again after the unit layer's pass, on a merge frame: the
+## pass writes the hull's turn after it steps the silhouette, so without this the silhouette would
+## trail the hull by a frame there (on a plain frame it does, as before P211). Only when `merged`.
+static func catch_up(
+	rigs: Array[Node2D], snap: MatchSnapshot, walls: WallLayer, merged: bool
+) -> void:
+	if walls == null or not merged:
+		return
+	for row: int in rigs.size():
+		var rig: UnitRig = rigs[row] as UnitRig
+		if rig != null and rig.silhouette != null and rig.silhouette.stale:
+			rig.silhouette.step(snap, row, walls, rig.visible and rig.lift == 0)
+
+
 ## Copies part `from` to silhouette `sil`, each property only when it differs.
 func _copy(sil: Sprite2D, from: Sprite2D) -> void:
 	if sil.visible != from.visible:

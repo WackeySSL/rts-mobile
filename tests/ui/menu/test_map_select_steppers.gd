@@ -151,12 +151,17 @@ func test_the_arrows_are_48_dp_squares_and_the_value_is_a_target_of_its_own() ->
 		UiScale.clear_override()
 
 
-func test_two_panes_follow_the_measured_room_never_the_orientation() -> void:
+## Plan row 180a: two panes where the measured width holds both and the page is not taller than
+## it is wide; an upright tablet stacks too.
+func test_two_panes_follow_the_measured_room_and_the_pages_shape() -> void:
 	var seen: Dictionary[bool, int] = {false: 0, true: 0}
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(_profile_with_window(size))
 		var label: String = str(size)
-		var two: bool = _screen.column_room_px() >= UiScale.dp(MapSelect.PANES_DP)
+		var page: Vector2 = _screen.page_room_px()
+		var two: bool = (
+			_screen.column_room_px() >= UiScale.dp(MapSelect.PANES_DP) and page.x >= page.y
+		)
 		seen[two] += 1
 		assert_bool(_screen._two).override_failure_message(label).is_equal(two)
 		var picture: Rect2 = _screen._slot.get_global_rect()

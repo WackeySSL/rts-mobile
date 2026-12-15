@@ -217,8 +217,10 @@ func test_the_preview_fits_at_the_six_sizes() -> void:
 			assert_float(rect.end.x).override_failure_message(label).is_less_equal(rows.position.x)
 		else:
 			assert_float(rect.end.y).override_failure_message(label).is_less_equal(rows.position.y)
+		# The cap of the layout: two panes keep PREVIEW_MAX_DP, one column STACKED_MAX_DP (180a).
+		var cap: float = MapSelect.PREVIEW_MAX_DP if _screen._two else MapSelect.STACKED_MAX_DP
 		assert_float(rect.size.y).override_failure_message(label).is_less_equal(
-			UiScale.dp(MapSelect.PREVIEW_MAX_DP) + UiScale.dp(16.0)
+			UiScale.dp(cap) + UiScale.dp(16.0)
 		)
 		assert_int(slot.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 		_close()
