@@ -103,18 +103,16 @@ func test_a_bomb_blasts_and_craters_at_its_landing_and_draws_no_tracer() -> void
 		var ball: Vector2 = _layer.flashes.origin(_fireball_index())  # It rises from the ground.
 		assert_float(ball.x).is_equal_approx(ground.x, 0.01)
 		assert_float(ball.y).is_less(ground.y)
-		var crater: Sprite2D = craters.sprite(slot)
-		assert_bool(crater.visible).override_failure_message(weapon_id).is_true()
-		assert_float(crater.modulate.a).is_equal(1.0)
-		assert_that(crater.position).is_equal(ground)
+		assert_bool(craters.shown(slot)).override_failure_message(weapon_id).is_true()
+		assert_float(craters.alpha_of(slot)).is_equal(1.0)
 		var variant: StringName = &""
 		for id: StringName in CraterRegions.CRATERS:
-			if crater.region_rect == Rect2(CraterRegions.region(id)):
+			if craters.mark_region(slot) == Rect2(CraterRegions.region(id)):
 				variant = id
 		assert_str(String(variant)).override_failure_message(weapon_id).is_not_empty()
-		assert_that(crater.offset).is_equal(-CraterRegions.anchor(variant))
 		var scale: float = CraterRegions.draw_scale(variant, life.bomb_crater_milli)
-		assert_float(crater.scale.x).is_equal_approx(scale, 0.0001)
+		assert_float(_scale_of(craters, slot)).is_equal_approx(scale, 0.0001)
+		assert_float(_ground_of(craters, slot, variant).distance_to(ground)).is_less(0.001)
 		assert_int(_layer.line_count()).override_failure_message(weapon_id).is_equal(0)
 	assert_int(_decals.bomb_craters().count()).is_equal(2)
 	assert_int(_decals.scorches().count()).is_equal(0)  # A bomb lands no IMPACT.
@@ -162,13 +160,12 @@ func test_a_shells_impact_leaves_the_shell_scorch_on_the_ground_point() -> void:
 	var scorches: GroundMarks = _decals.scorches()
 	assert_int(scorches.count()).is_equal(1)
 	assert_int(scorches.slots()).is_equal(48)
-	var scorch: Sprite2D = scorches.sprite(0)
-	assert_bool(scorch.visible).is_true()
-	assert_that(scorch.position).is_equal(IsoProjection.ground_to_px(TARGET.x, TARGET.y))
-	assert_that(scorch.region_rect).is_equal(Rect2(CraterRegions.region(CraterRegions.SCORCH)))
-	assert_that(scorch.offset).is_equal(-CraterRegions.anchor(CraterRegions.SCORCH))
-	assert_float(scorch.scale.x).is_equal_approx(CraterRegions.ART_SCALE, 0.0001)
-	assert_that(scorch.texture).is_same(_decals.crater_texture)
+	var ground: Vector2 = IsoProjection.ground_to_px(TARGET.x, TARGET.y)
+	assert_bool(scorches.shown(0)).is_true()
+	assert_that(scorches.mark_region(0)).is_equal(Rect2(CraterRegions.region(CraterRegions.SCORCH)))
+	assert_float(_scale_of(scorches, 0)).is_equal_approx(CraterRegions.ART_SCALE, 0.0001)
+	assert_float(_ground_of(scorches, 0, CraterRegions.SCORCH).distance_to(ground)).is_less(0.001)
+	assert_that(scorches.texture).is_same(_decals.crater_texture)
 
 
 func test_the_scorches_never_pass_48_and_the_oldest_fade_by_rank() -> void:
@@ -187,17 +184,12 @@ func test_the_scorches_never_pass_48_and_the_oldest_fade_by_rank() -> void:
 		assert_float(scorches.alpha_of(slot)).override_failure_message(note).is_equal_approx(
 			expected, 0.0001
 		)
-		(
-			assert_float(scorches.sprite(slot).modulate.a)
-			. override_failure_message(note)
-			. is_equal_approx(expected, 0.0001)
-		)
 	_deliver(Rig.impact(TARGET, _weapon(&"tank_cannon"), 49))
 	_at(0)
 	assert_int(scorches.count()).is_equal(48)
 	assert_float(scorches.alpha_of(0)).is_equal(1.0)  # The 49th in the oldest's slot.
 	assert_float(scorches.alpha_of(1)).is_equal_approx(1.0 / float(fade + 1), 0.0001)
-	assert_int(scorches.get_child_count()).is_equal(48)  # Pooled: no sprite per scorch.
+	assert_int(scorches.get_child_count()).is_equal(0)  # A flat ring draws itself: no sprite.
 
 
 func test_fast_fire_never_takes_a_slot_whose_mark_is_still_strong() -> void:
@@ -213,7 +205,7 @@ func test_fast_fire_never_takes_a_slot_whose_mark_is_still_strong() -> void:
 			)
 		marks.add(CraterRegions.SCORCH, Vector2.ZERO, 340, now, 48, _layer.life.scorch_fade_marks)
 		marks.follow(now)
-	assert_int(marks.get_child_count()).is_equal(48)
+	assert_int(marks.get_child_count()).is_equal(0)  # Flat: it draws itself, no sprite.
 
 
 func test_a_bomb_crater_takes_its_slot_at_the_landing_not_the_shot() -> void:
@@ -225,22 +217,20 @@ func test_a_bomb_crater_takes_its_slot_at_the_landing_not_the_shot() -> void:
 		_at(life.bomb_fall_ms)
 	assert_int(craters.count()).is_equal(life.bomb_crater_slots)
 	var oldest: int = craters.head()
-	var before: Rect2 = craters.sprite(oldest).region_rect
+	var before: Rect2 = craters.mark_rect(oldest)
 	_later()
 	_deliver(
 		Rig.shot(SHOOTER, TARGET + Vector2i(2000, 0), _weapon(&"drillhead_bombs"), _bomber_id())
 	)
 	_at(life.bomb_fall_ms - 1)  # Falling: the oldest crater is still there, where it was.
-	assert_bool(craters.sprite(oldest).visible).is_true()
-	assert_that(craters.sprite(oldest).position).is_equal(
-		IsoProjection.ground_to_px(TARGET.x, TARGET.y)
-	)
-	assert_that(craters.sprite(oldest).region_rect).is_equal(before)
+	assert_bool(craters.shown(oldest)).is_true()
+	assert_that(craters.mark_rect(oldest)).is_equal(before)
 	_at(life.bomb_fall_ms)  # Landed: the new crater takes the slot.
 	var moved: Vector2i = TARGET + Vector2i(2000, 0)
-	assert_that(craters.sprite(oldest).position).is_equal(
-		IsoProjection.ground_to_px(moved.x, moved.y)
-	)
+	var moved_px: Vector2 = IsoProjection.ground_to_px(moved.x, moved.y)
+	var shift: Vector2 = moved_px - IsoProjection.ground_to_px(TARGET.x, TARGET.y)
+	var now_at: Rect2 = craters.mark_rect(oldest)
+	assert_float(now_at.position.distance_to(before.position + shift)).is_less(0.001)
 
 
 func test_a_pause_holds_a_queued_crater() -> void:
@@ -347,6 +337,31 @@ func test_a_freed_lifted_ring_is_made_again_and_clear_skips_it() -> void:
 	assert_int(_decals.lifted_bomb_craters().count()).is_equal(1)
 
 
+func test_a_flat_ring_is_one_canvas_item_whatever_the_alphas() -> void:
+	# The Compatibility renderer breaks a sprite batch at every change of modulate (P780): the flat
+	# ring draws its marks itself, so 48 scorches at 9 alphas stay one item and one call.
+	for shell: int in 48:
+		_deliver(Rig.impact(TARGET + Vector2i(shell * 10, 0), _weapon(&"tank_cannon"), shell + 1))
+		_at(0)
+	var scorches: GroundMarks = _decals.scorches()
+	assert_int(scorches.get_child_count()).is_equal(0)
+	assert_bool(scorches.y_sort_enabled).is_false()
+	assert_object(scorches.sprite(0)).is_null()
+	var alphas: Dictionary[float, bool] = {}
+	for slot: int in 48:
+		alphas[scorches.alpha_of(slot)] = true
+	assert_int(alphas.size()).is_equal(_layer.life.scorch_fade_marks + 1)
+	var drawn: Array[Rect2] = []
+	for slot: int in 48:
+		if scorches.shown(slot):
+			drawn.append(scorches.mark_rect(slot))
+	assert_int(drawn.size()).is_equal(48)
+	var lifted: Node2D = auto_free(Node2D.new())
+	add_child(lifted)
+	_decals.add_scorch(Vector2.ZERO, 0, _layer.life, 24, lifted)
+	assert_int(_decals.lifted_scorches().get_child_count()).is_equal(48)  # Sorted: sprites.
+
+
 # --- Helpers ---
 
 
@@ -359,6 +374,16 @@ func _deliver(events: PackedInt32Array) -> void:
 func _at(age: int) -> void:
 	_now_ms = age
 	_layer._process(0.0)
+
+
+## The drawn scale of the mark in `slot` of `ring`: its rect over its region.
+func _scale_of(ring: GroundMarks, slot: int) -> float:
+	return ring.mark_rect(slot).size.x / ring.mark_region(slot).size.x
+
+
+## The ground point the mark in `slot` of `ring` stands on: its region `id`'s anchor in its rect.
+func _ground_of(ring: GroundMarks, slot: int, id: StringName) -> Vector2:
+	return ring.mark_rect(slot).position + CraterRegions.anchor(id) * _scale_of(ring, slot)
 
 
 func _clock() -> int:
