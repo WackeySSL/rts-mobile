@@ -40,6 +40,9 @@ Built differently from the draft:
 - "Parked" is read from the snapshot, which has no pad points (the sim's derived `pad_xy` and
   `field_rows` are not copied): a flyer that did not move in the tick and stands over the footprint
   of one of its owner's airfields (as `Air` seats an idle aircraft over its airfield) turns at idle.
+  Only high-air craft park: a low-air drone squad (Hoist Crew) is never seated, so it stays at full.
+- A new rig starts at its target speed, not at 0: a flyer first seen out of the fog, at a load or
+  in a replay is already flying (review lens 1). The spin-up rate still eases every later change.
 - The hubs are the centres of the `rotor` part's `disc` primitives (axis z); the sheet gets one
   `rotor` emitter per hub from them, so a model states each hub once.
 - No `IsoSheetDef.keyed` change: an SVG frame is keyed by its text, and the rotor frames carry no
@@ -131,7 +134,7 @@ too (`AirLayer`). I keep that, so a rotor never stops entirely in normal play.
 |---|---|
 | Airborne (moving, hovering, attacking, carrying) | full, `rotor_full_rev_s` |
 | Parked: its own airfield is set (`air_field`), it is within reach of its pad (`pad_xy`) and it didn't move this tick | idle, `rotor_idle_rev_s` (about a third of full) |
-| Just made (a new rig) | spin-up from 0 over `rotor_spinup_ms` |
+| Just made (a new rig) | starts at its target (built: it may come out of the fog already flying) |
 | Falling (`air_fall_ms`) | spin-down towards 0 over the fall (it autorotates as it drops) |
 
 - The speed eases between targets linearly over `rotor_spinup_ms` and `rotor_spindown_ms`. The
@@ -160,7 +163,7 @@ stays off, as today. If the art lens adds a blur disc that pulses, `reduced` tur
   - the re-run CLI check (`gen_art_cli`) is the same.
 - **`tests/view/test_air_rotors.gd` (new):**
   - the angle at a given match time for a given id is pinned;
-  - spin-up from a new rig, idle on the pad, full when it moves, spin-down in the fall;
+  - a new rig at its target, spin-up, idle on the pad, full when it moves, spin-down in the fall;
   - `reduced` still spins;
   - pause (frozen match time) stops it;
   - the rotor sprites come from the pool and return with the rig;

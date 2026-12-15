@@ -8,8 +8,9 @@ extends RefCounted
 ## a capture or a replay turns them the same way every run:
 ## - full speed (`rotor_full_rev_s`) in the air, idle (`rotor_idle_rev_s`) when parked on an own
 ##   airfield's pad (`parked`), never a full stop while it flies (the hull still hovers there);
-## - a new rig spins up from 0, `rotor_spinup_ms` from 0 to full; a fall spins down towards 0,
-##   `rotor_spindown_ms` from full to 0 (as full to idle when it parks);
+## - a new rig starts at its target speed (a flyer first seen out of the fog or at a load is
+##   already flying); after that the speed eases up per `rotor_spinup_ms` (0 to full) and down per
+##   `rotor_spindown_ms` (full to 0, as full to idle when it parks), and a fall spins down to 0;
 ## - the blur disc under the blades follows the speed: 0 at idle, whole at full speed.
 ## `life.reduced` keeps the spin: it is cheap and a still rotor reads as a broken one.
 
@@ -63,12 +64,18 @@ static func airfields(snap: MatchSnapshot) -> PackedInt32Array:
 	return found
 
 
-## Whether flyer row `row` is parked: it did not move in the tick and its ground point lies over
+## Whether flyer row `row` is parked: it is a high-air craft (low air, the drone squads, is never
+## seated on a pad), it did not move in the tick and its ground point lies over
 ## the footprint of an airfield of its owner (of `fields`), as `Air` seats an idle aircraft on its
 ## pad there. The snapshot has no pad points (the sim's derived lists are not copied), so the
 ## footprint stands in for them. Integers only, no allocation.
 @warning_ignore("integer_division")
 static func parked(snap: MatchSnapshot, row: int, fields: PackedInt32Array) -> bool:
+	var own: int = snap.type_index[row]
+	if own < 0 or own >= snap.type_layer_bit.size():
+		return false
+	if snap.type_layer_bit[own] != World.Layer.AIR:
+		return false
 	var x: int = snap.pos_x[row]
 	var y: int = snap.pos_y[row]
 	if x != snap.prev_pos_x[row] or y != snap.prev_pos_y[row]:

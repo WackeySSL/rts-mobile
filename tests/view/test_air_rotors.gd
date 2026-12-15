@@ -114,6 +114,7 @@ func test_a_flyer_is_parked_only_still_and_over_an_own_airfield() -> void:
 	snap.type_pads = PackedInt32Array([0, 2])
 	snap.type_foot_w = PackedInt32Array([0, 3])
 	snap.type_foot_h = PackedInt32Array([0, 2])
+	snap.type_layer_bit = PackedInt32Array([World.Layer.AIR, World.Layer.GROUND])
 	var fields: PackedInt32Array = RotorSpin.airfields(snap)
 	assert_array(Array(fields)).is_equal([1])
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_true()  # The footprint's corner cell.
@@ -127,6 +128,9 @@ func test_a_flyer_is_parked_only_still_and_over_an_own_airfield() -> void:
 	snap.owner[1] = 2
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # Another player's airfield.
 	snap.owner[1] = 1
+	snap.type_layer_bit[0] = World.Layer.LOW_AIR
+	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # A drone squad: never seated.
+	snap.type_layer_bit[0] = World.Layer.AIR
 	assert_float(RotorSpin.target_of(snap, 0, fields, LIFE)).is_equal(LIFE.rotor_idle_rev_s)
 	snap.pos_x[0] = 20000
 	snap.prev_pos_x[0] = 20000
@@ -153,7 +157,10 @@ func test_each_rotor_craft_has_a_squashed_rotor_per_hub_on_the_hulls_page() -> v
 				assert_object(sprite.texture).is_same(page_two)
 				assert_object(sprite.material).is_null()
 				assert_int(SortedTextures.resolved_z(sprite)).is_equal(AirLayer.Z_AIR)
-			assert_float(rig.blurs[k].modulate.a).is_equal(0.0)  # Still: no blur yet.
+			# A new rig starts at its target speed, and the blur follows it.
+			assert_float(rig.blurs[k].modulate.a).is_equal(
+				RotorSpin.blur_alpha(rig.spin_rev_s, LIFE)
+			)
 	assert_int(seen).is_equal(3)
 
 
@@ -161,7 +168,7 @@ func test_the_blades_turn_on_match_time_and_stop_when_it_is_frozen() -> void:
 	_layer._process(0.0)
 	var snap: MatchSnapshot = _runner.snapshot
 	var rig: AirLayer.Rig = _rigs()[0]
-	rig.spin_ms = -1.0  # As a new rig: still, and its first turn at 1000 ms.
+	rig.spin_ms = 1000.0  # Still, and its last turn at 1000 ms.
 	rig.spin_rev_s = 0.0
 	_layer._place(snap, 1000.0, 0.0)
 	var first: float = rig.blades[0].rotation
@@ -177,6 +184,17 @@ func test_the_blades_turn_on_match_time_and_stop_when_it_is_frozen() -> void:
 	assert_float(rig.blurs[0].modulate.a).is_equal(1.0)
 
 
+func test_a_new_rig_starts_at_its_target_speed() -> void:
+	# A flyer first seen out of the fog, or at a load, is already flying: no spin-up from 0.
+	_layer._process(0.0)
+	var rig: AirLayer.Rig = _rigs()[0]
+	rig.spin_ms = -1.0
+	rig.spin_rev_s = 0.0
+	_layer._place(_runner.snapshot, 500.0, 0.0)
+	assert_float(rig.spin_rev_s).is_equal(LIFE.rotor_full_rev_s)
+	assert_float(rig.blurs[0].modulate.a).is_equal(1.0)
+
+
 func test_reduced_effects_keep_the_spin() -> void:
 	var reduced: LifeSettings = LIFE.duplicate()
 	reduced.reduced = true
@@ -185,7 +203,7 @@ func test_reduced_effects_keep_the_spin() -> void:
 	var rig: AirLayer.Rig = _rigs()[0]
 	_layer._place(_runner.snapshot, 0.0, 0.0)
 	var first: float = rig.blades[0].rotation
-	_layer._place(_runner.snapshot, 800.0, 0.016)
+	_layer._place(_runner.snapshot, 700.0, 0.016)  # 1.75 turns at full speed: not a whole one.
 	assert_float(rig.blades[0].rotation).is_not_equal(first)
 
 

@@ -517,6 +517,8 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 ## Eases the rig's rotor speed towards `target` (rev/s) over the match time since its last turn,
 ## turns the blades by it and sets the blur disc's opacity: one rotation and one alpha per hub.
 func _spin(rig: Rig, target: float, now_ms: float) -> void:
+	if rig.spin_ms < 0.0:  # A new rig starts at its target: it may already be flying.
+		rig.spin_rev_s = target
 	var elapsed: float = LifeClock.age_ms(now_ms, rig.spin_ms) if rig.spin_ms >= 0.0 else 0.0
 	rig.spin_ms = now_ms
 	var speed: float = RotorSpin.eased(rig.spin_rev_s, target, elapsed, life)
