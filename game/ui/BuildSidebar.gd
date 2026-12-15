@@ -117,6 +117,7 @@ var _tabs: Array[Button] = []
 var _tab_icons: Array[TextureRect] = []
 var _tab_names: Array[Label] = []
 var _pull_plate: PanelContainer = PanelContainer.new()  ## Sideways: the close handle's plate.
+var _hint: ScrollHint = ScrollHint.new()  ## The card list's scroll pill (row 220).
 var _items: ScrollContainer = ScrollContainer.new()
 var _items_fit: DpMinSize = DpMinSize.new()  ## The least height of `_items`: a sliver of a row.
 var _makers: PackedInt32Array = PackedInt32Array()  ## The type that produces each tab, else -1.
@@ -183,6 +184,8 @@ func _ready() -> void:
 	_grid_room.add_child(_grid)
 	_stack.add_child(_items)
 	select_tab(tab)
+	_hint.scroll = _items  # The card list scrolls with no bar of its own (row 220).
+	add_child(_hint)
 	_apply_dp()  # Sets the zone before the strike row reads it.
 	get_viewport().size_changed.connect(_apply_dp)
 	feed.state.changed.connect(_on_hud_changed)
@@ -818,6 +821,7 @@ func _input_settings() -> InputSettings:
 func _apply_dp() -> void:
 	_measure()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
+	_hint.inset_px = (UiScale.dp(PAD_DP) - UiScale.dp(ScrollHint.WIDTH_DP)) * 0.5  # In the pad.
 	_stack.add_theme_constant_override("separation", gap)
 	_tab_row.add_theme_constant_override("separation", roundi(UiScale.dp(TAB_GAP_DP)))
 	_grid.add_theme_constant_override("h_separation", gap)
@@ -851,6 +855,7 @@ func _apply_dp() -> void:
 	_grid_room.add_theme_constant_override(
 		"margin_bottom", pad + roundi(_edge) + panel_foot if _portrait else 0
 	)
+	_hint.slack_px = _grid_room.get_theme_constant(&"margin_bottom")  # Foot room hides nothing.
 	_show_tab()
 	_place(true)
 	if is_open():
@@ -970,6 +975,7 @@ func _notification(what: int) -> void:
 				_grab,
 				_grid,
 				_grid_room,
+				_hint,
 				_items,
 				_items_fit,
 				_pad,
