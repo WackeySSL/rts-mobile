@@ -10,12 +10,14 @@ const QUIT_TITLE: StringName = &"MENU_QUIT_TITLE"
 const QUIT_DETAIL: StringName = &"MENU_QUIT_DETAIL"
 const QUIT_YES: StringName = &"MENU_QUIT_YES"
 const QUIT_NO: StringName = &"MENU_QUIT_NO"
+const BACK_TO: StringName = &"MENU_BACK_TO"  ## The back link's accessible name (P897).
 
 const ENGLISH: Dictionary[StringName, String] = {
 	QUIT_TITLE: "QUIT TREADLINE?",
 	QUIT_DETAIL: "Your progress is saved.",
 	QUIT_YES: "QUIT",
 	QUIT_NO: "STAY",
+	BACK_TO: "Back to %s",
 }
 
 static var _registered: bool = false

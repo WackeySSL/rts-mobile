@@ -90,9 +90,10 @@ func test_the_pause_frame_scrolls_on_its_own_and_again_after_settings_closes() -
 		_close_main()
 
 
-## The case a phone hits: upright, the pause page lies a little lower than the Settings page, so a
+## The case a phone hits: upright, the pause page reaches a little past the Settings page, so a
 ## finger that starts in that strip is outside the Settings scroll and inside the pause scroll. It
-## must not move the pause page behind the overlay (it is seen after Back).
+## must not move the pause page behind the overlay (it is seen after Back). Since P897 the strip
+## lies above the Settings page (its back link bar) when none is left below it.
 func test_a_drag_in_the_strip_below_the_settings_page_leaves_the_pause_page_alone() -> void:
 	_real_settings = true
 	var tried: int = 0
@@ -103,12 +104,11 @@ func test_a_drag_in_the_strip_below_the_settings_page_leaves_the_pause_page_alon
 		var top_rect: Rect2 = _overlay_scroll().get_global_rect()
 		var under_rect: Rect2 = under.get_global_rect()
 		var strip: float = under_rect.end.y - top_rect.end.y
-		if (
-			strip < STRIP_MIN_PX
-			or not under_rect.has_point(
-				Vector2(under_rect.get_center().x, top_rect.end.y + strip / 2.0)
-			)
-		):
+		var finger: Vector2 = Vector2(under_rect.get_center().x, top_rect.end.y + strip / 2.0)
+		if strip < STRIP_MIN_PX:
+			strip = top_rect.position.y - under_rect.position.y
+			finger.y = under_rect.position.y + strip / 2.0
+		if strip < STRIP_MIN_PX or not under_rect.has_point(finger) or top_rect.has_point(finger):
 			_close_main()
 			continue
 		var bar: VScrollBar = under.get_v_scroll_bar()
@@ -120,7 +120,7 @@ func test_a_drag_in_the_strip_below_the_settings_page_leaves_the_pause_page_alon
 		tried += 1
 		await await_idle_frame()
 		assert_int(under.scroll_vertical).override_failure_message(str(size)).is_equal(parked)
-		await _swipe(Vector2(under_rect.get_center().x, top_rect.end.y + strip / 2.0))
+		await _swipe(finger)
 		await _close_settings()
 		assert_int(under.scroll_vertical).override_failure_message(str(size)).is_equal(parked)
 		_close_main()

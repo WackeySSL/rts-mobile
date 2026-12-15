@@ -5,7 +5,7 @@ extends MenuScreen
 ## the values (they wrap); the value is a target too: a tap opens a `SkirmishPicker` level (NS13b).
 ## A map or level above the player's rank (ADR 0045, read through `Progression`) can be stepped to
 ## but not started: its value shows dim with a lock and "RANK n", the picture is dimmed and START is
-## off. The one filled button is START BATTLE, in the footer beside the back link: it builds a
+## off. The one filled button is START BATTLE, in the footer bar (P897): it builds a
 ## `MatchSetup` and awaits `MenuFlow.start_match`; a second tap while it runs does nothing, and a
 ## refused start (ERR_BUSY or another error) is reported with `push_warning` and leaves the button
 ## live. The computer plays the other side. Where the measured width holds two panes (`PANES_DP`,
@@ -142,7 +142,7 @@ func _ready() -> void:
 	_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_left)
 	_body.add_child(_right)
-	_title = _label(_left, tr(MapSelectText.TITLE), &"CapsTitle")
+	_title = share_top_row(_label(_left, tr(MapSelectText.TITLE), &"CapsTitle")) as Label
 	_build_preview(_left)
 	_build_code_row(_left)
 	_summary = _label(_left, "", &"MenuLockNote")
@@ -169,7 +169,7 @@ func _ready() -> void:
 	_start.pressed.connect(_on_start)
 	use_footer()  # The back link: the web has no back event (P672a).
 	hint_label.visible = false  # START takes the bar's free width.
-	back_link.get_parent().add_child(_start)
+	footer_row.add_child(_start)
 	_apply()
 	_progression_defaults()
 	_progression.xp_changed.connect(_refresh)
@@ -511,7 +511,7 @@ func _fit() -> void:
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
 	var lines: float = _summary_px(_summary.text, wide)
 	_summary.custom_minimum_size.y = lines
-	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
+	var others: float = column_px(_title) + lines + gap  # P897: the title's row and its gap.
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size
@@ -519,6 +519,9 @@ func _fit() -> void:
 	var key: Vector3 = Vector3(room.x, room.y, 1.0 if _two else 0.0)
 	if key != _way_for:
 		_way_for = key
+		_tight = false  # P897: START's footer bar can change the room after `_apply`; so the
+		for box: BoxContainer in [_left, _right, _rows]:  # columns are measured at the page's gaps.
+			box.add_theme_constant_override("separation", roundi(gap))
 		_give_way(wide, frame.y, _right_without_offer(), gap)
 	var right: float = _right_without_offer()
 	var right_gap: float = _right.get_theme_constant("separation")
@@ -567,14 +570,19 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 		right += _new_map_row.get_combined_minimum_size().y + gap
 	var tight: float = UiScale.dp(TIGHT_GAP_DP)
 	var steps: float = maxf(_rows.get_child_count() - 1.0, 0.0)  # The gaps between the rows.
-	var column_px: float = 0.0
+	var column_high: float = 0.0
 	if not _two:
-		column_px = _title.get_combined_minimum_size().y + _worst_summary_px(wide)
-		column_px += _code_row.get_combined_minimum_size().y + 3.0 * gap + frame_px + gap
-	var roomy: bool = _offer_fits(column_px, right, gap)
-	var kept: bool = not roomy and _offer_fits(column_px, right - steps * (gap - tight), tight)
+		column_high = column_px(_title) + _worst_summary_px(wide)  # P897: the title's row and gap.
+		column_high += _code_row.get_combined_minimum_size().y + 2.0 * gap + frame_px + gap
+	var roomy: bool = _offer_fits(column_high, right, gap)
+	var kept: bool = not roomy and _offer_fits(column_high, right - steps * (gap - tight), tight)
 	offer.no_room = not roomy and not kept
-	_tight = kept or (offer.no_room and not _fits(column_px, right, 0.0))
+	_tight = kept or (offer.no_room and not _fits(column_high, right, 0.0))
+	if _two and _left_px(wide, frame_px) + 3.0 * gap > page_room_px().y + 0.5:
+		# P897: the back link makes the title's row 48 dp; where the left pane is too tall even at
+		# its least picture (web_phone_small sideways), its own gaps close too.
+		_left.add_theme_constant_override("separation", roundi(tight))
+		_fit_later()
 	if _tight:
 		var px: int = roundi(tight)
 		_rows.add_theme_constant_override("separation", px)
@@ -582,19 +590,27 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 		_fit_later()  # The picture takes the room the gaps gave back.
 
 
+## The left pane without its three gaps, in the worst case: the title's row (with the back link),
+## the picture at its least in its frame, the code line and the longest summary.
+func _left_px(wide: float, frame_px: float) -> float:
+	var head: float = column_px(_title) - float(column.get_theme_constant(&"separation"))
+	var code: float = _code_row.get_combined_minimum_size().y
+	return head + frame_px + UiScale.dp(PREVIEW_MIN_DP) + code + _worst_summary_px(wide)
+
+
 ## Whether the offer fits under a right column of `right` px whose gaps are `right_gap` px: the
-## right pane against the room (two panes), or `column_px` (the rest of the one column, without
+## right pane against the room (two panes), or `column_high` (the rest of the one column, without
 ## the picture) with it and the picture at its least.
-func _offer_fits(column_px: float, right: float, right_gap: float) -> bool:
-	return _fits(column_px, right, offer.held_px() + right_gap)
+func _offer_fits(column_high: float, right: float, right_gap: float) -> bool:
+	return _fits(column_high, right, offer.held_px() + right_gap)
 
 
 ## Whether a right column of `right` px with `more` px under it fits: the right pane against the
-## room (two panes), or with `column_px` and the picture at its least (one column).
-func _fits(column_px: float, right: float, more: float) -> bool:
+## room (two panes), or with `column_high` and the picture at its least (one column).
+func _fits(column_high: float, right: float, more: float) -> bool:
 	var need: float = right + more
 	if not _two:
-		need += column_px + UiScale.dp(PREVIEW_MIN_DP)
+		need += column_high + UiScale.dp(PREVIEW_MIN_DP)
 	return need <= page_room_px().y + 0.5
 
 
