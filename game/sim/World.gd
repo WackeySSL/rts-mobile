@@ -679,6 +679,15 @@ var repair_rows: PackedInt32Array = PackedInt32Array()  # Role, no pads (ADR 003
 ## the key of its repair turn, so each seat's repairers act on the same ticks whatever the other
 ## seats' rows are.
 var repair_rank: PackedInt32Array = PackedInt32Array()
+## The airfields (P893f): the ascending rows of a type with a footprint and pads, whatever their
+## state, rebuilt with the other lists. `pad_at[row]` is the index in `pad_xy` of row's first pad
+## point (-1: not in `field_rows`); `pad_xy` holds each listed row's pad centres in milli, x then y
+## per pad (`Air.pad_point`, cached: a building never moves and its facing follows its position).
+var field_rows: PackedInt32Array = PackedInt32Array()
+var pad_at: PackedInt32Array = PackedInt32Array()
+var pad_xy: PackedInt32Array = PackedInt32Array()
+## `Air.run`'s scratch: per entry of `air_rows`, the airfield row its first pass found (-1: none).
+var air_field: PackedInt32Array = PackedInt32Array()
 ## The researched upgrades' modifiers (`Upgrades.rebuild`): damage percents per player and weapon
 ## (`mod_dealt`) or type (`mod_taken`), and extra ammo per player and type (`mod_ammo`).
 var mod_dealt: PackedInt32Array = PackedInt32Array()
