@@ -1106,7 +1106,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e137"), SubResource("e138"),
 script = ExtResource("3_ent")
 id = &"menus-back"
 title = "Back"
-body = "Tap the back link at the bottom left of a menu page, or press the phone's Back button, to close it and return to the one before."
+body = "Tap the back link at the top left of a menu page (the amber arrow with the name of the page it returns to; on a small screen sometimes the arrow alone), or press the phone's Back button, to close it and return to the one before."
 
 [sub_resource type="Resource" id="e142"]
 script = ExtResource("3_ent")
@@ -1118,19 +1118,19 @@ body = "Press Back on the main menu and the game asks if you want to quit. Stay,
 script = ExtResource("3_ent")
 id = &"menus-main"
 title = "The main menu"
-body = "The main menu is three big numbered buttons, each with its arrow: Continue, when a game can be resumed, then Play and More. The numbers count the buttons shown, and the first is amber. Held sideways they stand in a second pane beside the title; held upright they stand under it. Your rank is under More. Nothing on the main menu scrolls."
+body = "The main menu is big numbered buttons, each with its arrow: Continue, when a game can be resumed, then Play, More and Settings. The numbers count the buttons shown, and the first is amber. Held sideways they stand in a second pane beside the title; held upright they stand under it. Your rank is under More. Nothing on the main menu scrolls."
 
 [sub_resource type="Resource" id="e_play"]
 script = ExtResource("3_ent")
 id = &"menus-play"
 title = "Play"
-body = "Play on the main menu opens a list of three big buttons, each with a line saying what it is: Missions, with how many missions you have done and shown only while a chapter has a mission; Skirmish, you against the computer; and Tutorial, with the number of lessons. Tap one to open it. The back link at the bottom left, or the phone's Back button, returns to the main menu."
+body = "Play on the main menu opens a list of three big buttons, each with a line saying what it is: Missions, with how many missions you have done and shown only while a chapter has a mission; Skirmish, you against the computer; and Tutorial, with the number of lessons. Tap one to open it. The amber back link at the top left, or the phone's Back button, returns to the main menu."
 
 [sub_resource type="Resource" id="e_more"]
 script = ExtResource("3_ent")
 id = &"menus-more"
 title = "More"
-body = "More on the main menu opens a list of four big buttons: Rank, with your title; How to play; Settings; and Credits and licences. Tap one to open it. The back link at the bottom left, or the phone's Back button, returns to the main menu."
+body = "More on the main menu opens a list of three big buttons: Rank, with your title; How to play; and Credits and licences. Tap one to open it. The amber back link at the top left, or the phone's Back button, returns to the main menu."
 
 [sub_resource type="Resource" id="e154"]
 script = ExtResource("3_ent")
@@ -1148,7 +1148,7 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is the kind of landscape, and every skirmish is a new map of it: Open Plains, open ground with scattered woods; from rank 2, River Valley, a river crossed by bridges and fords; and from rank 4, High Ground, plateaus reached by ramps, with cliffs between. At the top of the MAP list you pick the size, SMALL, MEDIUM or LARGE; the tiles then show the maps at that size. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the map you will play shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another landscape, size or side. Under it stand the map's code and a line that names your side, the landscape, the size and the level. NEW MAP is the amber-outlined plate right under the MAP row. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot beside the back link: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The back link at the bottom left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
+body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is the kind of landscape, and every skirmish is a new map of it: Open Plains, open ground with scattered woods; from rank 2, River Valley, a river crossed by bridges and fords; and from rank 4, High Ground, plateaus reached by ramps, with cliffs between. At the top of the MAP list you pick the size, SMALL, MEDIUM or LARGE; the tiles then show the maps at that size. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the map you will play shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another landscape, size or side. Under it stand the map's code and a line that names your side, the landscape, the size and the level. NEW MAP is the amber-outlined plate right under the MAP row. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The amber back link at the top left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
 
 [sub_resource type="Resource" id="e_new_map"]
 script = ExtResource("3_ent")
@@ -1166,13 +1166,13 @@ body = "The code under the map's picture, such as C56-0000-16JDN, names the map 
 script = ExtResource("3_ent")
 id = &"menus-how-to-play"
 title = "How to play"
-body = "Tap How to play under More to see four groups: Controls, Battle, Base and Match & menus. Tap a group to see its sections, then tap a section to read it a page at a time. Turn the pages with the arrows at the foot; the section's name stays at the top. Tap the back link at the foot, or the phone's Back button, to go up one level."
+body = "Tap How to play under More to see four groups: Controls, Battle, Base and Match & menus. Tap a group to see its sections, then tap a section to read it a page at a time. Turn the pages with the arrows at the foot; the section's name stays at the top. Tap the amber back link at the top left, or the phone's Back button, to go up one level."
 
 [sub_resource type="Resource" id="e147"]
 script = ExtResource("3_ent")
 id = &"menus-settings"
 title = "Settings"
-body = "Open Settings under More. Four tabs sit under the title: Sound, Voices, Game and Account; tap one to open it. Sound sets Sound and Music from 0 to 10 and opens Battle music. Voices sets Voices and Commander from 0 to 10 and switches Commander voice ON or OFF; OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Game switches Vibration and Reduced effects ON or OFF and holds Replay tutorial; Reduced effects takes hold at the next match. Account holds Remove ads, Restore purchases and Privacy options, and is not there when it would be empty or when Settings is opened from the pause menu. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. How to play and Credits & licences are under More. Tap the back link at the bottom left to return. Your choices are kept on the phone."
+body = "Open Settings on the main menu. Four tabs sit under the title: Sound, Voices, Game and Account; tap one to open it. Sound sets Sound and Music from 0 to 10 and opens Battle music. Voices sets Voices and Commander from 0 to 10 and switches Commander voice ON or OFF; OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Game switches Vibration and Reduced effects ON or OFF and holds Replay tutorial; Reduced effects takes hold at the next match. Account holds Remove ads, Restore purchases and Privacy options, and is not there when it would be empty or when Settings is opened from the pause menu. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. How to play and Credits & licences are under More. Tap the amber back link at the top left to return. Your choices are kept on the phone."
 
 [sub_resource type="Resource" id="e155"]
 script = ExtResource("3_ent")
@@ -1190,7 +1190,7 @@ body = "When you tap START on Skirmish, or start a lesson, a still card covers t
 script = ExtResource("3_ent")
 id = &"menus-licences"
 title = "Credits and licences"
-body = "Open Credits & Licences in More. The Credits tab lists the game's own art and audio and the credits for other people's work. The Licences tab lists what the game is built on, such as the engine and fonts, a page at a time. Tap one to read its full text, and drag it with one finger to scroll; the bar at its edge shows where you are. Tap the link at the foot, or the phone's Back button, to return to the tab."
+body = "Open Credits & Licences in More. The Credits tab lists the game's own art and audio and the credits for other people's work. The Licences tab lists what the game is built on, such as the engine and fonts, a page at a time. Tap one to read its full text, and drag it with one finger to scroll; the bar at its edge shows where you are. Tap the amber back link at the top left, or the phone's Back button, to return to the tab."
 
 [sub_resource type="Resource" id="e151"]
 script = ExtResource("3_ent")
@@ -1228,7 +1228,7 @@ body = "When you finish the last card, tap Skip lesson on the first card, or tap
 script = ExtResource("3_ent")
 id = &"menus-page-turn"
 title = "Turning the page"
-body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, right of the back link, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
+body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
 
 [sub_resource type="Resource" id="e153"]
 script = ExtResource("3_ent")
@@ -1278,7 +1278,7 @@ body = "Missions is under Play. The Missions screen has two tabs, IRONWARD and F
 script = ExtResource("3_ent")
 id = &"missions-briefing"
 title = "The briefing"
-body = "The briefing has two tabs. Map & goals shows a map: a pin marked YOU where you start and one marked ENEMY where the enemy starts, a numbered marker on each place an objective sends you to, and a dashed line from YOU to marker 1. Beside it stand the mission's title, its story line and the objectives, the main ones first, then the conditions, then the bonus ones marked BONUS; an objective with a place on the map has the same number in front of it. Briefing shows your side and the enemy's, your best stars and time once you have won the mission, your commander's name and the briefing, then the chapter's story. Where the briefing is longer than the screen, the arrows at the foot turn its pages. START MISSION at the bottom starts the mission; the back link at the bottom left returns to the list. It works the same in portrait and in landscape and shows no ad"
+body = "The briefing has two tabs. Map & goals shows a map: a pin marked YOU where you start and one marked ENEMY where the enemy starts, a numbered marker on each place an objective sends you to, and a dashed line from YOU to marker 1. Beside it stand the mission's title, its story line and the objectives, the main ones first, then the conditions, then the bonus ones marked BONUS; an objective with a place on the map has the same number in front of it. Briefing shows your side and the enemy's, your best stars and time once you have won the mission, your commander's name and the briefing, then the chapter's story. Where the briefing is longer than the screen, the arrows at the foot turn its pages. START MISSION at the bottom starts the mission; the amber back link at the top left returns to the list. It works the same in portrait and in landscape and shows no ad"
 
 [sub_resource type="Resource" id="e159"]
 script = ExtResource("3_ent")

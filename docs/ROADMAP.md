@@ -151,6 +151,18 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   falls back to today's SVG diamond), and a lip rises only over cells no unit can enter. At most
   9 tile writes per changed cell and none per frame, at most 19 draw calls in an ordinary moment,
   and the same-scene ground bands are green. Michael's look check in P659
+- [x] Realistic fire, smoke, explosions and craters (ADR 0059, accepted 2026-11-29;
+  `docs/plans/2026-11-29-realistic-fx.md`, rows P750-P781), Michael's look check per row
+  - Done 2026-12-15 (P780 closed by Michael; P781 #1206 close-out): draw calls on Mesa p95 12 / 14 /
+    14 (units / bases / air arenas, effects full; 11 / 13 / 13 reduced) against the limit of at
+    most 20 / 21 / 27 (#1204; CI's draw-calls report, #1205). CI's FX budget report (main
+    68f38d63e, run 49525002958): the FX page 2048 x 528, 4,325,376 bytes RGBA8 (at most
+    2048 x 1024); the flipbooks 4 strips, 2,359,296 bytes raw (budget 3.4 MiB); the web build
+    index.wasm 39,514,754 and index.pck 44,240,336 bytes. The phone cards on 2026-12-15 (Pixel 9a,
+    ai_4b), effects full and reduced: 59.97 / 60.02 fps, draw calls p95 34; effects change no p95
+    (view 12.06 / 12.10 ms); one 55 ms frame at tick 434 with full effects. The work_tick gate's
+    overshoot (5.67-5.86 ms against 5.60, the same with and without effects) is a separate perf
+    row, not FX
 - [ ] Natural landscape with playable high ground and a skirmish map generator (ADR 0055, accepted
   2026-11-28; `docs/plans/2026-11-28-highland-landscape.md`, rows P680-P699): two heights with cliffs and
   ramps, woods, abandoned houses, bridges and fords; every skirmish map generated from a map seed

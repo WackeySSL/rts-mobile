@@ -33,6 +33,7 @@ func _answers(view: PlayerView, row: int) -> Array[int]:
 		pos.y,
 		view.row_hp(row),
 		view.row_order(row),
+		view.row_target(row),
 		view._row_harvest_mode(row),
 		view.row_home(row),
 	]
@@ -40,7 +41,7 @@ func _answers(view: PlayerView, row: int) -> Array[int]:
 
 func _missing_answers() -> Array[int]:
 	var answers: Array[int] = []
-	answers.resize(9)
+	answers.resize(10)
 	answers.fill(MISSING)
 	return answers
 
@@ -195,23 +196,29 @@ func test_the_own_columns_are_answered_for_own_rows_only() -> void:
 	world.order[mine] = World.Order.ATTACK_MOVE
 	world.harvest_mode[mine] = World.HarvestMode.RETURN
 	world.home[mine] = 41
+	world.target[mine] = ViewWorlds.NEAR_FOE
 	world.order[theirs] = World.Order.MOVE
 	world.harvest_mode[theirs] = World.HarvestMode.MINE
 	world.home[theirs] = 42
+	world.target[theirs] = ViewWorlds.HQ_1
 	var first: PlayerView = PlayerView.of(world, 1)
 	assert_int(first.row_order(mine)).is_equal(PlayerView.Order.ATTACK_MOVE)
 	assert_int(first._row_harvest_mode(mine)).is_equal(PlayerView.HarvestMode.RETURN)
 	assert_int(first.row_home(mine)).is_equal(41)
+	assert_int(first.row_target(mine)).is_equal(ViewWorlds.NEAR_FOE)
 	# Player 1 sees the enemy harvester, but only its public columns.
 	assert_int(first.row_id(theirs)).is_equal(ViewWorlds.NEAR_HARVESTER)
 	assert_int(first.row_order(theirs)).is_equal(MISSING)
 	assert_int(first._row_harvest_mode(theirs)).is_equal(MISSING)
 	assert_int(first.row_home(theirs)).is_equal(MISSING)
+	assert_int(first.row_target(theirs)).is_equal(MISSING)
 	var second: PlayerView = PlayerView.of(world, 2)
 	assert_int(second.row_order(theirs)).is_equal(PlayerView.Order.MOVE)
 	assert_int(second._row_harvest_mode(theirs)).is_equal(PlayerView.HarvestMode.MINE)
 	assert_int(second.row_home(theirs)).is_equal(42)
+	assert_int(second.row_target(theirs)).is_equal(ViewWorlds.HQ_1)
 	assert_int(second.row_order(mine)).is_equal(MISSING)
+	assert_int(second.row_target(mine)).is_equal(MISSING)
 
 
 func test_a_row_index_outside_the_table_answers_missing() -> void:

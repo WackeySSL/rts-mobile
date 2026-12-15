@@ -88,6 +88,11 @@ var search_sector: int = NONE
 var search_spent: int = 0
 var search_last: int = NONE
 var search_skipped: PackedInt32Array = PackedInt32Array()
+## With `search_explored_percent` above 0: per sector 1 once that share of its cells was found
+## explored (explored cells never turn back, so a sector is counted until it is done, then never
+## again), and the cell the wave now walks to inside `search_sector` (NONE: none yet).
+var search_done: PackedInt32Array = PackedInt32Array()
+var search_goal: int = NONE
 ## The last stand (plan row P866, ADR 0063 section 11): the enemy deployer (HQ vehicle) last seen,
 ## nearest the own Headquarters, by id and tile (NONE: none, or the spot was looked at and it was
 ## gone), and the tick it was last seen (NONE: never; it stays set once a deployer was seen, so the
@@ -182,6 +187,9 @@ var relief: ReliefFacts = null
 ## staging) and the plateau it has gathered for and climbs (NONE: none). Both NONE at a launch.
 var wave_stage: int = NONE
 var wave_climbed: int = NONE
+## The tick the staged wave's first unit came within `AiAssembly.reach_tiles` of the foot (NONE:
+## none yet, or not staging), from which the climb's timeout counts (`AiAssembly.climbs`).
+var stage_arrived: int = NONE
 ## The wave's assembly (`AiAssembly`, AI2a): the point it is sent to first (tiles), the launch
 ## tick (NONE: not assembling) and the tick its first unit came within the reach of the point (NONE:
 ## none yet), from which the timeout counts.
@@ -204,6 +212,8 @@ var watch_y: PackedInt32Array = PackedInt32Array()
 var watch_value: PackedInt32Array = PackedInt32Array()
 ## The building the wave's siege attacks (`AiSiege`, AI2b; NONE: none).
 var siege_target: int = NONE
+## The tick the siege last sent its close-out finish (`AiSiege`, M1; NONE: not for this target).
+var siege_finish_tick: int = NONE
 ## Per ramp of `relief`, the tick the scout was last sent to its top (NONE: never), sized on first
 ## use (`AiIntel`).
 var top_picked: PackedInt32Array = PackedInt32Array()
@@ -235,6 +245,7 @@ static func create(def: OpponentDef) -> AiMemory:
 	memory.scout_picked.resize(memory.sectors_max)
 	memory.scout_picked.fill(NONE)
 	memory.search_skipped.resize(memory.sectors_max)
+	memory.search_done.resize(memory.sectors_max)
 	memory.search_swept.resize(memory.sectors_max)
 	return memory
 

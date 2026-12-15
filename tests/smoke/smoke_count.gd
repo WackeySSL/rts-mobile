@@ -685,6 +685,7 @@ func _count_full_keys(world: World) -> void:
 
 
 ## Whether ground row `row` stands in a region of its class of fewer than `POCKET_TILES` tiles.
+@warning_ignore("integer_division")
 func _in_pocket(world: World, row: int) -> bool:
 	var move_class: int = world.type_move_class[world.type_index[row]]
 	if move_class < 0 or move_class >= World.GROUND_CLASSES:
@@ -748,6 +749,7 @@ static func _sides(cell: int, cols: int, cells: int) -> PackedInt32Array:
 
 
 ## Whether another slot with rows has a goal of the same move class within `FLOW_NEAR_TILES`.
+@warning_ignore("integer_division")
 func _has_near_key(flow: FlowCache, slot: int) -> bool:
 	var cols: int = maxi(flow.cols, 1)
 	var x: int = flow.key_goal[slot] % cols

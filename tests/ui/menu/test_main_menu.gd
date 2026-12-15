@@ -88,7 +88,7 @@ func test_everything_fits_inside_the_safe_area_with_48_dp_targets_at_the_six_siz
 			. override_failure_message(label)
 			. is_less_equal(_main.scroll.size.y + TOLERANCE_PX)
 		)
-		assert_int(_main.items().size()).override_failure_message(label).is_equal(3)
+		assert_int(_main.items().size()).override_failure_message(label).is_equal(4)
 		for button: Button in _main.items():
 			(
 				assert_float(button.get_global_rect().size.y)
@@ -277,16 +277,18 @@ func test_two_panes_start_the_items_level_with_the_tagline_and_one_pane_does_not
 		UiScale.clear_override()
 
 
-func test_the_items_are_continue_play_more_and_continue_shows_only_with_a_resume_file() -> void:
+func test_the_items_are_continue_play_more_settings_and_continue_shows_only_with_a_file() -> void:
 	_resume[0] = true
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]), false)
-	assert_array(_words()).is_equal(["CONTINUE", "PLAY", "MORE"])
-	assert_array(_numbers()).is_equal(["01", "02", "03"])
+	assert_array(_words()).is_equal(["CONTINUE", "PLAY", "MORE", "SETTINGS"])
+	assert_array(_numbers()).is_equal(["01", "02", "03", "04"])
 	assert_str(_main.items()[0].theme_type_variation).is_equal("MenuRowOn")
 	_resume[0] = false
 	_main._refresh()
-	assert_array(_words()).is_equal(["PLAY", "MORE"])
-	assert_array(_numbers()).is_equal(["01", "02"])
+	assert_array(_words()).is_equal(["PLAY", "MORE", "SETTINGS"])
+	assert_array(_numbers()).is_equal(["01", "02", "03"])
+	assert_str(_main._settings.route).is_equal(MenuRoutes.SETTINGS)
+	assert_str(_main._settings.theme_type_variation).is_equal("MenuRow")  # Same row style.
 	assert_str(_main._play.theme_type_variation).is_equal("MenuRowOn")
 	assert_array(_all_of(_main.column, ProgressBar)).is_empty()  # No XP bar on the front page.
 

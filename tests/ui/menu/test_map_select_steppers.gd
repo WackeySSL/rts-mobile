@@ -106,16 +106,22 @@ func test_a_value_not_in_the_list_steps_onto_an_end() -> void:
 	assert_str(String(_screen.map_id)).is_equal(String(ids[ids.size() - 1]))
 
 
-func test_start_is_the_one_filled_button_in_the_footer_right_of_the_back_link() -> void:
+func test_start_is_the_one_filled_button_in_the_footer_under_the_back_link() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		await _open(_profile_with_window(size))
 		var label: String = str(size)
 		var start: Button = _screen._start
-		assert_str(_screen.back_link.text).is_equal("‹ PLAY")
-		assert_object(start.get_parent()).is_same(_screen.back_link.get_parent())
+		assert_str(_screen.back_link.accessibility_name).is_equal("Back to PLAY")
+		(
+			assert_bool(_screen.back_link.text in ["PLAY", ""])
+			. override_failure_message(label)
+			. is_true()
+		)
+		assert_object(start.get_parent()).is_same(_screen.footer_row)
 		assert_bool(_screen.footer.get_global_rect().encloses(start.get_global_rect())).is_true()
-		assert_float(start.get_global_rect().position.x).override_failure_message(label).is_greater(
-			_screen.back_link.get_global_rect().end.x - TOLERANCE_PX
+		# P897: the back link is on top (bar or title row), START at the foot.
+		assert_float(start.get_global_rect().position.y).override_failure_message(label).is_greater(
+			_screen.back_link.get_global_rect().end.y - TOLERANCE_PX
 		)
 		assert_str(String(start.theme_type_variation)).is_equal("MenuPrimary")
 		for button: Button in _screen.column.find_children("*", "Button", true, false):

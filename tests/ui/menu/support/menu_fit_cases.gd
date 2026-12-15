@@ -319,9 +319,11 @@ static func _button_texts(screen: Node) -> Array[String]:
 	var out: Array[String] = []
 	var column: Node = screen.get("column") as Node
 	var root: Node = column if column != null else screen
+	var back: Node = screen.get("back_link") as Node  # P897: in a title row it is on every page.
 	for node: Node in root.find_children("*", "Button", true, false):
 		var button: Button = node as Button
 		var is_item: bool = button.name != PAGER_NEXT and not _is_tab_bar(button.get_parent())
+		is_item = is_item and button != back
 		if button.is_visible_in_tree() and is_item and not button.text.is_empty():
 			# A button the screen named is told by its name (many rows read ON); any other by its word.
 			var named: bool = not String(button.name).begins_with("@")

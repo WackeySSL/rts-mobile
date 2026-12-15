@@ -1,7 +1,7 @@
 class_name MoreLevel
 extends MenuLevel
-## The MORE level (plan row NS10): RANK (with the commander's title), HOW TO PLAY, SETTINGS and
-## CREDITS & LICENCES.
+## The MORE level (plan row NS10): RANK (with the commander's title), HOW TO PLAY and CREDITS &
+## LICENCES. SETTINGS is on the main menu (P897).
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 
@@ -22,7 +22,6 @@ func make_items() -> Array[MenuRowButton]:
 	return [
 		_rank,
 		MenuRowButton.make(tr(MainMenuText.HOW_TO_PLAY), MenuRoutes.HOW_TO_PLAY),
-		MenuRowButton.make(tr(MainMenuText.SETTINGS), MenuRoutes.SETTINGS),
 		MenuRowButton.make(tr(MainMenuText.CREDITS), MenuRoutes.LICENCES),
 	]
 
