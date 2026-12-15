@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## PerfHud part 1 (plan P50a, ADR 0014 section 3), the normalisation by the per-frame method
 ## (calibration 2026-10-13): each main-thread frame's work is scaled by its own reference sample
-## against `ref_peak` (the p25 of the burst), never above the raw value, and the fog patch the same
+## against the peak (the lower of the burst's p25 and the run's own p5, ADR 0067), never above the
+## raw value, and the fog patch the same
 ## way on its own samples. Every case gives the frames different samples, so a class factor (one
 ## sample for a whole class of frames) or a work column paired with the wrong samples reads a
 ## different value. The uniform-sample cases are in test_perf_hud_verdicts.gd.
@@ -24,24 +25,31 @@ func test_the_per_frame_method_scales_each_frame_by_its_own_sample() -> void:
 	Rig.frames(hud, 400, {"rigs": 100, "ref": 10})  # Outside the window, and a fast sample.
 	Rig.ticks(hud, 900)
 	var s: Dictionary = hud.summary()
-	# All heavy frames: 710 at 3 ms, 250 at 8 ms (4 ms normalised) and 40 at 12 ms (3 normalised).
+	# ADR 0067: the 400 frames outside the heavy window ran the loop at 10 us, faster than the
+	# burst's 25, so the run's own p5 (10 us) is the peak the verdicts use (re-derived; the burst
+	# alone gave 4 / 4 / 3 / 0.1 ms below).
+	assert_float(s["ref_peak_us"]).is_equal(25.0)
+	assert_float(s["ref_peak_run_us"]).is_equal(10.0)
+	assert_float(s["ref_peak_used_us"]).is_equal(10.0)
+	assert_str(s["ref_peak_from"]).is_equal(PerfHud.REF_FROM_RUN)
+	# All heavy frames: 710 at 3 ms (1.2 normalised), 250 at 8 ms (1.6) and 40 at 12 ms (1.2).
 	# The p95 is 8 ms raw, where one factor for the class (its p25 sample, 25 us) would keep it.
 	assert_float(s["work_p95_ms"]).is_equal_approx(8.0, 0.0001)
-	assert_float(s["work_p95_norm_ms"]).is_equal_approx(4.0, 0.0001)
+	assert_float(s["work_p95_norm_ms"]).is_equal_approx(1.6, 0.0001)
 	assert_float(s["work_tick_p95_ms"]).is_equal_approx(8.0, 0.0001)
-	assert_float(s["work_tick_p95_norm_ms"]).is_equal_approx(4.0, 0.0001)
-	# The other frames: the slow 40 are 12 ms raw but 3 ms normalised, so the p95 is 3 ms.
+	assert_float(s["work_tick_p95_norm_ms"]).is_equal_approx(1.6, 0.0001)
+	# The other frames: the slow 40 are 12 ms raw but 1.2 ms normalised, so the p95 is 1.2 ms.
 	assert_float(s["work_other_p95_ms"]).is_equal_approx(12.0, 0.0001)
-	assert_float(s["work_other_p95_norm_ms"]).is_equal_approx(3.0, 0.0001)
+	assert_float(s["work_other_p95_norm_ms"]).is_equal_approx(1.2, 0.0001)
 	assert_float(s["fog_update_p95_ms"]).is_equal_approx(0.2, 0.0001)  # Fog is on publish frames.
-	assert_float(s["fog_update_p95_norm_ms"]).is_equal_approx(0.1, 0.0001)
+	assert_float(s["fog_update_p95_norm_ms"]).is_equal_approx(0.04, 0.0001)
 	# The clock factor of each class is its own p25 sample against the peak.
 	assert_float(s["speed_main_pct"]).is_equal_approx(100.0, 0.0001)
 	assert_float(s["speed_tick_pct"]).is_equal_approx(50.0, 0.0001)
 	assert_float(s["speed_fog_pct"]).is_equal_approx(50.0, 0.0001)
-	assert_array(s["verdicts"]).contains(["work_p95_ms: PASS (4.00 ms normalised, limit 5.60)"])
+	assert_array(s["verdicts"]).contains(["work_p95_ms: PASS (1.60 ms normalised, limit 5.60)"])
 	assert_array(s["verdicts"]).contains(
-		["work_tick_p95_ms: PASS (4.00 ms normalised, limit 5.60)"]
+		["work_tick_p95_ms: PASS (1.60 ms normalised, limit 5.60)"]
 	)
 	assert_array(Rig.failed(s)).is_empty()
 	assert_bool(s["gate_pass"]).is_true()

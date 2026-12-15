@@ -65,6 +65,13 @@ const CARD_ROWS: Array = [
 		"speed_fog_pct",
 	],
 	[
+		"ref peak run p5 %.1f us, used %.1f us (from the %s; %s, ADR 0067)",
+		"ref_peak_run_us",
+		"ref_peak_used_us",
+		"ref_peak_from",
+		"norm_method",
+	],
+	[
 		(
 			"work p95 raw / normalised ms: heavy %.2f / %.2f, publish %.2f / %.2f, other %.2f / %.2f, "
 			+ "fog %.2f / %.2f"
