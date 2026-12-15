@@ -106,6 +106,32 @@ func add_impact(
 	)
 
 
+## The fireball of a blast (P773) of `settings`, `age_ms` old, its foot on the ground point `ground`
+## of a burst `width` px wide: a FIREBALL quad that swells from `fireball_size.x` to `.y` of the
+## width over `fireball_life_ms`, its centre `fireball_rise` of its diameter above the ground point,
+## coded with its age (0 to 1, so the shader cools it) and the hold-then-fade alpha. Nothing once
+## its life is over.
+func add_fireball(
+	settings: LifeSettings, ground: Vector2, width: float, age_ms: int, seed_byte: int
+) -> void:
+	var life_ms: int = maxi(settings.fireball_life_ms, 1)
+	if age_ms >= life_ms:
+		return
+	var age: float = float(age_ms) / float(life_ms)
+	var diameter: float = width * lerpf(settings.fireball_size.x, settings.fireball_size.y, age)
+	var alpha: float = EffectsLayer.hold_then_fade(age_ms, settings.fireball_hold_ms, life_ms)
+	var half: float = 0.5 * diameter
+	add(
+		FxShade.Mode.FIREBALL,
+		ground - Vector2(0.0, diameter * settings.fireball_rise),
+		0.0,
+		Rect2(-half, -half, diameter, diameter),
+		age,
+		seed_byte,
+		alpha * settings.fireball_alpha
+	)
+
+
 ## Quads in the plan, and the ones the last `paint` drew.
 func count() -> int:
 	return _count

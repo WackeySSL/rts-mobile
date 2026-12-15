@@ -9,10 +9,12 @@ shader_type canvas_item;
 // use_code = false is the passthrough: COLOR (the texture times the modulate, as the engine makes
 // it) is only premultiplied, so a host's draw looks as it does with no material. It is what `reduced`
 // and the render test compare against the plain draw.
-// use_code = true reads the quad from its vertex colour (8 bits a channel): r = mode * 32,
-// g = age (0 to 255 for 0 to 1), b = seed (0 to 255), a = alpha. Mode 0 draws nothing.
-// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet, 7 tinted glow; P771, P281) take their local UV (0..1 over the quad)
-// from the red and green of the texture: the quad draws FxPage's UV cell (UV itself is page space).
+// use_code = true reads the quad from its vertex colour (8 bits a channel): r = mode * 32 (mode 8,
+// the fireball, is r = 255: the byte's top), g = age (0 to 255 for 0 to 1), b = seed (0 to 255),
+// a = alpha. Mode 0 draws nothing.
+// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet, 7 tinted glow, 8 fireball; P771, P281,
+// P773) take their local UV (0..1 over the quad) from the red and green of the texture: the quad
+// draws FxPage's UV cell (UV itself is page space).
 // A flame has its base at v = 1; a jet is the same flame lying down, its base at u = 0.
 render_mode blend_premul_alpha;
 
@@ -34,6 +36,8 @@ uniform vec3 glow_tint1 = vec3(0.35, 0.95, 0.72);
 uniform vec3 glow_tint2 = vec3(0.85, 0.93, 1.0);
 uniform float flicker = 0.35;
 uniform float cool = 0.25;
+// How far a whole age cools the fireball (P773): white-hot at birth, red near its end.
+uniform float fireball_cool = 0.9;
 
 // The raw vertex colour: in fragment(), COLOR is already multiplied by the texture.
 varying flat vec4 code;
@@ -60,6 +64,19 @@ float value(highp vec2 p) {
 	return mix(top, low, w.y);
 }
 
+// `value` with a smoothstep fade between the texels (P773): the same four fetches, but no crease
+// at the texel lines, so a large fireball shows no square steps.
+float smooth_value(highp vec2 p) {
+	highp vec2 q = p * NOISE_SIDE - 0.5;
+	highp vec2 base = floor(q);
+	vec2 t = q - base;
+	vec2 w = t * t * (3.0 - 2.0 * t);
+	ivec2 c = ivec2(base);
+	float top = mix(texel_at(c), texel_at(c + ivec2(1, 0)), w.x);
+	float low = mix(texel_at(c + ivec2(0, 1)), texel_at(c + ivec2(1, 1)), w.x);
+	return mix(top, low, w.y);
+}
+
 // The flow repeats every 320 s (every octave and the flicker go a whole number of noise tiles in it),
 // so a long match keeps the float's precision: `ms` is the match time modulo FLOW_MS.
 const float FLOW_MS = 320000.0;
@@ -68,6 +85,15 @@ const float FLOW_MS = 320000.0;
 float octave(highp vec2 luv, highp float ms, float scale, vec2 shift) {
 	highp float flow = fract(ms * (0.0012 * scale));
 	return value(luv * scale + vec2(0.0, flow) + shift);
+}
+
+// `octave` on the smooth noise, its grid turned by the rotation (c, s) round the quad's middle:
+// the fireball's two octaves turn apart, so their texel grids never line up into squares.
+float smooth_octave(highp vec2 luv, highp float ms, float scale, vec2 shift, vec2 cs) {
+	highp vec2 d = luv - 0.5;
+	highp vec2 turned = vec2(cs.x * d.x - cs.y * d.y, cs.y * d.x + cs.x * d.y) + 0.5;
+	highp float flow = fract(ms * (0.0012 * scale));
+	return smooth_value(turned * scale + vec2(0.0, flow) + shift);
 }
 
 vec3 ramp(float heat) {
@@ -95,6 +121,22 @@ vec3 flame(highp vec2 luv, float age, float seed, highp float ms) {
 	float inten = clamp((body + bite - h * 0.35) * 5.6, 0.0, 1.0) * clamp((1.0 - h) * 3.0, 0.0, 1.0);
 	float heat = clamp(inten * (1.4 - 0.4 * h) - age * cool, 0.0, 1.0);
 	return ramp(heat) * (min(inten * 1.5, 1.0) * clamp(h * 10.0 - 0.8 + (n4 - 0.5) * 2.0, 0.0, 1.0));
+}
+
+// The fireball (P773): a round ball whose edge billows with two octaves of the rising smooth
+// noise, hot in its core; age cools it through the ramp from white to red. The quad's size swells it (FlashPlan).
+vec3 fireball(highp vec2 luv, float age, float seed, highp float ms) {
+	vec2 d = (luv - 0.5) * 2.0;
+	float r = length(d);
+	vec2 o = vec2(seed / 256.0, seed / 100.0);
+	float n2 = smooth_octave(luv, ms, OCTAVES.y, o + vec2(0.37, 0.61), vec2(0.8, 0.6));
+	float n3 = smooth_octave(luv, ms, OCTAVES.z, o + vec2(0.74, 0.22), vec2(0.96, -0.28));
+	float edge = 1.0 - r + (n2 * 0.6 + n3 * 0.4 - 0.5) * 0.6;
+	// The billow stays inside the quad: nothing reaches its sides (r = 1 at their midpoints).
+	float inten = clamp(edge * 2.0, 0.0, 1.0) * clamp((1.0 - r) * 8.0, 0.0, 1.0);
+	float core = clamp(1.0 - r * 1.2 + (n3 - 0.5) * 0.4, 0.0, 1.0);
+	float heat = clamp(core * 1.2 + 0.15 - age * fireball_cool, 0.0, 1.0);
+	return ramp(heat) * inten;
 }
 
 void vertex() {
@@ -130,6 +172,8 @@ void fragment() {
 			float s = seed / 255.0 * 2.0;
 			vec3 tint = mix(mix(glow_tint0, glow_tint1, clamp(s, 0.0, 1.0)), glow_tint2, clamp(s - 1.0, 0.0, 1.0));
 			COLOR = vec4(tint * (g * g * alpha), 0.0);
+		} else if (mode == 8) { // a fireball, added
+			COLOR = vec4(fireball(tex.rg, age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else if (mode == 6) { // a jet, added: a flame lying down, its base at u = 0
 			COLOR = vec4(flame(vec2(tex.g, 1.0 - tex.r), age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else {

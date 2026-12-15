@@ -325,6 +325,12 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"muzzle_core",
 		"impact_flash_halo",
 		"impact_flash_core",
+		"fireball_life_ms",
+		"fireball_hold_ms",
+		"fireball_size",
+		"fireball_rise",
+		"fireball_alpha",
+		"fireball_cool",
 		# P885b: the climb, arc, shadow and pitch (pinned in test_projectile_arc.gd).
 		"proj_arc",
 		"proj_arc_height",

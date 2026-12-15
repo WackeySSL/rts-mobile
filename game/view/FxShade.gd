@@ -9,7 +9,9 @@ extends RefCounted
 ## The vertex-colour modes (`r` byte = mode * MODE_STEP). NONE draws nothing.
 ## FLAME and GLOW are P771's; a JET is a flame lying down (its base at u = 0); GLOW_TINT (P281) is
 ## the glow in a colour along the look's three `glow_tints` (the seed byte, 0 to 255, is the place).
-enum Mode { NONE, SPRITE, SPRITE_ADD, PROBE, FLAME, GLOW, JET, GLOW_TINT }
+## FIREBALL (P773) is a blast's swelling ball, cooled white to red by age; its `r` byte is 255, the
+## top of the byte (8 * MODE_STEP would not fit), which `mode_of` still reads as 8.
+enum Mode { NONE, SPRITE, SPRITE_ADD, PROBE, FLAME, GLOW, JET, GLOW_TINT, FIREBALL }
 const MODE_STEP: int = 32
 ## The shader's `glow_tint0..2` defaults, for a look with fewer than three `glow_tints`.
 const TINT_DEFAULTS: Array[Vector3] = [
@@ -24,6 +26,9 @@ const OCTAVES: Array[float] = [0.0234375, 0.046875, 0.09375, 0.1875]
 const SHIFTS: Array[Vector2] = [
 	Vector2(0.0, 0.0), Vector2(0.37, 0.61), Vector2(0.74, 0.22), Vector2(0.11, 0.83)
 ]
+## The turns (cos, sin) of the fireball's two octaves round the quad's middle (P773): apart, so
+## their texel grids never line up into squares.
+const FIREBALL_TURNS: Array[Vector2] = [Vector2(0.8, 0.6), Vector2(0.96, -0.28)]
 
 ## The flame's flow and flicker repeat every FLOW_MS of match time (a whole number of noise tiles).
 const FLOW_MS: float = 320000.0
@@ -34,7 +39,10 @@ static var _default_look: LifeSettings = null
 ## The vertex colour of a quad: mode, age 0..1, seed 0..255 and alpha 0..1, in 8 bits each.
 static func encode(mode: int, age: float, seed_byte: int, alpha: float) -> Color:
 	return Color8(
-		mode * MODE_STEP, roundi(age * 255.0), clampi(seed_byte, 0, 255), roundi(alpha * 255.0)
+		mini(mode * MODE_STEP, 255),
+		roundi(age * 255.0),
+		clampi(seed_byte, 0, 255),
+		roundi(alpha * 255.0)
 	)
 
 
@@ -83,6 +91,8 @@ static func shade_local(
 			return _added(flame(code, luv, now_ms, look), alpha)
 		Mode.JET:
 			return _added(flame(code, Vector2(luv.y, 1.0 - luv.x), now_ms, look), alpha)
+		Mode.FIREBALL:
+			return _added(fireball(code, luv, now_ms, look), alpha)
 		Mode.GLOW:
 			var look_of: LifeSettings = _look(look)
 			var at: Vector2 = (luv - Vector2(0.5, 0.5)) * 2.0
@@ -126,6 +136,36 @@ static func flame(code: Color, luv: Vector2, now_ms: float, look: LifeSettings =
 	# The foot fades out bitten by the fine octave: no straight edge at the anchor.
 	var foot: float = clampf(h * 10.0 - 0.8 + (n[3] - 0.5) * 2.0, 0.0, 1.0)
 	return ramp(heat, data) * (minf(inten * 1.5, 1.0) * foot)
+
+
+## The fireball's premultiplied colour (rgb, alpha not yet applied) at the local UV `luv` (P773): a
+## round ball whose edge billows with two octaves of the rising smooth noise
+## (`FxNoise.smooth_value`), hot in its core; age cools it by `fireball_cool` through the ramp,
+## white-hot at birth and red near its end.
+static func fireball(
+	code: Color, luv: Vector2, now_ms: float, look: LifeSettings = null
+) -> Vector3:
+	var data: LifeSettings = _look(look)
+	var age: float = float(code.g8) / 255.0
+	var seed_byte: float = float(code.b8)
+	var ms: float = fposmod(now_ms, FLOW_MS)
+	var r: float = ((luv - Vector2(0.5, 0.5)) * 2.0).length()
+	var o: Vector2 = Vector2(seed_byte / 256.0, seed_byte / 100.0)
+	var n: Array[float] = [0.0, 0.0]
+	for k: int in 2:
+		var cs: Vector2 = FIREBALL_TURNS[k]
+		var d: Vector2 = luv - Vector2(0.5, 0.5)
+		var turned: Vector2 = Vector2(cs.x * d.x - cs.y * d.y, cs.y * d.x + cs.x * d.y)
+		turned += Vector2(0.5, 0.5)
+		var flow: float = fposmod(ms * (0.0012 * OCTAVES[k + 1]), 1.0)
+		var at: Vector2 = turned * OCTAVES[k + 1] + Vector2(0.0, flow) + o + SHIFTS[k + 1]
+		n[k] = FxNoise.smooth_value(at.x, at.y)
+	var edge: float = 1.0 - r + (n[0] * 0.6 + n[1] * 0.4 - 0.5) * 0.6
+	# The billow stays inside the quad: nothing reaches its sides (r = 1 at their midpoints).
+	var inten: float = clampf(edge * 2.0, 0.0, 1.0) * clampf((1.0 - r) * 8.0, 0.0, 1.0)
+	var core: float = clampf(1.0 - r * 1.2 + (n[1] - 0.5) * 0.4, 0.0, 1.0)
+	var heat: float = clampf(core * 1.2 + 0.15 - age * data.fireball_cool, 0.0, 1.0)
+	return ramp(heat, data) * inten
 
 
 ## The blackbody ramp at `heat` (0 cold to 1 hot): `look`'s five stops, linear between them.

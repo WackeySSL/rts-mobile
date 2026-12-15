@@ -566,6 +566,19 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var impact_flash_scale: float = 0.45
 @export var impact_flash_halo: Vector2 = Vector2(1.0, 0.8)
 @export var impact_flash_core: Vector2 = Vector2(0.5, 1.0)
+## The fireball of a blast (P773): every burst (a vehicle's death, a flyer's crash, a rupture, a
+## mine and a splash) draws an additive `FxShade.Mode.FIREBALL` over its smoke, its foot on the
+## ground point. It swells from `fireball_size.x` to `fireball_size.y` of the burst's width over
+## `fireball_life_ms`, holds full alpha (`fireball_alpha`) for `fireball_hold_ms` and fades out by
+## its end; its centre stands `fireball_rise` of its diameter above the ground point. Its age cools
+## it by `fireball_cool` through the flame ramp, white-hot at birth and red near the end. Reduced
+## effects draw no fireball (the smoke stays).
+@export var fireball_life_ms: int = 600
+@export var fireball_hold_ms: int = 120
+@export var fireball_size: Vector2 = Vector2(0.35, 0.8)
+@export var fireball_rise: float = 0.45
+@export_range(0.0, 1.0) var fireball_alpha: float = 1.0
+@export var fireball_cool: float = 0.9
 ## The climb and arc of a shot (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2
 ## point 5), read by `ProjectileArc`. `proj_arc` names a profile per weapon id: the artillery's
 ## shells `lob`, the two missiles `climb`, every other weapon none (a flat, level flight). A
