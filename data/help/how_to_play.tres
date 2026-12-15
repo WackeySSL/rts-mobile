@@ -843,7 +843,7 @@ body = "Tap your Headquarters, barracks, vehicle factory, airfield or engineerin
 script = ExtResource("3_ent")
 id = &"build-menu-research"
 title = "Research an upgrade"
-body = "On the Research tab, tap an upgrade to queue it. You pay at once. Each upgrade can be researched once. The card fills while it is researched. When it is done it helps every unit of that kind you own, now and later. A researched upgrade shows a check mark and Done. If a building is missing, the card is crossed by a band that names it."
+body = "On the Research tab, tap an upgrade to queue it. You pay at once. Each upgrade can be researched once. The card fills while it is researched. When it is done it helps every unit of that kind you own, now and later. The satellite card, Survey Eye or Sunward, needs a space centre and unlocks its sweep instead. A researched upgrade shows a check mark and Done. If a building is missing, the card is crossed by a band that names it."
 
 [sub_resource type="Resource" id="e107"]
 script = ExtResource("3_ent")
@@ -958,7 +958,13 @@ body = "A blackout switches off every enemy building near the spot for a while. 
 script = ExtResource("3_ent")
 id = &"superweapon-own-satellite"
 title = "Own a space centre"
-body = "A Skyrig or a Zenith is a space centre. It needs a Signal Mast or a Relay Post. Its single charge fills from the moment it is finished. When it is full, it can fire the satellite sweep. It never charges again. A second space centre is a spare that can fire only after the first is gone."
+body = "A Skyrig or a Zenith is a space centre. It needs a Signal Mast or a Relay Post. It stays idle until you research its satellite. Then its single charge fills. When it is full, it can fire the satellite sweep. It never charges again. A second space centre is a spare that can fire only after the first is gone."
+
+[sub_resource type="Resource" id="e124b"]
+script = ExtResource("3_ent")
+id = &"superweapon-satellite-research"
+title = "Research the satellite"
+body = "Survey Eye (Ironward) and Sunward (Facet) are on the Research tab. You need an engineering centre and a finished space centre. You pay at once. When it is done, your space centre starts its charge. Until then it cannot fire. The research stays for the match, even if the space centre is destroyed."
 
 [sub_resource type="Resource" id="e125"]
 script = ExtResource("3_ent")
@@ -1000,14 +1006,14 @@ body = "When a Dusk Array switches off your radar building and you have no other
 script = ExtResource("3_ent")
 id = &"superweapon-computer"
 title = "The computer's strikes"
-body = "On Hard the computer builds its side's superweapon and fires it. Ironward's Deep Bore comes with the red warning ring, so move out of it. Facet's Dusk Array comes without warning and hits your production buildings; it prefers a ring that also covers a radar building of yours that it has seen or remembers, even over one slightly richer in production buildings. Easy and Normal never build one."
+body = "On Hard the computer builds its side's superweapon and fires it. Ironward's Deep Bore comes with the red warning ring, so move out of it. Facet's Dusk Array comes without warning and hits your production buildings; it prefers a ring that also covers a radar building of yours that it has seen or remembers, even over one slightly richer in production buildings. Easy and Normal never build a Deep Bore or a Dusk Array."
 
 [sub_resource type="Resource" id="s14"]
 script = ExtResource("2_sec")
 id = &"superweapon"
 title = "Superweapon"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
+entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124b"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
 
 [sub_resource type="Resource" id="e131"]
 script = ExtResource("3_ent")
@@ -1142,13 +1148,13 @@ body = "The match is saved when the game goes to the background. If the game was
 script = ExtResource("3_ent")
 id = &"menus-skirmish"
 title = "Start a skirmish"
-body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is the kind of landscape, and every skirmish is a new map of it: Open Plains, open ground with scattered woods; from rank 2, River Valley, a river crossed by bridges and fords; and from rank 4, High Ground, plateaus reached by ramps, with cliffs between. At the top of the MAP list you pick the size, MEDIUM or LARGE; the tiles then show the maps at that size. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the map you will play shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another landscape, size or side. Under it stand the map's code and NEW MAP, and a line that names your side, the landscape, the size and the level. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The amber back link at the top left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
+body = "Tap Skirmish under Play. Three rows set the match: SIDE, MAP and LEVEL, each shown as ‹ value ›. Tap an arrow to step to the other value, and after the last one it comes round to the first; tapping the value itself opens its values as big picture tiles, with a small line under the title saying what to do (\"Select side\", \"Select map\" or \"Select level\"), each with a picture, a name and one line about it, side by side on a wide screen and stacked on a narrow one: a tap anywhere on an open one, marked with a check when it is the current one, picks it and returns here, while one above your rank is dim with a lock and its rank over the picture and cannot be tapped. SIDE is Ironward or Facet. MAP is the kind of landscape, and every skirmish is a new map of it: Open Plains, open ground with scattered woods; from rank 2, River Valley, a river crossed by bridges and fords; and from rank 4, High Ground, plateaus reached by ramps, with cliffs between. At the top of the MAP list you pick the size, SMALL, MEDIUM or LARGE; the tiles then show the maps at that size. LEVEL is Easy, Normal or Hard; Easy is chosen for you until you have finished a skirmish, then Normal. A small picture of the map you will play shows its ground from above, with your start marked by a square and the computer's by a cross, each in its side's colour; it stands left of the rows on a wide screen and above them on a narrow one, and it changes when you pick another landscape, size or side. Under it stand the map's code and a line that names your side, the landscape, the size and the level. NEW MAP is the amber-outlined plate right under the MAP row. A map or level above your rank can be shown but not started: its value is dim with a lock and the rank that opens it, such as RANK 3 for Hard, the picture is dimmed and START stays off. START BATTLE is the one amber button, at the foot: tap it to begin. While the match loads, the button reads STARTING and a second tap does nothing. The amber back link at the top left returns to Play; it does nothing until the match starts. Nothing on this screen scrolls."
 
 [sub_resource type="Resource" id="e_new_map"]
 script = ExtResource("3_ent")
 id = &"menus-new-map"
 title = "A new map"
-body = "Tap NEW MAP under the map's picture on the Skirmish screen for a new map of the same landscape and size. The picture and the code change at once, and START BATTLE plays the map the picture shows. Your side and level stay as they were."
+body = "Tap NEW MAP, the amber-outlined plate under the MAP row on the Skirmish screen, for a new map of the same landscape and size. The picture and the code change at once, and START BATTLE plays the map the picture shows. Your side and level stay as they were."
 
 [sub_resource type="Resource" id="e_map_code"]
 script = ExtResource("3_ent")
@@ -1190,7 +1196,7 @@ body = "Open Credits & Licences in More. The Credits tab lists the game's own ar
 script = ExtResource("3_ent")
 id = &"menus-start-credits"
 title = "Extra starting credits"
-body = "On the Skirmish screen, under the SIDE, MAP and LEVEL rows, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (START waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
+body = "On the Skirmish screen, under the SIDE, MAP and LEVEL rows, you may tap \"+500 CREDITS NEXT MATCH\" to watch an ad (on a short screen the rows close up to make room for it; where even that is not enough, as in a small phone's browser held sideways, the screen leaves it out, and a bonus already waiting still applies) (START waits until it is over). When the ad pays out (not when you close it early) the bonus waits for your next match and the button reads \"+500 CREDITS READY\"; the match you start next begins with those credits, once. It only shows when an ad is ready, nothing plays unless you tap, and it stays even if you removed the other ads."
 
 
 [sub_resource type="Resource" id="e152"]
@@ -1247,14 +1253,20 @@ entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"),
 script = ExtResource("3_ent")
 id = &"the-intro-skip"
 title = "Skip the intro"
-body = "Tap the screen while the game starts to stop the intro. If the game is ready, the menu opens right away. While the privacy form is open, your tap also reaches the form."
+body = "Tap the screen while the game starts to stop the intro. If the game is ready, the menu opens right away; if not, the still picture and the loading bar with its percentage stay until it is. While the privacy form is open, your tap also reaches the form."
+
+[sub_resource type="Resource" id="e150l"]
+script = ExtResource("3_ent")
+id = &"the-intro-loading"
+title = "Loading"
+body = "While the game starts, a loading bar above the AppCode name fills from left to right with the percentage over it. It takes at least about a second, and at 100 % the menu opens. While the phone starts the game engine, before anything moves, the bar stands empty."
 
 [sub_resource type="Resource" id="s19"]
 script = ExtResource("2_sec")
 id = &"the-intro"
 title = "The intro"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e150")])
+entries = Array[ExtResource("3_ent")]([SubResource("e150l"), SubResource("e150")])
 
 [sub_resource type="Resource" id="e157"]
 script = ExtResource("3_ent")

@@ -112,7 +112,7 @@ words = PackedStringArray(
 "Tap the check mark to fire. Everyone sees a red ring and a warning triangle on the target while it closes.",
 "When the ring closes the ground splits: every ground unit and building inside is hit, yours too, and a crater stays. Tap Next.",
 "A building with an amber bolt over it is switched off, yours or the enemy's. A Dusk Array does that to what it hits. Tap Next.",
-"Your {fossil_space} is a space centre. Its one charge fills from the start; when it is ready the strike button serves it. Tap Next.",
+"Your {fossil_space} is a space centre. In a match you research its satellite first; here that is done. Its charge fills; when it is ready the strike button serves it. Tap Next.",
 "The sweep needs no target. Tap the ready button, then the lit check mark.",
 "The whole map is yours to see until the {fossil_space} is destroyed or sold. Enemy buildings stay dimly on the map. Tap Next.",
 "If the {fossil_space} is switched off or you run low on power, the sweep pauses and comes back by itself. Tap Next.",

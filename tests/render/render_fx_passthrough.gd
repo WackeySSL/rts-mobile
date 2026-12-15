@@ -47,11 +47,14 @@ const PROCEDURAL: Array[Array] = [
 	[5, 0.5, 3, 0.6, 999.0],
 	[6, 0.0, 5, 1.0, 0.0],
 	[6, 0.3, 140, 0.9, 7777.0],
+	[8, 0.0, 0, 1.0, 0.0],
+	[8, 0.5, 77, 0.9, 1337.0],
+	[8, 0.9, 201, 1.0, 54321.0],
 ]
 ## The game's path (the cell inset by half a texel and filtered linearly, over a quad that is not
 ## the cell's size): the GPU's own filter has 8 bits, so its local UV is the twin's within about
-## 1/255 of the quad and a smooth mode follows within MAX_FILTERED_DIFF (a flame's edges are
-## steeper than that, so the flame is compared on the exact path above).
+## 1/255 of the quad and a smooth mode follows within MAX_FILTERED_DIFF (a flame's and a fireball's
+## edges are steeper than that, so they are compared on the exact path above).
 const FILTERED: Array[Array] = [
 	[3, 0.0, 40, 1.0, 0.0],
 	[3, 0.0, 130, 0.9, 2000.0],

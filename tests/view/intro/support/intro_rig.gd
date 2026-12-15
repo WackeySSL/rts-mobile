@@ -56,14 +56,20 @@ func instant_consent() -> bool:
 
 
 ## A player on the fakes, in the tree and begun. `consent_call` replaces the instant consent.
+## `fill_rule` keeps P898's shown fill and hold; off, the bar follows `progress()` at once.
 func make(
 	suite: GdUnitTestSuite,
 	size: Vector2,
 	reduced: bool = false,
 	wait_consent: bool = false,
-	consent_call: Callable = Callable()
+	consent_call: Callable = Callable(),
+	fill_rule: bool = false
 ) -> IntroPlayer:
 	var player: IntroPlayer = IntroPlayer.new()
+	if not fill_rule:  # P898's shown fill and hold off: the bar follows `progress()` at once.
+		player.settings = player.settings.duplicate() as IntroSettings
+		player.settings.bar_min_fill_ms = 0
+		player.settings.bar_hold_ms = 0
 	player.clock = func() -> int: return now
 	player.loader = loader
 	player.reduced = reduced
