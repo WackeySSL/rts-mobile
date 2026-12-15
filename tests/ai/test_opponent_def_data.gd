@@ -45,6 +45,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"sweep_hold_ticks": 0,
 	"mine_target": 0,
 	"mine_layers": 0,
+	"drones_max": 0,  # Row 218 PR 1, so the frozen files keep their drone-free waves.
 	"ore_stage_aware": 0,  # Row 104, so the frozen files keep the aim they latched.
 	"walk_after_refinery": 0,  # Row 106, so the frozen files keep the ring order.
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
@@ -202,6 +203,7 @@ func test_the_script_defaults_of_an_opponent_def_are_the_fossil_file() -> void:
 	skip.append_array(_AIR_FIELDS)
 	skip.append("mine_layer_type")  # Off by default (P295), like the air types.
 	skip.append("mine_scout_reach_percent")
+	skip.append("drone_type")  # Off by default (row 218), like the minelayer.
 	skip.append("stall_window_ticks")  # Off by default (P555b), so the frozen files play as before.
 	_assert_defaults_equal(OpponentDef.new(), Rig.def_of("fossil"), skip)
 	assert_int(OpponentDef.new().stall_window_ticks).is_equal(0)

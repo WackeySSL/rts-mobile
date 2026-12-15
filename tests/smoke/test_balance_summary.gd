@@ -243,18 +243,24 @@ func test_a_clean_set_has_no_flags_and_each_flag_names_what_it_found() -> void:
 	fast[3]["ticks"] = 100
 	assert_str("\n".join(_summary(fast)["flags"])).contains("median length")
 	# Exactly on a limit is no flag: shares 400 and 600, medians 7200 and 9000, type shares 50 and
-	# 400 per-mille (8, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2 of 20), 95 distinct hashes of 100.
+	# 400 per-mille (8, ten 1s and a 2 of 20 over the 12 banded fossil types: the drone squad is
+	# banded since row 218 PR 1), 95 distinct hashes of 100.
 	assert_array(_summary(_split(10, 4))["flags"]).is_empty()
 	for edge_ticks: int in [7200, 9000]:
 		var edge: Array[Dictionary] = _balanced(4)
 		for record: Dictionary in edge:
 			record["ticks"] = edge_ticks
 		assert_array(_summary(edge)["flags"]).is_empty()
+	var banded: Array[String] = []
+	for type_id: String in _fossil:
+		if not type_id in Summary.ungated_of(FACTIONS):
+			banded.append(type_id)
+	assert_int(banded.size()).is_equal(12)
 	var shares: Array[Dictionary] = _balanced(4)
 	for record: Dictionary in shares:
 		var made: Dictionary = {}
-		for index: int in 11:
-			made[_fossil[index]] = [8, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2][index]
+		for index: int in banded.size():
+			made[banded[index]] = [8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2][index]
 		_put(record, 0, "produced", made)
 	assert_array(_summary(shares)["flags"]).is_empty()
 	var hashes: Array[Dictionary] = _balanced(100)
