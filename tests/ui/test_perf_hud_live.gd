@@ -14,6 +14,7 @@ const Rig: GDScript = preload("res://tests/ui/support/perf_hud_rig.gd")
 ## The scripted clock of the cases: each call returns the next time of the script (us).
 var _times: Array[int] = []
 var _log: Array[String] = []
+var _now: int = 0  ## The settable clock of the P893e case.
 
 
 func after_test() -> void:
@@ -87,6 +88,44 @@ func test_restart_after_a_finished_run_anchors_the_next_interval_again() -> void
 	assert_int(s["frames"]).is_equal(1)
 	assert_float(s["frame_max_ms"]).is_equal_approx(16.667, 0.0001)  # Not the 900 ms gap.
 	assert_int(s["hitches"]).is_equal(0)
+
+
+## P893e: a run leaves its first START_SKIP_FRAMES intervals out of every sample (the frame that
+## builds the new match's view and the one that pays for its draw): their longest is the report-only
+## `match_build_ms`, and the gate starts with the next frame. A "Run again" skips them again.
+func test_the_start_frames_with_the_match_build_are_left_out_and_reported() -> void:
+	var hud: PerfHud = _live(_arena_runner())
+	hud.clock = func() -> int: return _now
+	hud.start_skip_frames = PerfHud.START_SKIP_FRAMES
+	hud.restart()
+	_frames(hud, [1_000_000, 1_444_600, 1_474_600, 1_491_267, 1_507_934])
+	var s: Dictionary = hud.summary()
+	assert_int(s["skipped_start_frames"]).is_equal(2)
+	assert_float(s["match_build_ms"]).is_equal_approx(444.6, 0.0001)
+	assert_int(s["frames"]).is_equal(2)  # Only the two frames after the build.
+	assert_float(s["frame_max_ms"]).is_equal_approx(16.667, 0.0001)
+	assert_int(s["hitches"]).is_equal(0)
+	# "Run again" (PerfHud.run_again: the runner starts a new match, then restart()).
+	hud.record_snapshot(Rig.snapshot(hud.run_ticks))
+	hud.run_again()
+	assert_int(hud.summary()["skipped_start_frames"]).is_equal(0)
+	assert_float(hud.summary()["match_build_ms"]).is_equal(-1.0)
+	_frames(hud, [9_000_000, 9_200_000, 9_250_000, 9_266_667])
+	s = hud.summary()
+	assert_int(s["skipped_start_frames"]).is_equal(2)
+	assert_float(s["match_build_ms"]).is_equal_approx(200.0, 0.0001)
+	assert_int(s["frames"]).is_equal(1)
+	assert_float(s["frame_max_ms"]).is_equal_approx(16.667, 0.0001)
+
+
+## One whole frame per time in `tops` (us): the top of the frame at that time, the draw 4 ms later.
+func _frames(hud: PerfHud, tops: Array) -> void:
+	for top: int in tops:
+		_now = top
+		hud._process(0.0)
+		_now = top + 4000
+		hud._on_pre_draw()
+		hud._on_post_draw()
 
 
 func test_a_frame_in_progress_at_a_restart_is_not_recorded() -> void:

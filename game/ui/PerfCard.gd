@@ -171,7 +171,17 @@ func card_lines() -> PackedStringArray:
 	lines.append(_phase_line("p95 per phase without checkpoint ticks", s["phases_p95_noncp_ms"]))
 	lines.append(_part_line("ECONOMY parts and INTENTS lines, mean", s["parts_noncp_ms"]))
 	lines.append(_part_line("ECONOMY parts and INTENTS lines, p95", s["parts_p95_noncp_ms"]))
-	lines.append("longest frame %.1f ms at tick %d" % [s["frame_max_ms"], s["frame_max_tick"]])
+	lines.append(
+		(
+			"longest frame %.1f ms at tick %d | match build %.1f ms (%d start frames left out)"
+			% [
+				s["frame_max_ms"],
+				s["frame_max_tick"],
+				s["match_build_ms"],
+				s["skipped_start_frames"]
+			]
+		)
+	)
 	lines.append("GATE: %s" % (PASS if s["gate_pass"] else FAIL))
 	return lines
 
