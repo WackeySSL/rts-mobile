@@ -101,13 +101,14 @@ func test_every_type_shows_each_direction_in_both_triads_and_its_default_view_at
 				assert_int(sprites.size()).override_failure_message(path).is_equal(12)
 		page.get_node("Next").pressed.emit()
 		await await_idle_frame()
-	# 28 + the P236 to P280 types + the P728 captives + P858's Hubcar + P857's Spudder.
-	assert_int(seen.size()).is_equal(52)
+	# 28 + the P236 to P280 types + the P728 captives + P858's Hubcar + P857's Spudder + P266's
+	# four flyers.
+	assert_int(seen.size()).is_equal(56)
 	# The last step went round to the first type again.
 	assert_str((page.get_node("Title") as Label).text).contains("artillery")
 	page.get_node("Previous").pressed.emit()
 	await await_idle_frame()
-	assert_str((page.get_node("Title") as Label).text).contains("renew_tanker")
+	assert_str((page.get_node("Title") as Label).text).contains("renew_transport")
 
 
 ## An aircraft's hull hovers `fly_px` above its shadow, scaled with the zoom; a ground hull does not

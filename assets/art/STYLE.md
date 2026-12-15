@@ -654,6 +654,51 @@ zoom 1. They follow the tanker in each faction's roster (fighter, then bomber), 
 - **Gallery.** The Iso page lists them by themselves and draws each hull `fly_px` above its shadow; the Icons page
   shows the item cards.
 
+### The transports and the drone squads (P266)
+
+The air transports and the low-flying drone squads of both factions (ADR 0036 sections 8, 9 and 15, docs/GDD.md "Looks"):
+the Derrick League's **Skyhauler** (`fossil_transport`) and **Hoist Crew** (`fossil_drone`), the Lumen Accord's
+**Ferrywing** (`renew_transport`) and **Kite Crew** (`renew_drone`). A transport is a `veh` model with a hull in 16
+directions, a cast shadow, an item card and `fly_px` (22 and 24); a drone squad is an `inf` model of three figures with
+a hull in 8 directions, a cast shadow, an item card and `low_fly_px` (10 and 8). Neither has a turret, a damage picture,
+or any walk or idle frames: a flyer has no animation frames, and the generator writes a squad's `walk` and `idle` only
+when the model has poses, so a drone sheet is `hull` and `shadow` alone. They are drawn at detail 2 (large team panels).
+The transports follow the bomber on the Flight tab and the drone squads the medic squads on the Infantry tab (they are
+built at the barracks, need the airfield).
+
+| Model | Silhouette |
+| --- | --- |
+| `fossil_transport` | A wide, low gunmetal slab hull on two skids with a sloped steel nose, a large team-colour deck on top and dark bay seams down each flank, a fat gunmetal ducted fan ring at each of its four corners on a short steel arm, each ring lipped in team colour round a dark open disc with a thin steel cross, and a warm lamp on each front fan. |
+| `renew_transport` | A broad stepped diamond sail of team-colour panels on a white spine, a graphite hexagonal pod slung under its middle with a glass window band down each flank and a white sloped nose, and a tall white fan ring standing upright at each side of the sail, ringed in mint round a dark open disc, with a mint light on the nose. |
+| `fossil_drone` | Three stocky soldiers in steel-grey kit under round team-colour hard hats with a warm lamp, each hanging by two short straps beneath a heavy steel hexagonal frame with a team-colour top and six dark rotor discs round it, the three in an open arrowhead. |
+| `renew_drone` | Three lean soldiers in white and graphite suits under team-colour hexagonal helmets with a mint visor, each slung by two thin struts under a light stepped diamond kite wing in team colour with a white spine and a mint nose light, the three in an open arrowhead. |
+
+- **Apart from the neighbours.** The Skyhauler is a flat slab between four discs, not the Bunk Wagon's tall crew box on
+  tracks and not a fuselage with a fin and a canopy; the Ferrywing is a diamond sail with a pod and two upright rings,
+  not the Sunfall's hexagonal wing or the Glint's swept wing; the Hoist Crew carry a rotor ring above each figure and
+  the Kite Crew a kite wing, neither a rifle, a tube nor a kit chest. No fuselage with an open ramp and a nose cockpit, no
+  tandem rotor pair, no tilt-rotor nacelle on a wing tip and no pack on a soldier's back (GDD "Looks we never use", ADR
+  0036 section 16): the fans are flat discs on arms or on the sail, and the soldiers hang by straps from the frame or
+  the kite. `tests/art/test_transport_art.gd` holds each one's 32 px greyscale silhouette under 0.85 overlap with its
+  faction's flyers, carriers, tanks and squads and with its sibling (measured at the default view, highest first:
+  Skyhauler 0.72 Heavy Tank, 0.71 Drillhead; Ferrywing 0.69 Sunfall, 0.64 Linecar; Hoist Crew 0.58 Wildcatters, 0.53
+  Rig Hands; Kite Crew 0.60 Linemen, 0.49 Hoist Crew).
+- **Hovering.** No primitive starts below 0.25 tile (`ArtShadow.GROUND_Z`), so the shadow is the cast shadow alone and
+  the hull is drawn `fly_px` (a squad `low_fly_px`) above it, as the aircraft are. A squad's shadow is three marks, one
+  under each figure; a transport's is one connected mark in every direction (`test_transport_art.gd`).
+- **Team colour** (detail 2: 30 to 65 % of the default view, 25 to 75 % in every direction). Skyhauler: the deck and
+  the lip of each fan ring, 46.2 % (44.1 to 49.2 %). Ferrywing: the sail's panels, 60.6 % (54.1 to 66.2 %). Hoist
+  Crew: the hard hats, the yoke and the top of each frame, 34.3 % (34.0 to 37.0 %). Kite Crew: the helmets and the
+  middle three panels of each kite wing (its two end panels are ceramic), 62.2 % (59.0 to 66.8 %).
+- **Canvas** (2x px, hull then shadow): Skyhauler 174 x 104 and 184 x 94, Ferrywing 128 x 90 and 138 x 72, Hoist Crew
+  130 x 92 and 132 x 68, Kite Crew 120 x 86 and 126 x 66. Every frame is on page 2 (`page_of`: a sheet with a lift) and
+  is not trimmed (P306); page 1 does not move (2,784, 2,757 and 2,710 rows). Page 2 grows by 282, 296 and 176 rows
+  (cross-faction, Derrick League mirror, Lumen Accord mirror: 3,104, 1,902 and 1,746), inside the lead's 420-row
+  allocation for this row (ADR 0036 section 15, P266 note); 480, 1,682 and 1,838 rows are left of the 3,584.
+- **Emitters.** A transport has an `exhaust` and a `damage` point and no scar; a squad none.
+- **Gallery.** The Iso page lists the four by themselves (hull over shadow, `fly_px` or `low_fly_px` above it) and the
+  Icons page shows the cards.
+
 ### The ground carriers (P291)
 
 The ground carriers of both factions (ADR 0037 sections 7 and 14, docs/GDD.md): the Derrick League's **Bunk Wagon**

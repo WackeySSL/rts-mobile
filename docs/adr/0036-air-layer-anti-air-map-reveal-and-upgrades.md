@@ -1044,6 +1044,17 @@ one version each, in GDScript. The port rule (ADR 0013 §1) is read again at the
   - P245b (airfields) moved page 2 by only +0, +2 and +0 rows, and page 1 to 2,314, 2,258 and
     2,238 rows.
 
+- **P266 note (2026-12-15, the lead; the page-2 allocation; changes no accepted text above).**
+  - **The allocation the P26bz note promised.** P266 (the transports and drone squads, every frame
+    on page 2) may use at most **420 rows** of page 2 on each of the cross-faction page and the two
+    mirror pages. As built it used 282, 296 and 176 rows (2,822, 1,606 and 1,570 to 3,104, 1,902 and
+    1,746), so 480, 1,682 and 1,838 rows of the 3,584 are left on the cross-faction and mirror pages.
+    Page 1 did not move.
+  - **A page-2 trim or a page-3 row must come before P204.** P204's per-player unit shadows
+    (about +630 rows) do not fit in the 480 rows the cross-faction page has left. So a page-2 trim row
+    (8-direction shadows, trimmed shadow cells, or a third page) must exist first, and **P204 does
+    not start until that row exists**.
+
 ### 16. Legal screen (ADR 0023 §13 extended)
 - **Method.** Names were checked against the games of ADR 0023 §13 and against real military
   aircraft, vehicles and programmes, from the architect's knowledge. "No known hit" is not a
