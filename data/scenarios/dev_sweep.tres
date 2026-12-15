@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://data/units/renew_hq.tres" id="12_renew_hq"]
 [ext_resource type="Resource" path="res://data/units/renew_power.tres" id="13_renew_power"]
 [ext_resource type="Resource" path="res://data/units/light_tank.tres" id="14_light_tank"]
+[ext_resource type="Script" path="res://game/sim/defs/ResearchGrantDef.gd" id="g1_grant"]
+[ext_resource type="Resource" path="res://data/upgrades/survey_eye.tres" id="g2_survey"]
 
 [sub_resource type="Resource" id="Spawn_p1_hq"]
 script = ExtResource("2_spawn")
@@ -68,6 +70,11 @@ count = 1
 origin_tile = Vector2i(28, 14)
 charge_elapsed_ticks = 4800
 
+[sub_resource type="Resource" id="Grant_0"]
+script = ExtResource("g1_grant")
+player = 1
+upgrade = ExtResource("g2_survey")
+
 [resource]
 script = ExtResource("1_scenario")
 map_size_tiles = Vector2i(48, 48)
@@ -77,3 +84,4 @@ rules = ExtResource("5_rules")
 map = ExtResource("4_map")
 player_count = 2
 factions = Array[ExtResource("3_faction_script")]([null, ExtResource("6_fossil"), ExtResource("7_renew")])
+researched = Array[ExtResource("g1_grant")]([SubResource("Grant_0")])

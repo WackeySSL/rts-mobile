@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://game/sim/defs/UpgradeDef.gd" id="1_upgrade"]
+[ext_resource type="Script" path="res://game/sim/defs/UnitDef.gd" id="2_unit"]
+[ext_resource type="Resource" path="res://data/units/renew_space.tres" id="3_requires"]
+
+[resource]
+script = ExtResource("1_upgrade")
+id = &"sunward"
+display_name = "Sunward"
+faction = &"renew"
+cost = 1500
+research_ticks = 900
+requires = ExtResource("3_requires")
+stat = 3
+value = 100
+applies_to = Array[ExtResource("2_unit")]([ExtResource("3_requires")])

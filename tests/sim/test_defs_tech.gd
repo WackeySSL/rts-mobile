@@ -160,11 +160,13 @@ func test_the_catalog_rule_holds_for_the_four_upgrades() -> void:
 	)
 
 
-## P249 filled `FactionDef.upgrades` (the research tiles and `WorldLoad._upgrade_for` read it), two
-## per faction in the Research tab's order: the bomb upgrade, then the hull upgrade.
-func test_the_shipped_factions_list_their_two_upgrades() -> void:
+## P249 filled `FactionDef.upgrades` (the research tiles and `WorldLoad._upgrade_for` read it), in
+## the Research tab's order: the bomb upgrade, the hull upgrade, then (P846, ADR 0062 section 5) the
+## faction's satellite, last, so the bomber upgrades keep their indexes.
+func test_the_shipped_factions_list_their_three_upgrades() -> void:
 	var want: Dictionary[String, Array] = {
-		"fossil": ["heavy_bombs", "plated_hull"], "renew": ["focus_bombs", "glaze_hull"]
+		"fossil": ["heavy_bombs", "plated_hull", "survey_eye"],
+		"renew": ["focus_bombs", "glaze_hull", "sunward"]
 	}
 	for faction_id: String in want:
 		var faction: FactionDef = load("res://data/factions/%s.tres" % faction_id)
@@ -173,6 +175,28 @@ func test_the_shipped_factions_list_their_two_upgrades() -> void:
 			ids.append(String(up.id))
 			assert_str(String(up.faction)).is_equal(faction_id)
 		assert_array(ids).override_failure_message(faction_id).is_equal(want[faction_id])
+
+
+## P846: the two satellites, from ADR 0062 section 7 (1 500 credits, 900 ticks): each needs and
+## lists its faction's space centre, and passes the data rule.
+func test_the_satellites_need_and_list_their_space_centre() -> void:
+	var want: Dictionary[String, Array] = {
+		"survey_eye": ["fossil", "Survey Eye", "fossil_space"],
+		"sunward": ["renew", "Sunward", "renew_space"]
+	}
+	for id: String in want:
+		var up: UpgradeDef = _upgrade(id)
+		var row: Array = want[id]
+		assert_array([up.stat, up.cost, up.research_ticks]).override_failure_message(id).is_equal(
+			[UpgradeDef.Stat.SATELLITE, 1500, 900]
+		)
+		assert_str(String(up.faction)).is_equal(row[0])
+		assert_str(up.display_name).is_equal(row[1])
+		assert_int(up.display_name.length()).is_less_equal(MAX_NAME)
+		assert_str(String(up.requires.type_id)).is_equal(row[2])
+		assert_int(up.applies_to.size()).is_equal(1)
+		assert_str(String(up.applies_to[0].type_id)).is_equal(row[2])
+		assert_array(Rules.upgrade_problems("%s.tres" % id, up, StringName(row[0]))).is_empty()
 
 
 func test_the_names_fit_one_line() -> void:

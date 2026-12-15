@@ -15,6 +15,7 @@ const TouchEvents: GDScript = preload("res://tests/support/touch_events.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
 const HEAVY: String = "heavy_bombs"
 const PLATED: String = "plated_hull"
+const SURVEY: String = "survey_eye"
 const CENTRE: String = "fossil_engineering"
 
 var _window_size_before: Vector2i
@@ -163,6 +164,39 @@ func _check_cards(size: Vector2i, metrics: UiMetrics) -> void:
 	assert_array(shown).override_failure_message(str(size)).is_equal(
 		["Tile_" + HEAVY, "Tile_" + PLATED]
 	)
+
+
+## P846 (ADR 0062 section 5): the shipped Ironward list has a third card, Survey Eye. With the
+## Draft Shop but no space centre it is locked and its band names the Skyrig; the card is whole in
+## the drawer at every size.
+func test_the_satellite_card_is_locked_and_names_the_space_centre_at_every_size() -> void:
+	for size: Vector2i in ScreenSizes.ALL:
+		await _open(size, true, [CENTRE], null, true)
+		_sidebar.select_tab(World.Tab.RESEARCH)
+		await _settle()
+		var at: String = str(size)
+		var items: Rect2 = (_sidebar.find_child("Items", true, false) as Control).get_global_rect()
+		var tile: ItemTile = _tile(SURVEY)
+		assert_object(tile).override_failure_message(at + " no third card").is_not_null()
+		assert_bool(tile.is_visible_in_tree()).override_failure_message(at).is_true()
+		assert_int(tile.state).override_failure_message(at).is_equal(ItemTile.State.LOCKED)
+		assert_str(tile.word()).override_failure_message(at).is_equal("Skyrig")
+		assert_int(_tile(HEAVY).state).override_failure_message(at).is_equal(
+			ItemTile.State.AVAILABLE
+		)
+		(
+			assert_bool(items.grow(0.5).encloses(tile.get_global_rect()))
+			. override_failure_message(at + " card outside " + str(items))
+			. is_true()
+		)
+		var caption: Label = tile.find_child("Caption", true, false) as Label
+		assert_str(caption.text).override_failure_message(at).is_equal("Survey Eye")
+		(
+			assert_bool(tile.get_global_rect().grow(0.5).encloses(caption.get_global_rect()))
+			. override_failure_message(at + " caption out")
+			. is_true()
+		)
+		assert_int(caption.get_line_count()).override_failure_message(at + " lines").is_equal(1)
 
 
 func test_a_locked_card_names_the_centre_and_a_researched_card_says_done() -> void:
@@ -376,8 +410,15 @@ func _assert_close(why: String, safe: Rect2, tabs: Array[Rect2]) -> void:
 
 ## A new main scene at `size` (under `metrics` when given) whose sidebar reads a snapshot of a
 ## match where player 1's Derrick League lists the two upgrades (`upgrades`) or none; `own` are
-## the ids of the buildings and units player 1 holds besides the airfield.
-func _open(size: Vector2i, upgrades: bool, own: Array[String], metrics: UiMetrics = null) -> void:
+## the ids of the buildings and units player 1 holds besides the airfield. `shipped` keeps the
+## faction file's own list (three cards since P846) whatever `upgrades` says.
+func _open(
+	size: Vector2i,
+	upgrades: bool,
+	own: Array[String],
+	metrics: UiMetrics = null,
+	shipped: bool = false
+) -> void:
 	if _main != null and is_instance_valid(_main):
 		remove_child(_main)
 		_main.free()
@@ -410,7 +451,8 @@ func _open(size: Vector2i, upgrades: bool, own: Array[String], metrics: UiMetric
 	if upgrades:
 		listed.append(load("res://data/upgrades/%s.tres" % HEAVY) as UpgradeDef)
 		listed.append(load("res://data/upgrades/%s.tres" % PLATED) as UpgradeDef)
-	fossil.upgrades = listed
+	if not shipped:
+		fossil.upgrades = listed
 	var factions: Array[FactionDef] = [null, fossil, load("res://data/factions/renew.tres")]
 	scenario.factions = factions
 	_runner.snapshot = Sw.snapshot(World.from_scenario(scenario))

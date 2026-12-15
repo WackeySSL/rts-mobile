@@ -843,7 +843,7 @@ body = "Tap your Headquarters, barracks, vehicle factory, airfield or engineerin
 script = ExtResource("3_ent")
 id = &"build-menu-research"
 title = "Research an upgrade"
-body = "On the Research tab, tap an upgrade to queue it. You pay at once. Each upgrade can be researched once. The card fills while it is researched. When it is done it helps every unit of that kind you own, now and later. A researched upgrade shows a check mark and Done. If a building is missing, the card is crossed by a band that names it."
+body = "On the Research tab, tap an upgrade to queue it. You pay at once. Each upgrade can be researched once. The card fills while it is researched. When it is done it helps every unit of that kind you own, now and later. The satellite card, Survey Eye or Sunward, needs a space centre and unlocks its sweep instead. A researched upgrade shows a check mark and Done. If a building is missing, the card is crossed by a band that names it."
 
 [sub_resource type="Resource" id="e107"]
 script = ExtResource("3_ent")
@@ -958,7 +958,13 @@ body = "A blackout switches off every enemy building near the spot for a while. 
 script = ExtResource("3_ent")
 id = &"superweapon-own-satellite"
 title = "Own a space centre"
-body = "A Skyrig or a Zenith is a space centre. It needs a Signal Mast or a Relay Post. Its single charge fills from the moment it is finished. When it is full, it can fire the satellite sweep. It never charges again. A second space centre is a spare that can fire only after the first is gone."
+body = "A Skyrig or a Zenith is a space centre. It needs a Signal Mast or a Relay Post. It stays idle until you research its satellite. Then its single charge fills. When it is full, it can fire the satellite sweep. It never charges again. A second space centre is a spare that can fire only after the first is gone."
+
+[sub_resource type="Resource" id="e124b"]
+script = ExtResource("3_ent")
+id = &"superweapon-satellite-research"
+title = "Research the satellite"
+body = "Survey Eye (Ironward) and Sunward (Facet) are on the Research tab. You need an engineering centre and a finished space centre. You pay at once. When it is done, your space centre starts its charge. Until then it cannot fire. The research stays for the match, even if the space centre is destroyed."
 
 [sub_resource type="Resource" id="e125"]
 script = ExtResource("3_ent")
@@ -1007,7 +1013,7 @@ script = ExtResource("2_sec")
 id = &"superweapon"
 title = "Superweapon"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
+entries = Array[ExtResource("3_ent")]([SubResource("e116"), SubResource("e117"), SubResource("e118"), SubResource("e119"), SubResource("e120"), SubResource("e121"), SubResource("e122"), SubResource("e123"), SubResource("e124b"), SubResource("e124"), SubResource("e125"), SubResource("e126"), SubResource("e127"), SubResource("e128"), SubResource("e129"), SubResource("e_blackout_radar"), SubResource("e130")])
 
 [sub_resource type="Resource" id="e131"]
 script = ExtResource("3_ent")

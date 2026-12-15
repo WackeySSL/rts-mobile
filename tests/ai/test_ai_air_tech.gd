@@ -230,6 +230,29 @@ func test_the_first_upgrade_that_changes_an_owned_unit_is_researched_one_at_a_ti
 	assert_array(_ids_in_tab(next, world, World.Tab.RESEARCH)).is_equal(["plated_hull"])
 
 
+## P846 (ADR 0062 section 5): Ironward's list has a third card, the satellite, which applies to the
+## space centre. `_queue_research` takes the next unresearched card that changes a type the AI
+## owns, so with the bomb and hull upgrades done it queues nothing while the AI owns no space
+## centre, and it does not stall on the third card; once the AI owns a finished space centre it
+## does queue the satellite (pinned so that P848 sees the change). Today's shipped orders carry no
+## space centre, so the AI never researches the satellite in a match; P848 decides when it should.
+func test_the_satellite_card_is_queued_only_once_the_ai_owns_a_finished_space_centre() -> void:
+	var world: World = _research_base()
+	assert_int(world.upgrade_ids.find(&"survey_eye")).is_equal(2)  # After the bomb and hull cards.
+	world.upgrades[1] |= 0b11
+	AiRig.add_unit_of(world, 1, BOMBER, 31500, 14500)
+	for level: String in ["normal", "hard"]:
+		var sent: Array[Command] = _run(_production("fossil", level), _memory("fossil"), world)
+		(
+			assert_array(_ids_in_tab(sent, world, World.Tab.RESEARCH))
+			. override_failure_message(level)
+			. is_empty()
+		)
+	AiRig.add_unit_of(world, 1, "fossil_space", 31500, 18500)
+	var later: Array[Command] = _run(_production("fossil", "normal"), _memory("fossil"), world)
+	assert_array(_ids_in_tab(later, world, World.Tab.RESEARCH)).is_equal(["survey_eye"])
+
+
 func test_no_research_without_an_owned_unit_it_changes_a_floor_or_a_level_that_allows_it() -> void:
 	var world: World = _research_base()
 	var normal: AiProduction = _production("fossil", "normal")
