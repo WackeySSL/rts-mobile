@@ -1,6 +1,74 @@
 extends RefCounted
 ## The flow-cache diagnostic of the balance summary (P1215-1b): the `flow_full_keys` of the match
-## records (`SmokeCount.flow_full_keys`) summed and written as one markdown table. Report only.
+## records (`SmokeCount.flow_full_keys`) summed and written as one markdown table, and (P1215-1a)
+## the field build times (`SmokeCount.flow_build`) merged into a median and a 95th percentile.
+## Report only. Each part is added to the summary, and written, only when a match has data for it.
+
+
+## Adds `flow_keys` and `flow_build` to `summary` when `matches` hold data for them.
+static func add_to(summary: Dictionary, matches: Array) -> void:
+	var keys: Dictionary = build(matches)
+	if not keys.is_empty():
+		summary["flow_keys"] = keys
+	var times: Dictionary = build_times(matches)
+	if not times.is_empty():
+		summary["flow_build"] = times
+
+
+## The markdown of whichever of the two parts `summary` holds.
+static func append_all(summary: Dictionary, lines: PackedStringArray) -> void:
+	if summary.has("flow_keys"):
+		append_lines(summary["flow_keys"], lines)
+	if summary.has("flow_build"):
+		var times: Dictionary = summary["flow_build"]
+		lines.append("### Flow field build time (diagnostic, P1215-1a)")
+		lines.append("")
+		(
+			lines
+			. append(
+				(
+					(
+						"Ticks from a slot's request to its complete field: median %d, 95th percentile %d,"
+						+ " longest %d, over %d fields."
+					)
+					% [times["median"], times["p95"], times["max"], times["fields"]]
+				)
+			)
+		)
+		lines.append("")
+
+
+## The build times over `matches` (`flow_build` of each record merged): `{median, p95, max,
+## fields}`, the percentile the lowest value with at least that share of fields at or below it.
+## Empty with no field.
+static func build_times(matches: Array) -> Dictionary:
+	var counts: Dictionary[int, int] = {}
+	var fields: int = 0
+	for record: Dictionary in matches:
+		var built: Dictionary = record.get("flow_build", {})
+		for took: String in built:
+			counts[int(took)] = int(counts.get(int(took), 0)) + int(built[took])
+			fields += int(built[took])
+	if fields == 0:
+		return {}
+	var ticks: Array = counts.keys()
+	ticks.sort()
+	return {
+		"median": _rank(counts, ticks, fields, 50),
+		"p95": _rank(counts, ticks, fields, 95),
+		"max": int(ticks[-1]),
+		"fields": fields,
+	}
+
+
+static func _rank(counts: Dictionary, ticks: Array, fields: int, percent: int) -> int:
+	var need: int = (fields * percent + 99) / 100
+	var seen: int = 0
+	for took: int in ticks:
+		seen += int(counts[took])
+		if seen >= need:
+			return took
+	return int(ticks[-1])
 
 
 ## The flow-cache diagnostic over `matches` (P1215-1b, `SmokeCount.flow_full_keys`): slot-ticks of

@@ -126,6 +126,11 @@ var flow_full_players: Dictionary[String, int] = {}
 var flow_full_lone: int = 0
 var flow_full_rows: int = 0
 var flow_full_near: int = 0
+## How long a flow field took to build (P1215-1a): per request a slot took (`FlowCache.requested`
+## changed), the ticks from the step after which the request is first seen to the step after
+## which its field is complete, as `{ticks as a String: fields}`. A request seen complete at once
+## counts 0. Report only.
+var flow_build: Dictionary[String, int] = {}
 var first_drop_tick: int = -1
 
 ## Row id -> packed (player, type) of every row seen alive.
@@ -137,6 +142,11 @@ var _shot_tick: Dictionary[int, int] = {}
 var _by_kind: PackedInt32Array = PackedInt32Array()
 var _by_owner: PackedInt32Array = PackedInt32Array()
 var _on_slot: PackedInt32Array = PackedInt32Array()
+## The build-time scratch, per slot: the request number last seen, the tick it was first seen and
+## whether its field is still to complete.
+var _seen_request: PackedInt32Array = PackedInt32Array()
+var _request_tick: PackedInt32Array = PackedInt32Array()
+var _building: PackedByteArray = PackedByteArray()
 ## Landing tick, packed (player, type), point and radius of every strike that has not landed yet,
 ## in order.
 var _strike_landing: Array[int] = []
@@ -271,6 +281,7 @@ func after_step(world: World) -> void:
 	if _flow_full(world.flow):
 		flow_full_ticks += 1
 		_count_full_keys(world)
+	_time_builds(world.flow, tick)
 
 
 ## The counts of `player` as the report holds them: the five maps and `spent` (produced times the
@@ -708,6 +719,30 @@ func flow_full_keys() -> Dictionary:
 		"rows": flow_full_rows,
 		"near": flow_full_near,
 	}
+
+
+## The build times (`flow_build`): a slot whose request number moved starts a build at `tick`; a
+## build whose field is complete ends and counts its ticks.
+func _time_builds(flow: FlowCache, tick: int) -> void:
+	var slots: int = flow.requested.size()
+	if _seen_request.size() != slots:
+		_seen_request.resize(slots)
+		_seen_request.fill(0)
+		_request_tick.resize(slots)
+		_building.resize(slots)
+		_building.fill(0)
+	for slot: int in slots:
+		if (
+			flow.status[slot] != FlowCache.Status.FREE
+			and flow.requested[slot] != _seen_request[slot]
+		):
+			_seen_request[slot] = flow.requested[slot]
+			_request_tick[slot] = tick
+			_building[slot] = 1
+		if _building[slot] == 1 and flow.fields[slot].complete:
+			_building[slot] = 0
+			var took: String = str(tick - _request_tick[slot])
+			flow_build[took] = int(flow_build.get(took, 0)) + 1
 
 
 ## Whether the cache has slots and every one is referenced (a FREE slot has no references).

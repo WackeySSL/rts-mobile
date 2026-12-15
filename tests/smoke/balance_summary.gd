@@ -326,9 +326,7 @@ static func summarize(
 	if levels[0] != levels[1]:
 		summary["by_level"] = _shares(matches, "level")
 	summary["strikes"] = StrikeSummary.build(matches, levels[0] != levels[1])
-	var flow_keys: Dictionary = FlowKeysSummary.build(matches)
-	if not flow_keys.is_empty():
-		summary["flow_keys"] = flow_keys
+	FlowKeysSummary.add_to(summary, matches)
 	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
@@ -827,8 +825,7 @@ static func markdown(report: Dictionary) -> String:
 	)
 	lines.append("")
 	StrikeSummary.append_lines(summary["strikes"], lines)
-	if summary.has("flow_keys"):
-		FlowKeysSummary.append_lines(summary["flow_keys"], lines)
+	FlowKeysSummary.append_all(summary, lines)
 	lines.append("### Flags")
 	lines.append("")
 	if summary["flags"].is_empty():

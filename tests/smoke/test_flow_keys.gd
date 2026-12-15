@@ -95,6 +95,62 @@ func test_the_flow_cache_diagnostic_sums_slot_ticks_by_kind_and_faction() -> voi
 	assert_dict(FlowKeysSummary.build([_record(1004, "timeout", 0)])).is_empty()
 
 
+func test_a_field_build_counts_the_ticks_from_its_request_to_its_complete_field() -> void:
+	var world: World = Smoke.world_of(1, Smoke.FLATS)
+	var counter: SmokeCount = SmokeCount.new(2)
+	world.events = PackedInt32Array()
+	var flow: FlowCache = world.flow
+	flow.status.fill(FlowCache.Status.FREE)
+	counter.after_step(world)
+	# Slot 0 is requested (number 7) and completes three ticks later; slot 1 completes at once.
+	flow.status[0] = FlowCache.Status.WAITING
+	flow.requested[0] = 7
+	flow.fields[0].complete = false
+	flow.status[1] = FlowCache.Status.ACTIVE
+	flow.requested[1] = 8
+	flow.fields[1].complete = true
+	world.tick = 100
+	counter.after_step(world)
+	assert_dict(counter.flow_build).is_equal({"0": 1})
+	world.tick = 102
+	counter.after_step(world)
+	world.tick = 103
+	flow.fields[0].complete = true
+	counter.after_step(world)
+	counter.after_step(world)  # Done: counted once.
+	assert_dict(counter.flow_build).is_equal({"0": 1, "3": 1})
+	flow.requested[0] = 9  # A new request in the same slot starts again.
+	flow.fields[0].complete = false
+	world.tick = 110
+	counter.after_step(world)
+	world.tick = 125
+	flow.fields[0].complete = true
+	counter.after_step(world)
+	assert_dict(counter.flow_build).is_equal({"0": 1, "3": 1, "15": 1})
+
+
+func test_the_summary_merges_the_build_times_into_a_median_and_a_p95() -> void:
+	var one: Dictionary = _record(1, "timeout", 0)
+	one["flow_build"] = {"0": 10, "4": 5}
+	var two: Dictionary = _record(2, "timeout", 0)
+	two["flow_build"] = {"4": 3, "40": 2}
+	var times: Dictionary = FlowKeysSummary.build_times([one, two, _record(3, "timeout", 0)])
+	# 20 fields: 10 at 0, 8 at 4, 2 at 40; the 10th is 0, the 19th is 40.
+	assert_dict(times).is_equal({"median": 0, "p95": 40, "max": 40, "fields": 20})
+	var summary: Dictionary = {}
+	FlowKeysSummary.add_to(summary, [one, two])
+	assert_bool(summary.has("flow_build")).is_true()
+	assert_bool(summary.has("flow_keys")).is_false()  # No full tick in either record.
+	var lines: PackedStringArray = PackedStringArray()
+	FlowKeysSummary.append_all(summary, lines)
+	assert_str("\n".join(lines)).contains(
+		"median 0, 95th percentile 40, longest 40, over 20 fields."
+	)
+	var empty: Dictionary = {}
+	FlowKeysSummary.add_to(empty, [_record(4, "timeout", 0)])
+	assert_dict(empty).is_empty()
+
+
 ## A timeout record of `match_seed` with a fossil player 1 and a renew player 2.
 func _record(match_seed: int, end: String, _winner: int, options: Dictionary = {}) -> Dictionary:
 	return {
