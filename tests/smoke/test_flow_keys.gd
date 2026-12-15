@@ -61,6 +61,40 @@ func test_a_full_tick_counts_each_slot_by_its_rows_kind_and_owner() -> void:
 	assert_int(counter.flow_full_keys()["rows"]).is_equal(15)
 
 
+func test_a_row_walled_into_a_pocket_counts() -> void:
+	# P1215-2: a row on a counted slot whose ground region is under `POCKET_TILES` counts once a
+	# full tick; the regions are made again when `map_version` moves.
+	var world: World = Smoke.world_of(1, Smoke.FLATS)
+	var counter: SmokeCount = SmokeCount.new(2)
+	world.events = PackedInt32Array()
+	world.flow.ref_count.fill(1)
+	world.field.fill(-1)
+	var row: int = -1
+	for at: int in world.unit_count():
+		var kind: int = world.type_index[at]
+		if world.type_speed[kind] > 0 and world.type_move_class[kind] < World.GROUND_CLASSES:
+			row = at
+			break
+	assert_int(row).is_greater_equal(0)
+	world.field[row] = 0
+	counter.after_step(world)
+	assert_int(counter.flow_full_keys()["pocket"]).is_equal(0)
+	var cols: int = world.map_cols
+	var cells: int = cols * world.map_rows
+	var x: int = world.pos_x[row] / World.MILLI_PER_TILE
+	var y: int = world.pos_y[row] / World.MILLI_PER_TILE
+	for dy: int in range(-2, 3):
+		for dx: int in range(-2, 3):
+			if maxi(absi(dx), absi(dy)) == 2:
+				for move_class: int in World.GROUND_CLASSES:
+					world.move_cost[move_class * cells + (y + dy) * cols + x + dx] = 0
+	counter.after_step(world)
+	assert_int(counter.flow_full_keys()["pocket"]).is_equal(0)  # The same map_version.
+	world.map_version += 1
+	counter.after_step(world)
+	assert_int(counter.flow_full_keys()["pocket"]).is_equal(1)
+
+
 func test_the_flow_cache_diagnostic_sums_slot_ticks_by_kind_and_faction() -> void:
 	var matches: Array = []
 	for index: int in 2:
@@ -71,6 +105,7 @@ func test_the_flow_cache_diagnostic_sums_slot_ticks_by_kind_and_faction() -> voi
 			"lone": 3,
 			"rows": 12,
 			"near": 2,
+			"pocket": 3,
 		}
 		matches.append(record)
 	matches.append(_record(1003, "timeout", 0))  # An older record: no keys, nothing counted.
@@ -85,6 +120,7 @@ func test_the_flow_cache_diagnostic_sums_slot_ticks_by_kind_and_faction() -> voi
 	assert_int(keys["lone"]).is_equal(6)
 	assert_int(keys["rows"]).is_equal(24)
 	assert_int(keys["near"]).is_equal(4)
+	assert_int(keys["pocket"]).is_equal(6)
 	var lines: PackedStringArray = PackedStringArray()
 	FlowKeysSummary.append_lines(keys, lines)
 	var text: String = "\n".join(lines)
@@ -92,6 +128,7 @@ func test_the_flow_cache_diagnostic_sums_slot_ticks_by_kind_and_faction() -> voi
 	assert_str(text).contains("| kind | move | 8 | 667 |")
 	assert_str(text).contains("one row only: 500 per-mille")
 	assert_str(text).contains("within 2 tiles: 333 per-mille; rows per slot: 2.0")
+	assert_str(text).contains("Rows in a pocket (a ground region under 50 tiles, P1215-2): 250")
 	assert_dict(FlowKeysSummary.build([_record(1004, "timeout", 0)])).is_empty()
 
 
