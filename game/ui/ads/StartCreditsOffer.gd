@@ -15,12 +15,19 @@ extends RewardedOffer
 ## One exception, decided once per visit when the screen opens: with consent already answered "no
 ## ads" and no bonus pending, the offer takes no space at all. It never grows or shrinks while the
 ## screen is visible; a late consent waits for the next visit, and unknown consent keeps the space.
+## The screen may also say there is no room for it (`no_room`, P698c, Michael 2026-12-15: on a
+## screen too short for the Skirmish screen's NEW MAP plate and the offer, the offer gives way): it
+## then takes no space and offers nothing. The screen sets it from its layout without the offer, so
+## it changes only when the screen is laid out anew (opened or turned), never while an ad loads.
 ## `granted` (the base's signal) may emit more than once per offer: a grant does not end the offer.
 
 const PLACEMENT: StringName = &"start_credits"
 
 ## Milliseconds clock for the arm delay; tests replace it with a fake one.
 var now_ms: Callable = Time.get_ticks_msec
+## P698c: the screen has no room for the offer (see the class comment).
+var no_room: bool = false:
+	set = _set_no_room
 
 var _live: bool = false
 var _pending: bool = false
@@ -43,6 +50,14 @@ func _init() -> void:
 	gap.add_child(floor_dp)
 	add_child(gap)
 	_show(false)
+
+
+## The height the offer takes while it holds its slot (the button and the gap under it), whether it
+## shows now or not: what a screen counts when it decides `no_room`.
+func held_px() -> float:
+	var gap: Control = get_node_or_null(^"Gap") as Control
+	var gap_px: float = gap.get_combined_minimum_size().y if gap != null else 0.0
+	return _button.get_combined_minimum_size().y + gap_px + get_theme_constant(&"separation")
 
 
 ## Uses another AdService than the autoload (tests).
@@ -84,8 +99,8 @@ func _show(on: bool) -> void:
 	var was: bool = _live
 	_pending = _claimed_scope != null and _pending_now()
 	_decide_visit()
-	_live = on and not _pending and not _collapsed
-	visible = _claimed_scope != null and not _collapsed
+	_live = on and not _pending and not _collapsed and not no_room
+	visible = _claimed_scope != null and not _collapsed and not no_room
 	_button.modulate.a = float(_live or _pending)  # 0 while it only holds its space.
 	_button.mouse_filter = Control.MOUSE_FILTER_STOP if _live else Control.MOUSE_FILTER_IGNORE
 	_button.focus_mode = Control.FOCUS_ALL if _live else Control.FOCUS_NONE
@@ -115,6 +130,13 @@ func _decide_visit() -> void:
 		_collapsed = (
 			svc != null and svc.consent_state() == AdServiceScript.ConsentState.NO and not _pending
 		)
+
+
+func _set_no_room(on: bool) -> void:
+	if on == no_room:
+		return
+	no_room = on
+	refresh()  # Asks the service again: room back shows a loaded ad at once.
 
 
 func _on_pressed() -> void:

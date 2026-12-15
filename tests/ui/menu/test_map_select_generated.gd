@@ -297,6 +297,44 @@ func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 		UiScale.clear_override()
 
 
+## P698c (Michael, 2026-12-15, choice C): the credits offer gives way only where the page is too
+## short for the NEW MAP plate and the offer together; where it fits it stays. Either way nothing
+## scrolls, NEW MAP is a full target inside the safe area, and the offer never overlaps a row.
+func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -> void:
+	var gives_way: Dictionary[StringName, bool] = {
+		&"smallest": true,
+		&"smallest_cut": true,
+		&"smallest_cut_portrait": true,
+		&"smallest_portrait": false,
+		&"desktop": false,
+		&"desktop_portrait": false,
+		&"android_6in": false,
+		&"android_6in_portrait": false,
+	}
+	for profile_name: StringName in gives_way:
+		await _open(UiProfiles.by_name(profile_name))
+		var label: String = String(profile_name)
+		var offer: StartCreditsOffer = _screen.offer
+		assert_bool(offer.no_room).override_failure_message(label).is_equal(gives_way[profile_name])
+		assert_bool(offer.is_visible_in_tree()).override_failure_message(label).is_equal(
+			not gives_way[profile_name]
+		)
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
+		var plate: Rect2 = _screen._new_map.get_global_rect()
+		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(plate)).is_true()
+		if offer.is_visible_in_tree():
+			var level: Rect2 = _screen._steppers[&"level"].get_global_rect()
+			var slot: Rect2 = _screen._offer_slot.get_global_rect()
+			assert_float(slot.position.y).override_failure_message(label).is_greater_equal(
+				level.end.y - TOLERANCE_PX
+			)
+		_close()
+		UiScale.clear_override()
+
+
 func _open(profile: UiMetrics, catalog: MapCatalog = null) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size

@@ -99,6 +99,7 @@ var _summary: Label
 var _slot: PanelContainer
 var _preview: TextureRect
 var _preview_dim: Panel
+var _offer_slot: OfferSlot
 var _code_row: BoxContainer  ## The code alone, under the picture.
 var _new_map_row: HBoxContainer  ## NEW MAP, under the MAP row, as wide as its value plate.
 var _new_map_pads: Array[Control] = []  ## The room left and right of it: caption and arrows.
@@ -149,7 +150,8 @@ func _ready() -> void:
 		if key == &"map":
 			_build_new_map_row(_rows)
 	offer = StartCreditsOffer.new()
-	OfferSlot.add_to(_right, self).add_child(offer)
+	_offer_slot = OfferSlot.add_to(_right, self)
+	_offer_slot.add_child(offer)
 	_start = Button.new()
 	_start.name = &"StartButton"
 	_start.theme_type_variation = &"MenuPrimary"
@@ -509,15 +511,43 @@ func _fit() -> void:
 	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
-	if not _two:
-		others += _right.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size
+	var right: float = _right_without_offer(gap)
+	_give_way(others + frame.y + right + gap, right, gap)
+	if not _two:
+		others += right + gap
+		if _offer_slot.visible:
+			others += offer.held_px() + gap
 	var high: float = page_room_px().y - others - frame.y
 	high = minf(minf(high, (wide - frame.x) / _aspect), UiScale.dp(PREVIEW_MAX_DP))
 	high = maxf(high, UiScale.dp(PREVIEW_MIN_DP))
 	var want: Vector2 = Vector2(high * _aspect, high)
 	if not want.is_equal_approx(_preview.custom_minimum_size):
 		_preview.custom_minimum_size = want
+
+
+## The right pane's height without the credits offer's slot (and its gap), whatever it shows now.
+func _right_without_offer(gap: float) -> float:
+	var right: float = _right.get_combined_minimum_size().y
+	if _offer_slot.visible:
+		right -= _offer_slot.get_combined_minimum_size().y + gap
+	return right
+
+
+## P698c (Michael, 2026-12-15, choice C): where the page is too short for the NEW MAP plate and the
+## credits offer together, the offer gives way (`StartCreditsOffer.no_room`); where it fits, it
+## stays. Decided from the layout without the offer, so the answer cannot flip the layout it reads:
+## two panes, the right pane with the offer against the room; one column, everything with the offer
+## and the picture at its least. `column_px` is the one column without the picture and the offer.
+func _give_way(column_px: float, right: float, gap: float) -> void:
+	var room: float = page_room_px().y
+	var with_offer: float = offer.held_px() + gap
+	var fits: bool = (
+		right + with_offer <= room + 0.5
+		if _two
+		else column_px + with_offer + UiScale.dp(PREVIEW_MIN_DP) <= room + 0.5
+	)
+	offer.no_room = not fits
 
 
 ## The map's picture: a framed panel holding the image, a dimming layer (shown for a locked map).
