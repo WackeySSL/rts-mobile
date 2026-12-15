@@ -10,28 +10,20 @@ extends GdUnitTestSuite
 const Buildings: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Rig: GDScript = preload("res://tests/view/support/recoil_rig.gd")
 const DATA: LifeSettings = preload("res://data/life_settings.tres")
+## The busy bays, by building id (a DockView whose `busy` names them).
+const StubDocks: GDScript = preload("res://tests/view/support/stub_dock_view.gd")
 const OIL_WORKS: int = 1
 const HALL: int = 2
 const SALT_HALL: int = 3
 const START: int = 100
 const RUN: int = 90  ## Six seconds of ticks.
 
-
-## The busy bays, by building id.
-class FakeBays:
-	extends DockView
-	var busy: PackedInt32Array = PackedInt32Array()
-
-	func bay_busy(building_id: int) -> bool:
-		return busy.has(building_id)
-
-
 var _runner: MatchRunner
 var _buildings: BuildingLayer
 var _camera: RtsCamera
 var _air: AirFx
 var _life: LifeSettings
-var _bays: FakeBays
+var _bays: DockView
 
 
 func before_test() -> void:
@@ -51,7 +43,7 @@ func before_test() -> void:
 	add_child(_buildings)
 	_buildings.set_process(false)
 	_buildings._process(0.0)
-	_bays = FakeBays.new()
+	_bays = StubDocks.new()
 	_air = auto_free(AirFx.new())
 	_air.runner = _runner
 	_air.camera = _camera
@@ -85,7 +77,7 @@ func test_the_rates_and_sizes_are_data() -> void:
 
 func test_a_pumping_refinery_steams_at_the_pump_rate_and_an_idle_one_at_its_own() -> void:
 	_life.pump_emit_ms = {&"steam": 500, &"flare": 500}  # The steam's own rate is 600.
-	_bays.busy = PackedInt32Array([SALT_HALL])
+	_bays.set(&"busy", PackedInt32Array([SALT_HALL]))
 	_run()
 	for index: int in _emitters(SALT_HALL, "steam"):
 		_assert_births(SALT_HALL, index, 500)
@@ -95,18 +87,18 @@ func test_a_pumping_refinery_steams_at_the_pump_rate_and_an_idle_one_at_its_own(
 
 func test_the_floor_of_500_ms_holds_while_pumping() -> void:
 	_life.pump_emit_ms = {&"steam": 100}
-	_bays.busy = PackedInt32Array([SALT_HALL])
+	_bays.set(&"busy", PackedInt32Array([SALT_HALL]))
 	_run()
 	for index: int in _emitters(SALT_HALL, "steam"):
 		_assert_births(SALT_HALL, index, AirFx.MIN_EMIT_MS)
 
 
 func test_a_pumping_puff_is_its_scale_times_bigger_on_the_same_point() -> void:
-	_bays.busy = PackedInt32Array([OIL_WORKS])
+	_bays.set(&"busy", PackedInt32Array([OIL_WORKS]))
 	var flame: int = _emitters(OIL_WORKS, "flame")[0]
 	var spot: Vector2 = _spot(OIL_WORKS, flame)
 	var pumped: Rect2 = _first_quad_at(spot)
-	_bays.busy = PackedInt32Array()
+	_bays.set(&"busy", PackedInt32Array())
 	_air._empty()
 	var idle: Rect2 = _first_quad_at(spot)
 	var scale: float = DATA.pump_scale[&"flare"]
@@ -117,7 +109,7 @@ func test_a_pumping_puff_is_its_scale_times_bigger_on_the_same_point() -> void:
 
 
 func test_a_building_without_a_bay_never_pumps() -> void:
-	_bays.busy = PackedInt32Array([HALL])  # Says busy, but a Turbine Hall has no bay.
+	_bays.set(&"busy", PackedInt32Array([HALL]))  # Says busy, but a Turbine Hall has no bay.
 	_life.pump_emit_ms = {&"smoke": 500}  # Would change the smoke's 700 if it pumped.
 	_run()
 	for index: int in _emitters(HALL, "smoke"):
@@ -126,7 +118,7 @@ func test_a_building_without_a_bay_never_pumps() -> void:
 
 func test_reduced_has_no_pumping_puffs() -> void:
 	_life.reduced = true
-	_bays.busy = PackedInt32Array([OIL_WORKS, SALT_HALL])
+	_bays.set(&"busy", PackedInt32Array([OIL_WORKS, SALT_HALL]))
 	_run()
 	assert_int(_air.slot_count()).is_equal(0)
 
