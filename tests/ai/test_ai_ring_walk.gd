@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The walk round a footprint to its dock point (plan row P697b, `AiSiteMath.ring_walk_to`) on small
+## The walk round a footprint to its dock point (plan row P697j, `AiSiteMath.ring_walk_to`) on small
 ## hand-made grids: an open ring keeps the old number (the shorter way round), a dock in a one-tile
 ## pocket that only the footprint opened reads -1 (kestrel_flats 48 seed 3), a dock whose ring is
 ## blocked on both sides reads -1 though the far side of the ring is reached (the sealed corridor of
@@ -89,7 +89,7 @@ func _grid(value: Callable) -> PackedInt32Array:
 	return walk
 
 
-## The rule before P697b: every reached ring tile, the shorter way round, no check of the ring.
+## The rule before P697j: every reached ring tile, the shorter way round, no check of the ring.
 func _old(walk: PackedInt32Array, point: Vector2i) -> int:
 	var length: int = ProductionSpawn.ring_length(SIZE)
 	var at_point: int = -1

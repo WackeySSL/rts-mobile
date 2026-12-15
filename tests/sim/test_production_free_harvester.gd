@@ -108,7 +108,7 @@ func test_a_closed_dock_hands_the_harvester_to_the_next_open_ring_tile() -> void
 	assert_int(world.stats[World.Stat.EXIT_SCANNED]).is_equal(2)
 
 
-## P697b: the dock is open but a pocket (rock on its three sides outside the footprint, row 133):
+## P697j: the dock is open but a pocket (rock on its three sides outside the footprint, row 133):
 ## the free harvester appears on the dock point the tankers unload at (the first enterable ring
 ## tile), never in the pocket, which before it could not leave (kestrel_flats 48 seed 3).
 func test_a_dock_in_a_pocket_hands_the_harvester_to_the_enterable_dock_point() -> void:
@@ -131,7 +131,7 @@ func test_a_dock_in_a_pocket_hands_the_harvester_to_the_enterable_dock_point() -
 	# The tile the tankers unload at: the harvester stands on it.
 	var dock: Vector2i = Harvest._dock(world, world.index_of(id), mc) / 1000
 	assert_that(tile).is_equal(dock)
-	# The walk before P697b took the pocket.
+	# The walk before P697j took the pocket.
 	var old: Vector2i = ProductionSpawn.tile_from(world, world.index_of(id), mc, Vector2i(3, 1))
 	assert_that(old).is_equal(Vector2i(9, 6))
 

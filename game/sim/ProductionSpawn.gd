@@ -141,7 +141,7 @@ static func _birth(world: World, player: int, type: int, producer: int, turned: 
 ## (ADR 0018 section 3), and returns true; false when the building's type gives none (no
 ## `type_free_unit`, or a dock of (0, 0), the tile that means "none") or the unit has to be left out
 ## by the holds of `spawn`: nothing is held or owed, so no later tick makes up for it. The unit
-## appears at the dock point its tankers unload at (`Harvest._dock`, P697b): the dock turned to the
+## appears at the dock point its tankers unload at (`Harvest._dock`, P697j): the dock turned to the
 ## building's facing, or, when that tile is closed or a pocket no tanker can leave (row 133), the
 ## first enterable tile of the ring; with no open ring tile there is no unit, as before. A
 ## harvester gets `home` set to the building's id, which SEEK and RETURN read (Harvest).

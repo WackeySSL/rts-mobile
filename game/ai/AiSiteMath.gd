@@ -72,7 +72,7 @@ static func nearest_ore(
 ## (each way, up to the first ring tile the walk does not reach: relief, a building or ground cut
 ## off), of the walk there plus 10 a ring step from there to `point`. Only an entry counts: a ring
 ## tile with a reached neighbour off the ring and off the footprint, since `walk` was made without
-## the footprint and may run through it (P697b: a dock in a pocket that only the footprint opened
+## the footprint and may run through it (P697j: a dock in a pocket that only the footprint opened
 ## read as reached). -1 when no entry is on either arc or `point` is not on the ring (a dock with
 ## no open ring tile keeps its own tile, which `walk` gives then).
 static func ring_walk_to(
