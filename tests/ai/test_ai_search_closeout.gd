@@ -21,6 +21,7 @@ func _explore(tile: Vector2i, player: int = 1) -> void:
 
 ## Explores every cell of the sector `sector` (sectors of 8, 5 per row) but `left` of them, the last
 ## ones in row-major order.
+@warning_ignore("integer_division")
 func _explore_sector(sector: int, left: int = 0) -> void:
 	var origin: Vector2i = Vector2i(sector % 5 * 8, sector / 5 * 8)
 	var count: int = 64 - left
@@ -126,6 +127,28 @@ func test_a_stale_close_out_re_sweeps_from_the_mirror_point() -> void:
 	_run(1000)
 	assert_int(_intel.search.sweeps).is_equal(1)
 	assert_int(_memory.sweep_sector).is_equal(MIRROR_SECTOR)  # Nearest the mirror point first.
+
+
+## Lens 1, A1: a stale sweep held through a sighting charges its hold only for the thinks that
+## sweep. The wave marches (the hold counts), an enemy shows at 1100 and the AI goes stale again at
+## 4000: the 3000-tick gap would pass Normal's `sweep_hold_ticks` 2700 and give the sector up
+## unvisited.
+func test_a_stale_sweep_held_through_a_sighting_counts_no_gap() -> void:
+	_settle()
+	_world.fog.explored.fill(1)
+	_run(10)  # The first think sizes the sightings.
+	_memory.squad_role[AiArmy.WAVE] = 0
+	_memory.squad_state[AiArmy.WAVE] = AiMemory.SquadState.WAVE
+	_memory.seen_last_tick.fill(100)
+	_run(1000)
+	assert_int(_memory.sweep_sector).is_equal(MIRROR_SECTOR)
+	_memory.seen_last_tick.fill(1100)  # An enemy row seen: not stale.
+	_run(1100)
+	assert_int(_memory.sweep_last).is_equal(AiMemory.NONE)
+	_run(4000)
+	assert_int(_memory.sweep_sector).is_equal(MIRROR_SECTOR)
+	assert_int(_memory.search_swept[MIRROR_SECTOR]).is_equal(0)
+	assert_int(_memory.sweep_spent).is_equal(0)
 
 
 func test_with_stale_ticks_off_nothing_is_re_swept() -> void:

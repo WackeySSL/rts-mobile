@@ -29,13 +29,14 @@ extends RefCounted
 ## - `explored_percent` above 0: a sector is searched once that percent of its cells is explored,
 ##   not when its centre is. Explored cells never turn back, so each sector's cells are counted at
 ##   the AI's own cadence until it is done (`AiMemory.search_done`), then never again: at most one
-##   sector's cells (`sector_side`², 64 on the shipped side) per INTEL think while one is held, and
-##   one count per sector over a pick (event cadence). The wave walks to the sector's unexplored
-##   cell nearest its current goal that the Headquarters' ground reaches (`ReliefFacts.ground`, the
-##   static labels made once per match; on a flat map every cell counts), the tie going to the cell
-##   with the lower offset from that goal taken toward the enemy (the key `_pick` uses, which the
-##   point mirror keeps); a sector with no such cell is given up at once. The enemy half first, then
-##   the own half.
+##   sector's cells (`sector_side`², 64 on the shipped side) per INTEL think while one is held; a
+##   pick counts each sector not yet done once more (event cadence), and its reach walk another
+##   `sector_side`² at most, so up to two such passes a sector when the enemy half is spent. The
+##   wave walks to the sector's unexplored cell nearest its current goal that the Headquarters'
+##   ground reaches (`ReliefFacts.ground`, the static labels made once per match; on a flat map
+##   every cell counts), the tie going to the cell with the lower offset from that goal taken
+##   toward the enemy (the key `_pick` uses, which the point mirror keeps); a sector with no such
+##   cell is given up at once. The enemy half first, then the own half.
 ## - `stale_ticks` above 0: once nothing is left to search and no enemy row has been seen for that
 ##   many ticks, the re-sweep above runs from the mirror point without a seen HQ vehicle, so a
 ##   building put up in fog after its sector was explored is found.
@@ -78,6 +79,7 @@ func target(view: PlayerView, memory: AiMemory, home: Vector2i, intel: AiIntel) 
 	if hold_ticks > 0 and mirror_explored:
 		var goal: Vector2i = _search(view, memory, home, mirror, intel, marching)
 		if goal.x >= 0:
+			memory.sweep_last = AiMemory.NONE  # No sweep this think: no gap on its hold.
 			return goal
 	if visit_tiles > 0 and memory.vehicle_tick != AiMemory.NONE:
 		if memory.vehicle_id == AiMemory.NONE:
@@ -85,10 +87,15 @@ func target(view: PlayerView, memory: AiMemory, home: Vector2i, intel: AiIntel) 
 			return _sweep(view, memory, home, mirror, last, intel, marching)
 	if visit_tiles > 0 and stale_ticks > 0 and mirror_explored and _stale(view, memory):
 		return _sweep(view, memory, home, mirror, mirror, intel, marching)
+	# No sweep this think (the stale one waits while an enemy is seen): the held sector's hold
+	# counts only the thinks that sweep, never the gap (lens 1, A1).
+	memory.sweep_last = AiMemory.NONE
 	return Vector2i(-1, -1)
 
 
-## Whether no enemy row has been seen for `stale_ticks` (the newest `seen_last_tick` of any type).
+## Whether no enemy row has been seen for `stale_ticks` (the newest `seen_last_tick` of any type;
+## no type ever seen counts from tick 0, the match start). Only rows seen count, not remembered
+## buildings: the re-sweep is for an enemy the AI has lost.
 func _stale(view: PlayerView, memory: AiMemory) -> bool:
 	var last: int = 0
 	for tick: int in memory.seen_last_tick:
@@ -153,6 +160,7 @@ func _searched(view: PlayerView, memory: AiMemory, intel: AiIntel, sector: int) 
 ## held while it is unexplored, else the unexplored cell the Headquarters' ground reaches nearest
 ## the base estimate the wave now marches on, ties to the lower offset taken toward the enemy (the
 ## `_pick` key). (-1, -1) when the sector has no such cell.
+@warning_ignore("integer_division")
 func _goal_in(
 	view: PlayerView,
 	memory: AiMemory,

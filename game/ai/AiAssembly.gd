@@ -118,7 +118,8 @@ func climbs(view: PlayerView, memory: AiMemory, point: Vector2i, units: int, idl
 	var arrived: int = memory.stage_arrived
 	if timeout_ticks > 0 and arrived != AiMemory.NONE and view.tick - arrived >= timeout_ticks:
 		return true
-	return share.y > 0 and share.x * 100 >= share.y * release_percent
+	# Someone at the foot (lens 1, A3): with `release_percent` 0 a wave anywhere would climb at once.
+	return share.x > 0 and share.x * 100 >= share.y * release_percent
 
 
 ## No assembly (a launch, a release, a wave that ended, the all-in).

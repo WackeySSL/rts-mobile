@@ -675,6 +675,7 @@ func _count_full_keys(world: World) -> void:
 
 
 ## Whether another slot with rows has a goal of the same move class within `FLOW_NEAR_TILES`.
+@warning_ignore("integer_division")
 func _has_near_key(flow: FlowCache, slot: int) -> bool:
 	var cols: int = maxi(flow.cols, 1)
 	var x: int = flow.key_goal[slot] % cols

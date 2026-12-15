@@ -118,6 +118,19 @@ func test_with_the_assembly_off_one_stuck_mover_still_holds_the_wave() -> void:
 		assert_bool(_climbed()).is_false()
 
 
+## Lens 1, A3: with `assembly_percent` 0 the share rule needs someone at the foot; a wave nowhere
+## near it does not climb.
+func test_a_zero_percent_climbs_only_with_someone_at_the_foot() -> void:
+	_army.assembly.release_percent = 0
+	var ids: PackedInt32Array = _staged()
+	_world.order[_row_in_world(ids[0])] = World.Order.MOVE
+	_think(LAUNCH + 15)
+	assert_bool(_climbed()).is_false()
+	_put(ids[1], ReliefRig.A_FOOT.x * 1000 + 500, ReliefRig.A_FOOT.y * 1000 + 500)
+	_think(LAUNCH + 30)
+	assert_bool(_climbed()).is_true()
+
+
 func test_the_levels_keep_their_assembly_numbers() -> void:
 	# The climb adds no number: it reads the assembly's own (frozen files: assembly off).
 	for level: String in ["easy", "normal", "hard"]:
