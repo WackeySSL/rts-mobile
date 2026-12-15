@@ -40,8 +40,8 @@ extends RefCounted
 ## - `reveals`: the accepted sweeps, the STRIKE records of kind REVEAL, per player (P254).
 ## - `refinery_ticks` (row 210 follow-up, report only): per refinery the player placed after tick 0
 ##   (a building type with a dock), in order, `placed` (the tick after the step its row SPAWNED)
-##   and `done` (the tick after the step its site finished, `build_left` 0; -1 while a site, or
-##   when it died or was cancelled first), so a refinery's delay is a number, not a proxy.
+##   and `done` (the tick after the step its site finished, `build_left` 0; -1 while still a site,
+##   -2 when it died, was cancelled or was sold first), so a refinery's delay is a number.
 ## - `research` (read at the end, in player_counts): the upgrades the player owns, `{upgrade id: 1}`
 ##   from the bits of `world.upgrades` (the sim has no research event, and a bit is never cleared).
 ## - The strike keys (ADR 0047 section 12, P571; added keys, schema 2 unchanged), `STRIKE_KEYS`, per
@@ -296,16 +296,15 @@ func after_step(world: World) -> void:
 		_count_full_keys(world)
 
 
-## Marks the refinery sites that finished in this step (`build_left` 0) as done now, and drops the
-## ones that died or were cancelled (their `done` stays -1). A row SPAWNED complete is done at once.
+## Marks the refinery sites that finished in this step (`build_left` 0) as done now, and the ones
+## that died, were cancelled or sold as -2. A row SPAWNED complete is done at once.
 func _finish_sites(world: World) -> void:
 	for at: int in range(_site_id.size() - 1, -1, -1):
 		var row: int = world.index_of(_site_id[at])
 		var left: int = world.build_left[row] if row >= 0 else -1
 		if left > 0:
 			continue
-		if left == 0:
-			refinery_done[_site_player[at]][_site_entry[at]] = world.tick
+		refinery_done[_site_player[at]][_site_entry[at]] = world.tick if left == 0 else -2
 		_site_id.remove_at(at)
 		_site_player.remove_at(at)
 		_site_entry.remove_at(at)
