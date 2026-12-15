@@ -204,7 +204,9 @@ func test_every_frame_of_an_opted_in_unit_holds_the_unit_budget() -> void:
 	# hull and shadow of the two mission captives, 8 directions each (P728); hull and shadow of the
 	# Hubcar and the Spudder, 16 directions each (P858, P857); hull and shadow of the four
 	# transports (16 directions) and the four drone squads (8) of both factions (P266, two of each).
-	assert_int(seen).is_equal(22 * 16 + 8 * 2 * 8 + 8 * 2 * 16 + 2 * 2 * 16 + 2 * 2 * 16 + 2 * 2 * 8)
+	assert_int(seen).is_equal(
+		22 * 16 + 8 * 2 * 8 + 8 * 2 * 16 + 2 * 2 * 16 + 2 * 2 * 16 + 2 * 2 * 8
+	)
 
 
 func _opted_in(path: String) -> bool:

@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 const Air: GDScript = preload("res://tests/view/support/air_rig.gd")
 const Buildings: GDScript = preload("res://tests/view/support/building_rig.gd")
 const Frames: GDScript = preload("res://tests/view/support/rig_frames.gd")
+const Unsheeted: GDScript = preload("res://tests/view/support/unsheeted_sort.gd")
 const FIGHTER_ID: int = Air.FIGHTER_ID
 const DRONE_ID: int = Air.DRONE_ID
 
@@ -322,12 +323,17 @@ func test_an_extra_sheet_replaces_the_shipped_one_in_the_bake() -> void:
 	assert_int(atlas.base(Air.FIGHTER, &"hull", 1, 0)).is_equal(-1)
 
 
-## A flyer whose type has no sheet at all (the drone squad has no art until P266) is a marker too.
+## A flyer whose type has no sheet at all is a marker too (every shipped flyer has art since P266,
+## so the test hides the Kite Crew's sheet from the layer).
 func test_a_flyer_with_no_sheet_is_a_marker() -> void:
 	var fresh: MatchRunner = auto_free(Air.runner())
 	var bare: AirLayer = auto_free(AirLayer.new())
 	bare.runner = fresh
 	bare.life = _life
+	var sort: WorldSort = Unsheeted.new() as WorldSort
+	sort.runner = fresh
+	bare.world_sort = sort
+	bare.add_child(sort)
 	add_child(bare)
 	bare.set_process(false)
 	bare._process(0.0)
