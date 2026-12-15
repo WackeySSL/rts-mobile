@@ -124,7 +124,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army._stall = AiStall.create(def)
 	army.assembly = AiAssembly.create(level)
 	army.press = AiPress.create(level)
-	army.siege = AiSiege.create(level)
+	army.siege = AiSiege.create(level, def)
 	army.unit_retreat_hp = clampi(level.unit_retreat_hp_percent, 0, 100)
 	army.focus_fire = level.focus_fire > 0
 	army._keeps_threat_value = level.rebuild_army_percent > 0
