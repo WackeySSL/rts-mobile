@@ -132,6 +132,9 @@ var _faction: int = -1  ## The local player's faction (`type_faction`); -1 until
 var _seen: Vector2i = Vector2i(-1, -1)  ## Serial and tick of the snapshot last read.
 var _built: Vector2i = Vector2i(-1, -1)  ## Match serial and type count the tiles are made for.
 var _owned: PackedInt32Array = PackedInt32Array()  ## Scratch of a refresh: own rows per type.
+## ... and the complete ones (`build_left` 0): a site is no producer and meets no requirement, as
+## in the sim (`Production.producer_row`, `Production._owns`; row 207).
+var _complete: PackedInt32Array = PackedInt32Array()
 var _producers: PackedInt32Array = PackedInt32Array()  ## And own producers per tab.
 ## Per type, 1 while the mission forbids it to the local player (`mission_allowed` 0, ADR 0056
 ## section 10; Michael 2026-11-30: option a): its card is hidden, not shown locked.
@@ -491,10 +494,14 @@ func _refresh_items(snap: MatchSnapshot, player: int) -> void:
 		return
 	_owned.resize(snap.type_tab.size())
 	_owned.fill(0)
+	_complete.resize(snap.type_tab.size())
+	_complete.fill(0)
 	var faction: int = -1
 	for row: int in snap.unit_id.size():
 		if snap.owner[row] == player:
 			_owned[snap.type_index[row]] += 1
+			if snap.build_left[row] == 0:
+				_complete[snap.type_index[row]] += 1
 			if faction < 0:
 				faction = snap.type_faction[snap.type_index[row]]
 	if faction >= 0 and faction != _faction:  # Kept when the last row of it is gone.
@@ -503,8 +510,8 @@ func _refresh_items(snap: MatchSnapshot, player: int) -> void:
 		_show_tab()
 	_producers.resize(World.TABS)
 	_producers.fill(0)
-	for type: int in _owned.size():
-		if _owned[type] > 0 and snap.type_produces[type] >= 0:
+	for type: int in _complete.size():
+		if _complete[type] > 0 and snap.type_produces[type] >= 0:
 			_producers[snap.type_produces[type]] += 1
 	_makers.resize(World.TABS)
 	_makers.fill(-1)
@@ -539,7 +546,7 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.READY
 	elif _researched(snap, player, type):
 		state = ItemTile.State.RESEARCHED
-	elif _producers[tile.tab] == 0 or (requires >= 0 and _owned[requires] == 0):
+	elif _producers[tile.tab] == 0 or (requires >= 0 and _complete[requires] == 0):
 		state = ItemTile.State.LOCKED
 	elif _at_owned_max(snap, player, type, slots):
 		state = ItemTile.State.FULL  # One you may not own more of: FULL whatever the bank holds.
