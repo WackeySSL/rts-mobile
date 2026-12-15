@@ -1,15 +1,17 @@
 class_name ScrollHint
-extends Control
+extends Panel
 ## A thin pill at the right edge of a scroll list that hides its own bar (row 220, Michael
 ## 2026-12-15; the build drawer's card list, `SCROLL_MODE_SHOW_NEVER`, which since rows 213 and 219
 ## ends on a whole row, so nothing else says that more cards lie below). It shows only while the
 ## list holds more than it shows; its length is the share on view and its place the scroll's
 ## position. It stands in the list's right margin (`inset_px` beyond the list's edge), never over a
-## card, and takes no touch. At rest it is dim; a scroll lights it for `ACTIVE_S`, then it fades
-## back over `FADE_S`. With reduced effects (`MenuPrefs.reduced_effects`) it keeps one alpha.
+## card, and takes no touch. Its look is the theme's `ScrollHint` panel (the tabs' resting grey,
+## round ends). At rest it is dim; a scroll lights it for `ACTIVE_S`, then it fades back over
+## `FADE_S`. With reduced effects (`MenuPrefs.reduced_effects`) it keeps one alpha.
 ## View only: no Command.
 
 const WIDTH_DP: float = 3.0
+const VARIATION: StringName = &"ScrollHint"
 const LEAST_DP: float = 24.0  ## The pill is never shorter, however long the list.
 const REST_ALPHA: float = 0.45
 const ACTIVE_ALPHA: float = 0.9
@@ -18,7 +20,6 @@ const ACTIVE_S: float = 1.0
 const FADE_S: float = 0.3
 
 var scroll: ScrollContainer = null  ## The list it follows.
-var color: Color = Color.WHITE
 var inset_px: float = 0.0  ## From the list's right edge to the pill's left edge, base px.
 ## Room at the list's foot that scrolls but hides nothing (the upright drawer's foot room under the
 ## gesture bar, P120i), base px: a list no longer than that shows no pill.
@@ -26,11 +27,11 @@ var slack_px: float = 0.0
 var reduced: bool = false  ## Forced reduced effects (tests); `MenuPrefs` is read as well.
 var _seen: float = NAN  ## The scroll position last seen.
 var _since: float = INF  ## Seconds since the list last scrolled.
-var _style: StyleBoxFlat = StyleBoxFlat.new()
 
 
 func _ready() -> void:
 	name = "ScrollHint"
+	theme_type_variation = VARIATION
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
@@ -58,7 +59,6 @@ func advance(delta: float) -> void:
 	global_position = Vector2(area.end.x + inset_px, area.position.y + top)
 	size = Vector2(width, length)
 	modulate.a = _alpha()
-	queue_redraw()
 
 
 func _more() -> float:
@@ -73,9 +73,3 @@ func _alpha() -> float:
 		return ACTIVE_ALPHA
 	var fade: float = clampf((_since - ACTIVE_S) / FADE_S, 0.0, 1.0)
 	return lerpf(ACTIVE_ALPHA, REST_ALPHA, fade)
-
-
-func _draw() -> void:
-	_style.bg_color = color
-	_style.set_corner_radius_all(roundi(size.x * 0.5))
-	draw_style_box(_style, Rect2(Vector2.ZERO, size))

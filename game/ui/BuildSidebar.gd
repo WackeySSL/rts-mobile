@@ -821,8 +821,7 @@ func _input_settings() -> InputSettings:
 func _apply_dp() -> void:
 	_measure()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
-	_hint.color = _tab_tint(false)  # Centred in the list's right pad.
-	_hint.inset_px = (UiScale.dp(PAD_DP) - UiScale.dp(ScrollHint.WIDTH_DP)) * 0.5
+	_hint.inset_px = (UiScale.dp(PAD_DP) - UiScale.dp(ScrollHint.WIDTH_DP)) * 0.5  # In the pad.
 	_stack.add_theme_constant_override("separation", gap)
 	_tab_row.add_theme_constant_override("separation", roundi(UiScale.dp(TAB_GAP_DP)))
 	_grid.add_theme_constant_override("h_separation", gap)

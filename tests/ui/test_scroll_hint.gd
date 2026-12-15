@@ -17,7 +17,7 @@ func after_test() -> void:
 
 
 func before_test() -> void:
-	UiScale.set_override(UiProfiles.all()[&"desktop"])  # One base px per dp.
+	UiScale.set_override(UiProfiles.all()[&"desktop"])  # One base px per dp, sideways.
 	_scroll = auto_free(ScrollContainer.new())
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.size = Vector2(200.0, 300.0)
@@ -65,6 +65,19 @@ func test_reduced_effects_keep_one_alpha() -> void:
 	_scroll.scroll_vertical = 200
 	_hint.advance(0.1)
 	assert_float(_hint.modulate.a).is_equal_approx(ScrollHint.REDUCED_ALPHA, 0.001)
+
+
+## Its look is the theme's `ScrollHint` panel, never drawn in code.
+func test_it_is_the_themes_scroll_hint_panel() -> void:
+	assert_str(_hint.theme_type_variation).is_equal(String(ScrollHint.VARIATION))
+	var theme: Theme = load("res://game/ui/theme.tres") as Theme
+	assert_bool(theme.has_stylebox(&"panel", ScrollHint.VARIATION)).is_true()
+
+
+## The same upright (the desktop profile turned): the pill knows no orientation.
+func test_upright_its_length_and_place_are_the_same() -> void:
+	UiScale.set_override(UiProfiles.portrait()[&"desktop_portrait"])
+	await test_its_length_is_the_share_on_view_and_it_stands_beside_the_list()
 
 
 func test_its_length_is_the_share_on_view_and_it_stands_beside_the_list() -> void:
