@@ -117,6 +117,7 @@ var _tabs: Array[Button] = []
 var _tab_icons: Array[TextureRect] = []
 var _tab_names: Array[Label] = []
 var _pull_plate: PanelContainer = PanelContainer.new()  ## Sideways: the close handle's plate.
+var _hint: ScrollHint = ScrollHint.new()  ## The card list's scroll pill (row 220).
 var _items: ScrollContainer = ScrollContainer.new()
 var _items_fit: DpMinSize = DpMinSize.new()  ## The least height of `_items`: a sliver of a row.
 var _makers: PackedInt32Array = PackedInt32Array()  ## The type that produces each tab, else -1.
@@ -183,6 +184,8 @@ func _ready() -> void:
 	_grid_room.add_child(_grid)
 	_stack.add_child(_items)
 	select_tab(tab)
+	_hint.scroll = _items  # The card list scrolls with no bar of its own (row 220).
+	add_child(_hint)
 	_apply_dp()  # Sets the zone before the strike row reads it.
 	get_viewport().size_changed.connect(_apply_dp)
 	feed.state.changed.connect(_on_hud_changed)
@@ -638,6 +641,9 @@ func _show_tab() -> void:
 	var width_px: float = floorf((room - GAP_DP) * _dp_px) - CARD_SLACK_PX
 	var gap_px: float = roundf(GAP_DP * _dp_px)
 	card.x = maxf(card.x, floorf((width_px - (columns - 1) * gap_px) / columns) / _dp_px)
+	var lines: int = ItemTile.RESEARCH_LINES if tab == World.Tab.RESEARCH else 1
+	if not _portrait:
+		card.y = _side_card_high(card.y, lines)
 	var shown: int = 0
 	# The rule for the optional tabs (Flight and Research): a tab shows while the local faction's
 	# list holds an item on it (`kin`: no faction or ours), or while it is the open tab, so a
@@ -655,10 +661,28 @@ func _show_tab() -> void:
 	_fit_tabs()
 	var fill: int = Control.SIZE_EXPAND_FILL if shown >= columns else Control.SIZE_FILL
 	for tile: ItemTile in _tiles:
-		tile.set_card(card, ItemTile.RESEARCH_LINES if tab == World.Tab.RESEARCH else 1)
+		tile.set_card(card, lines)
 		tile.size_flags_horizontal = fill
 	_items_fit.min_dp = Vector2(0.0, FIT_LEAST_DP)
 	_grid.columns = columns
+
+
+## Sideways the panel is the full safe height, so its card list's height is fixed: the open tab's
+## cards grow, never shrink, just enough that the list ends on a whole row (row 219, as the upright
+## sheet does, ADR 0025 section 5), so no card stands cut at the panel's foot, name out of sight.
+func _side_card_high(card_dp: float, lines: int) -> float:
+	var extra: float = ItemTile.CAPTION_LINE_DP * (lines - 1)
+	var gap: float = roundf(GAP_DP * _dp_px)
+	var panel: StyleBox = _backdrop.get_theme_stylebox(&"panel")
+	var list: float = _rect.size.y - panel.get_margin(SIDE_TOP) - panel.get_margin(SIDE_BOTTOM)
+	list -= roundf(PAD_DP * _dp_px)  # The pad's foot (`_apply_dp`).
+	for child: Node in _stack.get_children():
+		if child == _items:
+			break
+		if (child as Control).visible:
+			list -= (child as Control).get_combined_minimum_size().y + gap
+	var rows: int = maxi(floori((list + gap) / (ceilf((card_dp + extra) * _dp_px) + gap)), 1)
+	return maxf(card_dp, floorf((list + gap) / rows - gap) / _dp_px - extra)
 
 
 ## The Flight and Research tabs show only while the faction has items on them, so the tab
@@ -797,6 +821,7 @@ func _input_settings() -> InputSettings:
 func _apply_dp() -> void:
 	_measure()
 	var gap: int = roundi(UiScale.dp(GAP_DP))
+	_hint.inset_px = (UiScale.dp(PAD_DP) - UiScale.dp(ScrollHint.WIDTH_DP)) * 0.5  # In the pad.
 	_stack.add_theme_constant_override("separation", gap)
 	_tab_row.add_theme_constant_override("separation", roundi(UiScale.dp(TAB_GAP_DP)))
 	_grid.add_theme_constant_override("h_separation", gap)
@@ -830,6 +855,7 @@ func _apply_dp() -> void:
 	_grid_room.add_theme_constant_override(
 		"margin_bottom", pad + roundi(_edge) + panel_foot if _portrait else 0
 	)
+	_hint.slack_px = _grid_room.get_theme_constant(&"margin_bottom")  # Foot room hides nothing.
 	_show_tab()
 	_place(true)
 	if is_open():
@@ -949,6 +975,7 @@ func _notification(what: int) -> void:
 				_grab,
 				_grid,
 				_grid_room,
+				_hint,
 				_items,
 				_items_fit,
 				_pad,

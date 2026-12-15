@@ -157,6 +157,12 @@ extends Resource
 @export var mine_target: int = 0
 @export var mine_layers: int = 0
 @export var mine_scout_ahead: int = 0
+## Drone squads in the waves (row 218 PR 1, Michael 2026-12-15; 0 by default like the fields above,
+## so the frozen files play as before): `AiProduction` keeps up to this many of the def's
+## `drone_type` alive or queued, once the airfield is owned and while the enemy's known dedicated
+## anti-air (weapons that hit low air and not the ground) is below `aa_max`, the same knob as the
+## own anti-air cap; they join the squads and the waves like any squad. Easy 0, Normal 2, Hard 4.
+@export var drones_max: int = 0
 ## Spend priority (review row AI2d; off by default like the fields above, so Easy, Normal and the
 ## frozen files play as before). `rebuild_army_percent`: while a threat stands at the base,
 ## `AiEconomy` does not want a lost building again that is no producer, refinery or power plant
@@ -193,6 +199,12 @@ extends Resource
 ## that makes ground units walkable to the enemy base estimate and refuses a new producer whose exit
 ## has no walk there (`AiExitGuard.producers`), so no squad is born into a pocket. 0 = off.
 @export var exit_guard_producers: int = 0
+## The pocket guard (plan row 210; 0 by default like the fields above, so the frozen files play as
+## before): above 0, with `exit_guard` on, no building, a refinery included, may close in a region
+## of at most this many tiles the player's own ground units, its producers' spawn cells or the
+## Headquarters' ring, where they walked to the enemy base estimate (`AiExitGuard.pockets`; a larger
+## region counts as open ground). 0 = off.
+@export var exit_guard_pockets: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first

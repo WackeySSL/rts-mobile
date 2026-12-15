@@ -82,6 +82,10 @@ const TIERS: int = 3
 ## between two mines on the route, how far from the route a known enemy mine is still swept, and
 ## the tiles between two waypoints of the scout layer.
 @export var mine_layer_type: StringName = &""
+## The drone squad (row 218, docs/plans/2026-12-16-ai-p266-craft.md; ADR 0036 section 9) that
+## `AiProduction` keeps up to the level's `drones_max` of. An empty id (the frozen files) turns it
+## off, so they play as before.
+@export var drone_type: StringName = &""
 @export var mine_spacing_tiles: int = 4
 @export var mine_sweep_reach_tiles: int = 4
 @export var mine_scout_leg_tiles: int = 8

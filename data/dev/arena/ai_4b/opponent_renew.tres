@@ -27,6 +27,7 @@ defence_type = &"renew_defence"
 strike_type = &"renew_strike"
 ; Mines (P295) are off in the frozen arena: no layer type named.
 mine_layer_type = &""
+drone_type = &""
 mine_spacing_tiles = 4
 mine_sweep_reach_tiles = 4
 mine_scout_leg_tiles = 8

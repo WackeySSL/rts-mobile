@@ -62,6 +62,7 @@ sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
 mine_target = 4
 mine_layers = 1
+drones_max = 2
 mine_scout_ahead = 0
 ore_stage_aware = 1
 commands_per_think_max = 8
@@ -71,6 +72,7 @@ dock_cut_max = 20
 rebuild_hq = 1
 exit_guard = 1
 exit_guard_producers = 1
+exit_guard_pockets = 200
 ; P251 starting values for the balance run, no source yet (Easy builds no aircraft).
 raid_size = 2
 raid_aa_radius_tiles = 6
