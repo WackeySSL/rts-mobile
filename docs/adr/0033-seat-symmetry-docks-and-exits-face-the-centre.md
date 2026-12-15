@@ -403,3 +403,14 @@ agree.
 The faction edge is separate and is P192's to tune: in cross on `1994a20`, fossil won 54 of the 57
 decided matches. Many timeouts are lopsided, with the loser down to 0-1 units and 3-5 buildings, so
 the winning AI does not finish the match.
+
+## Note (2026-12-15, P699): the transpose
+ADR 0055 §8 amended §1's facing rule for transpose maps, as it said it might: the rule is
+geometric and so equivariant under the transpose except on an exact diagonal, and P684 (#744)
+measured a seat bias at the tie where dx < 0 < dy, which faces WEST under a half turn. On a
+transpose map that tie now faces SOUTH (`Buildings.facing`, the `symmetry` argument);
+half-turn maps are unchanged, and so is every half-turn golden. A walk round a footprint also turns
+counter-clockwise for a building facing EAST or NORTH on a transpose map (`Buildings.walks_back`,
+T108), so the two seats' walks take mirror-image tiles. `tests/sim/test_transpose_ties.gd` pins
+both. Every skirmish map is generated and transpose-symmetric since P698; the fixed maps keep the
+half turn.

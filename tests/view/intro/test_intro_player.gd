@@ -72,6 +72,12 @@ func test_the_first_frame_is_the_png_alone() -> void:
 	assert_str(player.bar_label.text).is_equal("0 %")
 	for flare: TextureRect in player.flares:
 		assert_float(flare.modulate.a).is_equal(0.0)
+	# On the web the theme may already be loaded at the first frame: still no "0 %" over the PNG.
+	_rig.loader.states[player.settings.ui_theme_path] = IntroLoader.State.LOADED
+	_rig.at(player, 0)
+	assert_bool(player.bar_label.visible).is_false()
+	_rig.at(player, 1)
+	assert_bool(player.bar_label.visible).is_true()
 
 
 func test_requests_the_menu_and_the_loads_and_starts_the_consent() -> void:

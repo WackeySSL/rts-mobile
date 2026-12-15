@@ -4,9 +4,12 @@ extends MenuScreen
 ## or LEVEL) at the top left over one big picture tile per value on a `PagedList` in `fill` mode,
 ## the back link reading "‹ SKIRMISH". The tiles share the room under the title: where the measured
 ## width holds more than one column they stand in a row, each with its picture on top; with one
-## column they stack, each with its picture at the left (columns come from the width, never from
-## the orientation). More values than fit go onto pages and the footer pager shows only above one
-## page, so nothing scrolls. A tile is its picture (a side's emblem and tank on its team wash, a
+## column they stack, each with its picture at the left. The column count is the one whose tiles
+## give the largest square picture among those that keep every value on one page (plan row 180b;
+## from the measured room, never from the orientation): an upright tablet stacks its three maps as
+## rows. The picture is a square in every layout, so no letterbox shows round a square map. More
+## values than fit go onto pages and the footer pager shows only above one page, so nothing
+## scrolls. A tile is its picture (a side's emblem and tank on its team wash, a
 ## map's preview, a level's pips), the name in the caption face and one info line; the whole tile
 ## is the touch target. The current value is marked by "✓" and an outlined tile (`MenuItemOn`),
 ## never by colour alone. A value above the player's rank is a disabled tile with its picture dim
@@ -28,8 +31,12 @@ const COLUMN_DP: float = 168.0  ## The least tile width.
 const COLUMNS_MAX: int = 3
 const PAD_DP: float = 8.0
 const PICTURE_MIN_DP: float = 56.0
-const PICTURE_SHARE: float = 0.4  ## Stacked tiles: the picture column's share of the tile's width.
-const PICTURE_MAX_DP: float = 200.0  ## ... and its cap.
+const PICTURE_SHARE: float = 0.5  ## Stacked tiles: a square picture's most share of the width.
+## One column of rows is taken unless the width's columns give a picture more than this times
+## bigger (rows read as a list on an upright screen, Michael's choice).
+const ROWS_BIAS: float = 1.25
+const LEVEL_SHARE: float = 0.4  ## Stacked tiles: a level's pips' share of the tile's width
+const LEVEL_MAX_DP: float = 200.0  ## ... and its cap.
 const INFO_LINES_MAX: int = 2  ## The info line wraps to two lines at most.
 const DIM_ALPHA: float = 0.35  ## The picture of a locked tile.
 const DIM_NAME_ALPHA: float = 0.6  ## The name of a locked tile.
@@ -113,6 +120,8 @@ var words: Array[Label] = []
 
 var _title: Label
 var _help: Label
+## The longest word and the check: the room a picture at the left leaves the name.
+var _name_room_px: float = 0.0
 var _head: VBoxContainer  ## With choices: the title's line, and the choices' own line when needed.
 var _line: HBoxContainer
 var _choices: HBoxContainer
@@ -142,6 +151,7 @@ func _ready() -> void:
 	list.fill = true
 	list.row_dp = TILE_MIN_DP
 	list.max_columns = COLUMNS_MAX
+	list.column_rule = _best_columns
 	column.add_child(list)
 	var rows: Array[Control] = []
 	for option: Option in options:
@@ -259,6 +269,58 @@ func _fit_columns() -> void:
 			widest = maxf(widest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 	var chrome: float = 2.0 * UiScale.dp(PAD_DP + 1.0) + UiScale.dp(CHECK_DP + GAP_DP)
 	list.min_column_dp = maxf(COLUMN_DP, ceilf((widest + chrome) / UiScale.dp(1.0)))
+	_name_room_px = widest + UiScale.dp(CHECK_DP + GAP_DP)
+
+
+## The column count for the tiles: it compares only two, the width's count (`most`, as before) and
+## one column of rows (Michael, 2026-12-15: the picker's tiles as rows), and takes the one with the
+## larger square picture, where rows win unless the width's count gives a picture more than
+## `ROWS_BIAS` times theirs. A count that the list's own plan (`PagedList.grid_for`) cannot hold on
+## one page is never taken; `most` where neither fits (the list pages as before, and with three
+## values and `most` 2 that is the 2 + 1 grid it was).
+## Several columns stand the picture on top of the name and info lines; one column puts it at the
+## left, at most `PICTURE_SHARE` of the tile's width.
+func _best_columns(room: Vector2, count: int, most: int) -> int:
+	var gap: float = UiScale.dp(GAP_DP)
+	var list_gap: float = UiScale.dp(list.gap_dp)
+	var pad: float = 2.0 * UiScale.dp(PAD_DP + 1.0)
+	var name_px: float = _line_px(&"CapsTitle")
+	var info_px: float = _line_px(&"") * INFO_LINES_MAX
+	var best: int = most
+	var best_side: float = -1.0
+	var widest: int = mini(most, maxi(count, 1))
+	for cols: int in [widest, 1] if widest > 1 else [1]:
+		var rows: int = ceili(float(count) / float(cols))
+		# The rows the list itself will plan (`grid_for` floors, with no slack): fewer than needed
+		# would send a value to a second page.
+		var fit: int = PagedList.grid_for(room, UiScale.dp(TILE_MIN_DP), list_gap, 1.0, 1).y
+		if fit < rows:
+			continue
+		var high: float = (room.y - list_gap * float(rows - 1)) / float(rows)
+		var wide: float = (room.x - list_gap * float(cols - 1)) / float(cols) - pad
+		var side: float = 0.0
+		if cols > 1:  # The picture on top of the name (two lines at most) and the info lines.
+			side = minf(wide, high - pad - 2.0 * name_px - info_px - 2.0 * gap)
+		else:  # The picture at the left of the name, the info lines under both.
+			side = minf(wide * PICTURE_SHARE, high - pad - info_px - gap)
+		if cols == 1:
+			side *= ROWS_BIAS
+		if side > best_side + 0.5:
+			best_side = side
+			best = cols
+	return best
+
+
+## One line of the label look `look` in this screen's theme.
+func _line_px(look: StringName) -> float:
+	var probe: Label = Label.new()
+	probe.theme_type_variation = look
+	add_child(probe)
+	var font: Font = probe.get_theme_font("font")
+	var height: float = font.get_height(probe.get_theme_font_size("font_size"))
+	remove_child(probe)
+	probe.free()
+	return height
 
 
 ## The footer pager shows only above one page; the pictures stand on top of their words where the
@@ -274,28 +336,40 @@ func _on_page_changed(_page: int, pages: int) -> void:
 		_shape(face)
 
 
-## Stacked, the picture column is `PICTURE_SHARE` of the face's width (at most `PICTURE_MAX_DP`),
-## the words take the rest; on top, the picture fills the width as before.
+## A map's or a side's picture is a square in both layouts, so its square art fills it with no
+## letterbox; a level's pips keep the old frame. On top (the tiles side by side) the side is the
+## face's width or the height the name and info lines leave, the smaller; at the left (one column)
+## it is at most `PICTURE_SHARE` of the face's width, leaves the name its longest word, and takes
+## the height the info lines leave. The room is the tile's, not the face's, which the picture's own
+## floor would hold open.
 func _shape(face: BoxContainer) -> void:
 	var frame: Control = face.get_child(0) as Control
 	var floor_px: float = UiScale.dp(PICTURE_MIN_DP)
-	var width: float = floor_px
-	var height: float = floor_px
+	var body: Control = face.get_parent() as Control
+	var card: Control = body.get_parent().get_parent() as Control
+	var gap: float = UiScale.dp(GAP_DP)
+	var spare: float = card.size.y - 2.0 * UiScale.dp(PAD_DP + 1.0)
+	spare -= (body.get_child(1) as Control).get_combined_minimum_size().y + gap
+	var square: bool = face.get_meta(&"square", false)
 	if face.vertical:
-		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	else:
-		width = maxf(floor_px, minf(face.size.x * PICTURE_SHARE, UiScale.dp(PICTURE_MAX_DP)))
-		# A square at most, so the art fills it; the room is the tile's, not the face's, which the
-		# picture's own floor would hold open.
-		var body: Control = face.get_parent() as Control
-		var card: Control = body.get_parent().get_parent() as Control
-		var spare: float = card.size.y - 2.0 * UiScale.dp(PAD_DP + 1.0)
-		spare -= (body.get_child(1) as Control).get_combined_minimum_size().y + UiScale.dp(GAP_DP)
-		height = maxf(floor_px, minf(spare, width))
-		frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frame.custom_minimum_size = Vector2(width, height)
+		var head: float = (face.get_child(1) as Control).get_combined_minimum_size().y
+		var side: float = maxf(floor_px, floorf(minf(face.size.x, spare - head - gap)))
+		frame.size_flags_horizontal = (
+			Control.SIZE_SHRINK_CENTER if square else Control.SIZE_EXPAND_FILL
+		)
+		frame.size_flags_vertical = (
+			Control.SIZE_SHRINK_BEGIN if square else Control.SIZE_EXPAND_FILL
+		)
+		frame.custom_minimum_size = Vector2(side, side) if square else Vector2(floor_px, floor_px)
+		return
+	var width: float = minf(face.size.x * PICTURE_SHARE, face.size.x - _name_room_px - gap)
+	if not square:
+		width = minf(face.size.x * LEVEL_SHARE, UiScale.dp(LEVEL_MAX_DP))
+	width = maxf(floor_px, floorf(width))
+	var height: float = maxf(floor_px, floorf(minf(spare, width)))
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.custom_minimum_size = Vector2(height, height) if square else Vector2(width, height)
 
 
 ## The tile: a flat button, the whole touch target, with its face laid over it.
@@ -317,6 +391,7 @@ func _card(option: Option) -> Button:
 	face.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	face.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 	faces[option.id] = face
+	face.set_meta(&"square", option.art != null)  # A map or a side: its art is square.
 	face.resized.connect(_shape.bind(face))
 	card.resized.connect(_shape.bind(face))
 	face.add_child(_picture(option, card.disabled))

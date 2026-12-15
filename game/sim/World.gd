@@ -686,7 +686,9 @@ var repair_rank: PackedInt32Array = PackedInt32Array()
 var field_rows: PackedInt32Array = PackedInt32Array()
 var pad_at: PackedInt32Array = PackedInt32Array()
 var pad_xy: PackedInt32Array = PackedInt32Array()
-## `Air.run`'s scratch: per entry of `air_rows`, the airfield row its first pass found (-1: none).
+## `Air.run`'s per-tick scratch, kept with the derived lists rather than in RUNTIME_ARRAYS (whose
+## tail the mission's claim scratch owns): per entry of `air_rows`, the airfield row its first pass
+## found (-1: none). Rewritten by each `Air.run` before it is read; never read across ticks.
 var air_field: PackedInt32Array = PackedInt32Array()
 ## The researched upgrades' modifiers (`Upgrades.rebuild`): damage percents per player and weapon
 ## (`mod_dealt`) or type (`mod_taken`), and extra ammo per player and type (`mod_ammo`).

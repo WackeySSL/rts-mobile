@@ -428,6 +428,13 @@ ADR 0053's row 114c note.
   drawn under every fire and ember, in `AirFx`'s one `_draw`, as its first pass over all rings, with
   normal alpha blending. **Rejected:** additive blending (a material on its own canvas item: one more
   draw call) and any blur or shader.
+- Note (2026-12-15, P781, ADR 0059 §2; the text above stays as accepted): the rejection is lifted
+  for one item per host. `AirFx` and `EffectsLayer` each own one canvas item with the FX uber
+  material (`fx_uber.gdshader`, premultiplied alpha, so flames add and smoke mixes in one call),
+  +1 draw call per host: the forecast goes from 18 / 19 / 25 to 20 / 21 / 27 (`PerfBases`, P770).
+  The flames, glow, jet and fireballs are that shader's (P771, P773); the glow frame above stays
+  for reduced effects, which drop the material. No blur. CI reports the perf arena's draw calls on
+  Mesa (P780); the phone card is the gate.
 - **Ambient emitters** (P145's `smoke`, `steam`, `flame`) go quiet from the stage the sheet's
   `emitter_quiet` names (§5); the others keep puffing at every stage, as ADR 0027 has them.
 - **Rings** (all in `AirFx`'s one `_draw` from one texture; sized for §10's frame budget):

@@ -25,11 +25,11 @@ const PASS: String = PerfCard.PASS
 const FAIL: String = PerfCard.FAIL
 const SYNC: String = "SYNC"
 const WORKER: String = "WORKER"
-## P893e: the drawn frames a run leaves out of every interval at its start. The match starts in the
-## frame of `restart`, so the next frame builds the whole view for the new match (relief pieces,
-## rigs, ground and fog pages: what a real match does under the deploy card), and the one after it
-## pays for that frame's draw. Their intervals go to `match_build_ms` (report-only), not the gate.
-const START_SKIP_FRAMES: int = 2
+## P893e: a run leaves out of every interval each drawn frame until its first published tick (the
+## frames that build the whole view for the new match: relief pieces, rigs, ground and fog pages,
+## what a real match does under the deploy card), and this many frames more (the one that pays for
+## the build's draw). Their intervals go to `match_build_ms` (report-only), not the gate.
+const START_SKIP_FRAMES: int = 1
 ## Why a run is INVALID (a measurement fault, never a verdict): a preflight refused with a job in
 ## flight; the app paused or lost focus; ADR 0014 section 2's refresh and median rules; ADR 0012
 ## section 4's monitors that read 0 (a release template compiles them out); the camera moved while
@@ -78,7 +78,8 @@ const ARENA_SHOWCASE: String = PerfBases.ARENA_SHOWCASE
 @export var gate: PerfGateDef = PerfGateDef.new()
 @export var run_ticks: int = 900
 
-## The frames the run leaves out at its start; tests that time single frames set it to 0.
+## The frames the run leaves out after its first published tick; 0 leaves out none at all, not even
+## those before that tick (tests that time single frames set it to 0).
 var start_skip_frames: int = START_SKIP_FRAMES
 
 ## Printed on the card and in the summary; P50b sets them.
@@ -164,7 +165,9 @@ var _phase_ticks: int = 0
 var _last_tick: int = -1  ## The last published tick of the run (P893d).
 var _frame_max_usec: int = -1  ## The longest frame of the run so far, and the tick it came in.
 var _frame_max_tick: int = -1
-var _skip_left: int = 0  ## Start frames still to leave out (P893e).
+var _skip_left: int = 0  ## Start frames still to leave out after the first tick (P893e).
+var _skip_waiting: bool = false  ## No tick of the run published yet: every frame is left out.
+var _skipped: int = 0  ## The start frames left out so far.
 var _match_build_usec: int = -1  ## The longest of them, -1 when none was left out.
 var _alive: int = 0
 var _last_hash: int = 0
@@ -285,6 +288,8 @@ func restart() -> void:
 	_frame_max_usec = -1
 	_frame_max_tick = -1
 	_skip_left = start_skip_frames
+	_skip_waiting = start_skip_frames > 0
+	_skipped = 0
 	_match_build_usec = -1
 	_alive = 0
 	_last_hash = 0
@@ -371,6 +376,7 @@ func record_frame(
 func record_snapshot(snap: MatchSnapshot) -> void:
 	if _finished:
 		return
+	_skip_waiting = false  # The run's first tick: START_SKIP_FRAMES more frames, then the gate.
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
 	_col(&"step").append(snap.step_usec / 1000.0)
@@ -548,7 +554,7 @@ func summary() -> Dictionary:
 		"fx_warm": FxWarmup.started > 0,  # P893d: the FX shader was compiled before the run.
 		# P893e, report-only: the start frames left out of every interval (the match's view build)
 		# and the longest of their intervals (-1 when none was left out).
-		"skipped_start_frames": start_skip_frames - _skip_left,
+		"skipped_start_frames": _skipped,
 		"match_build_ms": _match_build_usec / 1000.0 if _match_build_usec >= 0 else -1.0,
 		"period_ms": period,
 		"drop_ms": drop,
@@ -723,8 +729,10 @@ func _on_pre_draw() -> void:
 func _on_post_draw() -> void:
 	if not _active or _finished or _interval_usec < 0:
 		return
-	if _skip_left > 0:  # P893e: the match's view build, outside every interval.
-		_skip_left -= 1
+	if _skip_waiting or _skip_left > 0:  # P893e: the match's view build, outside every interval.
+		if not _skip_waiting:
+			_skip_left -= 1
+		_skipped += 1
 		_match_build_usec = maxi(_match_build_usec, _interval_usec)
 		_interval_usec = -1
 		return

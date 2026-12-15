@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/capture/draw_calls.gd" id="1_calls"]
+
+[node name="DrawCalls" type="Node"]
+script = ExtResource("1_calls")

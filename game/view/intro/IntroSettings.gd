@@ -4,8 +4,9 @@ extends Resource
 ## by `game/sim`. The instance is `res://data/intro_settings.tres`; the defaults here are the ones
 ## that file holds. P520's icon-layer fields retired with its art in plan row SP3.
 
-## Timing (ms): the open-out starts when loading is done and `min_ms` has passed; after `max_ms`
-## the drift and the flicker settle.
+## Timing (ms): the open-out starts when loading is done, `min_ms` has passed and the shown bar has
+## been full for `bar_hold_ms` (P898; the bar takes at least `bar_min_fill_ms` to fill), or at a tap
+## or Back once loading is done; after `max_ms` the drift and the flicker settle.
 @export var min_ms: int = 600
 @export var max_ms: int = 3000
 @export var open_ms: int = 400
@@ -15,7 +16,8 @@ extends Resource
 ## The menu the intro opens into and the extra loads it holds until then.
 @export var menu_path: String = "res://scenes/menu/main_menu.tscn"
 @export var load_paths: PackedStringArray = ["res://game/ui/theme.tres"]
-## The UI theme (one of `load_paths`): the percentage takes its face from its `bar_label_type`
+## The UI theme, which must be one of `load_paths` (the intro waits only for those; a test pins it
+## against `data/intro_settings.tres`): the percentage takes its face from its `bar_label_type`
 ## once it has loaded, as only the theme names a font (plan row P118).
 @export var ui_theme_path: String = "res://game/ui/theme.tres"
 
