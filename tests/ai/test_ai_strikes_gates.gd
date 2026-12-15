@@ -15,6 +15,16 @@ func test_the_view_reads_the_sims_rule_of_who_plays() -> void:
 	assert_bool(Sim.playing(_world, 2)).is_true()
 
 
+## A player past the World's per-player table (a hand-built World, or an id one too high) is not
+## playing, and the rule reads no entry it lacks.
+func test_a_player_past_the_table_is_not_playing() -> void:
+	var size: int = _world.defeated_tick.size()
+	assert_bool(Sim.playing(_world, size)).is_false()
+	assert_bool(Sim.playing(_world, size - 1)).is_true()
+	var bare: World = World.new()
+	assert_bool(Sim.playing(bare, 0)).is_false()
+
+
 ## In a match of 3 or more a defeated seat may keep its Deep Bore: it sends nothing, spends no
 ## budget, and the sim would have dropped the shot.
 func test_a_defeated_player_fires_no_strike() -> void:
