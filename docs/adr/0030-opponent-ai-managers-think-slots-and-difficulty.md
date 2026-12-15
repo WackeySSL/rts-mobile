@@ -397,6 +397,11 @@ Note (2026-11-09, P26bj docs; lead decisions from balance run 1 and the wave-8 r
   fields at `configure` (about 76 KB each on a 64 x 64 map), four more slots per `acquire` scan
   and per FLOW pick's re-read of `pending`, and the bind layer's `check()` reading each slot's
   names on every call.
+- **Note (2026-12-15, P1215-1a): `flow_cache_size` 32 in the shipped rules.** On the generated
+  maps 12 slots filled up in fights: attack-moving units hold most full slots, each on its own
+  key (ADR 0008's note of the same day). `goal_keys_max` stays 4. The perf arenas keep their
+  frozen 8 (`perf_ai` and `perf_ai_4b` too), so no arena card times the larger cache; the
+  relief showcase card (`DevRoutes.open_perf_showcase`) plays the shipped rules and does.
 - **Contact in the timed workload (P189b).** `test_ai_perf.gd` and the Perf AI route play the
   frozen AI defs, copies but for Normal's early scout and first wave (no jitter). Both sides scout
   and launch a wave inside the 900 ticks; `flow_full_ticks` on `perf_ai` reads 200 of 900 (191

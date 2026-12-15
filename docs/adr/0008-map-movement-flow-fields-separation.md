@@ -541,6 +541,17 @@ every balance set, ADR 0030 §4's fifth note). 8 is the starting value: the froz
 this section's "`flow_cache_size` 8" hold for them. §3's probe figures (the cache of 8, 55 of 5,600
 units at 8 slots) were measured at 8.
 
+Note (2026-12-15, P1215-1a; the text above stays as accepted): the shipped `flow_cache_size` is 32.
+On generated maps the cache of 12 was full in many matches (a `generated` run of 180 matches:
+73,635 full ticks, against 402 over the fixed tuning set's 100), and a unit that finds every slot
+referenced gets no field and presses straight at its goal. The flow-cache diagnostic (P1215-1b,
+run 49512552123) found attack-moving units on 717-872 per-mille of the full slots, three in four
+slots with a single row: in a fight each unit keys its own goal's tile (`_take_own_field`, the
+aim cell). A slot costs about 76 KB on a 64 x 64 map (ADR 0030 §4's figure; 32 slots about
+2.4 MB, 20 more than before about 1.5 MB, allocated once at `configure`); the work per tick
+stays `flow_cells_per_tick`, shared by the working slots, and the field build time is reported
+beside the full ticks. The frozen arena rules keep 8.
+
 ## Consequences
 - Phase 1's straight-line behaviour is the special case "line clear". The Phase 1 movement tests
   and the controls map keep passing through the movement PRs, as long as the controls map keeps

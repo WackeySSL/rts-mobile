@@ -755,7 +755,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# [8, 7, 737], [4, 4, 521] and [0, 0, 349], as on the tree without row 100: with row 144's
 	# turns row 100's rule fires in none of the three matches. Hard seed 1 has 1 stale drop that is
 	# not expired, inside the limit.
-	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
+	# P1215-1a (`flow_cache_size` 12 -> 32 in the shipped rules: a unit that found every slot
+	# referenced now gets a field) moved row 144's [8, 7, 737], [4, 4, 521] and [0, 0, 349] to
+	# [7, 6, 610], [0, 0, 715] and [0, 0, 447]. Hard seed 1 has 1 stale drop that is not expired,
+	# inside the limit.
+	var cases: Array = [[1, hard, [7, 6, 610]], [2, hard, [0, 0, 715]], [1, NORMAL, [0, 0, 447]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
