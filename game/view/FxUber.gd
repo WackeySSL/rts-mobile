@@ -50,6 +50,7 @@ static func set_look(made: ShaderMaterial, look: LifeSettings) -> void:
 		made.set_shader_parameter(StringName("glow_tint%d" % end), Vector3(tint.r, tint.g, tint.b))
 	made.set_shader_parameter(&"flicker", look.flame_flicker)
 	made.set_shader_parameter(&"cool", look.flame_cool)
+	made.set_shader_parameter(&"fireball_cool", look.fireball_cool)
 
 
 ## Adds the item to `host` and returns it.

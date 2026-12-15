@@ -862,6 +862,8 @@ func _plan_effect(slot: int, kind: int, age: int, unit: float) -> void:
 		var life_ms: int = lifetime_ms(Kind.BURST)
 		var alpha: float = hold_then_fade(age, hold_ms(Kind.BURST), life_ms)
 		_add_flipbook(REGION_SMOKE, flipbook_frame(age, life_ms), x, y, size, alpha)
+		if not _life().reduced:  # The fireball over the smoke (P773); reduced keeps the smoke only.
+			flashes.add_fireball(_life(), Vector2(x, y), size, age, _look[slot] & 255)
 	elif kind == Kind.BOMB:
 		var fall: float = float(age) / float(lifetime_ms(Kind.BOMB))
 		_bombs.plan(slot, Vector2(x, y), Vector2(_geo[at + 2], _geo[at + 3]), size, fall)

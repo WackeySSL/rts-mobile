@@ -9,9 +9,10 @@ shader_type canvas_item;
 // use_code = false is the passthrough: COLOR (the texture times the modulate, as the engine makes
 // it) is only premultiplied, so a host's draw looks as it does with no material. It is what `reduced`
 // and the render test compare against the plain draw.
-// use_code = true reads the quad from its vertex colour (8 bits a channel): r = mode * 32,
-// g = age (0 to 255 for 0 to 1), b = seed (0 to 255), a = alpha. Mode 0 draws nothing.
-// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet, 7 tinted glow; P771, P281) take their local UV (0..1 over the quad)
+// use_code = true reads the quad from its vertex colour (8 bits a channel): r = mode * 32 (mode 8,
+// the fireball, is r = 255: the byte's top), g = age (0 to 255 for 0 to 1), b = seed (0 to 255),
+// a = alpha. Mode 0 draws nothing.
+// The procedural modes (3 probe, 4 flame, 5 glow, 6 jet, 7 tinted glow, 8 fireball; P771, P281, P773) take their local UV (0..1 over the quad)
 // from the red and green of the texture: the quad draws FxPage's UV cell (UV itself is page space).
 // A flame has its base at v = 1; a jet is the same flame lying down, its base at u = 0.
 render_mode blend_premul_alpha;
@@ -34,6 +35,8 @@ uniform vec3 glow_tint1 = vec3(0.35, 0.95, 0.72);
 uniform vec3 glow_tint2 = vec3(0.85, 0.93, 1.0);
 uniform float flicker = 0.35;
 uniform float cool = 0.25;
+// How far a whole age cools the fireball (P773): white-hot at birth, red near its end.
+uniform float fireball_cool = 0.9;
 
 // The raw vertex colour: in fragment(), COLOR is already multiplied by the texture.
 varying flat vec4 code;
@@ -97,6 +100,21 @@ vec3 flame(highp vec2 luv, float age, float seed, highp float ms) {
 	return ramp(heat) * (min(inten * 1.5, 1.0) * clamp(h * 10.0 - 0.8 + (n4 - 0.5) * 2.0, 0.0, 1.0));
 }
 
+// The fireball (P773): a round ball whose edge billows with two octaves of the rising noise, hot in
+// its core; age cools it through the ramp from white to red. The quad's size swells it (FlashPlan).
+vec3 fireball(highp vec2 luv, float age, float seed, highp float ms) {
+	vec2 d = (luv - 0.5) * 2.0;
+	float r = length(d);
+	vec2 o = vec2(seed / 256.0, seed / 100.0);
+	float n2 = octave(luv, ms, OCTAVES.y, o + vec2(0.37, 0.61));
+	float n3 = octave(luv, ms, OCTAVES.z, o + vec2(0.74, 0.22));
+	float edge = 1.0 - r + (n2 * 0.6 + n3 * 0.4 - 0.5) * 0.6;
+	float inten = clamp(edge * 3.0, 0.0, 1.0);
+	float core = clamp(1.0 - r * 1.2 + (n3 - 0.5) * 0.4, 0.0, 1.0);
+	float heat = clamp(core * 1.2 + 0.15 - age * fireball_cool, 0.0, 1.0);
+	return ramp(heat) * inten;
+}
+
 void vertex() {
 	code = COLOR;
 }
@@ -130,6 +148,8 @@ void fragment() {
 			float s = seed / 255.0 * 2.0;
 			vec3 tint = mix(mix(glow_tint0, glow_tint1, clamp(s, 0.0, 1.0)), glow_tint2, clamp(s - 1.0, 0.0, 1.0));
 			COLOR = vec4(tint * (g * g * alpha), 0.0);
+		} else if (mode == 8) { // a fireball, added
+			COLOR = vec4(fireball(tex.rg, age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else if (mode == 6) { // a jet, added: a flame lying down, its base at u = 0
 			COLOR = vec4(flame(vec2(tex.g, 1.0 - tex.r), age, seed, mod(now_ms, FLOW_MS)) * alpha, 0.0);
 		} else {

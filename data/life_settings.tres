@@ -289,6 +289,12 @@ impact_flash_life_ms = 80
 impact_flash_scale = 0.45
 impact_flash_halo = Vector2(1, 0.8)
 impact_flash_core = Vector2(0.5, 1)
+fireball_life_ms = 600
+fireball_hold_ms = 120
+fireball_size = Vector2(0.35, 0.8)
+fireball_rise = 0.45
+fireball_alpha = 1.0
+fireball_cool = 0.9
 proj_arc = Dictionary[StringName, StringName]({
 &"artillery_gun": &"lob",
 &"arcline_gun": &"lob",
