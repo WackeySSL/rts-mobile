@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## ScreenSizes.ALL with the engine's own metrics and at every profile of both orientations, also
 ## with a cutout. Sideways a side panel at the right edge, 312 to 420 dp wide and the full safe
 ## height, its backdrop reaching on to the screen's edge and its content inside the safe rect;
-## upright a bottom sheet of the full safe width and half the height (at least 312 dp). The close
+## upright a bottom sheet of the full safe width and half the height (at least 312 dp), moved to
+## the nearest whole row of cards and the same on every tab (the P266 follow-up). The close
 ## button (at the tabs row's end), the tabs (with their names) and the cards are at least 48 dp and
 ## inside the safe rect (upright the card list runs on to the screen's edge and its last row
 ## scrolls clear of it, P120i); the cards are as many columns as fit on every tab (three upright
@@ -73,7 +74,10 @@ func test_the_drawer_fills_its_side_or_its_half_and_its_parts_are_inside_the_saf
 			)
 			var sheet: float = back.size.y - (full.end.y - safe.end.y)
 			var want: float = minf(maxf(safe.size.y * 0.5, 312.0 * dp), safe.size.y)
-			assert_float(sheet).override_failure_message(why).is_equal_approx(want, 1.0)
+			var row: float = (ItemTile.CARD_PORTRAIT_DP.y + 8.0) * dp  # A row and its gap.
+			assert_float(sheet).override_failure_message(why).is_between(
+				want - row * 0.5 - 1.0, minf(want + row * 0.5 + 1.0, safe.size.y)
+			)
 		else:
 			assert_float(back.end.x).override_failure_message(why).is_equal_approx(full.end.x, 1.0)
 			assert_float(back.position.y).override_failure_message(why).is_equal_approx(
@@ -171,6 +175,43 @@ func test_the_drawer_fills_its_side_or_its_half_and_its_parts_are_inside_the_saf
 ## the gesture bar; the grid's foot room is the old band (the padding, the edge beyond the safe rect
 ## and the panel's margin), so the last row still scrolls clear of it. It runs on the shipped seven
 ## structures, so that the grid scrolls upright.
+## The P266 follow-up: upright the sheet ends on a whole row of cards, so no card that starts inside
+## the sheet is cut at its foot (the safe rect's) with its name out of sight until a scroll, at
+## every upright profile, the 360 x 640 dp phone and with a cutout too; the sheet's height is the
+## same on every tab, so the tabs never move under a finger, and it stays inside the safe rect.
+func test_upright_the_sheet_ends_on_a_whole_row_and_keeps_its_height_on_every_tab() -> void:
+	var profiles: Dictionary[StringName, UiMetrics] = UiProfiles.portrait()
+	var small: Dictionary[StringName, UiMetrics] = UiProfiles.smallest_phone()
+	for profile_name: StringName in [&"smallest_portrait", &"smallest_cut_portrait"]:
+		profiles[profile_name] = small[profile_name]
+	for profile_name: StringName in profiles:
+		var m: UiMetrics = profiles[profile_name]
+		await _open(m.window_size, m, true, true)
+		var why: String = str(profile_name)
+		var safe: Rect2 = SafeAreaMargin.rect_inside(
+			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
+		)
+		var tops: Array[float] = []
+		for index: int in _sidebar._tabs.size():
+			if not _sidebar._tabs[index].visible:
+				continue
+			_sidebar.select_tab(index)
+			await _settle()
+			var top: float = _rect("Backdrop").position.y
+			tops.append(top)
+			assert_float(top).override_failure_message(why).is_greater_equal(safe.position.y - 0.5)
+			for tile: ItemTile in _sidebar._tiles:
+				var card: Rect2 = tile.get_global_rect()
+				if tile.visible and card.position.y < safe.end.y - 0.5:
+					(
+						assert_float(card.end.y)
+						. override_failure_message("%s tab %d: %s" % [why, index, tile.name])
+						. is_less_equal(safe.end.y + 0.5)
+					)
+		for top: float in tops:
+			assert_float(top).override_failure_message(why).is_equal_approx(tops[0], 0.5)
+
+
 func test_upright_the_card_list_reaches_the_screens_edge_and_the_last_row_scrolls_clear() -> void:
 	var seen: int = 0
 	var scrolling: int = 0
