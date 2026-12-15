@@ -99,10 +99,10 @@ func test_the_link_is_on_top_outside_the_scroll_and_48_dp_at_the_six_sizes() -> 
 
 
 ## P897 and P672a: below the floor in a web tab a page may scroll and the web has no back event, so
-## where the page scrolls even with the link in its title row (Skirmish at web_phone_small) the link
-## stays in the fixed top bar, never in a row that scrolls away: scrolled to its end, the page still
-## shows it. Where the page fits with the link in the row (web_phone) the link stays there and the
-## bar adds no scroll; the same window in the app (no scrolling) shares the row too.
+## where the page scrolls even with the link in its title row the link stays in the fixed top bar,
+## never in a row that scrolls away: scrolled to its end, the page still shows it. Skirmish fits at
+## web_phone and (row 175) web_phone_small, so there the link stays in the row and the bar adds no
+## scroll; a page made taller than the window pins it. The same window in the app shares the row.
 func test_below_the_floor_in_a_web_tab_the_link_stays_pinned_over_a_scrolled_page() -> void:
 	var web: Dictionary[StringName, UiMetrics] = UiProfiles.all()
 	await _open(&"map", web[&"web_phone"])
@@ -113,25 +113,33 @@ func test_below_the_floor_in_a_web_tab_the_link_stays_pinned_over_a_scrolled_pag
 	assert_float(fits.max_value - fits.page).is_less_equal(TOLERANCE_PX)
 	_close()
 	UiScale.clear_override()
-	for key: StringName in [&"web_phone_small"]:
-		await _open(&"map", web[key])
+	await _open(&"map", web[&"web_phone_small"])
+	await await_idle_frame()
+	var small: VScrollBar = _screen.scroll.get_v_scroll_bar()
+	assert_bool(_screen.link_in_title_row()).is_true()
+	assert_float(small.max_value - small.page).is_less_equal(TOLERANCE_PX)
+	var tall: Control = Control.new()  # A page the window cannot hold: it scrolls even so.
+	tall.custom_minimum_size.y = 2000.0
+	(_screen as MapSelect)._left.add_child(tall)
+	_screen._pin_size = Vector2(-1.0, -1.0)  # Judged once per window size: judge this page again.
+	_screen._apply()
+	for _frame: int in range(MenuScreen.PIN_FRAMES + 3):
 		await await_idle_frame()
-		var link: Button = _screen.back_link
-		assert_bool(_screen.below_floor()).override_failure_message(key).is_true()
-		assert_bool(_screen.link_in_title_row()).override_failure_message(key).is_false()
-		assert_bool(_screen.top_bar.visible).override_failure_message(key).is_true()
-		assert_bool(_screen.scroll.is_ancestor_of(link)).override_failure_message(key).is_false()
-		_screen.scroll.scroll_vertical = 1000000
-		await await_idle_frame()
-		var rect: Rect2 = link.get_global_rect()
-		assert_bool(link.is_visible_in_tree()).override_failure_message(key).is_true()
-		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
-		assert_bool(safe.encloses(rect)).override_failure_message(key).is_true()
-		assert_float(rect.end.y).override_failure_message(key).is_less_equal(
-			_screen.scroll.get_global_rect().position.y + TOLERANCE_PX
-		)
-		_close()
-		UiScale.clear_override()
+	var link: Button = _screen.back_link
+	assert_bool(_screen.below_floor()).is_true()
+	assert_bool(_screen.link_in_title_row()).is_false()
+	assert_bool(_screen.top_bar.visible).is_true()
+	assert_bool(_screen.scroll.is_ancestor_of(link)).is_false()
+	_screen.scroll.scroll_vertical = 1000000
+	await await_idle_frame()
+	var rect: Rect2 = link.get_global_rect()
+	assert_bool(link.is_visible_in_tree()).is_true()
+	assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(rect)).is_true()
+	assert_float(rect.end.y).is_less_equal(
+		_screen.scroll.get_global_rect().position.y + TOLERANCE_PX
+	)
+	_close()
+	UiScale.clear_override()
 	var app: UiMetrics = UiMetrics.create(
 		"Android", 288, 3.0, 912.0 / 720.0, Vector2i(2400, 912), Rect2i()
 	)
