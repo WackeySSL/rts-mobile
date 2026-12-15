@@ -1,7 +1,7 @@
 class_name MenuLevel
 extends MenuScreen
 ## A level of the menu tree (ADR 0066 section 3, plan row NS10): a left-aligned title over a list
-## of `MenuRowButton`s, each leading through `MenuRoutes`, the footer's back link going up one
+## of `MenuRowButton`s, each leading through `MenuRoutes`, the back link at the top going up one
 ## level. The list is a `PagedList` of one column, `LIST_DP` wide where the room is wider: it holds
 ## as many rows as the measured room lets through, and when a level ever has more it shows the
 ## footer pager instead of scrolling (the pager stays hidden while one page holds everything).

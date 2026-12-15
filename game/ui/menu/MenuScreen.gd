@@ -16,7 +16,8 @@ extends Control
 ## foot it was missed): the amber chevron and the name of the screen it returns to. A screen with
 ## a title row at the top of a pane shares it with the link (`share_top_row`: the link at the left,
 ## the title right of it) and the bar hides, so it costs no height there; where the two do not fit
-## side by side the link stays in the bar. The footer
+## side by side, or below the floor in a web tab (where a page may scroll), the link stays in the
+## bar. The footer
 ## bar keeps the pager, the hint and what a screen adds to `footer_row` (START), and shows only
 ## while one of them does.
 
@@ -354,12 +355,22 @@ func _place_shared() -> void:
 	var home: Control = _shared_home as Control
 	var room: float = home.custom_minimum_size.x if home != null else 0.0
 	if room <= 0.0:
-		room = SafeAreaMargin.rect_inside(get_viewport().get_visible_rect(), GAP_DP).size.x
+		room = column_room_px()
 	var gap: float = UiScale.dp(GAP_DP)
+	var tabs: MenuTabs = _shared as MenuTabs
+	if tabs != null:  # Measured at the full room, as `LicencesScreen` does.
+		tabs.room_px = room
+		tabs.select(tabs.selected, false)
 	var title_px: float = _one_line_width(_shared)
-	var beside: bool = _link_px(_link_word) + gap + title_px <= room
-	var compact: bool = not beside and _link_px("") + gap + title_px <= room
+	# A page that may scroll (below the floor in a web tab) keeps the link in the fixed bar: the
+	# web has no back event, so a page scrolled to its end must still show it (P672a).
+	var pinned: bool = UiScale.current().os_name == "Web" and below_floor()
+	var beside: bool = not pinned and _link_px(_link_word) + gap + title_px <= room
+	var compact: bool = not pinned and not beside and _link_px("") + gap + title_px <= room
 	beside = beside or compact
+	if tabs != null and beside:  # The tabs fit what the link leaves.
+		tabs.room_px = room - _link_px("" if compact else _link_word) - gap
+		tabs.select(tabs.selected, false)
 	if compact != _compact:
 		_compact = compact
 		_show_link_word()

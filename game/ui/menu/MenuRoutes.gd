@@ -17,7 +17,8 @@ const RANK: StringName = &"rank"  # P664 (RankScreen)
 const CONTINUE: StringName = &"continue"  # P515 (resume)
 const LICENCES: StringName = &"licences"  # P529 (LicencesScreen)
 const PLAY: StringName = &"play"  # NS10 (PlayLevel: Missions, Skirmish, Tutorial)
-const MORE: StringName = &"more"  # NS10 (MoreLevel: Rank, How to play, Settings, Credits)
+## NS10 (MoreLevel: Rank, How to play, Credits); Settings is on the main menu since P897.
+const MORE: StringName = &"more"
 
 ## The table the app uses; tests make their own with `MenuRoutes.new()`.
 static var shared: MenuRoutes = MenuRoutes.new()

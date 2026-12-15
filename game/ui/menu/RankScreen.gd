@@ -9,8 +9,9 @@ extends MenuScreen
 ## - TROPHIES: the earned count and every trophy as a cell of a paged grid (`RankTrophySection`);
 ## - RECORD: the wins grid and the stat lines, side by side where the width holds both, else paged
 ##   (`RankProgressSection`).
-## The footer bar has the back link (P672a: the web has no back event) and, on a tab whose body
-## needs more than one page, the pager. It hosts no banner.
+## The back link (P672a: the web has no back event) shares the tabs' row where both fit (P897,
+## `share_top_row`), else it stands in the top bar; the footer bar shows the pager on a tab whose
+## body needs more than one page. It hosts no banner.
 ## Open it with `stack.push(RankScreen.new())`; `progression` and `catalog` are for tests.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")

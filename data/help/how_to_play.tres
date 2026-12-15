@@ -1178,7 +1178,7 @@ body = "When you tap START on Skirmish, or start a lesson, a still card covers t
 script = ExtResource("3_ent")
 id = &"menus-licences"
 title = "Credits and licences"
-body = "Open Credits & Licences in More. The Credits tab lists the game's own art and audio and the credits for other people's work. The Licences tab lists what the game is built on, such as the engine and fonts, a page at a time. Tap one to read its full text, and drag it with one finger to scroll; the bar at its edge shows where you are. Tap the link at the foot, or the phone's Back button, to return to the tab."
+body = "Open Credits & Licences in More. The Credits tab lists the game's own art and audio and the credits for other people's work. The Licences tab lists what the game is built on, such as the engine and fonts, a page at a time. Tap one to read its full text, and drag it with one finger to scroll; the bar at its edge shows where you are. Tap the amber back link at the top left, or the phone's Back button, to return to the tab."
 
 [sub_resource type="Resource" id="e151"]
 script = ExtResource("3_ent")

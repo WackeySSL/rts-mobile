@@ -201,7 +201,7 @@ func _on_page_changed(_page: int, pages: int) -> void:
 ## and the commander's name, each with its gap.
 func _brief_reserved_px() -> float:
 	var gap: float = UiScale.dp(GAP_DP)
-	var high: float = column_px(tabs)  # 0 while the tabs are in the top bar (P897).
+	var high: float = column_px(tabs)  # The tabs' row, with the link beside them where it fits.
 	if not _wide:
 		high += _brief_left.get_combined_minimum_size().y + gap
 	if _commander.visible:

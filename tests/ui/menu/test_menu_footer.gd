@@ -98,6 +98,38 @@ func test_the_link_is_on_top_outside_the_scroll_and_48_dp_at_the_six_sizes() -> 
 			UiScale.clear_override()
 
 
+## P897 and P672a: below the floor in a web tab a page may scroll and the web has no back event, so
+## the link stays in the fixed top bar there, never in a title row that scrolls away: scrolled to
+## its end, the page still shows it. The same window in the app (no scrolling) shares the row.
+func test_below_the_floor_in_a_web_tab_the_link_stays_pinned_over_a_scrolled_page() -> void:
+	var web: Dictionary[StringName, UiMetrics] = UiProfiles.all()
+	for key: StringName in [&"web_phone", &"web_phone_small"]:
+		await _open(&"map", web[key])
+		await await_idle_frame()
+		var link: Button = _screen.back_link
+		assert_bool(_screen.below_floor()).override_failure_message(key).is_true()
+		assert_bool(_screen.link_in_title_row()).override_failure_message(key).is_false()
+		assert_bool(_screen.top_bar.visible).override_failure_message(key).is_true()
+		assert_bool(_screen.scroll.is_ancestor_of(link)).override_failure_message(key).is_false()
+		_screen.scroll.scroll_vertical = 1000000
+		await await_idle_frame()
+		var rect: Rect2 = link.get_global_rect()
+		assert_bool(link.is_visible_in_tree()).override_failure_message(key).is_true()
+		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
+		assert_bool(safe.encloses(rect)).override_failure_message(key).is_true()
+		assert_float(rect.end.y).override_failure_message(key).is_less_equal(
+			_screen.scroll.get_global_rect().position.y + TOLERANCE_PX
+		)
+		_close()
+		UiScale.clear_override()
+	var app: UiMetrics = UiMetrics.create(
+		"Android", 288, 3.0, 912.0 / 720.0, Vector2i(2400, 912), Rect2i()
+	)
+	await _open(&"map", app)
+	await await_idle_frame()
+	assert_bool(_screen.link_in_title_row()).is_true()
+
+
 ## P897: the link is the menu's amber, words and chevron, the chevron points back (left) and sits
 ## inside the link's left margin, before the words.
 func test_the_link_and_its_chevron_are_amber_and_the_chevron_points_back() -> void:

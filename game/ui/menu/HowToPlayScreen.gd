@@ -4,8 +4,8 @@ extends MenuScreen
 ## screen, none of them scrolls. GROUPS lists the four groups of `HelpDef.GROUPS`; SECTIONS lists
 ## the sections of one group on a `PagedList` (two columns where the measured room holds them, else
 ## one); TEXT flows the entries of one section onto pages (`PagedText`) under the section's name.
-## Back (the footer link and the Android button) goes up one level; the link names where it goes.
-## The pause menu opens the same screen over the battle. It hosts no banner. Open it with
+## Back (the link at the top and the Android button) goes up one level; the link names where it
+## goes. The pause menu opens the same screen over the battle. It hosts no banner. Open it with
 ## `stack.push(HowToPlayScreen.new())`; it loads `DEF_PATH` itself unless `help` is set first.
 
 const DEF_PATH: String = "res://data/help/how_to_play.tres"
