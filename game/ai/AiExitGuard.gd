@@ -109,14 +109,14 @@ func cuts(
 	_make(view, anchor, hq_size, fielded, count)
 	if _classes.is_empty():
 		return false
-	var cols: int = view.map_cols
-	var lines: int = view.map_rows
 	var touches: bool = _take_cells(view, head, tile)
-	if pockets > 0 and _encloses(view, head, tile):
+	if pockets > 0 and (_covers_guarded(view) or _encloses(view, head, tile)):
 		skips += 1
 		return true
 	if not touches:
 		return false
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
 	var cut: bool = false
 	for at: int in _classes.size():
 		var move_class: int = _classes[at]
@@ -136,6 +136,27 @@ func cuts(
 	if cut:
 		skips += 1
 	return cut
+
+
+## True when the footprint (`_cells`) covers, for a class, a guarded spawn cell or every open cell
+## of the Headquarters' ring that walked to the estimate: closed outright, with no walk to take
+## (row 210; the one-run shortcut of `_encloses` would pass it).
+func _covers_guarded(view: PlayerView) -> bool:
+	var cells: int = view.map_cols * view.map_rows
+	for at: int in _classes.size():
+		var base: int = _classes[at] * cells
+		var open: int = 0
+		var covered: int = 0
+		for cell: int in _home:
+			if _costs[at][base + cell] != 0 and _far[at][cell] >= 0:
+				open += 1
+				covered += int(_cells.has(cell))
+		if open > 0 and covered == open:
+			return true
+		for cell: int in _cells:
+			if _exits[at].has(cell):
+				return true
+	return false
 
 
 ## True when the producers' spawn cells are guarded (`producers` on, or `pockets` above 0).
@@ -225,8 +246,9 @@ func _holds_guarded(region: PackedInt32Array, at: int, move_class: int) -> bool:
 ## placed into a pocket, or one that closes its own way out (P1215-2). The footprint cannot split
 ## the ground when its open ring tiles are one run round it (`_one_arc`), so the base's walk from
 ## the estimate answers with no flood; else the walk is taken from the spawn cell with the
-## footprint closed. A refusal counts in `skips`, as in `cuts`. False while `producers` is off,
-## for a head that makes no ground unit, and once `skips` reaches `limit`.
+## footprint closed. A refusal counts in `skips`, as in `cuts`. False while no spawn cell is
+## guarded (`_guards_exits`: `producers` on or `pockets` above 0), for a head that makes no ground
+## unit, and once `skips` reaches `limit`.
 func seals(
 	view: PlayerView,
 	head: int,
@@ -237,7 +259,7 @@ func seals(
 	count: int,
 	limit: int
 ) -> bool:
-	if not on or not producers or skips >= limit or not AiSiteMath.makes_ground(view, head):
+	if not on or not _guards_exits() or skips >= limit or not AiSiteMath.makes_ground(view, head):
 		return false
 	_make(view, anchor, hq_size, fielded, count)
 	if _classes.is_empty():
@@ -478,6 +500,7 @@ func _sites_of(view: PlayerView) -> int:
 			if type < 0 or type >= view.type_foot_w.size():
 				continue
 			if view.type_foot_w[type] <= 0 and view.type_speed[type] > 0:
+				# The cell under the unit's position: one mid-step onto a closed cell is not kept.
 				var cell: Vector2i = Vector2i(xs[row], ys[row]) / PlayerView.MILLI_PER_TILE
 				var move_class: int = view.type_move_class[type]
 				if xs[row] < 0 or ys[row] < 0 or move_class < 0:

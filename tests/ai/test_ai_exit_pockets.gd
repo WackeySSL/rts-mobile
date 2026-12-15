@@ -395,13 +395,21 @@ func _wall(column: int, line: int) -> bool:
 
 
 ## A Normal fossil economy of `seat` whose census has run on `world`, with
-## `exit_guard_producers` as given (-1: the level's own) and the pocket guard off.
+## `exit_guard_producers` as given (-1: the level's own) and the pocket guard at `_pockets()` (off
+## with the producers off).
 func _ready_economy(world: World, seat: int, producers: int = -1) -> AiEconomy:
 	var level: AiDifficultyDef = Rig.level_of("normal").duplicate()
-	level.exit_guard_pockets = 0  # P1215-2 alone; row 210's pocket guard has its own suite.
+	level.exit_guard_pockets = _pockets() if producers != 0 else 0  # "Off" is every guard off.
 	if producers >= 0:
 		level.exit_guard_producers = producers
 	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, seat)
 	economy._resolve(PlayerView.of(world, seat))
 	economy._take_census(PlayerView.of(world, seat))
 	return economy
+
+
+## The pocket guard this suite runs with: 0, P1215-2 alone; `test_ai_exit_pockets_shipped.gd` runs
+## every case again at the shipped value (row 210).
+func _pockets() -> int:
+	return 0
+
