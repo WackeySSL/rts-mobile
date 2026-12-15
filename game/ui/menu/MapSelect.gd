@@ -519,6 +519,9 @@ func _fit() -> void:
 	var key: Vector3 = Vector3(room.x, room.y, 1.0 if _two else 0.0)
 	if key != _way_for:
 		_way_for = key
+		_tight = false  # P897: START's footer bar can change the room after `_apply`; so the
+		for box: BoxContainer in [_left, _right, _rows]:  # columns are measured at the page's gaps.
+			box.add_theme_constant_override("separation", roundi(gap))
 		_give_way(wide, frame.y, _right_without_offer(), gap)
 	var right: float = _right_without_offer()
 	var right_gap: float = _right.get_theme_constant("separation")
@@ -575,11 +578,24 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 	var kept: bool = not roomy and _offer_fits(column_high, right - steps * (gap - tight), tight)
 	offer.no_room = not roomy and not kept
 	_tight = kept or (offer.no_room and not _fits(column_high, right, 0.0))
+	if _two and _left_px(wide, frame_px) + 3.0 * gap > page_room_px().y + 0.5:
+		# P897: the back link makes the title's row 48 dp; where the left pane is too tall even at
+		# its least picture (web_phone_small sideways), its own gaps close too.
+		_left.add_theme_constant_override("separation", roundi(tight))
+		_fit_later()
 	if _tight:
 		var px: int = roundi(tight)
 		_rows.add_theme_constant_override("separation", px)
 		_right.add_theme_constant_override("separation", px)
 		_fit_later()  # The picture takes the room the gaps gave back.
+
+
+## The left pane without its three gaps, in the worst case: the title's row (with the back link),
+## the picture at its least in its frame, the code line and the longest summary.
+func _left_px(wide: float, frame_px: float) -> float:
+	var head: float = column_px(_title) - float(column.get_theme_constant(&"separation"))
+	var code: float = _code_row.get_combined_minimum_size().y
+	return head + frame_px + UiScale.dp(PREVIEW_MIN_DP) + code + _worst_summary_px(wide)
 
 
 ## Whether the offer fits under a right column of `right` px whose gaps are `right_gap` px: the
