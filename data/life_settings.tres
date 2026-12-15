@@ -54,6 +54,14 @@ emit_life_ms = Dictionary[StringName, int]({
 &"smoke": 1800,
 &"steam": 1200
 })
+pump_emit_ms = Dictionary[StringName, int]({
+&"flare": 500,
+&"steam": 500
+})
+pump_scale = Dictionary[StringName, float]({
+&"flare": 1.4,
+&"steam": 1.5
+})
 emit_rise_px = 24.0
 emit_drift_px = 6.0
 emitter_slots = 80
