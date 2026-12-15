@@ -115,12 +115,12 @@ func cuts(
 
 ## True when `head` (a building that makes ground units) on the footprint origin `tile` would have
 ## its spawn cell (`AiSiteMath.spawn_cell`, with its own footprint closed) with no walk to the enemy
-## base estimate for every fielded class whose base walk reached: a producer placed into a pocket,
-## or one that closes its own way out (P1215-2). The footprint cannot split the ground when its
-## open ring tiles are one run round it (`_one_arc`), so the base's walk from the estimate answers
-## with no flood; else the walk is taken from the spawn cell with the footprint closed. A refusal
-## counts in `skips`, as in `cuts`. False while `producers` is off, for a head that makes no ground
-## unit, and once `skips` reaches `limit`.
+## base estimate for some class it makes (`AiSiteMath.fields`) whose base walk reached: a producer
+## placed into a pocket, or one that closes its own way out (P1215-2). The footprint cannot split
+## the ground when its open ring tiles are one run round it (`_one_arc`), so the base's walk from
+## the estimate answers with no flood; else the walk is taken from the spawn cell with the
+## footprint closed. A refusal counts in `skips`, as in `cuts`. False while `producers` is off,
+## for a head that makes no ground unit, and once `skips` reaches `limit`.
 func seals(
 	view: PlayerView,
 	head: int,
@@ -140,8 +140,11 @@ func seals(
 	var lines: int = view.map_rows
 	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
 	_take_cells(view, head, tile)
+	var sealed: bool = false
 	for at: int in _classes.size():
 		var move_class: int = _classes[at]
+		if not AiSiteMath.fields(view, head, move_class):
+			continue  # The producer makes no unit of this class.
 		var costs: PackedByteArray = _costs[at]
 		_close(costs, move_class, cols * lines)
 		var spawn: int = AiSiteMath.spawn_cell(view, head, tile, costs, move_class)
@@ -153,8 +156,11 @@ func seals(
 			)
 			walks = _reach(ground, _away) >= 0
 		_reopen(costs, move_class, cols * lines)
-		if walks:
-			return false
+		if not walks:
+			sealed = true
+			break
+	if not sealed:
+		return false
 	skips += 1
 	return true
 
@@ -304,6 +310,8 @@ func _make(
 				_corridor[cell] = 1
 		var guarded: PackedInt32Array = PackedInt32Array()
 		for site: Vector3i in _sites if producers else []:
+			if not AiSiteMath.fields(view, site.x, move_class):
+				continue
 			var spawn: int = AiSiteMath.spawn_cell(
 				view, site.x, Vector2i(site.y, site.z), costs, move_class
 			)

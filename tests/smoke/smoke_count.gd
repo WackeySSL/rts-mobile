@@ -726,26 +726,16 @@ func _pockets(world: World) -> void:
 			while head < queue.size():
 				var cell: int = queue[head]
 				head += 1
-				for next: int in _sides(cell, cols, cells):
+				var x: int = cell % cols
+				for side: int in 4:  # West, east, north, south; no array per cell.
+					var next: int = cell + (side * 2 - 1 if side < 2 else (side * 2 - 5) * cols)
+					if next < 0 or next >= cells or absi(next % cols - x) > 1:
+						continue  # Off the map, or round a side edge to the next line.
 					if _region[base + next] < 0 and world.move_cost[base + next] != 0:
 						_region[base + next] = 1
 						queue.append(next)
 			for cell: int in queue:
 				_region[base + cell] = queue.size()
-
-
-## The four side neighbours of `cell` on a map `cols` wide of `cells` cells.
-static func _sides(cell: int, cols: int, cells: int) -> PackedInt32Array:
-	var out: PackedInt32Array = PackedInt32Array()
-	if cell % cols > 0:
-		out.append(cell - 1)
-	if cell % cols < cols - 1:
-		out.append(cell + 1)
-	if cell >= cols:
-		out.append(cell - cols)
-	if cell + cols < cells:
-		out.append(cell + cols)
-	return out
 
 
 ## Whether another slot with rows has a goal of the same move class within `FLOW_NEAR_TILES`.

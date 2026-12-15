@@ -184,6 +184,22 @@ static func makes_ground(view: PlayerView, type: int) -> bool:
 	return tab == PlayerView.Tab.INFANTRY or tab == PlayerView.Tab.VEHICLES
 
 
+## True when producer type `producer` makes a unit of `move_class`: a moving type of its faction on
+## the tab it produces (a barracks fields FOOT, a vehicle factory its vehicles' classes).
+static func fields(view: PlayerView, producer: int, move_class: int) -> bool:
+	if not makes_ground(view, producer):
+		return false
+	for type: int in view.type_tab.size():
+		if (
+			view.type_tab[type] == view.type_produces[producer]
+			and view.type_speed[type] > 0
+			and view.type_faction[type] == view.type_faction[producer]
+			and view.type_move_class[type] == move_class
+		):
+			return true
+	return false
+
+
 ## The facing of building type `type` with its footprint at `origin` on this map.
 static func _side(view: PlayerView, type: int, origin: Vector2i) -> int:
 	return Buildings.facing(
