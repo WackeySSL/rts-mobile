@@ -166,13 +166,13 @@ body = "Open the Flight tab of the build drawer. The card stays locked until you
 script = ExtResource("3_ent")
 id = &"units-look-transport"
 title = "Your transports"
-body = "A transport hovers above its shadow. The Skyhauler is a wide, low gunmetal slab with a big fan at each corner, and its deck and fan rims wear your team colour. The Ferrywing is a broad diamond sail in your team colour with a pod slung under it and an upright fan at each side. Its chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
+body = "A transport hovers above its shadow. The Skyhauler is a wide, low gunmetal slab with a big fan at each corner, and its deck and fan rims wear your team colour. The Ferrywing is a broad diamond sail in your team colour with a pod slung under it and an upright fan at each side. A transport's chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
 
 [sub_resource type="Resource" id="e_p266_2"]
 script = ExtResource("3_ent")
 id = &"units-build-drone-squad"
 title = "Build a drone squad"
-body = "Drone squads are built at a barracks, on the Infantry tab, like any squad, but the card stays locked until you finish an airfield. A drone squad is three soldiers carried by drones. It flies low, so it crosses cliffs and water, and it does not use up an aircraft pad. It cannot board a transport. Its gun hits the ground only. Rifle squads, rocket squads, the Redoubt and anti-air buildings can shoot it; tanks, artillery and fighters cannot. Ironward's Hoist Crew is slower and sturdier. Facet's Kite Crew is faster and more fragile."
+body = "Drone squads are built at a barracks, on the Infantry tab, like any squad, but the card stays locked until you finish an airfield. A drone squad is three soldiers carried by drones. It flies low, so it crosses cliffs and water, and it does not use up an aircraft pad. It cannot board a transport. Its gun hits the ground only. Rifle squads, rocket squads, the Redoubt and anti-air buildings can shoot it; tanks, artillery, fighters and the Rail Battery cannot. Ironward's Hoist Crew is slower and sturdier. Facet's Kite Crew is faster and more fragile."
 
 [sub_resource type="Resource" id="e_p266_3"]
 script = ExtResource("3_ent")

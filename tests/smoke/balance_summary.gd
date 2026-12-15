@@ -487,7 +487,7 @@ static func _flags(summary: Dictionary) -> Array[String]:
 	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(types):
 		if type_id in ungated:
-			continue  # An `owned_max` type is reported, not banded (`ungated_of`).
+			continue  # An `owned_max` or `PLAYER_ONLY` type is reported, not banded (`ungated_of`).
 		var made: int = types[type_id]["produced"] * 1000
 		var total: int = totals[types[type_id]["faction"]]
 		if total == 0 or made < TYPE_MIN * total or made > TYPE_MAX * total:
@@ -543,7 +543,7 @@ static func _gate(
 	var ungated: Array = summary.get("ungated", [])
 	for type_id: String in _type_order(summary["types"]):
 		if type_id in ungated:
-			continue  # An `owned_max` type is not judged by check 4 (`ungated_of`).
+			continue  # An `owned_max` or `PLAYER_ONLY` type is not judged by check 4 (`ungated_of`).
 		if least_type.is_empty() or summary["types"][type_id]["matches_built"] < least:
 			least = summary["types"][type_id]["matches_built"]
 			least_type = type_id
