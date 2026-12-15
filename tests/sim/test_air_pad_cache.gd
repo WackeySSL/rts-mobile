@@ -63,6 +63,34 @@ func test_the_field_list_is_the_building_rows_with_pads_and_follows_the_rows() -
 	assert_int(_assert_cache(world, "after a removal")).is_equal(4)
 
 
+## `Air.run` clears the count of each airfield in `field_rows` before it counts: a stale count in
+## the scratch column (here 99) must not keep a homeless aircraft from its free pad.
+func test_air_run_clears_the_airfield_counts_before_a_re_home() -> void:
+	var world: World = Worlds.world()
+	var jet: int = Worlds.add(world, 1, "jet", 9000, 9000)
+	Worlds.step(world)  # Prepares the scratch columns and the lists.
+	var field: int = world.index_of(Worlds.FIELD)
+	world.home[jet] = 0
+	world.push_x[field] = 99
+	world.push_y[field] = 99
+	Air.run(world)
+	assert_int(world.home[jet]).is_equal(Worlds.FIELD)
+
+
+## A full aircraft on its pad is not repaired: no REPAIRED record, not even one of 0 hit points,
+## over two repair periods.
+func test_a_full_aircraft_on_its_pad_writes_no_repair() -> void:
+	var world: World = Worlds.world()
+	var jet: int = Worlds.add_homed(world, "jet", Worlds.FIELD, 0)
+	var id: int = world.unit_id[jet]
+	for _tick: int in 31:
+		Worlds.step(world)
+		for at: int in range(0, world.events.size(), World.EVENT_STRIDE):
+			assert_int(world.events[at]).is_not_equal(World.Event.REPAIRED)
+	var row: int = world.index_of(id)
+	assert_int(world.hp[row]).is_equal(world.type_max_hp[world.type_index[row]])
+
+
 ## The 24 x 16 air rig with airfields at every facing, on a map of `symmetry`, lists rebuilt.
 func _rig(symmetry: int) -> World:
 	var world: World = Worlds.world()
