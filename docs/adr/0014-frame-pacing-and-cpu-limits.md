@@ -281,7 +281,9 @@ is how k is defined (below). Cancelling core placement there is intended.
 Note (2026-12-15, Michael; ADR 0067, accepted; the text above stays as accepted): the peak of the
 main-thread verdicts is now the lower of the burst's p25 (`ref_peak_us`, unchanged) and the p5 of
 the run's own frame samples (`ref_peak_run_us`); the card adds `ref_peak_used_us`, `ref_peak_from`
-and `norm_method`. Normalised ≤ raw and the other guarantees above hold. Row 216a.
+and `norm_method`. Normalised ≤ raw and the other guarantees above hold. With no burst (a refused
+preflight), the verdicts normalise against the run's own p5 instead of staying raw; such a run is
+INVALID anyway (`_preflight_reason`). Row 216a.
 
 ### 4. What the probe, the perf card and `PerfGateDef` add
 - **Pacing rows:**
