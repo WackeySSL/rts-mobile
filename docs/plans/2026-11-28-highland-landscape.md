@@ -556,6 +556,9 @@ kit fallbacks; generation at most 150 ms typical and 400 ms worst on the referen
 report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
 sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698."
 
+Note (2026-12-15, Michael): the ROADMAP row's "validate with 0 kit fallbacks" now reads "validate
+with 0 problems, and the kit fallbacks are counted and reported"; the row above stays as accepted.
+
 ## P699 close-out (2026-12-15)
 Docs only: the GDD's "Maps (MVP)" is rewritten for generated maps; ADR 0055, ADR 0053 §7 and
 ADR 0033 carry dated notes; the ROADMAP box stays open with a status line. Retiring the fixed maps
@@ -613,9 +616,15 @@ above lose their subject.
   / 64), 576 / 673 / 831 (map_2) and 403 / 492 / 598 (map_3), 3,759 in all; the fallback recipe
   ran on 1 map of map_3 56 and 5 of map_3 64. Row 155 left a residue on purpose (a1), and P696
   made the sweep report-only. The number needs Michael's amendment before the box can be ticked.
+  - Decided (Michael, 2026-12-15): the fallbacks are counted and reported, not a gate; the box
+    reads "200 seeds per type and size validate with 0 problems, and the kit fallbacks are
+    counted and reported". This point is met.
 - **Open:** the balance sweep's seat split. The `generated` suite last ran on branches on
   2026-12-10 (runs 48464946554 and 48526870089), before #1179; a fresh run on `main` is
   dispatched (49496470292).
+  - 2026-12-15: run 49496470292 had 63 of 180 matches time out (35 %); the box stays open. Fixes
+    are in progress in the rows Flow-cache (s10, `flow_cache_size`) and AI close-out (s7, the
+    search fix).
 - **Open:** generation time (150 ms typical, 400 ms worst) and the relief budgets (2,400 sprites,
   640 page rows) on the reference phone: PerfRelief's card lines, read from Michael's phone card on
   the showcase and perf scene.
