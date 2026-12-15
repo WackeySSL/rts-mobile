@@ -142,6 +142,32 @@ func test_a_member_short_of_the_progress_is_stuck() -> void:
 	assert_bool(_of(Command.Type.ATTACK_MOVE)[0].unit_ids.has(wave[0])).is_true()
 
 
+## A member that moved exactly `stall_progress_tiles` walks on: not sent.
+func test_a_member_at_the_progress_walks_on() -> void:
+	_sieged()
+	var wave: PackedInt32Array = _members(AiArmy.WAVE)
+	_think(LAUNCH + 15 + FINISH)
+	var row: int = _row_in_world(wave[0])
+	_put(wave[0], _world.pos_x[row] + _def().stall_progress_tiles * 1000, _world.pos_y[row])
+	_think(SEND)
+	assert_bool(_of(Command.Type.ATTACK_MOVE)[0].unit_ids.has(wave[0])).is_false()
+
+
+## A new siege target is a send too: the snapshot of the old one is dropped, so the first check
+## on the new target only takes a new one.
+func test_a_new_siege_target_drops_the_snapshot() -> void:
+	_sieged()
+	_think(LAUNCH + 15 + FINISH)  # The old target's snapshot.
+	var nearer: int = AiRig.give(_world, 2, "barracks", 25, 20)  # Out of every range.
+	_see_all()
+	_think(LAUNCH + 15 + FINISH + 15)
+	assert_int(_memory.siege_target).is_equal(nearer)
+	assert_int(_army.siege.sieges).is_equal(2)
+	_think(LAUNCH + 15 + 2 * FINISH + 15)
+	assert_array(_out).is_empty()
+	assert_int(_army.siege.finishes).is_equal(0)
+
+
 ## After a finish the next check only takes the snapshot again; the one after sends.
 func test_the_first_check_after_a_finish_sends_nothing() -> void:
 	_sieged()
