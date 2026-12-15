@@ -63,7 +63,7 @@ static func compose(settings: IntroSettings) -> SubViewport:
 	art.size = Vector2(side, side)
 	viewport.add_child(art)
 	var title: Rect2i = settings.title_rect
-	var foot_top: int = settings.bar_rect.position.y
+	var foot_top: int = mini(settings.bar_label_rect.position.y, settings.bar_rect.position.y)
 	var foot_end: int = settings.keyart_wordmark_rect.end.y
 	_shade(viewport, settings, side, title.position.y, title.end.y)
 	_shade(viewport, settings, side, foot_top, foot_end)

@@ -189,6 +189,13 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   Row P656a promotes their tooling into `tools/prerender/`, rewritten and linted (P655's
   `DetailTank.gd` fails `gdlint`'s file length). It is not copied as it is.
 
+Note (2026-12-15, P781, ADR 0059 §3; the text above stays as accepted): the scope widens to the
+effect flipbooks (smoke, soot, dust and explosion smoke: `assets/art/fx/<kind>.png`, 16 cells of
+96 px, `scripts/prerender.sh --fx`) and the crater sheet (three craters and the shell scorch:
+`assets/art/decals/craters.png`, `scripts/prerender.sh --crater`), baked from our own models in
+`assets/art/models/fx/` by `tools/prerender/` (the flipbooks raymarch Godot's built-in noise, the
+craters our own value noise). Units stay generator SVG.
+
 ### 2. ADR 0050's "no PNG on the map" is reversed for terrain and buildings
 - ADR 0050 answer 1 ("ja, kør med generator-SVG og Figma AI til menuer") chose generator SVG for
   everything on the map. Michael's answer 2 above reverses that for terrain and buildings. The
@@ -208,6 +215,12 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   - the menu pictures (ADR 0050 §2, ADR 0052).
   A later row may move fields and the wellhead to the kit, if the same-scene sheet asks for it.
 - The units' SVG rules (ADR 0050 §3 as amended, L2 detail, the sentinel key) do not change.
+
+Note (2026-12-15, P781, ADR 0059 §3; the text above stays as accepted): "effects" in the list above
+now means the SVG effects only (`fx/effects_atlas.svg`, `fx/life_atlas.svg`, `fx/strike_atlas.svg`).
+The smoke, soot and dust flipbooks and the crater and scorch decals are pre-rendered PNG under
+§1's note. Flames, glow, jet and fireballs are drawn live by the FX uber shader (ADR 0059 §2), not
+baked.
 
 ### 3. Density: 1x only, never 2x
 - **Every pre-rendered frame is at the sorted world's density:** two texels per world px, so a
@@ -490,6 +503,12 @@ No sim rule, Command, `STATE_FORMAT`, hash, `data/` value or balance number chan
   P656b) can merge before that.
 - **The `svg-art-style` skill** (ADR 0050 §4's "Stand-alone pictures" bullet, if P630b applied
   it) gets a matching note through the lead. No skill is edited in this PR.
+
+Note (2026-12-15, P781, ADR 0059 §7; the text above stays as accepted): the legal rules above
+cover the flipbooks and the crater sheet too: their model data, builders and noise are ours or
+Godot's built-ins, with no asset packs, scans or AI images, and the PNGs are © AppCode ApS, all
+rights reserved (ADR 0046), with one `assets/CREDITS.md` row per group. CLAUDE.md's Legal line
+names them (the lead's edit in the P750 PR).
 
 ### 7. Budgets and wiring
 | | Today | After | Gate |
@@ -1763,3 +1782,10 @@ Michael's answers, relayed by the lead on 2026-12-03, confirm his decision of 20
    P644's ids stay in `tools/prerender/owned.tres`.
 2. **3D units:** not now. Units stay generator SVG with P658's look. 3D tanks may be revisited
    after Michael has seen all the buildings; until then no unit ADR or plan is opened.
+
+## Note (2026-12-15, P699): ground looks and generated maps
+§7's per-map looks (`MapDef.ground_look`) apply to fixed maps only. A generated map sets no
+`ground_look` and draws the default look, so the `heron` and `crags` looks are used by Heron Fords
+and Curlew Crags alone, which stay as templates, the menu fallback and CI's fixed-map controls
+(ADR 0055 §13, the plan's "P699 close-out"). Moving those looks onto generated landscape types is
+part of the later retirement row, if Michael asks for it; §7's budgets and the kit are unchanged.

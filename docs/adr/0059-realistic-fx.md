@@ -127,8 +127,13 @@ Note (2026-12-01): P761 as built: 288x160 cells at 2x (864x200 sheet, 691 KB raw
 ### 6. Bombs and scorches (answer 3)
 - A SHOT of a weapon with an `impact_px` row (bombs) draws a blast (A fireball + B smoke) and lays
   a crater at the target, under the fog rules of an IMPACT. It draws no tracer.
-- A shell's IMPACT leaves a scorch in a `DecalLayer` ring of `scorch_slots` 48 pooled sprites. The
-  oldest fades by modulate alpha over `scorch_fade_ms`.
+- A shell's IMPACT on the ground leaves a scorch in a `DecalLayer` ring of `scorch_slots` 48
+  pooled sprites (flak and a hit on a flyer leave none). The oldest `scorch_fade_marks` (8) fade by
+  rank, each 1 / (`scorch_fade_marks` + 1) fainter than the next, so the mark a new one replaces is
+  already faint at any rate of fire (P753 review; it replaced a fade over `scorch_fade_ms`, which
+  popped under steady fire). The bombs' craters are a ring of `bomb_crater_slots` 16 that fades
+  the same way; a crater takes its slot at the bomb's landing. Marks on relief are y-sorted in the
+  sorted world with a lifted crater's sort key (ADR 0055 section 9).
 
 ### 7. Legal
 - Shaders, bake scenes and builders are our code (MIT). Nothing is copied from Shadertoy (CC

@@ -50,6 +50,9 @@ extends Resource
 @export var counter_percent: int = 30
 ## Whether the level builds and fires its side's superweapon (0 or 1).
 @export var uses_strike: int = 1
+## Whether the level fires the map sweep of its space centre (0 or 1; ADR 0062 section 8, plan row
+## P848). 0 by default, so the `perf_ai` frozen files play as before.
+@export var uses_sweep: int = 0
 ## Building repair (ADR 0037 section 4, plan row P274): `AiEconomy` switches a building's `MEND` on
 ## when its hp is under `mend_below_percent` percent of the maximum (0 = never, the script default,
 ## so the `perf_ai` frozen files play as before; 100 = any damage) while the credits left after the
@@ -91,6 +94,16 @@ extends Resource
 ## has not explored after marching this many ticks since the pick is given up. 0 = off. Easy does
 ## not search.
 @export var search_hold_ticks: int = 0
+## Close-out on generated maps (the lead's row after the generated sweep; 0 by default like the
+## fields above, so the frozen files play as before). With `search_explored_percent` above 0 a
+## sector counts as searched once that percent of its cells is explored (0: its centre cell, as
+## P250c), the wave walks to the sector's unexplored cell nearest its goal that the Headquarters'
+## ground reaches (`ReliefFacts.ground`; a sector with none is given up at once), and once the enemy
+## half is searched the own half is searched too. With `search_stale_ticks` above 0, once nothing
+## is left to search and no enemy row has been seen for that many ticks, the P866 re-sweep runs from
+## the mirror point without a seen HQ vehicle (it needs `search_visit_tiles` above 0).
+@export var search_explored_percent: int = 0
+@export var search_stale_ticks: int = 0
 ## Assembly (review row AI2a; off by default like the fields above, so the frozen files play as
 ## before): a wave goes first to a point `assembly_tiles` plus the seen defences' reach short of its
 ## goal and on once `assembly_percent` of its value is within `assembly_reach_tiles` of it, or

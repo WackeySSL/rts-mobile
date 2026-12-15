@@ -26,6 +26,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"tech_army_value_min": 0,
 	"hold_in_waves": 0,
 	"search_hold_ticks": 0,
+	"search_explored_percent": 0,  # Close-out row, so the frozen files keep P250c's centre rule.
+	"search_stale_ticks": 0,
 	"assembly_tiles": 0,  # AI2a, so the frozen files keep one order a wave and P180's retreats.
 	"assembly_reach_tiles": 0,
 	"assembly_percent": 0,
@@ -52,6 +54,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_guard": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_escort": 0,  # P251, so the frozen files keep their aircraft on the pads.
+	"uses_sweep": 0,  # P848, so the frozen files never fire a sweep.
 }
 ## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: Hard's escort).
 const _HARD_ONLY: Array[String] = ["air_escort"]

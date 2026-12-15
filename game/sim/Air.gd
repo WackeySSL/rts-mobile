@@ -9,10 +9,11 @@ extends RefCounted
 ## spawns over a free pad (`free_pad`, used by ProductionSpawn). `run` is ECONOMY after
 ## `Harvest.run`: it re-homes, seats an idle aircraft over its pad, sends an empty one to its pad,
 ## and reloads and repairs one on its pad (`_service`). REPAIR (`apply_repair`) sends aircraft
-## home. GDScript only. Cost: two passes over `air_rows` plus one over
-## `building_rows` (to clear the per-airfield counts), no allocation per tick but the one-row array
-## of an order (event cadence); a re-home scans `building_rows` (event cadence, and a failed scan
-## is not repeated for the owner in the same tick).
+## home. GDScript only. Cost: two passes over `air_rows` (the second reuses the first's airfield
+## lookup, `air_field`) plus one over `field_rows` (to clear the per-airfield counts), pad points
+## read from the cache of `Buildings.rebuild_lists` (P893f), no allocation per tick but the one-row
+## array of an order (event cadence); a re-home scans `field_rows` (event cadence, and a failed
+## scan is not repeated for the owner in the same tick).
 
 
 ## Whether `type` is an aircraft type (AIR layer; a hand-built World may have no entry).
@@ -80,23 +81,28 @@ static func pad_point(world: World, row: int, pad: int) -> Vector2i:
 ## reads them next tick (one count of the airfield's row each, no allocation).
 @warning_ignore("integer_division")
 static func run(world: World) -> void:
+	Buildings.rebuild_lists(world)  # One compare when current (Power.run rebuilt them this tick).
 	var air: PackedInt32Array = world.air_rows
 	if air.is_empty() or world.push_x.size() < world.unit_id.size():
 		return  # No aircraft, or a World that is not prepared (no scratch columns).
 	var totals: PackedInt32Array = world.push_x
 	var ranks: PackedInt32Array = world.push_y
-	for field: int in world.building_rows:
+	for field: int in world.field_rows:
 		totals[field] = 0
 		ranks[field] = 0
-	for row: int in air:
-		var field: int = _field_of(world, row)
+	var fields: PackedInt32Array = world.air_field
+	fields.resize(air.size())
+	for at: int in air.size():
+		var field: int = _field_of(world, air[at])
+		fields[at] = field
 		if field >= 0:
 			totals[field] += 1
 	var stamp: int = world.tick + 1  # Offline is judged at the stamp, as Production does.
 	var one: PackedInt32Array = PackedInt32Array([0])  # The one-row array of an order.
 	var no_room: int = 0  # Owners whose re-home found no free pad this tick (bit per owner).
-	for row: int in air:
-		var field: int = _field_of(world, row)
+	for at: int in air.size():
+		var row: int = air[at]
+		var field: int = fields[at]  # Pass 2 changes no home, field or owner but `row`'s own.
 		if field < 0:
 			var bit: int = 1 << mini(world.owner[row], 30)
 			world.home[row] = 0
@@ -113,7 +119,7 @@ static func run(world: World) -> void:
 			continue  # More aircraft than pads (a hand-built World): none for this one.
 		var type: int = world.type_index[row]
 		var cap: int = world.type_ammo[type]
-		var point: Vector2i = pad_point(world, field, pad)
+		var point: Vector2i = _pad_of(world, field, pad)
 		var dx: int = world.pos_x[row] - point.x
 		var dy: int = world.pos_y[row] - point.y
 		var reach: int = world.type_repair_reach[kind]
@@ -144,19 +150,20 @@ static func _service(world: World, field: int, row: int, stamp: int) -> void:
 	if world.offline_until[field] > stamp:
 		return
 	var type: int = world.type_index[row]
+	var top: int = maxi(world.type_max_hp[type], 1)
 	var cap: int = world.type_ammo[type]
-	if cap > 0:
+	if cap > 0 and stamp >= world.ready_tick[row]:
 		cap += Upgrades.extra_ammo(world, world.owner[row], type)  # ADR 0036 section 10.
-	if cap > 0 and world.ammo[row] < cap and stamp >= world.ready_tick[row]:
-		world.ammo[row] += 1
-		world.ready_tick[row] = stamp + maxi(1, world.type_rearm_ticks[type] / cap)
+		if world.ammo[row] < cap:
+			world.ammo[row] += 1
+			world.ready_tick[row] = stamp + maxi(1, world.type_rearm_ticks[type] / cap)
+	if world.hp[row] >= top:
+		return  # Not hurt: nothing to repair (most ticks of an aircraft parked on its pad).
 	var kind: int = world.type_index[field]
 	var gain: int = world.type_repair_hp[kind]
-	var top: int = maxi(world.type_max_hp[type], 1)
 	var player: int = world.owner[row]
 	if (
 		gain <= 0
-		or world.hp[row] >= top
 		or (world.type_repair_classes[kind] >> World.MoveClass.AIR) & 1 == 0
 		or world.tick % maxi(1, world.type_repair_period[kind]) != 0
 		or player >= world.credits.size()
@@ -250,6 +257,15 @@ static func _homed_at(world: World, id: int) -> int:
 	return count
 
 
+## Pad `pad`'s centre of airfield row `field`: the cached point of `Buildings.rebuild_lists`
+## (`pad_xy`), or `pad_point` for a row the cache does not hold (a hand-built World).
+static func _pad_of(world: World, field: int, pad: int) -> Vector2i:
+	var at: int = world.pad_at[field] if field < world.pad_at.size() else -1
+	if at < 0:
+		return pad_point(world, field, pad)
+	return Vector2i(world.pad_xy[at + 2 * pad], world.pad_xy[at + 2 * pad + 1])
+
+
 ## Whether aircraft row `row` is over the footprint of building row `field`.
 static func _over(world: World, field: int, row: int) -> bool:
 	var type: int = world.type_index[field]
@@ -304,7 +320,7 @@ static func _free_pad_of(world: World, player: int, field: int) -> Vector3i:
 ## Homes aircraft row `row` at the lowest-row own complete airfield with a free pad, using the
 ## counts of `run` (`push_x`), and returns that airfield's row, or -1 with `home` 0.
 static func _rehome(world: World, row: int) -> int:
-	for field: int in world.building_rows:
+	for field: int in world.field_rows:
 		if (
 			world.owner[field] == world.owner[row]
 			and _is_field(world, field)

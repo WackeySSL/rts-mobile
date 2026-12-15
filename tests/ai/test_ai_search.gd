@@ -3,8 +3,21 @@ extends "res://tests/ai/support/intel_suite.gd"
 ## estimate explored, the base estimate names the nearest unexplored sector of the enemy half; a
 ## producer that is seen gone leaves the memory; off (0) and the frozen copies keep the mirror.
 ## The rig's map is 40 x 40 tiles in sectors of 8 (5 x 5), player 1's Headquarters on tile (7, 7).
+## These cases pin P250c's centre rule: the close-out row's explored share and stale re-sweep are
+## turned off here (`_make`) and have their suite, test_ai_search_closeout.gd.
 
 const HOME: Vector2i = Vector2i(7, 7)
+
+
+## The suite's manager with the close-out row's rules off: P250c's centre rule.
+func _make(level: String, first_tick: int = -1, seed: int = 1) -> void:
+	super(level, first_tick, seed)
+	_centre_rule(_intel)
+
+
+static func _centre_rule(intel: AiIntel) -> void:
+	intel.search.explored_percent = 0
+	intel.search.stale_ticks = 0
 
 
 func _explore_mirror() -> void:
@@ -57,6 +70,7 @@ func test_the_nearest_tie_goes_to_the_same_offset_for_both_seats() -> void:
 	_world.pos_y[theirs] = 40000 - _world.pos_y[mine]
 	var def: OpponentDef = Rig.def_of("fossil")
 	var intel2: AiIntel = AiIntel.create(def, Rig.level_of("normal"), 2)
+	_centre_rule(intel2)
 	var memory2: AiMemory = AiMemory.create(def)
 	var cells: int = 40 * 40
 	_world.fog.explored[cells + HOME.y * 40 + HOME.x] = 1

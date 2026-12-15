@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/ai/AiDifficultyDef.gd" id="1_level"]
 
-; Frozen copy of data/dev/arena/ai/difficulty/normal.tres as of 2026-11-15 (main a2204d2f, P304), the shipped data/ai/difficulty/normal.tres frozen by P189b, plus the mend pair at each level's own shipped value (ADR 0037 section 11; ai/ leaves it off, so here Normal and Hard mend as shipped, which the arena's mend rules make real). Used by perf_ai_4b only (ADR 0038 section 7).
+; Frozen copy of data/dev/arena/ai/difficulty/normal.tres as of 2026-11-15 (main a2204d2f, P304), the shipped data/ai/difficulty/normal.tres frozen by P189b, plus the mend pair at each level's own shipped value (ADR 0037 section 11; ai/ leaves it off, so here Normal and Hard mend as shipped, which the arena's mend rules make real). Used by perf_ai_4b only (ADR 0038 section 7). uses_sweep (P848) is 0 on every level, not the shipped value: see the note at the field.
 [resource]
 script = ExtResource("1_level")
 id = &"normal"
@@ -25,6 +25,8 @@ unit_retreat_hp_percent = 0
 focus_fire = 0
 counter_percent = 30
 uses_strike = 1
+; The sweep (P848) is 0 here on every level, never the shipped Normal/Hard 1: the arena's space centres start fully charged with no satellite research to lock them, so a 1 would sweep at the first INTEL think and move the perf_ai_4b hashes. Do not \"correct\" it.
+uses_sweep = 0
 ; Air and tech (P250) are off in the frozen arena: its AI builds none of those types.
 aa_per_seen_aircraft = 0
 aa_max = 0
@@ -32,6 +34,8 @@ research_floor = 0
 tech_army_value_min = 0
 hold_in_waves = 0
 search_hold_ticks = 0
+search_explored_percent = 0
+search_stale_ticks = 0
 assembly_tiles = 0
 assembly_reach_tiles = 0
 assembly_percent = 0

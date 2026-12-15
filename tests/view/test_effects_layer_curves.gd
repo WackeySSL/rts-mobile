@@ -162,10 +162,12 @@ func test_a_flash_is_drawn_over_the_effects_that_are_older_than_it() -> void:
 	assert_that(_layer.quad_region(0)).is_equal(page.frame_region(&"explosion_smoke", 0))
 	# The dust lives 500 ms since P894: 70 ms old here, so its third cell (one per 31 ms).
 	assert_that(_layer.quad_region(1)).is_equal(page.frame_region(&"dust", 2))
-	# The impact's flash, then the muzzle flash, the newest, in shader modes (halo and core each).
-	assert_int(_layer.flashes.count()).is_equal(4)
-	assert_float(_layer.flashes.rect(0).size.x).is_equal_approx(112.0 * 0.45, SIZE_TOL)
-	assert_float(_layer.flashes.rect(2).size.x).is_equal_approx(
+	# The burst's fireball (P773), the impact's flash, then the muzzle flash, the newest, in shader
+	# modes (halo and core each).
+	assert_int(_layer.flashes.count()).is_equal(5)
+	assert_int(FxShade.mode_of(_layer.flashes.code(0))).is_equal(FxShade.Mode.FIREBALL)
+	assert_float(_layer.flashes.rect(1).size.x).is_equal_approx(112.0 * 0.45, SIZE_TOL)
+	assert_float(_layer.flashes.rect(3).size.x).is_equal_approx(
 		32.0 * _layer.life.muzzle_halo.x, SIZE_TOL
 	)
 

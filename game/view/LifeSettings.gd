@@ -102,6 +102,12 @@ extends Resource
 @export var emit_ms: Dictionary[StringName, int] = {&"smoke": 700, &"steam": 600, &"flare": 500}
 @export
 var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200, &"flare": 700}
+## While a refinery pumps (a tanker docked at its bay, `DockView.bay_busy`; plan P804): the time
+## between its emitters' puffs per kind (held to the same 500 ms floor; a kind not named keeps its
+## `emit_ms`) and the size of each such puff, times its frame (the Oil Works' flare burns bigger,
+## the Salt Hall's pans steam more). `reduced` has no ambient puffs, so no pumping ones either.
+@export var pump_emit_ms: Dictionary[StringName, int] = {&"steam": 500, &"flare": 500}
+@export var pump_scale: Dictionary[StringName, float] = {&"steam": 1.5, &"flare": 1.4}
 @export var emit_rise_px: float = 24.0
 @export var emit_drift_px: float = 6.0
 @export var emitter_slots: int = 80
@@ -505,6 +511,22 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## The bomb's drop: its height is the release height times 1 - t ^ this, t the share of the fall
 ## (2 would be a free fall from rest; 1.5 leaves the belly sooner and reads as a bomb, not a lob).
 @export var bomb_drop_power: float = 1.5
+## The blast of a bomb at its landing (P753, ADR 0059 section 6): a burst (P773's fireball over
+## P765's smoke) `impact_px` world px wide per weapon id, its ground point the target's, and a
+## crater of ground radius `bomb_crater_milli` there. The craters are a pooled ring of
+## `bomb_crater_slots` in `DecalLayer`; a weapon without a row draws no blast and no crater.
+@export var impact_px: Dictionary[StringName, float] = {
+	&"drillhead_bombs": 96.0,
+	&"sunfall_bombs": 96.0,
+}
+@export var bomb_crater_milli: int = 600
+@export var bomb_crater_slots: int = 16
+## The scorch a shell's IMPACT on the ground leaves (P753, ADR 0059 section 6): the crater sheet's
+## shell scorch in `DecalLayer`'s pooled ring of `scorch_slots`. The oldest `scorch_fade_marks` of a
+## ring fade by rank, each 1 / (`scorch_fade_marks` + 1) fainter than the next, so the mark a new
+## one replaces is already faint at any rate of fire. The bomb craters' ring fades the same way.
+@export var scorch_slots: int = 48
+@export var scorch_fade_marks: int = 8
 
 ## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
 ## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,
@@ -566,6 +588,19 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var impact_flash_scale: float = 0.45
 @export var impact_flash_halo: Vector2 = Vector2(1.0, 0.8)
 @export var impact_flash_core: Vector2 = Vector2(0.5, 1.0)
+## The fireball of a blast (P773): every burst (a vehicle's death, a flyer's crash, a rupture, a
+## mine and a splash) draws an additive `FxShade.Mode.FIREBALL` over its smoke, its foot on the
+## ground point. It swells from `fireball_size.x` to `fireball_size.y` of the burst's width over
+## `fireball_life_ms`, holds full alpha (`fireball_alpha`) for `fireball_hold_ms` and fades out by
+## its end; its centre stands `fireball_rise` of its diameter above the ground point. Its age cools
+## it by `fireball_cool` through the flame ramp, white-hot at birth and red near the end. Reduced
+## effects draw no fireball (the smoke stays).
+@export var fireball_life_ms: int = 600
+@export var fireball_hold_ms: int = 120
+@export var fireball_size: Vector2 = Vector2(0.35, 0.8)
+@export var fireball_rise: float = 0.45
+@export_range(0.0, 1.0) var fireball_alpha: float = 1.0
+@export var fireball_cool: float = 0.9
 ## The climb and arc of a shot (P885b, plan `docs/plans/2026-12-01-projectile-look.md` section 2
 ## point 5), read by `ProjectileArc`. `proj_arc` names a profile per weapon id: the artillery's
 ## shells `lob`, the two missiles `climb`, every other weapon none (a flat, level flight). A

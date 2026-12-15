@@ -288,6 +288,12 @@ and impact dust use the existing `EffectsLayer` slot and `GroundFx`'s dust ring 
   dust are greys, so nothing in them falls in the Derrick League's key band (1.6° to 45.3°, ADR 0023
   §5) and a fire never reads as team colour. Team-coloured parts that move (a rotor's tips) stay in
   the key triad on the atlas like any frame.
+- Note (2026-12-15, P781, ADR 0059 answer 2; the text above stays as accepted): the shader's flames
+  (P771: damage, collapse and vehicle fire, the stack flare, the gas jet, and P773's fireballs) are
+  realistic orange: the outer flame orange-red, the core yellow-white, and at most 25 % of a flame's
+  opaque texels in the 1.6-45.3° band at saturation 0.30 or more (`test_fx_flames.gd` measures it).
+  The rule of hue at least 46° above now holds only for the SVG flames, which draw under reduced
+  effects. Smoke and dust stay greys (the baked flipbooks, ADR 0059 §3).
 - **Originality** (ADR 0023 §13): the superweapon looks are a falling **bore lance** for the Deep
   Bore and a falling **net of light** for the Blackout Array (answer 5). Not used: a beam or column
   from orbit (C&C's Ion Cannon), a missile rising out of silo doors (C&C's and StarCraft's nuclear

@@ -67,6 +67,7 @@ func test_the_new_arrays_are_listed_by_name_in_their_lists() -> void:
 	assert_array(World.GHOST_ARRAYS).is_equal(ghosts + ["ghost_count"])
 	var derived: Array[String] = ["power_made", "power_used", "building_rows", "harvester_rows"]
 	derived.append_array(["air_rows", "repair_rows", "repair_rank"])  # P241, P276, row 144.
+	derived.append_array(["field_rows", "pad_at", "pad_xy", "air_field"])  # P893f.
 	derived.append_array(["mod_dealt", "mod_taken", "mod_ammo", "mine_at"])  # P246, P286.
 	derived.append("ore_kind")  # P811: derived at load (ADR 0061 section 2).
 	derived.append("mission_area_count")  # P701.

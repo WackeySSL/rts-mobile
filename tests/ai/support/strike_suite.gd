@@ -43,7 +43,8 @@ func _arm_strikes(
 	uses: int = 1,
 	faction: String = "fossil",
 	least: int = MIN,
-	tests: int = TESTS
+	tests: int = TESTS,
+	sweeps: int = 0
 ) -> void:
 	var def: OpponentDef = Rig.def_of(faction).duplicate() as OpponentDef
 	def.strike_min_value = least
@@ -52,6 +53,7 @@ func _arm_strikes(
 	def.sectors_max = SECTORS_MAX
 	var chosen: AiDifficultyDef = Rig.level_of(level).duplicate() as AiDifficultyDef
 	chosen.uses_strike = uses
+	chosen.uses_sweep = sweeps  # Off unless a suite asks: Normal's file turns it on (P848).
 	chosen.reaction_ticks = REACTION
 	_intel = AiIntel.create(def, chosen, 1)
 	_memory = AiMemory.create(def)

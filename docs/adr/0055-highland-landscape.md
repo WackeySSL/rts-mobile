@@ -405,6 +405,11 @@ and never writes the sim.
   neighbourhood inside the set that has an exact piece. The quality suite counts nearest-piece
   fallbacks and requires 0.
 
+Note (2026-12-15, Michael; the text above stays as accepted): the fallbacks are no longer a
+gate. The quality suite and `mapgen-quality.yml` count the nearest-piece fallbacks and report them;
+the ROADMAP number is "200 seeds per type and size validate with 0 problems, and the kit fallbacks
+are counted and reported".
+
 Note (2026-11-29, P810, ADR 0061 §6; the text above stays as accepted): §7 sets no field rule;
 this note amends §12. Every field the generator makes has an even size, so the chequer splits it
 into equal oil and lithium halves; the presets' default field becomes 4 x 3 and `MapCheck` refuses
@@ -529,6 +534,8 @@ size choice, a "New map" button and the code under the preview.
     1-cell line, hole or pinch, no square ring), give 0 kit fallbacks, stay under the cell-visit
     budget, and count their re-rolls (pinned bound); the map code round-trips; a replay and a
     resume of a generated match reproduce the final hash.
+  - Note (2026-12-15, Michael): "give 0 kit fallbacks" above is no longer a gate; the suite
+    counts and reports the fallbacks (the note under §12).
 - **CI only:** the shader render test (A7), `mapgen_ms` in the perf report, and the seed-sweep
   balance job in GitHub Actions (never in a session).
 - **Not headless:** the look (Michael's gates), the frame time (the phone card).
@@ -1657,3 +1664,20 @@ them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
   keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
   the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
 - Look approved by Michael 2026-11-29 (relayed by the lead; the 3-map proof sheet on claude/rock-pockets-proof).
+
+## Status note (2026-12-15, P699)
+Implemented through P698d (#1185) and P698c (#1189): every skirmish map is generated (three
+landscape types, SMALL / MEDIUM / LARGE = 48 / 56 / 64, MEDIUM at first), the map code and NEW MAP
+are on the Skirmish screen, and the catalog lists the three types instead of the three fixed maps.
+The GDD's "Maps (MVP)" is rewritten (P699). The three fixed skirmish maps stay in the project as
+the templates of the types, the menu fallback and CI's fixed-map controls (§13; the inventory and
+the gates to retirement are in the plan's "P699 close-out"); retiring them is a later row.
+Open against the ROADMAP numbers: "0 kit fallbacks" over 200 seeds (the latest quality sweep,
+`MapGen.VERSION` 13, has 0 problems and 0 asymmetric maps but 155-831 ground-edge fallbacks per
+type and size, 3,759 in all; the number waits on Michael), the generated balance sweep's seat split
+on `main`, and the phone's generation time and relief budgets.
+
+Note (2026-12-15, Michael): the fallback number is decided: the fallbacks are counted and
+reported, not a gate (the note under §12). The 3,759 of the latest sweep stand as reported. Still
+open: the generated balance sweep on `main` (run 49496470292: 63 of 180 matches timed out) and the
+phone's numbers.

@@ -142,18 +142,34 @@ taps its button and a spot and confirms:
 No freeze weapons. The Phase 3 dummy opponent never builds or fires one; Phase 4's AI does.
 
 ## Maps (MVP)
-Three 2-player maps of 56x56 to 64x64 tiles. Each base has 2 safe fields of its own kind; the middle has
-2 contested fields and chokepoints. Each field is the nearer base's (Economy); a map gives both seats
-equal own cells, no field as near one base as the other, and the gap between kinds (the generator
-and `MapCheck`, ADR 0055 section 12). Fog of war: unexplored is a very dark blue-grey (Michael,
-2026-11-09; ADR 0035; the colour #1B2430 shipped with P215, 2026-12-09), explored but not visible shows the last known buildings, and the map's edge
-fades into a mist.
-- Kestrel Flats (64x64) is map 1. Map 2 is a river valley of 60x60 (sand and scrub, two crossings as
-  the chokepoints); map 3 a rocky highland of 56x56 (cliffs and narrow passes, smaller for shorter
-  matches). Both use today's terrain tiles (Michael, 2026-11-15; plan rows P550-P553). Rank opens
-  map 2 and map 3 (Meta progression).
-- Mission maps are fixed and hand-built (Michael, 2026-11-28; ADR 0056 §12) and live beside the
-  tutorial maps.
+Every skirmish map is generated from a map seed (Michael, 2026-11-28: "a generator that just
+generates maps, so we have no fixed maps"; ADR 0055, plan rows P680-P699). The player picks one of
+three landscape types and one of three sizes; the Skirmish screen offers a fresh map of that type,
+and START plays the map its picture shows:
+- **Open Plains**, **River Valley** and **High Ground** (the ids `kestrel_flats`, `map_2` and
+  `map_3` name the types, so progression, trophies and stats keep their keys). Rank opens River
+  Valley and High Ground (Meta progression).
+- SMALL, MEDIUM or LARGE: 48, 56 or 64 tiles square, MEDIUM at first (Michael, 2026-12-15).
+- The land is natural: plateaus and raised corners with ramps up to them, cliffs, lakes and rivers
+  with bridges and fords, woods and small abandoned houses. High ground is playable: it sees down,
+  and low ground does not see up without a spotter (ADR 0055).
+- Two players, mirrored across the screen's diagonal (a transpose), so both seats see the same
+  land the same way round. Each base has 2 safe fields of its own kind; the middle has 2 contested
+  fields and chokepoints. Each field is the nearer base's (Economy); a map gives both seats equal
+  own cells, no field as near one base as the other, and the gap between kinds (the generator and
+  `MapCheck`, ADR 0055 section 12).
+- A map is validated before play (reachability, build space, ore balance, symmetry); a seed whose
+  map fails is passed over for the next one. NEW MAP draws a fresh seed. The map code names the
+  landscape, size and seed, so a map can be shown, shared and played again; replays and resumed
+  matches store only that spec, never the map itself.
+- Fog of war: unexplored is a very dark blue-grey (Michael, 2026-11-09; ADR 0035; the colour
+  #1B2430 shipped with P215, 2026-12-09), explored but not visible shows the last known buildings,
+  and the map's edge fades into a mist.
+- Fixed, hand-built maps remain only where a fixed layout is the point: missions (Michael,
+  2026-11-28; ADR 0056 §12), the tutorials, the perf scenes and the test and balance fixtures. The
+  three fixed skirmish maps players used to pick (Kestrel Flats, Heron Fords, Curlew Crags) stay
+  in the project as the templates of the three types, the fallback when no seed gives a usable
+  map, and CI's fixed-map controls; players no longer choose them.
 
 ## AI difficulty
 - Easy: slow reactions, weak build order, small attack waves.
@@ -169,7 +185,7 @@ fades into a mist.
   Michael's answer 6 A).
 
 ## Meta progression
-Commander rank from XP (win, loss, difficulty bonus). Unlocks: maps, Hard difficulty, cosmetic
+Commander rank from XP (win, loss, difficulty bonus). Unlocks: landscape types, Hard difficulty, cosmetic
 Headquarters skins; all eight team colours are open from the start. Everything can be unlocked
 without watching ads.
 Rewarded ads offer double XP after a match and +500 starting credits for the next match.
