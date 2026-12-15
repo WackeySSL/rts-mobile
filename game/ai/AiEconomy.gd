@@ -194,6 +194,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	economy._walk_after_refinery = level.walk_after_refinery > 0
 	economy._lane.cut_max = maxi(level.dock_cut_max, 0)
 	economy._exit.on = level.exit_guard > 0
+	economy._exit.producers = level.exit_guard_producers > 0
 	economy._spiral = PlacementSpiral.cells(def.spiral_slots)
 	var reach: int = 0
 	for value: int in economy._spiral:
@@ -273,14 +274,18 @@ func _find_fielded(view: PlayerView, faction: int) -> void:
 
 
 ## True when the head, no refinery, on `tile` would cut the walk from the Headquarters' ring to the
-## enemy base estimate to none (row 150, `AiExitGuard.cuts`); false while the guard is off.
+## enemy base estimate to none (row 150, `AiExitGuard.cuts`) or, with `producers` on, an own
+## producer's exit, or would sit with its own exit in a pocket (`seals`, P1215-2); false while the
+## guard is off.
 @warning_ignore("integer_division")
 func _cuts_exit(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	if not _exit.on or view.is_refinery(head) or _anchor.x < 0 or _hq_type < 0:
 		return false
 	var size: Vector2i = Vector2i(view.type_foot_w[_hq_type], view.type_foot_h[_hq_type])
 	var limit: int = _dense.size() / 2
-	return _exit.cuts(view, head, tile, _anchor, size, _fielded, _buildings, limit)
+	if _exit.cuts(view, head, tile, _anchor, size, _fielded, _buildings, limit):
+		return true
+	return _exit.seals(view, head, tile, _anchor, size, _fielded, _buildings, limit)
 
 
 ## `_tech`: a building that produces the FLIGHT (an airfield) or RESEARCH tab, or sweeps the map.

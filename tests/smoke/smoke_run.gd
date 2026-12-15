@@ -32,6 +32,7 @@ extends RefCounted
 const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
 const SmokeCloseout: GDScript = preload("res://tests/smoke/smoke_closeout.gd")
+const SmokeStandoff: GDScript = preload("res://tests/smoke/smoke_standoff.gd")
 
 const FLATS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const FLATS_MIRRORED: String = "res://data/scenarios/skirmish_kestrel_flats_mirrored.tres"
@@ -128,7 +129,14 @@ static func play(
 	var counter: SmokeCount = match_setup["counter"]
 	var controllers: Array[AiController] = match_setup["controllers"]
 	var watch: SmokeCloseout.Watch = SmokeCloseout.Watch.new(controllers)  # Report only (M1b).
-	var expired: int = run(world, match_setup["loop"], controllers, ticks, counter, watch.each_tick)
+	var seat_players: PackedInt32Array = PackedInt32Array()
+	for seat: Dictionary in match_setup["seats"]:
+		seat_players.append(seat["player"])
+	var standoff: RefCounted = SmokeStandoff.new(controllers, seat_players)  # Report only (row 206).
+	var watches: Callable = func(at: World) -> void:
+		watch.each_tick(at)
+		standoff.each_tick(at)
+	var expired: int = run(world, match_setup["loop"], controllers, ticks, counter, watches)
 	if counter.first_drop_tick >= 0:
 		drops[match_seed] = counter.first_drop_tick
 	var record: Dictionary = record_of(
@@ -139,6 +147,7 @@ static func play(
 		var closeout: Dictionary = players[index]["closeout"]
 		if not closeout.is_empty():
 			closeout["moves"] = watch.moves(index)
+			closeout["standoff"] = standoff.facts(world, index)
 	record["expired_commands"] = expired
 	if not landscape.is_empty():
 		record["map_spec"] = match_setup["map_spec"]

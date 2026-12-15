@@ -100,6 +100,9 @@ const FLOW_ATTACK_MOVE: int = 2
 const FLOW_MOVE: int = 3
 const FLOW_IDLE: int = 4
 const FLOW_NEAR_TILES: int = 2
+## A ground region (four-way joined cells a class can walk) of fewer tiles than this is a pocket
+## (P1215-2: barracks squads born into 4 to 24 tile pockets the base had closed).
+const POCKET_TILES: int = 50
 var produced: Array[Dictionary] = []
 var gifts: Array[Dictionary] = []
 var lost: Array[Dictionary] = []
@@ -126,6 +129,8 @@ var flow_full_players: Dictionary[String, int] = {}
 var flow_full_lone: int = 0
 var flow_full_rows: int = 0
 var flow_full_near: int = 0
+## The rows on counted slots that stand in a pocket of their class (`POCKET_TILES`, P1215-2).
+var flow_full_pocket: int = 0
 var first_drop_tick: int = -1
 
 ## Row id -> packed (player, type) of every row seen alive.
@@ -137,6 +142,10 @@ var _shot_tick: Dictionary[int, int] = {}
 var _by_kind: PackedInt32Array = PackedInt32Array()
 var _by_owner: PackedInt32Array = PackedInt32Array()
 var _on_slot: PackedInt32Array = PackedInt32Array()
+## Entry `class * cells + cell`: the tiles of the cell's ground region (0 blocked), made again when
+## `World.map_version` moves (`_pockets`).
+var _region: PackedInt32Array = PackedInt32Array()
+var _region_version: int = -1
 ## Landing tick, packed (player, type), point and radius of every strike that has not landed yet,
 ## in order.
 var _strike_landing: Array[int] = []
@@ -662,6 +671,7 @@ func _count_full_keys(world: World) -> void:
 		var player: int = world.owner[row]
 		if player >= 0 and player < players:
 			_by_owner[slot * players + player] += 1
+		flow_full_pocket += int(_in_pocket(world, row))
 	for slot: int in slots:
 		if _on_slot[slot] == 0:
 			continue
@@ -672,6 +682,60 @@ func _count_full_keys(world: World) -> void:
 		var owner: String = str(_most(_by_owner, slot * players, players))
 		flow_full_players[owner] = int(flow_full_players.get(owner, 0)) + 1
 		flow_full_near += int(_has_near_key(world.flow, slot))
+
+
+## Whether ground row `row` stands in a region of its class of fewer than `POCKET_TILES` tiles.
+@warning_ignore("integer_division")
+func _in_pocket(world: World, row: int) -> bool:
+	var move_class: int = world.type_move_class[world.type_index[row]]
+	if move_class < 0 or move_class >= World.GROUND_CLASSES:
+		return false
+	_pockets(world)
+	var cols: int = world.map_cols
+	var x: int = world.pos_x[row] / World.MILLI_PER_TILE
+	var y: int = world.pos_y[row] / World.MILLI_PER_TILE
+	if x < 0 or y < 0 or x >= cols or y >= world.map_rows:
+		return false
+	var size: int = _region[move_class * cols * world.map_rows + y * cols + x]
+	return size > 0 and size < POCKET_TILES
+
+
+## `_region`, made again once per `map_version`: a four-way fill per ground class over
+## `World.move_cost` (a diagonal step that cuts no closed corner joins nothing more).
+func _pockets(world: World) -> void:
+	if _region_version == world.map_version:
+		return
+	_region_version = world.map_version
+	var cols: int = world.map_cols
+	var cells: int = cols * world.map_rows
+	_region.resize(World.GROUND_CLASSES * cells)
+	_region.fill(-1)
+	var queue: PackedInt32Array = PackedInt32Array()
+	for move_class: int in World.GROUND_CLASSES:
+		var base: int = move_class * cells
+		for start: int in cells:
+			if _region[base + start] >= 0:
+				continue
+			if world.move_cost[base + start] == 0:
+				_region[base + start] = 0
+				continue
+			queue.clear()
+			queue.append(start)
+			_region[base + start] = 1
+			var head: int = 0
+			while head < queue.size():
+				var cell: int = queue[head]
+				head += 1
+				var x: int = cell % cols
+				for side: int in 4:  # West, east, north, south; no array per cell.
+					var next: int = cell + (side * 2 - 1 if side < 2 else (side * 2 - 5) * cols)
+					if next < 0 or next >= cells or absi(next % cols - x) > 1:
+						continue  # Off the map, or round a side edge to the next line.
+					if _region[base + next] < 0 and world.move_cost[base + next] != 0:
+						_region[base + next] = 1
+						queue.append(next)
+			for cell: int in queue:
+				_region[base + cell] = queue.size()
 
 
 ## Whether another slot with rows has a goal of the same move class within `FLOW_NEAR_TILES`.
@@ -708,6 +772,7 @@ func flow_full_keys() -> Dictionary:
 		"lone": flow_full_lone,
 		"rows": flow_full_rows,
 		"near": flow_full_near,
+		"pocket": flow_full_pocket,
 	}
 
 

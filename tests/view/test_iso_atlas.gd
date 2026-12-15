@@ -501,8 +501,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# Spudder (P857): 16 hull and 16 shadow frames each = 64. The Motor Hall's door (P798): 3 frames.
 	# The Heavy Yard's door (P799b): 3 frames. The HQ vehicles' brace frames (P864): 3 each = 6.
 	# The Heavy Yard's east door (P809a): 3 frames, and the Motor Hall's (P809b): 3 frames. The Oil
-	# Works' dock arm (P805): 5 frames. The Facet gun turret and flak tower's `head_dmg2` frames
-	# (P647b, row 114): 2 x 16 = 32.
+	# Works' dock arm (P805): 5 frames, and the Salt Hall's (P803): 5 frames. The Facet gun turret
+	# and flak tower's `head_dmg2` frames (P647b, row 114): 2 x 16 = 32.
 	# The Ironward defence tower and AA tower's `head_dmg2` frames (row 114c): 2 x 16 = 32.
 	# The transports (P266): 16 hull and 16 shadow frames each = 64, and the drone squads: 8 and 8
 	# each = 32.
@@ -527,6 +527,7 @@ func _assert_every_frame_has_its_rasterised_size(
 			+ 6
 			+ 3
 			+ 3
+			+ 5
 			+ 5
 			+ 32
 			+ 32

@@ -1047,6 +1047,19 @@ and KRITISK.**
   `broken` line, so no earlier prim's seed moved. `BuildingDoors` shows frame 0 always (ADR 0060
   section 10).
 
+**Implementation note (P803, 2026-12-15): the Salt Hall's arm, the Facet twin of P805.**
+- `renew_refinery`'s `door` part is five frames `renew_refinery_door_f0-f4.png` from the same
+  `_element` path, in the dock column the P645a detail left free: a white ceramic mast on the
+  hall's lid (x 0.45, y 1.18, from the lid at z 0.7), a ceramic boom on the Oil Works' pivot height
+  and reach, a pale `brine` hose, a titanium coupling, and `mint` (Facet's lamp material) for the
+  coupling ring, the pump lamp and the hose pulse. The prims follow the model's last `broken` line,
+  so the hull, `dmg2`, shadow and item card are byte-identical; no emitter moved (P804's points
+  hold). No tooling changed.
+- The plan line's "near pan's brine shimmering in the pump frames" is not in the frames: a `door`
+  prim lies on the +y side (ADR 0060 section 8) and the pans stand at y -0.75, and an element drawn
+  over the hull there would also paint over the salt heaps in front of the pans. The pans' pumping
+  cue is P804's steam (`AirFx`); the pump frames carry the mint pulse on the brine hose instead.
+
 **Implementation note (P645a, 2026-12-03): the Facet headquarters, refinery and factory, first of
 the Facet 3x3 batch.**
 - **Approved.** Michael approved the look of the headquarters and the refinery on 2026-12-03

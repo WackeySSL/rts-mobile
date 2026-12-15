@@ -8,7 +8,7 @@ art_id = &"renew_refinery"
 faction = &"renew"
 category = &"bld"
 footprint = 3
-silhouette = "A low glass hall with a wide team band and a white lid around the dark dock mouth between two titanium rails, behind it three titanium evaporation pans stepping down from west to east as terraces, each brimming with pale brine under team bands, a slim glass pump column with a team ring at the back west corner, and on the open east slab cone heaps of white salt and two racks of dark battery cells with mint tops."
+silhouette = "A low glass hall with a wide team band and a white lid around the dark dock mouth between two titanium rails, behind it three titanium evaporation pans stepping down from west to east as terraces, each brimming with pale brine under team bands, a slim glass pump column with a team ring at the back west corner, on the open east slab cone heaps of white salt and two racks of dark battery cells with mint tops, and on the hall's lid by the dock a white ceramic arm that swings a pale brine hose and a mint-lit coupling down to a tanker."
 prims = PackedStringArray(
 "box hull graphite 0 0 0 2.92 2.92 0.06",
 "box hull titanium -0.85 -0.75 0.06 0.8 1.2 0.74 group=pan_a",
@@ -63,7 +63,19 @@ prims = PackedStringArray(
 "rod hull titanium -0.98 -0.96 0.5 -0.78 -0.66 0.82 6 bend=40 damage=2 group=k2",
 "rod hull rebar 0.92 0.78 0.36 1.0 0.6 0.66 3 bend=35 damage=2 group=k2",
 "broken hull interior -0.6 1.21 0.4 1.1 0.04 0.3 teeth=5 low=0.4 damage=2 group=k2",
-"broken hull interior 0.56 0.75 0.4 0.04 0.8 0.3 teeth=4 low=0.4 damage=2 group=k2"
+"broken hull interior 0.56 0.75 0.4 0.04 0.8 0.3 teeth=4 low=0.4 damage=2 group=k2",
+"prism door ceramic 0.45 1.18 0.7 0.11 0.11 0.4 sides=12",
+"prism door team 0.45 1.18 0.86 0.13 0.13 0.08 sides=12",
+"prism door titanium 0.45 1.18 1.06 0.15 0.15 0.05 sides=12",
+"prism door mint 0.45 1.18 1.17 0.07 0.07 0.04 sides=8 group=plamp",
+"box door ceramic 0.05 1.18 1.1 0.8 0.08 0.07 group=boom",
+"box door graphite 0.05 1.18 1.17 0.66 0.04 0.015 group=boom",
+"box door team 0.17 1.18 1.095 0.2 0.09 0.08 group=boom",
+"prism door titanium -0.35 1.18 1.02 0.06 0.06 0.08 sides=8 group=stub",
+"prism door brine -0.35 1.18 0.88 0.06 0.06 0.22 sides=8 group=hose",
+"prism door titanium -0.35 1.18 0.78 0.1 0.1 0.1 sides=8 group=cpl",
+"prism door mint -0.35 1.18 0.8 0.12 0.12 0.03 sides=8 group=cpllit",
+"box door mint -0.35 1.18 0.97 0.07 0.07 0.05 group=pulse"
 )
 emitters = PackedStringArray(
 "steam -0.85 -0.75 0.84 group=br_a",
@@ -86,5 +98,38 @@ poses = PackedStringArray(
 "dmg2 0 gl_h blow 100",
 "dmg2 0 rack2 hide",
 "dmg2 0 hatch hide",
-"dmg2 0 lid_h char 40"
+"dmg2 0 lid_h char 40",
+"door 5",
+"door 1 boom turn z -20 0.45 1.18 1.1",
+"door 1 stub turn z -20 0.45 1.18 1.1",
+"door 2 boom turn z -40 0.45 1.18 1.1",
+"door 2 stub turn z -40 0.45 1.18 1.1",
+"door 3 boom turn z -60 0.45 1.18 1.1",
+"door 3 hose turn z -60 0.45 1.18 1.1",
+"door 3 cpl turn z -60 0.45 1.18 1.1",
+"door 3 cpllit turn z -60 0.45 1.18 1.1",
+"door 4 boom turn z -60 0.45 1.18 1.1",
+"door 4 hose turn z -60 0.45 1.18 1.1",
+"door 4 cpl turn z -60 0.45 1.18 1.1",
+"door 4 cpllit turn z -60 0.45 1.18 1.1",
+"door 4 pulse turn z -60 0.45 1.18 1.1",
+"door 3 stub hide",
+"door 4 stub hide",
+"door 0 hose hide",
+"door 1 hose hide",
+"door 2 hose hide",
+"door 0 cpl hide",
+"door 1 cpl hide",
+"door 2 cpl hide",
+"door 0 cpllit hide",
+"door 1 cpllit hide",
+"door 2 cpllit hide",
+"door 0 pulse hide",
+"door 1 pulse hide",
+"door 2 pulse hide",
+"door 3 pulse hide",
+"door 0 plamp hide",
+"door 1 plamp hide",
+"door 2 plamp hide",
+"door 3 plamp hide"
 )

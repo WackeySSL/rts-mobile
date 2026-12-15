@@ -22,6 +22,14 @@ const PLANE_TOLERANCE: float = 0.02  ## Tiles: the door's boxes are 0.02 deep.
 const YARD: String = "res://assets/art/models/fossil/vehicle_factory.tres"
 const OIL: String = "res://assets/art/models/fossil/refinery.tres"
 const OIL_DEF: String = "res://data/units/refinery.tres"
+const SALT: String = "res://assets/art/models/renew/renew_refinery.tres"
+const SALT_DEF: String = "res://data/units/renew_refinery.tres"
+## The Salt Hall's mast stands on the hall's lid at this point (tiles from the footprint's middle).
+const SALT_MAST: Vector2 = Vector2(0.45, 1.18)
+## Tiles from the mast's axis within which a prim is the mast's, not the boom's or the hose's.
+const SALT_MAST_REACH: float = 0.2
+## Under the boom (z 1.1): the hose and the coupling.
+const SALT_BOOM_FROM: float = 1.0
 const ARM_FRAMES: int = 5  ## Rest, two swings, connected, pumping (ADR 0060 section 10).
 ## Above the mast's collar (z 0.6 to 0.7): what hangs from the boom.
 const ARM_LOW_FROM: float = 0.7
@@ -318,6 +326,106 @@ func test_the_oil_works_arm_reaches_the_dock_cell_and_folds_over_the_roof() -> v
 		assert_bool(box.end.y < from_y).override_failure_message(prim.line).is_true()
 
 
+## The Salt Hall's arm (P803, as P805): five frames on the sheet, each file on disk.
+func test_the_salt_hall_sheet_has_an_arm_of_five_frames() -> void:
+	var sheet: IsoSheetDef = (load(IsoIndex.PATH) as IsoIndex).sheet(&"renew_refinery")
+	assert_bool(sheet.has_part(ArtPrim.DOOR)).is_true()
+	assert_int(sheet.frame_count(ArtPrim.DOOR)).is_equal(ARM_FRAMES)
+	for frame: int in ARM_FRAMES:
+		var path: String = sheet.path(ArtPrim.DOOR, -1, frame)
+		assert_str(path).ends_with("renew_refinery_door_f%d.png" % frame)
+		assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
+
+
+## Facet's lamps are mint: none lit folded and swinging, the coupling ring lit when connected, and
+## the pump lamp and the hose pulse added in the last frame. The pale brine hose drops only when
+## connected; folded and swinging, nothing hangs under the boom.
+func test_the_salt_hall_arm_lights_mint_in_sequence_and_drops_its_brine_hose_late() -> void:
+	var model: ArtModel = load(SALT) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR)).is_equal(ARM_FRAMES)
+	var lamps: Array[int] = []
+	var hanging: Array[int] = []
+	var brine: Array[int] = []
+	for frame: int in ARM_FRAMES:
+		var lit: int = 0
+		var low: int = 0
+		var hose: int = 0
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			lit += 1 if prim.material == &"mint" else 0
+			if _off_salt_mast(prim) and prim.aabb().position.z < SALT_BOOM_FROM:
+				low += 1
+				hose += 1 if prim.material == &"brine" else 0
+		lamps.append(lit)
+		hanging.append(low)
+		brine.append(hose)
+	assert_array(lamps).is_equal([0, 0, 0, 1, 3])
+	assert_array(hanging.slice(0, 3)).is_equal([0, 0, 0])
+	assert_array(brine).is_equal([0, 0, 0, 1, 1])
+	for prim: ArtPrim in model.primitives(ArtPrim.DOOR):
+		(
+			assert_bool(
+				prim.material in [&"ceramic", &"titanium", &"graphite", &"team", &"brine", &"mint"]
+			)
+			. override_failure_message(prim.line)
+			. is_true()
+		)
+
+
+## The connected arm (frames 3 and 4) ends over the bay: its coupling (the lowest primitive off the
+## mast) lies in the dock cell's column and depth, and the folded arm stays in the dock column of
+## the hall's lid, in front of nothing behind the dock cell (ADR 0053's free column, P645a).
+func test_the_salt_hall_arm_reaches_the_dock_cell_and_folds_over_the_lid() -> void:
+	var def: BuildingDef = load(SALT_DEF) as BuildingDef
+	var n: int = def.footprint.x
+	var from_x: float = def.dock.x - n / 2.0
+	var from_y: float = def.dock.y - n / 2.0
+	var model: ArtModel = load(SALT) as ArtModel
+	for frame: int in [3, 4]:
+		var coupling: ArtPrim = null
+		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, frame):
+			if not _off_salt_mast(prim):
+				continue
+			if coupling == null or prim.aabb().position.z < coupling.aabb().position.z:
+				coupling = prim
+		var at: Vector3 = coupling.aabb().get_center()
+		(
+			assert_bool(at.x > from_x and at.x < from_x + 1.0)
+			. override_failure_message("f%d x %f" % [frame, at.x])
+			. is_true()
+		)
+		(
+			assert_bool(at.y > from_y and at.y < from_y + 1.0)
+			. override_failure_message("f%d y %f" % [frame, at.y])
+			. is_true()
+		)
+	for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR, 0):
+		var box: AABB = prim.aabb()
+		assert_bool(box.position.x >= from_x - JAMB and box.end.x <= from_x + 1.0 + JAMB).is_true()
+		assert_bool(box.end.y < from_y).override_failure_message(prim.line).is_true()
+
+
+## The Salt Hall's arm adds no emitter and moves none (P804's pumping steam keeps its points).
+func test_the_salt_hall_arm_keeps_the_emitters() -> void:
+	var model: ArtModel = load(SALT) as ArtModel
+	(
+		assert_array(model.emitters)
+		. is_equal(
+			PackedStringArray(
+				[
+					"steam -0.85 -0.75 0.84 group=br_a",
+					"steam 0 -0.75 0.66 group=br_b",
+					"damage 0.0 -0.75 0.7",
+					"dmg_gas -1.18 -1.18 1.0",
+					"burn2 0.56 0.75 0.5 group=k2",
+					"burn2 -0.6 1.21 0.5 group=k2",
+					"burn2 -0.85 -0.75 0.84 group=k2",
+					"dock 0 1.9 0",
+				]
+			)
+		)
+	)
+
+
 ## In KRITISK the Heavy Yard's south shutter chars and stays (B24, the lead's rule of 2026-12-01:
 ## a gate burns like the wall it sits in): every hull prim of the shut shutter, its seams, drum and
 ## end plates is in `gate_s`, which dmg2 chars 100 and never hides. The team lintel over it stays
@@ -358,3 +466,9 @@ func _model(category: StringName, extra: Array) -> ArtModel:
 	model.footprint = 1 if category == &"bld" else 0
 	model.prims = PackedStringArray(BASE + extra)
 	return model
+
+
+## A Salt Hall arm prim away from the mast's axis: the boom, the hose and its coupling.
+func _off_salt_mast(prim: ArtPrim) -> bool:
+	var at: Vector3 = prim.aabb().get_center()
+	return Vector2(at.x, at.y).distance_to(SALT_MAST) > SALT_MAST_REACH
