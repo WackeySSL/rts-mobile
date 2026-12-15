@@ -225,6 +225,41 @@ func test_upright_the_sheet_ends_on_a_whole_row_and_keeps_its_height_on_every_ta
 			assert_float(top).override_failure_message(why).is_equal_approx(tops[0], 0.5)
 
 
+## Row 219: sideways the panel is the full safe height, so the cards grow (never below 96 dp) until
+## the card list ends on a whole row: no card that starts inside the list is cut at its foot, on
+## every tab, at every landscape profile, the 640 x 360 dp phone and with a cutout too.
+func test_sideways_the_card_list_ends_on_a_whole_row_on_every_tab() -> void:
+	var profiles: Dictionary[StringName, UiMetrics] = UiProfiles.all()
+	var small: Dictionary[StringName, UiMetrics] = UiProfiles.smallest_phone()
+	for profile_name: StringName in [&"smallest", &"smallest_cut"]:
+		profiles[profile_name] = small[profile_name]
+	for profile_name: StringName in profiles:
+		var m: UiMetrics = profiles[profile_name]
+		await _open(m.window_size, m, true, true)
+		if HudLayout.is_portrait():
+			continue
+		var why: String = str(profile_name)
+		for index: int in _sidebar._tabs.size():
+			if not _sidebar._tabs[index].visible:
+				continue
+			_sidebar.select_tab(index)
+			await _settle()
+			var list: Rect2 = _rect("Items")
+			for tile: ItemTile in _sidebar._tiles:
+				var card: Rect2 = tile.get_global_rect()
+				if not tile.visible:
+					continue
+				assert_float(card.size.y).override_failure_message(why).is_greater_equal(
+					UiScale.dp(ItemTile.CARD_DP.y) - TOLERANCE_PX
+				)
+				if card.position.y < list.end.y - 0.5:
+					(
+						assert_float(card.end.y)
+						. override_failure_message("%s tab %d: %s" % [why, index, tile.name])
+						. is_less_equal(list.end.y + 0.5)
+					)
+
+
 func test_upright_the_card_list_reaches_the_screens_edge_and_the_last_row_scrolls_clear() -> void:
 	var seen: int = 0
 	var scrolling: int = 0
