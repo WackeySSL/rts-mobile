@@ -8,7 +8,7 @@ extends Node
 ## call.
 
 const FRAMES: int = 2
-const MODES: int = 4  ## FxShade.Mode's count: every branch gets a quad.
+const SIDE: int = 4  ## The warm-up port's width and height, px.
 
 static var started: int = 0  ## Warm-ups made this app run (0 or 1).
 
@@ -29,7 +29,7 @@ static func start(
 
 func _ready() -> void:
 	var port: SubViewport = SubViewport.new()
-	port.size = Vector2i(4, 4)
+	port.size = Vector2i(SIDE, SIDE)
 	port.transparent_bg = true
 	port.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(port)
@@ -46,6 +46,12 @@ func _process(_delta: float) -> void:
 		queue_free()
 
 
+## Every `FxShade.Mode` gets a quad: one pixel each, `SIDE` to a row of the 4 x 4 port.
+static func mode_count() -> int:
+	return FxShade.Mode.size()
+
+
+@warning_ignore("integer_division")
 func _paint(item: Node2D) -> void:
-	for mode: int in MODES:
-		item.draw_rect(Rect2(mode, 0, 1, 1), FxShade.encode(mode, 0.5, 7, 1.0))
+	for mode: int in mode_count():
+		item.draw_rect(Rect2(mode % SIDE, mode / SIDE, 1, 1), FxShade.encode(mode, 0.5, 7, 1.0))

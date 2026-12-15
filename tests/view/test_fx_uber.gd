@@ -165,6 +165,14 @@ func test_the_warm_up_runs_once() -> void:
 	assert_int(host.get_child_count()).is_equal(1)
 
 
+func test_the_warm_up_draws_every_mode_in_its_port() -> void:
+	assert_int(FxWarmup.mode_count()).is_equal(FxShade.Mode.size())
+	assert_int(FxWarmup.mode_count()).is_equal(9)  # Move with the enum: a new mode is warmed too.
+	assert_int(FxWarmup.SIDE * FxWarmup.SIDE).is_greater_equal(FxWarmup.mode_count())
+	for mode: int in FxShade.Mode.values():  # The enum is dense, so a count is every mode.
+		assert_int(mode).is_less(FxWarmup.mode_count())
+
+
 func test_the_warm_up_skips_reduced_and_no_renderer() -> void:
 	var host: Node = auto_free(Node.new())
 	add_child(host)
