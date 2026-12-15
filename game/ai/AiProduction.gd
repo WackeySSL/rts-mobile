@@ -26,6 +26,9 @@ extends RefCounted
 ## - then the minelayer (P295, ADR 0037 section 10): after the medic and before the research and the
 ##   held aircraft, one layer while fewer than the level's `mine_layers` live or wait (none with the
 ##   rules' mine cap at 0), queued like the medic and paid with one mine's price on top.
+## - then the drone squad (row 218 PR 1): one while fewer than the level's `drones_max` live or
+##   wait, queued like the medic above the research floor, none once the enemy's seen anti-air
+##   reaches `aa_max` (`_queue_drone`).
 ## - then the air and tech (ADR 0036 section 14, plan row P250), each at most one a think and none
 ##   while the scout waits for credits: the next upgrade in data order that changes a unit the
 ##   player owns (one at a time, while the credits left stay above `research_floor`), and one
@@ -49,6 +52,7 @@ var queued: int = 0
 var scouts_queued: int = 0
 var medics_queued: int = 0
 var layers_queued: int = 0
+var drones_queued: int = 0
 var air_queued: int = 0
 var research_queued: int = 0
 ## The credits the QUEUEs of the last run cost (`AiEconomy.mend` measures the credits left by it).
@@ -83,6 +87,12 @@ var _medic: int = _NONE
 var _layer_id: StringName = &""
 var _layer: int = _NONE
 var _layers_wanted: int = 0
+## The drone squad (row 218 PR 1), how many to keep, and the most enemy units that hit the air seen
+## before the queue stops (the level's `aa_max`).
+var _drone_id: StringName = &""
+var _drone: int = _NONE
+var _drones_wanted: int = 0
+var _drone_aa_stop: int = 0
 var _bomber: int = _NONE
 var _fighter: int = _NONE
 ## The research items of the player's faction in data order, and the least a tech Command costs.
@@ -133,6 +143,10 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	if level.mine_target > 0:
 		production._layer_id = def.mine_layer_type
 		production._layers_wanted = maxi(level.mine_layers, 0)
+	if level.drones_max > 0:
+		production._drone_id = def.drone_type
+		production._drones_wanted = level.drones_max
+		production._drone_aa_stop = maxi(level.aa_max, 0)
 	production._bomber_id = def.bomber_type
 	production._fighter_id = def.fighter_type
 	production._bomber_weight = def.air_weight(tier, false)
@@ -163,6 +177,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		_closed_tab = view.type_tab[scout]
 	_queue_medic(view, memory, out)
 	_queue_layer(view, memory, out)
+	_queue_drone(view, memory, out)
 	if _closed_tab < 0:
 		_queue_research(view, memory, out)
 		_queue_air(view, memory, rng, out)
@@ -187,6 +202,8 @@ func _resolve(view: PlayerView) -> void:
 		_medic = AiRepair.role_type_of(view, faction, false)
 	if _layers_wanted > 0:
 		_layer = AiMines.layer_type(view, _layer_id)
+	if _drones_wanted > 0 and _drone_id != &"":
+		_drone = view.type_index_of(_drone_id)
 	_resolve_tech(view)
 
 
@@ -334,6 +351,25 @@ func _queue_layer(view: PlayerView, memory: AiMemory, out: Array[Command]) -> vo
 		return
 	_send(view, memory, out, _layer)
 	layers_queued += 1
+
+
+## One drone squad (row 218 PR 1) while fewer than the level's `drones_max` live or wait, queued
+## like the medic: a producer, the requirement (the airfield), queue room, the unit cap and the
+## credits as `_queueable` asks, and the credits left above the research floor. None while the enemy
+## units seen that hit the air (`AiMemory.seen_aa`, the most seen at once) reach the level's
+## `aa_max`: the drones are the craft the enemy's anti-air answers. They join the squads and the
+## waves like any squad (`AiIntel` leaves out only the aircraft).
+func _queue_drone(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
+	if _drone == _NONE or _have(view, _drone) >= _drones_wanted or not memory.can_send():
+		return
+	if _drone_aa_stop > 0 and memory.seen_aa >= _drone_aa_stop:
+		return
+	if _budget - view.type_cost[_drone] <= _research_floor:
+		return
+	if not _queueable(view, _drone, true):
+		return
+	_send(view, memory, out, _drone)
+	drones_queued += 1
 
 
 ## The next research item, in data order, whose upgrade is not researched and changes a unit the

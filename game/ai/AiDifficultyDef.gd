@@ -156,6 +156,12 @@ extends Resource
 ## sets a mine off and finds mines within its detect range, ahead along the route (Hard).
 @export var mine_target: int = 0
 @export var mine_layers: int = 0
+## Drone squads in the waves (row 218 PR 1, Michael 2026-12-15; 0 by default like the fields above,
+## so the frozen files play as before): `AiProduction` keeps up to this many of the def's
+## `drone_type` alive or queued, once the airfield is owned and while fewer than `aa_max` enemy
+## units that hit the air have been seen; they join the squads and the waves like any squad.
+## Easy 0, Normal 2, Hard 4.
+@export var drones_max: int = 0
 @export var mine_scout_ahead: int = 0
 ## Spend priority (review row AI2d; off by default like the fields above, so Easy, Normal and the
 ## frozen files play as before). `rebuild_army_percent`: while a threat stands at the base,

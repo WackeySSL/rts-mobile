@@ -26,6 +26,7 @@ defence_type = &"renew_defence"
 strike_type = &"renew_strike"
 ; Starting values for the Phase 4b balance run (P295), no source yet.
 mine_layer_type = &"renew_seeder"
+drone_type = &"renew_drone"
 mine_spacing_tiles = 4
 mine_sweep_reach_tiles = 4
 mine_scout_leg_tiles = 8

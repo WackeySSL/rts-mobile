@@ -53,6 +53,7 @@ func _level(level: String) -> AiDifficultyDef:
 	made.counter_percent = COUNTER[level]
 	made.reaction_ticks = 30
 	made.mine_target = 0  # The layer queue is test_ai_mines' (P295): no layer joins the draws.
+	made.drones_max = 0  # The drone queue is test_ai_drones' (row 218): none joins the draws.
 	return made
 
 
