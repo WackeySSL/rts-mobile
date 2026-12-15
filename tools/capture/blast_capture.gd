@@ -112,7 +112,11 @@ func _start_case() -> void:
 	if kind == "flyer":
 		effects.burst_at(ground)  # The landing of a falling flyer (AirLayer's call).
 	else:
-		effects._push(EffectsLayer.Kind.BURST, _now_ms, ground, Vector2.ZERO, _width(kind))
+		var width: float = _width(kind)
+		if width <= 0.0:
+			set_process(false)  # The run is quitting: no shot of a burst with no size.
+			return
+		effects._push(EffectsLayer.Kind.BURST, _now_ms, ground, Vector2.ZERO, width)
 	_now_ms = _born_ms + AGES_MS[_age]
 	_wait = SHOT_FRAMES
 
@@ -128,6 +132,7 @@ func _width(kind: String) -> float:
 		if radius <= 0:
 			print("blast_capture: the roster has no rupture")
 			get_tree().quit(1)
+			return 0.0
 		return 2.0 * IsoProjection.ellipse_px(radius).x
 	return EffectsLayer.BURST_PX
 
