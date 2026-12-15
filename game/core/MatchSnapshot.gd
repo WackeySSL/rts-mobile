@@ -584,6 +584,8 @@ var stats: PackedInt32Array = PackedInt32Array()
 ## thinks (`think_usec`, ADR 0030 section 4: the time of the batch this tick collected, 0 on a tick
 ## that collects none, ADR 0038 section 7).
 var phase_usec: PackedInt64Array = PackedInt64Array()
+## The ECONOMY sub-steps and the INTENTS line checks of the same probe (P893d, report-only).
+var part_usec: PackedInt64Array = PackedInt64Array()
 var step_usec: int = 0
 var job_usec: int = 0
 var think_usec: int = 0

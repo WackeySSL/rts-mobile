@@ -84,8 +84,8 @@ func test_the_card_rows_are_the_verdicts_then_the_rows_without_a_verdict_and_gat
 	var lines: PackedStringArray = hud.card_lines()
 	var verdicts: int = hud.summary()["verdicts"].size()
 	# The run line, the verdicts, held_ticks, the implementation line, the table, the phase means,
-	# the phase p95s and GATE.
-	assert_int(lines.size()).is_equal(1 + verdicts + 1 + 1 + PerfHud.CARD_ROWS.size() + 2 + 1)
+	# the phase p95s, P893d's two part lines and the longest frame's tick, and GATE.
+	assert_int(lines.size()).is_equal(1 + verdicts + 1 + 1 + PerfHud.CARD_ROWS.size() + 2 + 3 + 1)
 	assert_str(lines[0]).starts_with("PERF run 1 |")
 	assert_str(lines[lines.size() - 1]).is_equal("GATE: PASS")
 	for line: String in lines.slice(1 + verdicts, lines.size() - 1):

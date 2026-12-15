@@ -30,3 +30,19 @@ func mark(phase: int) -> void:
 	step_usec = Time.get_ticks_usec() - _begin_usec
 	if target != null:
 		target.mark(phase)
+
+
+## A part or span inside a phase (P893d): passed on to the target, nothing of its own.
+func part(id: int) -> void:
+	if target != null:
+		target.part(id)
+
+
+func span_begin() -> void:
+	if target != null:
+		target.span_begin()
+
+
+func span_end(id: int) -> void:
+	if target != null:
+		target.span_end(id)

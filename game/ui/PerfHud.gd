@@ -153,6 +153,9 @@ var _viewport: RID
 var _max_fps: int = 0
 var _phase_sum: PackedFloat64Array = PackedFloat64Array()
 var _phase_ticks: int = 0
+var _last_tick: int = -1  ## The last published tick of the run (P893d).
+var _frame_max_usec: int = -1  ## The longest frame of the run so far, and the tick it came in.
+var _frame_max_tick: int = -1
 var _alive: int = 0
 var _last_hash: int = 0
 var _checkpoint_ticks: PackedInt32Array = PackedInt32Array()
@@ -268,6 +271,9 @@ func restart() -> void:
 	_series.clear()
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
+	_last_tick = -1
+	_frame_max_usec = -1
+	_frame_max_tick = -1
 	_alive = 0
 	_last_hash = 0
 	_checkpoint_ticks.clear()
@@ -331,6 +337,9 @@ func record_frame(
 		_camera_moved = true
 	if view_size_source.is_valid() and UiScale.is_portrait_size(Vector2i(view_size_source.call())):
 		_portrait_seen = true
+	if interval_usec > _frame_max_usec:
+		_frame_max_usec = interval_usec
+		_frame_max_tick = _last_tick
 	_col(&"interval").append(interval_usec / 1000.0)
 	_col(&"process").append(process_usec / 1000.0)
 	_col(&"render").append(render_usec / 1000.0)
@@ -368,10 +377,15 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 		var cells: int = snap.stats[World.Stat.FLOW_CELLS] if not snap.stats.is_empty() else -1
 		if cells == flow_cells_per_tick:
 			_col(&"flow").append(usec[SimProbe.Phase.FLOW] / 1000.0)
+	var parts: PackedInt64Array = snap.part_usec
+	if plain and parts.size() == SimProbe.Part.COUNT:  # P893d, report-only.
+		for part: int in SimProbe.Part.COUNT:
+			_col(StringName("part%d" % part)).append(parts[part] / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
 	_col(&"ai_wait").append(snap.ai_wait_usec / 1000.0)  # P303: every tick, 0 when none waited.
 	_alive = snap.unit_count()
+	_last_tick = snap.tick
 	_last_hash = snap.last_hash
 	if snap.tick % CHECKPOINT_EVERY == 0:
 		_checkpoint_ticks.append(snap.tick)
@@ -499,6 +513,11 @@ func summary() -> Dictionary:
 		checkpoints.append({"tick": _checkpoint_ticks[i], "hash_hex": _checkpoint_hex[i]})
 	var phases: Array = []
 	var phases_plain: Array = []
+	var parts_mean: Array = []
+	var parts_plain: Array = []
+	for part: int in SimProbe.Part.COUNT:
+		parts_mean.append(PerfStats.mean(_col(StringName("part%d" % part))))
+		parts_plain.append(_p(_col(StringName("part%d" % part)), 95))
 	for phase: int in SimProbe.Phase.COUNT:
 		phases.append(_phase_sum[phase] / 1000.0 / maxi(_phase_ticks, 1))
 		phases_plain.append(_p(_col(StringName("phase%d" % phase)), 95))
@@ -512,6 +531,9 @@ func summary() -> Dictionary:
 		"frame_p95_ms": _p(everything, 95),
 		"frame_p99_ms": _p(everything, 99),
 		"frame_max_ms": _p(everything, 100),
+		# P893d, report-only: the last published tick when the longest frame came (-1: none yet).
+		"frame_max_tick": _frame_max_tick,
+		"fx_warm": FxWarmup.started > 0,  # P893d: the FX shader was compiled before the run.
 		"period_ms": period,
 		"drop_ms": drop,
 		"dropped": _count(everything, drop, 1),
@@ -575,6 +597,10 @@ func summary() -> Dictionary:
 		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
 		# the job time beyond Sim.step on both kinds.
 		"phases_p95_noncp_ms": phases_plain,
+		# P893d, report-only: inside ECONOMY its sub-steps, inside INTENTS the line checks
+		# (`SimProbe.PART_NAMES`), mean and p95 over the ticks that are not checkpoint ticks.
+		"parts_noncp_ms": parts_mean,
+		"parts_p95_noncp_ms": parts_plain,
 		"job_p95_noncp_ms": _p(_col(&"job_plain"), 95),
 		"job_minus_step_p95_cp_ms": _p(_col(&"diff_cp"), 95),
 		"job_minus_step_p95_noncp_ms": _p(_col(&"diff_plain"), 95),
