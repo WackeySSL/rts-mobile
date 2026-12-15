@@ -1657,3 +1657,15 @@ them. `MapGen.VERSION` 7. Built as designed, with the numbers below.
   keep it near 65 but fix only 111 cells (1,039 left on 94 maps). A possible later polish: round
   the grown 2 x 2 blocks with P694c's corner pass (option C). The 10 % woods cap stays.
 - Look approved by Michael 2026-11-29 (relayed by the lead; the 3-map proof sheet on claude/rock-pockets-proof).
+
+## Status note (2026-12-15, P699)
+Implemented through P698d (#1185) and P698c (#1189): every skirmish map is generated (three
+landscape types, SMALL / MEDIUM / LARGE = 48 / 56 / 64, MEDIUM at first), the map code and NEW MAP
+are on the Skirmish screen, and the catalog lists the three types instead of the three fixed maps.
+The GDD's "Maps (MVP)" is rewritten (P699). The three fixed skirmish maps stay in the project as
+the templates of the types, the menu fallback and CI's fixed-map controls (§13; the inventory and
+the gates to retirement are in the plan's "P699 close-out"); retiring them is a later row.
+Open against the ROADMAP numbers: "0 kit fallbacks" over 200 seeds (the latest quality sweep,
+`MapGen.VERSION` 13, has 0 problems and 0 asymmetric maps but 155-831 ground-edge fallbacks per
+type and size, 3,759 in all; the number waits on Michael), the generated balance sweep's seat split
+on `main`, and the phone's generation time and relief budgets.

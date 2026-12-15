@@ -159,6 +159,12 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   kit fallbacks; generation at most 150 ms typical and 400 ms worst on the reference phone (CI's
   report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
   sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698
+  - Status 2026-12-15 (P699): met: every skirmish map generated in three types and three sizes
+    (P698, P698c, P698d), transpose-symmetric and validated, the spec in replays, resumes and map
+    codes, draw calls 18 / 19 / 25. Open: the "0 kit fallbacks" number (the latest sweep has 0
+    problems but 3,759 ground-edge fallbacks over 1,800 maps; waits on Michael), the generated
+    balance sweep on `main` (dispatched), and the phone card's generation time and relief budgets.
+    Details: the plan's "P699 close-out"
 - [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
   Michael's look check per row

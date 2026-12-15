@@ -260,12 +260,14 @@ func step() -> void:
 		return
 	if phase == Phase.DRIVE and not reduced:
 		_drive(t)
-	_dress_label()
+	if t > 0:
+		_dress_label()  # Not on the first frame: it is the boot PNG alone, with no "0 %" over it.
 	_fill_bar(shown)
 
 
 ## Shows the percentage in the theme's face once the theme has loaded (the threaded load holds it
-## in the cache, so `load` only fetches it); until then the bar fills without its number.
+## in the cache, so `load` only fetches it); until then the bar fills without its number. Never on
+## the first frame (`step`): on the web the theme may already be cached there.
 func _dress_label() -> void:
 	if bar_label.visible or loader.state(settings.ui_theme_path) != IntroLoader.State.LOADED:
 		return

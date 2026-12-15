@@ -110,13 +110,22 @@ func add_crater(
 
 
 ## Whether an IMPACT of weapon index `weapon` on the unit `target_id` (0 for none) of `snap`
-## scorches the ground: not for a weapon that cannot hit the ground (flak) nor a hit on a flyer.
+## scorches the ground: not for a weapon that cannot hit the ground (flak) nor a hit on a flyer. A
+## target the hit killed has no row in the tick's snapshot: its type is its DIED record's.
 static func scorches_ground(snap: MatchSnapshot, target_id: int, weapon: int) -> bool:
 	var masks: PackedInt32Array = snap.weapon_targets
 	if weapon >= 0 and weapon < masks.size() and masks[weapon] & World.Layer.GROUND == 0:
 		return false
-	var row: int = snap.index_of(target_id) if target_id != 0 else -1
-	return row < 0 or not WorldSort.is_flyer(snap, snap.type_index[row])
+	if target_id == 0:
+		return true
+	var row: int = snap.index_of(target_id)
+	if row >= 0:
+		return not WorldSort.is_flyer(snap, snap.type_index[row])
+	var events: PackedInt32Array = snap.events
+	for at: int in range(0, events.size(), World.EVENT_STRIDE):
+		if events[at] == World.Event.DIED and events[at + 1] == target_id:
+			return not WorldSort.is_flyer(snap, events[at + 4])
+	return true
 
 
 ## The sort key of a mark of ground radius `radius_milli` lifted `lift` px on relief (`add_crater`'s
@@ -140,7 +149,8 @@ func add_scorch(
 	var ring: GroundMarks = _scorches
 	var key: float = 0.0
 	if lift > 0 and world != null:
-		_lifted_scorches = _lifted_ring(_lifted_scorches, world, &"LiftedScorches")
+		if not _in_world(_lifted_scorches, world):
+			_lifted_scorches = _lifted_ring(world, &"LiftedScorches")
 		ring = _lifted_scorches
 		key = lifted_key(lift, radius)
 	ring.texture = crater_texture
@@ -157,7 +167,8 @@ func add_bomb_crater(
 	var ring: GroundMarks = _bomb_craters
 	var key: float = 0.0
 	if lift > 0 and world != null:
-		_lifted_bomb_craters = _lifted_ring(_lifted_bomb_craters, world, &"LiftedBombCraters")
+		if not _in_world(_lifted_bomb_craters, world):
+			_lifted_bomb_craters = _lifted_ring(world, &"LiftedBombCraters")
 		ring = _lifted_bomb_craters
 		key = lifted_key(lift, radius)
 	ring.texture = crater_texture
@@ -170,9 +181,9 @@ func add_bomb_crater(
 func follow_marks(now_ms: int) -> void:
 	_scorches.follow(now_ms)
 	_bomb_craters.follow(now_ms)
-	if _lifted_scorches != null and is_instance_valid(_lifted_scorches):
+	if is_instance_valid(_lifted_scorches):
 		_lifted_scorches.follow(now_ms)
-	if _lifted_bomb_craters != null and is_instance_valid(_lifted_bomb_craters):
+	if is_instance_valid(_lifted_bomb_craters):
 		_lifted_bomb_craters.follow(now_ms)
 
 
@@ -194,11 +205,14 @@ func lifted_bomb_craters() -> GroundMarks:
 	return _lifted_bomb_craters
 
 
-## The y-sorted ring `ring` in the sorted world `world`, made there on first use (or when the world
-## changed); its children sort with the world's objects as the lifted craters do.
-func _lifted_ring(ring: GroundMarks, world: Node2D, ring_name: StringName) -> GroundMarks:
-	if ring != null and is_instance_valid(ring) and ring.get_parent() == world:
-		return ring
+## Whether `ring` (a member that may hold a freed ring, so untyped here) is alive in `world`.
+static func _in_world(ring: Variant, world: Node2D) -> bool:
+	return is_instance_valid(ring) and (ring as Node).get_parent() == world
+
+
+## A new y-sorted ring in the sorted world `world` (on first use, or when the world changed or the
+## ring was freed); its children sort with the world's objects as the lifted craters do.
+func _lifted_ring(world: Node2D, ring_name: StringName) -> GroundMarks:
 	var made: GroundMarks = GroundMarks.new()
 	made.name = ring_name
 	made.y_sort_enabled = true
@@ -237,9 +251,12 @@ func clear() -> void:
 		for child: Node in _lifted.get_children():
 			_lifted.remove_child(child)
 			child.queue_free()
-	for ring: GroundMarks in [_scorches, _bomb_craters, _lifted_scorches, _lifted_bomb_craters]:
-		if ring != null and is_instance_valid(ring):
-			ring.clear()
+	_scorches.clear()
+	_bomb_craters.clear()
+	if is_instance_valid(_lifted_scorches):
+		_lifted_scorches.clear()
+	if is_instance_valid(_lifted_bomb_craters):
+		_lifted_bomb_craters.clear()
 	for node: Node2D in [_shadows, _craters]:
 		for child: Node in node.get_children():
 			node.remove_child(child)
