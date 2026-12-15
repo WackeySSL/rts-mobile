@@ -31,6 +31,7 @@ extends RefCounted
 ## the cell's flow key, one per move class). The member order is the memory's list order. And an
 ## armed building whose ring the Headquarters' ground does not reach (`ReliefFacts.ground`; any
 ## cell on a flat map) is no target.
+
 ## Copied from the level: the radius round the front (milli-tiles) and the share of the wave's value
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
 var radius: int = 0
@@ -59,6 +60,10 @@ var _new_id: PackedInt32Array
 var _new_x: PackedInt32Array
 var _new_y: PackedInt32Array
 var _cursor: int = AiMemory.NONE
+## Scratch (lens 2): the seen enemy value near the front `pick` scanned this think, and that tick
+## (NONE: no scan), so the finish in the same think reads it instead of scanning again.
+var _foes: int = 0
+var _foes_tick: int = AiMemory.NONE
 
 
 static func create(level: AiDifficultyDef, def: OpponentDef) -> AiSiege:
@@ -123,17 +128,20 @@ func _finish(
 	var front: int = _front(view, memory, AiArmy._at(goal))
 	if front < 0:
 		return
-	var foes: Vector2i = AiEnemyScan.value_in(
-		view,
-		memory.seen_unit_id,
-		view.row_pos(front),
-		army.defend_radius / 2,
-		false,
-		army.tests,
-		army.tests_max
-	)
-	army.tests = foes.y
-	if foes.x > 0:
+	if _foes_tick != view.tick:  # `pick` scanned the same front this think when the share is on.
+		var foes: Vector2i = AiEnemyScan.value_in(
+			view,
+			memory.seen_unit_id,
+			view.row_pos(front),
+			army.defend_radius / 2,
+			false,
+			army.tests,
+			army.tests_max
+		)
+		army.tests = foes.y
+		_foes = foes.x
+		_foes_tick = view.tick
+	if _foes > 0:
 		return  # Enemy units near: the attack-move fights them first.
 	var at: Vector2i = view.row_pos(row)
 	var late: PackedInt32Array = _late
@@ -205,6 +213,8 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 			view, memory.seen_unit_id, at, army.defend_radius / 2, false, army.tests, army.tests_max
 		)
 		army.tests = foes.y
+		_foes = foes.x
+		_foes_tick = view.tick
 		if foes.x * 100 > value * units_percent:
 			return -1
 	var armed: int = -1
