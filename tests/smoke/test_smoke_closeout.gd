@@ -17,6 +17,7 @@ const FACT_KEYS: Array[String] = [
 	"hold",
 	"moves",
 	"search",
+	"standoff",
 	"wave",
 ]
 
