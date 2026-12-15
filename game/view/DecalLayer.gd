@@ -13,10 +13,11 @@ extends Node2D
 ## circle scaled to the radius it is given (`CraterRegions.draw_scale`) and its pit's ground point
 ## (the variant's anchor) on the crater's ground point. With no sheet a crater is not drawn, and a
 ## texture assigned to `crater_texture` stands in (tests do).
-## The shells' scorches and the bombs' craters (P753) are two pooled rings (`GroundMarks`, children
-## `Scorches` and `BombCraters` after `Craters`) of the same sheet, sized by `LifeSettings`; their
-## oldest fades when a ring is full. `EffectsLayer` adds them under its fog rules and moves their
-## fade on match time (`follow_marks`).
+## The shells' scorches and the bombs' craters (P753) are pooled rings (`GroundMarks`) of the same
+## sheet, sized by `LifeSettings`, their oldest fading by rank: two on the flat ground (children
+## `Scorches` and `BombCraters` after `Craters`) and, for marks on relief, two more y-sorted in the
+## sorted world with a lifted crater's sort key (ADR 0055 section 9), made on first use.
+## `EffectsLayer` adds the marks under its fog rules and moves them on match time (`follow_marks`).
 
 const Z_DECALS: int = 1
 const SALT_CRATER: int = 0x6C000000  ## `LifeClock.pick`'s salt for a crater's variant.
@@ -28,6 +29,8 @@ var _craters: Node2D = Node2D.new()
 var _lifted: Node2D = null  ## The lifted craters' node in the sorted world (`add_crater`).
 var _scorches: GroundMarks = GroundMarks.new()
 var _bomb_craters: GroundMarks = GroundMarks.new()
+var _lifted_scorches: GroundMarks = null  ## On relief, in the sorted world: made on first use.
+var _lifted_bomb_craters: GroundMarks = null
 
 
 func _init() -> void:
@@ -99,54 +102,108 @@ func add_crater(
 	if lift <= 0 or world == null:
 		_craters.add_child(crater)
 		return true
-	var key: float = (
-		float(lift + Relief.pad_px(lift))
-		+ IsoProjection.ellipse_px(radius_milli).y
-		+ IsoProjection.HALF_H
-	)
+	var key: float = lifted_key(lift, radius_milli)
 	crater.position.y += key
 	crater.offset.y -= key / crater.scale.y
 	_lifted_holder(world).add_child(crater)
 	return true
 
 
-## Leaves a shell's scorch (`CraterRegions.SCORCH` at its own ground radius) with its ground point
-## on the world px `at`, born at match time `born_ms`, in the scorch ring of `life`.
-func add_scorch(at: Vector2, born_ms: int, life: LifeSettings) -> void:
-	var scorch: StringName = CraterRegions.SCORCH
-	_scorches.texture = crater_texture
-	_scorches.add(
-		scorch, at, CraterRegions.GROUND[scorch], born_ms, life.scorch_slots, life.scorch_fade_ms
+## Whether an IMPACT of weapon index `weapon` on the unit `target_id` (0 for none) of `snap`
+## scorches the ground: not for a weapon that cannot hit the ground (flak) nor a hit on a flyer.
+static func scorches_ground(snap: MatchSnapshot, target_id: int, weapon: int) -> bool:
+	var masks: PackedInt32Array = snap.weapon_targets
+	if weapon >= 0 and weapon < masks.size() and masks[weapon] & World.Layer.GROUND == 0:
+		return false
+	var row: int = snap.index_of(target_id) if target_id != 0 else -1
+	return row < 0 or not WorldSort.is_flyer(snap, snap.type_index[row])
+
+
+## The sort key of a mark of ground radius `radius_milli` lifted `lift` px on relief (`add_crater`'s
+## rule): the front of its ground circle plus half a diamond and `Relief.pad_px`.
+static func lifted_key(lift: int, radius_milli: int) -> float:
+	return (
+		float(lift + Relief.pad_px(lift))
+		+ IsoProjection.ellipse_px(radius_milli).y
+		+ IsoProjection.HALF_H
 	)
+
+
+## Leaves a shell's scorch (`CraterRegions.SCORCH` at its own ground radius) with its ground point
+## on the world px `at`, born at match time `born_ms`, in the scorch ring of `life`; on relief
+## (`lift` px, the sorted world `world`) in the lifted ring.
+func add_scorch(
+	at: Vector2, born_ms: int, life: LifeSettings, lift: int = 0, world: Node2D = null
+) -> void:
+	var scorch: StringName = CraterRegions.SCORCH
+	var radius: int = CraterRegions.GROUND[scorch]
+	var ring: GroundMarks = _scorches
+	var key: float = 0.0
+	if lift > 0 and world != null:
+		_lifted_scorches = _lifted_ring(_lifted_scorches, world, &"LiftedScorches")
+		ring = _lifted_scorches
+		key = lifted_key(lift, radius)
+	ring.texture = crater_texture
+	ring.add(scorch, at, radius, born_ms, life.scorch_slots, life.scorch_fade_marks, key)
 
 
 ## Leaves a bomb's crater (the variant of `id`, ground radius `life.bomb_crater_milli`) on the world
-## px `at`, shown from match time `born_ms` (its landing), in the bomb craters' ring of `life`.
-func add_bomb_crater(at: Vector2, id: int, born_ms: int, life: LifeSettings) -> void:
-	_bomb_craters.texture = crater_texture
-	_bomb_craters.add(
-		crater_variant(id),
-		at,
-		life.bomb_crater_milli,
-		born_ms,
-		life.bomb_crater_slots,
-		life.scorch_fade_ms
+## px `at`, placed at match time `born_ms` (its landing), in the bomb craters' ring of `life`; on
+## relief (`lift` px, the sorted world `world`) in the lifted ring.
+func add_bomb_crater(
+	at: Vector2, id: int, born_ms: int, life: LifeSettings, lift: int = 0, world: Node2D = null
+) -> void:
+	var radius: int = life.bomb_crater_milli
+	var ring: GroundMarks = _bomb_craters
+	var key: float = 0.0
+	if lift > 0 and world != null:
+		_lifted_bomb_craters = _lifted_ring(_lifted_bomb_craters, world, &"LiftedBombCraters")
+		ring = _lifted_bomb_craters
+		key = lifted_key(lift, radius)
+	ring.texture = crater_texture
+	ring.add(
+		crater_variant(id), at, radius, born_ms, life.bomb_crater_slots, life.scorch_fade_marks, key
 	)
 
 
-## Shows the marks born by match time `now_ms` and fades the oldest of each full ring.
+## Places the marks born by match time `now_ms` and sets their fade, in every ring.
 func follow_marks(now_ms: int) -> void:
 	_scorches.follow(now_ms)
 	_bomb_craters.follow(now_ms)
+	if _lifted_scorches != null and is_instance_valid(_lifted_scorches):
+		_lifted_scorches.follow(now_ms)
+	if _lifted_bomb_craters != null and is_instance_valid(_lifted_bomb_craters):
+		_lifted_bomb_craters.follow(now_ms)
 
 
-## The scorch ring and the bomb craters' ring (tests and the shots read them).
+## The scorch ring and the bomb craters' ring on the flat ground, and their lifted rings (null
+## until a mark on relief came); tests and the shots read them.
 func scorches() -> GroundMarks:
 	return _scorches
 
 
 func bomb_craters() -> GroundMarks:
 	return _bomb_craters
+
+
+func lifted_scorches() -> GroundMarks:
+	return _lifted_scorches
+
+
+func lifted_bomb_craters() -> GroundMarks:
+	return _lifted_bomb_craters
+
+
+## The y-sorted ring `ring` in the sorted world `world`, made there on first use (or when the world
+## changed); its children sort with the world's objects as the lifted craters do.
+func _lifted_ring(ring: GroundMarks, world: Node2D, ring_name: StringName) -> GroundMarks:
+	if ring != null and is_instance_valid(ring) and ring.get_parent() == world:
+		return ring
+	var made: GroundMarks = GroundMarks.new()
+	made.name = ring_name
+	made.y_sort_enabled = true
+	world.add_child(made)
+	return made
 
 
 ## The y-sorted node in `world` that holds the lifted craters, made on first use.
@@ -180,8 +237,9 @@ func clear() -> void:
 		for child: Node in _lifted.get_children():
 			_lifted.remove_child(child)
 			child.queue_free()
-	_scorches.clear()
-	_bomb_craters.clear()
+	for ring: GroundMarks in [_scorches, _bomb_craters, _lifted_scorches, _lifted_bomb_craters]:
+		if ring != null and is_instance_valid(ring):
+			ring.clear()
 	for node: Node2D in [_shadows, _craters]:
 		for child: Node in node.get_children():
 			node.remove_child(child)

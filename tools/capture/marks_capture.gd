@@ -8,21 +8,27 @@ extends Node
 ## the ages are exact. Without `--out` it starts no match and saves nothing, so the scene scan can
 ## open it.
 ##   xvfb-run -a godot --rendering-driver opengl3 --resolution 2560x1440 --path . \
-##     res://tools/capture/marks_capture.tscn -- --out=<dir> [--tag=land]
+##     res://tools/capture/marks_capture.tscn -- --out=<dir> [--tag=land] [--highland]
+## `--highland` plays it on the Highland showcase's central plateau (ADR 0055): the marks lie on
+## the plateau top in the sorted world (P753's lifted rings).
 ## 2560 x 1440 is the 1280 x 720 base at a device scale of 2; pass 1440x2560 for portrait. Writes
 ## `<tag>-<case>-<age>ms.png` for the cases `bomb` and `scorch`.
 
 const MAIN_SCENE: String = "res://scenes/main.tscn"
 const SCENARIO: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
+const HIGHLAND: String = "res://data/scenarios/skirmish_highland_showcase.tres"
+const HIGHLAND_ARG: String = "--highland"
+## The plateau's middle cell of the Highland showcase (`highland_showcase.gd`'s `plateau`).
+const PLATEAU_SPOT: Vector2i = Vector2i(27500, 27500)
 const OUT_ARG: String = "--out="
 const TAG_ARG: String = "--tag="
 const SETTLE_FRAMES: int = 20
 const SHOT_FRAMES: int = 6
 const ZOOM: float = 1.0
-const ORIGIN: Vector2i = Vector2i(20, 30)
 ## The target, in milli-tiles: two tiles east of the spotter; the bomber passes north-west of it.
 const SPOT: Vector2i = Vector2i(22500, 30500)
-const BOMBER_AT: Vector2i = Vector2i(20500, 29000)
+const BOMBER_FROM: Vector2i = Vector2i(-2000, -1500)  ## The bomber's offset from the target.
+const SPOTTER_FROM: Vector2i = Vector2i(-2, 0)  ## The spotter's tile, from the target's.
 const SPOTTER: String = "harvester"
 const BOMB: StringName = &"drillhead_bombs"
 const SHELL: StringName = &"tank_cannon"
@@ -53,6 +59,7 @@ var _case: int = 0
 var _age: int = 0
 var _wait: int = 0
 var _age_ms: int = 0
+var _spot: Vector2i = SPOT
 
 
 func _ready() -> void:
@@ -61,13 +68,16 @@ func _ready() -> void:
 			_out = arg.trim_prefix(OUT_ARG)
 		elif arg.begins_with(TAG_ARG):
 			_tag = arg.trim_prefix(TAG_ARG)
+		elif arg == HIGHLAND_ARG:
+			_spot = PLATEAU_SPOT
 	if _out.is_empty():
 		print("marks_capture: pass --out=<dir> after -- to save the shots")
 		set_process(false)
 		return
-	var scenario: ScenarioDef = (load(SCENARIO) as ScenarioDef).duplicate()
+	var path: String = HIGHLAND if _spot == PLATEAU_SPOT else SCENARIO
+	var scenario: ScenarioDef = (load(path) as ScenarioDef).duplicate()
 	var spawns: Array[SpawnDef] = scenario.spawns.duplicate()
-	spawns.append(_spawn(1, SPOTTER, ORIGIN))
+	spawns.append(_spawn(1, SPOTTER, Vector2i(_spot.x / 1000, _spot.y / 1000) + SPOTTER_FROM))
 	scenario.spawns = spawns
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
@@ -117,12 +127,13 @@ func _start_case() -> void:
 	var events: PackedInt32Array = PackedInt32Array()
 	if CASES[_case] == "bomb":
 		var weapon: int = _weapon(snap, BOMB)
-		var shot: Array = [World.Event.SHOT, 9001, BOMBER_AT.x, BOMBER_AT.y, 0, weapon]
-		events.append_array(PackedInt32Array(shot + [SPOT.x, SPOT.y]))
+		var from: Vector2i = _spot + BOMBER_FROM
+		var shot: Array = [World.Event.SHOT, 9001, from.x, from.y, 0, weapon]
+		events.append_array(PackedInt32Array(shot + [_spot.x, _spot.y]))
 	else:
 		var weapon: int = _weapon(snap, SHELL)
 		for index: int in SHELLS.size():
-			var at: Vector2i = SPOT + SHELLS[index]
+			var at: Vector2i = _spot + SHELLS[index]
 			events.append_array(
 				PackedInt32Array([World.Event.IMPACT, 9100 + index, at.x, at.y, 0, weapon, 0, 0])
 			)
@@ -142,7 +153,9 @@ func _weapon(snap: MatchSnapshot, weapon_id: StringName) -> int:
 func _pose() -> void:
 	var camera: RtsCamera = _main.get_node("Camera") as RtsCamera
 	camera.zoom = Vector2(ZOOM, ZOOM)
-	camera.centre_on(IsoProjection.ground_to_px(SPOT.x, SPOT.y) - Vector2(0.0, 20.0))
+	var lift: float = float(_effects().world_sort.relief.lift_at(_spot.x, _spot.y))
+	print("marks_capture: the spot's lift is %d px" % int(lift))
+	camera.centre_on(IsoProjection.ground_to_px(_spot.x, _spot.y) - Vector2(0.0, 20.0 + lift))
 
 
 func _runner() -> MatchRunner:

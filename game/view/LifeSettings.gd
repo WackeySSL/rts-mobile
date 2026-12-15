@@ -515,12 +515,12 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 }
 @export var bomb_crater_milli: int = 600
 @export var bomb_crater_slots: int = 16
-## The scorch a shell's IMPACT leaves on the ground (P753, ADR 0059 section 6): the crater sheet's
-## shell scorch in `DecalLayer`'s pooled ring of `scorch_slots`. When the ring is full the oldest
-## mark fades out over `scorch_fade_ms` from the newest's birth and the next mark takes its place.
-## The bomb craters' ring fades the same way.
+## The scorch a shell's IMPACT on the ground leaves (P753, ADR 0059 section 6): the crater sheet's
+## shell scorch in `DecalLayer`'s pooled ring of `scorch_slots`. The oldest `scorch_fade_marks` of a
+## ring fade by rank, each 1 / (`scorch_fade_marks` + 1) fainter than the next, so the mark a new
+## one replaces is already faint at any rate of fire. The bomb craters' ring fades the same way.
 @export var scorch_slots: int = 48
-@export var scorch_fade_ms: int = 4000
+@export var scorch_fade_marks: int = 8
 
 ## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
 ## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,

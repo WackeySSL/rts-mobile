@@ -635,7 +635,8 @@ func _add_bomb(snap: MatchSnapshot, at: int, now: int, bomb: int, along: float) 
 		var slot: int = (_head - 1 + _size) % _size
 		_later[slot] = int(landing > now)
 		if decals != null:  # Its variant by the blast's look: each bomb of a bomber its own.
-			decals.add_bomb_crater(ground, _look[slot], landing, _life())
+			var lift: int = _relief_px(events[at + 6], events[at + 7])
+			decals.add_bomb_crater(ground, _look[slot], landing, _life(), lift, world_sort)
 
 
 ## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
@@ -684,8 +685,10 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff)
 	var radius: int = events[at + 7]
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
-	if decals != null:  # The shell's scorch on the ground (P753), under the puff's fog rule.
-		decals.add_scorch(landing, now, settings)
+	# The shell's scorch (P753), under the puff's fog rule; none from flak or a hit on a flyer.
+	if decals != null and DecalLayer.scorches_ground(snap, events[at + 4], events[at + 5]):
+		var lift: int = _relief_px(events[at + 2], events[at + 3])
+		decals.add_scorch(landing, now, settings, lift, world_sort)
 	if not settings.reduced:  # The short bright flash over the dust (P888): the larger of the two.
 		var side: float = puff
 		if radius > 0:
