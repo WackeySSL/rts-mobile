@@ -74,6 +74,9 @@ const ARENA_AI_4B: String = PerfBases.ARENA_AI_4B
 const ARENA_AIR: String = PerfBases.ARENA_AIR
 const ARENA_SHOWCASE: String = PerfBases.ARENA_SHOWCASE
 
+static var _phase_col_names: Array[StringName] = []
+static var _part_col_names: Array[StringName] = []
+
 @export var runner: MatchRunner
 @export var gate: PerfGateDef = PerfGateDef.new()
 @export var run_ticks: int = 900
@@ -170,6 +173,8 @@ var _skip_waiting: bool = false  ## No tick of the run published yet: every fram
 var _skipped: int = 0  ## The start frames left out so far.
 var _match_build_usec: int = -1  ## The longest of them, -1 when none was left out.
 var _alive: int = 0
+var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
+var _rows_changed: bool = false  ## The tick of this frame moved `rows_version`: a merge frame.
 var _last_hash: int = 0
 var _checkpoint_ticks: PackedInt32Array = PackedInt32Array()
 var _checkpoint_hex: PackedStringArray = PackedStringArray()
@@ -259,6 +264,7 @@ func _process(_delta: float) -> void:
 	_interval_usec = now - _last_top_usec if _last_top_usec >= 0 else -1
 	_last_top_usec = now
 	_published = false
+	_rows_changed = false
 	if _interval_usec < 0:
 		return
 	ref_step.call(gate.ref_iterations)
@@ -287,6 +293,7 @@ func restart() -> void:
 	_last_tick = -1
 	_frame_max_usec = -1
 	_frame_max_tick = -1
+	_last_rows = -1
 	_skip_left = start_skip_frames
 	_skip_waiting = start_skip_frames > 0
 	_skipped = 0
@@ -346,7 +353,9 @@ func record_frame(
 	drawn_rigs: int,
 	published: bool,
 	ref_usec: int,
-	fog_usec: int
+	fog_usec: int,
+	rows_changed: bool = false,
+	handlers_usec: int = 0
 ) -> void:
 	if _finished:
 		return
@@ -365,6 +374,8 @@ func record_frame(
 	_col(&"rigs").append(drawn_rigs)
 	_col(&"published").append(int(published))
 	_col(&"ref").append(ref_usec)
+	_col(&"rowchg").append(int(rows_changed))
+	_col(&"handlers").append(handlers_usec / 1000.0)
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)
@@ -377,6 +388,8 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	if _finished:
 		return
 	_skip_waiting = false  # The run's first tick: START_SKIP_FRAMES more frames, then the gate.
+	_rows_changed = _last_rows >= 0 and snap.rows_version != _last_rows
+	_last_rows = snap.rows_version
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
 	_col(&"step").append(snap.step_usec / 1000.0)
@@ -390,7 +403,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 		for phase: int in SimProbe.Phase.COUNT:
 			_phase_sum[phase] += usec[phase]
 			if plain:
-				_col(StringName("phase%d" % phase)).append(usec[phase] / 1000.0)
+				_col(_phase_cols()[phase]).append(usec[phase] / 1000.0)
 		_phase_ticks += 1
 		var cells: int = snap.stats[World.Stat.FLOW_CELLS] if not snap.stats.is_empty() else -1
 		if cells == flow_cells_per_tick:
@@ -398,7 +411,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	var parts: PackedInt64Array = snap.part_usec
 	if plain and parts.size() == SimProbe.Part.COUNT:  # P893d, report-only.
 		for part: int in SimProbe.Part.COUNT:
-			_col(StringName("part%d" % part)).append(parts[part] / 1000.0)
+			_col(_part_cols()[part]).append(parts[part] / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
 	_col(&"ai_wait").append(snap.ai_wait_usec / 1000.0)  # P303: every tick, 0 when none waited.
@@ -521,6 +534,8 @@ func summary() -> Dictionary:
 	var heavy: PackedInt32Array = _rows(true, -1)
 	var publish: PackedInt32Array = _rows(true, 1)
 	var other: PackedInt32Array = _rows(true, 0)
+	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
+	var plain_only: PackedInt32Array = _split(publish, 0)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
 	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
 	var mean_ms: float = PerfStats.mean(everything)
@@ -534,11 +549,11 @@ func summary() -> Dictionary:
 	var parts_mean: Array = []
 	var parts_plain: Array = []
 	for part: int in SimProbe.Part.COUNT:
-		parts_mean.append(PerfStats.mean(_col(StringName("part%d" % part))))
-		parts_plain.append(_p(_col(StringName("part%d" % part)), 95))
+		parts_mean.append(PerfStats.mean(_col(_part_cols()[part])))
+		parts_plain.append(_p(_col(_part_cols()[part]), 95))
 	for phase: int in SimProbe.Phase.COUNT:
 		phases.append(_phase_sum[phase] / 1000.0 / maxi(_phase_ticks, 1))
-		phases_plain.append(_p(_col(StringName("phase%d" % phase)), 95))
+		phases_plain.append(_p(_col(_phase_cols()[phase]), 95))
 	var golden: Dictionary = golden_result()
 	var reasons: PackedStringArray = invalid_reasons()
 	var out: Dictionary = {
@@ -577,6 +592,14 @@ func summary() -> Dictionary:
 		"work_p95_norm_ms": _norm(&"work", &"ref", heavy),
 		"work_tick_p95_ms": _p(_take(&"work", publish), 95),
 		"work_tick_p95_norm_ms": _norm(&"work", &"ref", publish),
+		"work_tick_rows_p95_ms": _p(_take(&"work", rows_only), 95),
+		"work_tick_rows_p95_norm_ms": _norm(&"work", &"ref", rows_only),
+		"work_tick_rows_frames": rows_only.size(),
+		"work_tick_plain_p95_ms": _p(_take(&"work", plain_only), 95),
+		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only),
+		"work_tick_plain_frames": plain_only.size(),
+		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
+		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
 		"work_other_p95_ms": _p(_take(&"work", other), 95),
 		"work_other_p95_norm_ms": _norm(&"work", &"ref", other),
 		"fog_update_p95_ms": _p(_col(&"fog"), 95),
@@ -744,7 +767,9 @@ func _on_post_draw() -> void:
 		int(rigs_source.call()),
 		_published,
 		_ref_usec,
-		int(fog_source.call())
+		int(fog_source.call()),
+		_rows_changed,
+		runner.last_ticked_usec if _published and runner != null else 0
 	)
 	_interval_usec = -1
 
@@ -805,6 +830,22 @@ func _slot_ms() -> float:
 	return 1000.0 / refresh_hz_start if refresh_hz_start > 0.0 else 0.0
 
 
+## The column names of the per-tick phases and parts, made once (P211: not a format and an intern
+## per column in every publish frame's work).
+static func _phase_cols() -> Array[StringName]:
+	if _phase_col_names.is_empty():
+		for phase: int in SimProbe.Phase.COUNT:
+			_phase_col_names.append(StringName("phase%d" % phase))
+	return _phase_col_names
+
+
+static func _part_cols() -> Array[StringName]:
+	if _part_col_names.is_empty():
+		for part: int in SimProbe.Part.COUNT:
+			_part_col_names.append(StringName("part%d" % part))
+	return _part_col_names
+
+
 func _col(name: StringName) -> PackedFloat64Array:
 	if not _series.has(name):
 		_series[name] = PackedFloat64Array()
@@ -823,6 +864,25 @@ func _rows(heavy: bool, published: int) -> PackedInt32Array:
 		if (not heavy or rigs[i] >= heavy_rigs) and (published < 0 or flags[i] == published):
 			rows.append(i)
 	return rows
+
+
+## Of `rows`, those whose frame moved `rows_version` (1) or did not (0).
+func _split(rows: PackedInt32Array, changed: int) -> PackedInt32Array:
+	var flags: PackedFloat64Array = _col(&"rowchg")
+	var out: PackedInt32Array = PackedInt32Array()
+	for i: int in rows:
+		if int(flags[i]) == changed:
+			out.append(i)
+	return out
+
+
+## The frame's work less its `ticked` handlers, over `rows`.
+func _rest_of(rows: PackedInt32Array) -> PackedFloat64Array:
+	var work: PackedFloat64Array = _take(&"work", rows)
+	var handlers: PackedFloat64Array = _take(&"handlers", rows)
+	for i: int in work.size():
+		work[i] = maxf(work[i] - handlers[i], 0.0)
+	return work
 
 
 func _take(name: StringName, rows: PackedInt32Array) -> PackedFloat64Array:

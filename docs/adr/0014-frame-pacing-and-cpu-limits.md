@@ -861,3 +861,17 @@ C5 job_done_p95_ms=0.935
 ```
 
 </details>
+
+## Note 2026-12-15 (row 211, report-only columns)
+
+The card gained report-only columns that split the publish frames of the heavy window; no verdict,
+no gate field and no existing key changes: `work_tick_rows_p95_ms` and `work_tick_rows_p95_norm_ms`
+with `work_tick_rows_frames` (publish frames whose tick moved the snapshot's `rows_version`: a
+spawn or a death, when the view layers merge their rows), `work_tick_plain_p95_ms`,
+`work_tick_plain_p95_norm_ms` and `work_tick_plain_frames` (the other publish frames), and
+`tick_handlers_p95_ms` (the time of `ticked.emit`, every handler, `MatchRunner.last_ticked_usec`)
+with `tick_rest_p95_ms` (the frame's work less that time). They are one card line, "publish frames
+p95 raw / normalised ms". Known limit: the normalisation is linear in the one `ref_peak` burst of
+a run, so two runs of the same phone can differ by about 18 % (26 and 22 us) and move the verdict
+of a gate that sits within 5 % of its limit; a median of several bursts, or a `ref_peak` sampled
+during the match, needs its own ADR.

@@ -203,6 +203,8 @@ var last_hash: int = 0
 ## adds (ADR 0012 section 3), and in the whole tick job, which includes that hash and the capture.
 var last_tick_usec: int = 0
 var last_runner_tick_usec: int = 0
+## The time the last `ticked.emit` took, every handler of it, in us (P211, the perf card's split).
+var last_ticked_usec: int = 0
 ## The diagnostics of ADR 0012 section 1, reset by start(). held_ticks: boundaries the WORKER clock
 ## reached while their job still ran, one per held job. late_ticks: published jobs whose
 ## post-to-done time (end_usec - post_usec) was above TICK_USEC, a slow job rather than a held
@@ -770,7 +772,9 @@ func _publish_job() -> void:
 	if latency > TICK_USEC:
 		late_ticks += 1
 	_publish(next)
+	var emitted: int = Time.get_ticks_usec()
 	ticked.emit(next.tick)
+	last_ticked_usec = Time.get_ticks_usec() - emitted
 	if next.match_end_tick > 0 and snapshot == next:
 		match_ended.emit(next.winner)
 
