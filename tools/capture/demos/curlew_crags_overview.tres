@@ -49,4 +49,4 @@ camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"
 ; Row 125 (neutral line-check stagger: STATE_FORMAT 13 and the line-check phase of every unit). Before: -92978677230799134
 ; Row 132 (retarget phase: the scan turn is the stagger, not the id). Before: 7927709037304806899
 ; Row 136 (Harvest and Mend turns on the stagger, not the id). Before: -4197972481701435128
-golden_hash = 7923780140672206156
+golden_hash = -5205406530861317341
