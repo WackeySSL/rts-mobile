@@ -14,6 +14,7 @@ static func build(matches: Array) -> Dictionary:
 	var lone: int = 0
 	var rows: int = 0
 	var near: int = 0
+	var pocket: int = 0
 	for record: Dictionary in matches:
 		var keys: Dictionary = record.get("flow_full_keys", {})
 		if keys.is_empty():
@@ -30,6 +31,7 @@ static func build(matches: Array) -> Dictionary:
 		lone += int(keys["lone"])
 		rows += int(keys["rows"])
 		near += int(keys.get("near", 0))
+		pocket += int(keys.get("pocket", 0))
 	if slots == 0:
 		return {}
 	return {
@@ -38,7 +40,8 @@ static func build(matches: Array) -> Dictionary:
 		"slots": slots,
 		"lone": lone,
 		"rows": rows,
-		"near": near
+		"near": near,
+		"pocket": pocket,
 	}
 
 
@@ -67,11 +70,13 @@ static func append_lines(keys: Dictionary, lines: PackedStringArray) -> void:
 					+ " within 2 tiles: %d per-mille; rows per slot: %.1f. A slot-tick is one slot of"
 					+ " a tick in which every slot was referenced, by the most common kind (a working"
 					+ " harvester is `harvest`, else the row's order) and owner of the rows on it."
+					+ " Rows in a pocket (a ground region under 50 tiles, P1215-2): %d per-mille."
 				)
 				% [
 					_per_mille(int(keys["lone"]), slots),
 					_per_mille(int(keys.get("near", 0)), slots),
 					float(keys["rows"]) / float(slots),
+					_per_mille(int(keys.get("pocket", 0)), int(keys["rows"])),
 				]
 			)
 		)
