@@ -103,9 +103,7 @@ var _aim: PackedFloat64Array = PackedFloat64Array()  ## Where the hull turns to.
 var _turret: PackedFloat64Array = PackedFloat64Array()  ## Angle the turret shows now.
 var _rings: Array[Ring] = []  ## Ring of row `i`, its rig's from the first time it is selected.
 var _ringed: PackedInt32Array = PackedInt32Array()  ## Rows whose ring shows.
-var _pool: Dictionary[int, Array] = {}  ## Rigs waiting for a unit, by kind: Arrays of Rig.
-var _pool_root: Node2D = null  ## The hidden node that the pooled rigs are children of.
-var _made: int = 0  ## Rigs made, which are the pool's misses.
+var _rig_pool: RigPool = RigPool.new()  ## Rigs waiting for a unit, by kind, and the ones made.
 ## hp of row `i` as the layer last saw it, and the clock at which it last fell (NEVER_HIT for
 ## none). Both follow the rows by unit id like the rigs: rows compact on a death, so a plain
 ## resize would move a later unit's hit time onto its neighbour.
@@ -117,9 +115,8 @@ var _merged: bool = false  ## A merge since the last `_process`: its silhouettes
 var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _poses: SquadPoses = null  ## Writes the squads' poses to their Hulls (P142), made in `_ready`.
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
-var _turret_serial: int = -1  ## match_serial `_has_turret` was built for.
+var _sight: TurretSight = TurretSight.new()  ## Which shots kick: the turrets and the fog.
 var _shots: TurretAim = TurretAim.new()  ## This tick's shots, to turn the turrets on (P896).
-var _has_turret: PackedByteArray = PackedByteArray()  ## Per type index: 1 for a turret on its art.
 var _ring_zoom: float = 1.0  ## Camera zoom the rings are sized for.
 var _damage_queue: Array[Rig] = []  ## Rigs whose overlays await a stage write, oldest first (P161).
 var _follow_writes: int = 0  ## Overlay follow writes since the last `_write_damage`.
@@ -131,10 +128,10 @@ func _ready() -> void:
 		world_sort = WorldSort.new()
 		world_sort.runner = runner
 		add_child(world_sort)
-	_pool_root = Node2D.new()
-	_pool_root.name = "Pool"
-	_pool_root.visible = false
-	add_child(_pool_root)
+	_rig_pool.root = Node2D.new()
+	_rig_pool.root.name = "Pool"
+	_rig_pool.root.visible = false
+	add_child(_rig_pool.root)
 	if life == null:
 		life = DEFAULT_LIFE
 	_rig_life.setup(life)
@@ -165,7 +162,7 @@ func rig_count() -> int:
 
 ## The rigs made since the layer began, one for each unit that found none of its kind in the pool.
 func rigs_made() -> int:
-	return _made
+	return _rig_pool.made
 
 
 ## The life sprite writes so far: one for each position the recoil set (ADR 0027 section 9's hook).
@@ -509,10 +506,7 @@ func _pool_rig(node: Node2D) -> void:
 		_damage_queue.erase(rig)
 	if rig.ring != null:
 		rig.ring.visible = false
-	_pool_root.add_child(rig)
-	if not _pool.has(rig.kind):
-		_pool[rig.kind] = []
-	_pool[rig.kind].append(rig)
+	_rig_pool.put(rig)
 
 
 ## The rig of unit row `row` of `snap`, facing east (`d06`): one of its kind from the pool, or a new
@@ -530,8 +524,10 @@ func _new_rig(
 	var type: int = snap.type_index[row]
 	var owner_id: int = snap.owner[row]
 	var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-	var kind: int = _kind_of(sheet, snap.type_armour[type], snap.type_harvest[type])
-	var rig: Rig = _take_rig(kind)
+	var kind: int = RigPool.kind_of(
+		sheet, snap.type_armour[type], snap.type_harvest[type], world_sort
+	)
+	var rig: Rig = _rig_pool.take(kind)
 	if rig == null:
 		rig = _make_rig(kind)
 	rig.name = "Unit%d" % snap.unit_id[row]
@@ -575,60 +571,9 @@ func _new_rig(
 	return rig
 
 
-## What a rig for `sheet` holds: a bit for each part it has, the Marker's without a sheet or atlas,
-## the cargo bar's for a type with a cargo `capacity`, and the damage overlays' for a hull of any
-## armour but infantry that has a scar and the neutral sheet to draw it from.
-func _kind_of(sheet: IsoSheetDef, armour: int, capacity: int) -> int:
-	var kind: int = CARGO_KIND if capacity > 0 else 0
-	for part: int in PARTS:
-		if sheet != null and sheet.has_part(PART_NAMES[part]):
-			kind |= 1 << part
-	if sheet == null or world_sort.atlas.is_empty():
-		kind |= MARKER_KIND
-	elif (
-		armour != World.Armour.INFANTRY
-		and sheet.scar_milli > 0
-		and (kind & (1 << HULL)) != 0
-		and world_sort.neutral_sheet() != null
-	):
-		kind |= DAMAGE_KIND
-	return kind
-
-
-## A rig of `kind` out of the pool, null when there is none.
-func _take_rig(kind: int) -> Rig:
-	var idle: Array = _pool.get(kind, [])
-	if idle.is_empty():
-		return null
-	var rig: Rig = idle.pop_back() as Rig
-	_pool_root.remove_child(rig)
-	return rig
-
-
-## A new rig with the children of `kind` (Shadow, Hull, Turret, Marker), not yet dressed.
+## A new rig with the children of `kind` (`RigPool.make`); a seam the old reference overrides.
 func _make_rig(kind: int) -> Rig:
-	_made += 1
-	var rig: Rig = Rig.new()
-	rig.kind = kind
-	for part: int in DRAW_ORDER:
-		if kind & (1 << part) != 0:
-			rig.sprites[part] = Sprite2D.new()
-			rig.sprites[part].name = String(PART_NAMES[part]).capitalize()
-			rig.add_child(rig.sprites[part])
-	if kind & DAMAGE_KIND != 0:
-		rig.damage = VehicleDamage.make(rig.sprites[HULL])
-	rig.cargo = TankerCargo.make(rig) if kind & CARGO_KIND != 0 else null
-	if rig.sprites[SHADOW] != null:
-		rig.sprites[SHADOW].z_index = WorldSort.Z_SHADOW - WorldSort.Z_SORT
-	if kind & MARKER_KIND != 0:
-		rig.marker = Marker.new()
-		rig.marker.name = "Marker"
-		rig.add_child(rig.marker)
-	if walls != null and walls.raises_walls:
-		rig.silhouette = RigSilhouette.make(
-			rig, rig.sprites[HULL], rig.sprites[TURRET], world_sort.silhouette_material()
-		)
-	return rig
+	return _rig_pool.make(kind, world_sort, walls)
 
 
 ## The Ring of row `row`, its rig's child after the Shadow, at z 3, made once and kept when pooled.
@@ -914,34 +859,9 @@ func _on_ticked(_tick: int) -> void:
 	_shots.note(snap)
 
 
-## [SHOT, shooter id, shooter x, shooter y, ...]: whether it kicks, when the shooter is a unit whose
-## art has a turret (a squad has none) and the local player sees its tile or owns it.
+## Whether a SHOT record kicks (`TurretSight.seen`); the callable `note_shots` asks.
 func _shot_seen(snap: MatchSnapshot, at: int) -> bool:
-	var events: PackedInt32Array = snap.events
-	var row: int = snap.index_of(events[at + 1])
-	if row < 0:
-		return false
-	if _turret_serial != snap.match_serial:
-		_build_turret_table(snap)
-	var type: int = snap.type_index[row]
-	if type >= _has_turret.size() or _has_turret[type] == 0:
-		return false
-	var player: int = FogLayer.local_player_of(runner)
-	return (
-		reveal_enemies
-		or snap.owner[row] == player
-		or FogLayer.is_seen(snap, player, events[at + 2], events[at + 3])
-	)
-
-
-## Which types of `snap` have a turret on their sheet, once for each match.
-func _build_turret_table(snap: MatchSnapshot) -> void:
-	_turret_serial = snap.match_serial
-	world_sort.sync()  # The sheets are those of the baked atlas.
-	_has_turret.resize(snap.type_ids.size())
-	for type: int in _has_turret.size():
-		var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-		_has_turret[type] = 1 if sheet != null and sheet.has_part(PART_NAMES[TURRET]) else 0
+	return _sight.seen(snap, at, runner, world_sort, reveal_enemies)
 
 
 ## Draws the kicks at match time (`LifeClock`, which a pause stops): the offsets of every kick that
