@@ -83,6 +83,7 @@ const PLAYER_KEYS: Array[String] = [
 	"player",
 	"produced",
 	"radar_dark_ticks",
+	"refinery_ticks",
 	"research",
 	"retreats",
 	"reveals",
@@ -379,6 +380,7 @@ func test_the_counting_reads_spawns_and_free_units_from_events() -> void:
 					"research",
 					"mine_kills",
 					"healed",
+					"refinery_ticks",
 				]
 				+ SmokeCount.STRIKE_KEYS
 			)
