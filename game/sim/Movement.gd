@@ -132,8 +132,10 @@ static func reset_row(world: World, row: int, mode: int) -> void:
 ## order, so it would stand on the goal with its order and mode for good: combat
 ## (`Targeting._engage`, P41b) takes a unit out of CHASE when it loses its target (ADR 0009 section
 ## 3), so this is a fallback no order relies on. A test pins it.
+## `probe` (P893d, report-only) times the line checks as its `SimProbe.Part.LINES` span; null
+## times nothing. It never changes what the step does.
 @warning_ignore("integer_division")
-static func run(world: World) -> void:
+static func run(world: World, probe: SimProbe = null) -> void:
 	var ids: PackedInt32Array = world.unit_id
 	var stagger: PackedInt32Array = world.stagger
 	var orders: PackedInt32Array = world.order
@@ -220,7 +222,7 @@ static func run(world: World) -> void:
 					or (checked[row] == -1 and (tick + stagger[row]) % period == 0)
 				)
 			):
-				mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
+				mode = _timed_line(world, row, x, y, aim_x, aim_y, classes[type], probe)
 			if mode == World.NavMode.FIELD:
 				# World.cell_of, inlined: a point on a border past the middle is in the tile before it.
 				var cx: int = x
@@ -235,7 +237,7 @@ static func run(world: World) -> void:
 					else clampi(cy / tile, 0, last_row) * cols + clampi(cx / tile, 0, cols - 1)
 				)
 				if cell != checked[row]:
-					mode = _check_line(world, row, x, y, aim_x, aim_y, classes[type])
+					mode = _timed_line(world, row, x, y, aim_x, aim_y, classes[type], probe)
 				if mode == World.NavMode.FIELD and next_of[row] >= 0:
 					if (
 						field_stall > 0
@@ -266,6 +268,18 @@ static func run(world: World) -> void:
 ## field it follows, or takes one keyed on its `group_cell`, else on its goal's tile (ADR 0008
 ## section 3). The unit is then FIELD with that slot, or DIRECT with the line marked unchecked when
 ## every slot is referenced. Returns the unit's mode.
+## `_check_line` inside the probe's LINES span (P893d), or bare with no probe.
+static func _timed_line(
+	world: World, row: int, x: int, y: int, aim_x: int, aim_y: int, move_class: int, probe: SimProbe
+) -> int:
+	if probe == null:
+		return _check_line(world, row, x, y, aim_x, aim_y, move_class)
+	probe.span_begin()
+	var mode: int = _check_line(world, row, x, y, aim_x, aim_y, move_class)
+	probe.span_end(SimProbe.Part.LINES)
+	return mode
+
+
 static func _check_line(
 	world: World, row: int, x: int, y: int, aim_x: int, aim_y: int, move_class: int
 ) -> int:

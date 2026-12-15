@@ -205,6 +205,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_view_resized)
 	_apply_dp()
 	_report_atlas()
+	# P893d: the FX shader compiles here, as under a real match's deploy card, not at the run's
+	# first flame (a one-time first-use hitch the player never has). Once per app run.
+	FxWarmup.start(self, MenuPrefs.reduced_effects())
 	hud.rigs_source = drawn_rigs
 	hud.fog_source = fog_update_usec
 	hud.camera_source = camera.visible_world_rect
