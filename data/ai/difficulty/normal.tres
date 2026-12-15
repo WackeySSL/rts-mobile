@@ -62,7 +62,7 @@ sweep_hold_ticks = 2700
 ; Starting values for the Phase 4b balance run (P295), no source yet.
 mine_target = 4
 mine_layers = 1
-drones_max = 2
+drones_max = 0
 mine_scout_ahead = 0
 ore_stage_aware = 1
 commands_per_think_max = 8
