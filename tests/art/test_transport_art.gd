@@ -76,7 +76,12 @@ func test_a_sheet_is_a_hull_and_a_shadow_with_a_card_and_a_lift_and_no_poses() -
 		assert_str(String(model.category)).is_equal("inf" if squad else "veh")
 		assert_str(model.silhouette).starts_with(NAMES[id] + ":")
 		assert_bool(model.silhouette.contains("\n")).is_false()
-		assert_int(model.fly_px).is_equal(0 if squad else model.fly_px)
+		if squad:
+			assert_int(model.fly_px).is_equal(0)
+			assert_int(model.low_fly_px).is_between(LOW_FLY_PX.x, LOW_FLY_PX.y)
+		else:
+			assert_int(model.low_fly_px).is_equal(0)
+			assert_int(model.fly_px).is_between(FLY_PX.x, FLY_PX.y)
 		var sheet: IsoSheetDef = _index.sheet(id)
 		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(
 			["hull", "shadow"]

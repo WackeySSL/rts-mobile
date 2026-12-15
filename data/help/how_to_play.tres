@@ -160,19 +160,19 @@ body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls 
 script = ExtResource("3_ent")
 id = &"units-build-transport"
 title = "Build a transport"
-body = "Open the Flight tab of the build drawer. The card stays locked until you finish an airfield. A transport counts as an aircraft, so it takes one of the landing pads, four to an airfield. It has no gun. It carries infantry squads, never vehicles, over cliffs, rock and water. Ironward's Skyhauler is slow and tough and has three seats. Facet's Ferrywing is fast and light and has two. Select squads, tap Board and then your transport to load them, and tap Unload and the ground to drop them."
+body = "Open the Flight tab of the build drawer. The card stays locked until you finish an airfield. A transport counts as an aircraft, so it takes one of the landing pads, four to an airfield. It has no gun. It carries infantry squads, never vehicles, over cliffs, rock and water. Ironward's Skyhauler is slow and tough and has three seats. Facet's Ferrywing is fast and light and has two. To load squads, select them, tap Board, tap your transport and then the check mark. To drop them, select the loaded transport, tap Unload, tap the ground and then the check mark. Tap the ground beside a hovering transport, not right under it: a tap on its hull is refused and the button shakes."
 
 [sub_resource type="Resource" id="e_p266_1"]
 script = ExtResource("3_ent")
 id = &"units-look-transport"
 title = "Your transports"
-body = "A transport hovers above its shadow. The Skyhauler is a wide, low gunmetal slab with a big fan at each corner, and its deck and fan rims wear your team colour. The Ferrywing is a broad diamond sail in your team colour with a pod slung under it and an upright fan at each side. Its card shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
+body = "A transport hovers above its shadow. The Skyhauler is a wide, low gunmetal slab with a big fan at each corner, and its deck and fan rims wear your team colour. The Ferrywing is a broad diamond sail in your team colour with a pod slung under it and an upright fan at each side. Its chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
 
 [sub_resource type="Resource" id="e_p266_2"]
 script = ExtResource("3_ent")
 id = &"units-build-drone-squad"
 title = "Build a drone squad"
-body = "Drone squads are built at a barracks, on the Infantry tab, like any squad, but the card stays locked until you finish an airfield. A drone squad is three soldiers carried by drones. It flies low, so it crosses cliffs and water, and it does not use up an aircraft pad. Its gun hits the ground only. Rifle squads, rocket squads, the Redoubt and anti-air guns can shoot it; tanks, artillery and fighters cannot. Ironward's Hoist Crew is slower and sturdier. Facet's Kite Crew is faster and more fragile."
+body = "Drone squads are built at a barracks, on the Infantry tab, like any squad, but the card stays locked until you finish an airfield. A drone squad is three soldiers carried by drones. It flies low, so it crosses cliffs and water, and it does not use up an aircraft pad. It cannot board a transport. Its gun hits the ground only. Rifle squads, rocket squads, the Redoubt and anti-air buildings can shoot it; tanks, artillery and fighters cannot. Ironward's Hoist Crew is slower and sturdier. Facet's Kite Crew is faster and more fragile."
 
 [sub_resource type="Resource" id="e_p266_3"]
 script = ExtResource("3_ent")

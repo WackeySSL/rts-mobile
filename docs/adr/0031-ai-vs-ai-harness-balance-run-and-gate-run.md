@@ -332,7 +332,7 @@ unit type is used") is read as every volume unit type; confirmed by Michael 2026
 
 Note (2026-12-15, P266; the lead): the transports and the drone squads (`fossil_transport`,
 `renew_transport`, `fossil_drone`, `renew_drone`) are player-only. They joined the rosters in P266
-(the rosters' unit types are 26 now), but the AI has no airfield and builds none of them: the AI air
+(the rosters' unit types are 28 now), but the AI has no airfield and builds none of them: the AI air
 work waits on an architect's plan, and P267 (drops) is not scheduled. So they are reported like every
 type and counted by the set check, but §6's check 4 and §4's 50-400 per-mille flag skip them, as the
 `owned_max` types are (`balance_summary.gd`'s `PLAYER_ONLY`, read by `ungated_of`). Remove an id from

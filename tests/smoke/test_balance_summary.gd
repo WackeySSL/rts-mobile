@@ -28,7 +28,7 @@ func after_test() -> void:
 	_folders.clear()
 
 
-func test_the_rosters_are_the_twenty_six_unit_types_and_a_missing_roster_is_refused() -> void:
+func test_the_rosters_are_the_twenty_eight_unit_types_and_a_missing_roster_is_refused() -> void:
 	# Three squads (the medics, P280), four vehicles, carrier, layer, two aircraft, the HQ vehicle
 	# (P859), the transport and the drone squad (P266).
 	assert_int(_fossil.size()).is_equal(14)
