@@ -22,6 +22,10 @@ const CORNER: Vector2i = Vector2i(0, 0)
 const GAP_PLANT: Vector2i = Vector2i(4, 1)
 const NEAR_PLANT: Vector2i = Vector2i(6, 1)
 const OPEN_BARRACKS: Vector2i = Vector2i(12, 2)
+## A barracks whose footprint fills the gap (its exit on the wall's rock: its squads take the ring
+## tile inside the pocket), and one just outside the gap.
+const GAP_BARRACKS: Vector2i = Vector2i(3, 1)
+const BY_GAP_BARRACKS: Vector2i = Vector2i(6, 1)
 
 
 ## The exit cell the guard reads is the one `ProductionSpawn` uses, in both seats (the barracks in
@@ -109,6 +113,81 @@ func test_a_closed_exit_with_an_open_ring_is_allowed() -> void:
 		var economy: AiEconomy = _ready_economy(world, seat)
 		assert_bool(economy._cuts_exit(view, barracks, open)).is_false()
 		assert_int(economy._exit.skips).is_equal(0)
+
+
+## A barracks whose own footprint fills the pocket's gap is refused: its exit tile is on the wall's
+## rock, so its squads take the first open ring tile, inside the pocket, which the footprint has
+## closed off (lens 1 of #1214: the base's walk alone, made before the footprint, still reached).
+## One beside the gap is allowed. With `exit_guard_producers` 0 the gap barracks passes.
+func test_a_barracks_that_closes_its_own_way_out_is_refused() -> void:
+	for seat: int in [1, 2]:
+		var world: World = _world()
+		var barracks: int = AiRig.type_of(world, "barracks")
+		var gap: Vector2i = _at(seat, GAP_BARRACKS, Vector2i(2, 2))
+		var view: PlayerView = PlayerView.of(world, seat)
+		var economy: AiEconomy = _ready_economy(world, seat)
+		(
+			assert_bool(
+				economy._cuts_exit(view, barracks, _at(seat, BY_GAP_BARRACKS, Vector2i(2, 2)))
+			)
+			. is_false()
+		)
+		assert_int(economy._exit.floods).is_equal(0)
+		assert_bool(economy._cuts_exit(view, barracks, gap)).is_true()
+		assert_int(economy._exit.floods).is_equal(economy._exit._classes.size())
+		for at: int in economy._exit._classes.size():  # The footprint is opened again.
+			var move_class: int = economy._exit._classes[at]
+			assert_array(economy._exit._costs[at]).is_equal(KnownGround.costs_of(view, move_class))
+		assert_bool(_ready_economy(world, seat, 0)._cuts_exit(view, barracks, gap)).is_false()
+
+
+## The base is made again when the producers' layout changes though the building count holds: a
+## barracks moved from the corner to the open (lens 1 of #1214).
+func test_a_producer_swap_that_keeps_the_count_makes_the_base_again() -> void:
+	var corner: World = _world()
+	AiRig.give(corner, 1, "barracks", CORNER.x, CORNER.y)
+	var open: World = _world()
+	AiRig.give(open, 1, "barracks", OPEN_BARRACKS.x, OPEN_BARRACKS.y)
+	var plant: int = AiRig.type_of(corner, "power_plant")
+	var economy: AiEconomy = _ready_economy(corner, 1)
+	economy._cuts_exit(PlayerView.of(corner, 1), plant, Vector2i(20, 2))
+	economy._cuts_exit(PlayerView.of(corner, 1), plant, Vector2i(20, 2))
+	assert_int(economy._exit.bases_made).is_equal(1)
+	economy._cuts_exit(PlayerView.of(open, 1), plant, Vector2i(20, 2))
+	assert_int(economy._exit.bases_made).is_equal(2)
+
+
+## The spawn cells' corridors, made in one walk per class, are the cells on some spawn cell's own
+## shortest walk to the estimate (one walk per spawn cell), with the Headquarters' corridor.
+func test_one_walk_marks_every_spawn_cells_corridor() -> void:
+	var world: World = _world()
+	AiRig.give(world, 1, "barracks", CORNER.x, CORNER.y)
+	AiRig.give(world, 1, "barracks", OPEN_BARRACKS.x, OPEN_BARRACKS.y)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var economy: AiEconomy = _ready_economy(world, 1)
+	var plant: int = AiRig.type_of(world, "power_plant")
+	economy._cuts_exit(view, plant, Vector2i(20, 2))
+	var guard: AiExitGuard = economy._exit
+	var expected: PackedByteArray = PackedByteArray()
+	expected.resize(SIZE * SIZE)
+	for at: int in guard._classes.size():
+		var move_class: int = guard._classes[at]
+		var costs: PackedByteArray = guard._costs[at]
+		var far: PackedInt32Array = guard._far[at]
+		var near: PackedInt32Array = KnownGround.walk_from_cells(
+			costs, move_class, SIZE, SIZE, guard._home
+		)
+		var base: int = AiExitGuard._reach(near, guard._away)
+		assert_int(guard._exits[at].size()).is_equal(2)
+		for cell: int in SIZE * SIZE:
+			if near[cell] >= 0 and far[cell] >= 0 and near[cell] + far[cell] == base:
+				expected[cell] = 1
+		for spawn: int in guard._exits[at]:
+			var out: PackedInt32Array = KnownGround.walk_from(costs, move_class, SIZE, SIZE, spawn)
+			for cell: int in SIZE * SIZE:
+				if out[cell] >= 0 and far[cell] >= 0 and out[cell] + far[cell] == far[spawn]:
+					expected[cell] = 1
+	assert_array(guard._corridor).is_equal(expected)
 
 
 ## The base is still made once per key: checks on the same census flood one walk per guarded exit

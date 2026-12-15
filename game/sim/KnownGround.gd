@@ -71,12 +71,18 @@ static func walk_from(
 ## The ground distance of every cell from the nearest of `starts` (cells off the map are skipped),
 ## over `costs` for `move_class`; -1 where it cannot walk. 10 a straight step and 14 a diagonal one
 ## that cuts no closed corner, as ReliefFacts' ground distance counts. A start is 0 whatever its own
-## cost. Dial's buckets: the steps are 10 or 14, so the cells are settled in order of distance.
-## The buckets allocate inside the loop (`# alloc-ok`): this runs at event cadence, once per
-## refinery search, never in a tick.
+## cost, or `start_at[i]` (0 or more) for `starts[i]` when given (P1215-2: one walk from many
+## sources, each with its own head start). Dial's buckets: the steps are 10 or 14, so the cells are
+## settled in order of distance. The buckets allocate inside the loop (`# alloc-ok`): this runs at
+## event cadence, once per refinery search, never in a tick.
 @warning_ignore("integer_division")
 static func walk_from_cells(
-	costs: PackedByteArray, move_class: int, cols: int, lines: int, starts: PackedInt32Array
+	costs: PackedByteArray,
+	move_class: int,
+	cols: int,
+	lines: int,
+	starts: PackedInt32Array,
+	start_at: PackedInt32Array = PackedInt32Array()
 ) -> PackedInt32Array:
 	var cells: int = cols * lines
 	var dist: PackedInt32Array = PackedInt32Array()
@@ -85,14 +91,18 @@ static func walk_from_cells(
 	var base: int = move_class * cells
 	if move_class < 0 or base + cells > costs.size():
 		return dist
-	var first: Array[int] = []
-	for cell: int in starts:
-		if cell >= 0 and cell < cells and dist[cell] != 0:
-			dist[cell] = 0
-			first.append(cell)
-	var buckets: Dictionary = {0: first}
+	var buckets: Dictionary = {0: []}
 	var level: int = 0
 	var top: int = 0
+	for index: int in starts.size():
+		var cell: int = starts[index]
+		var at: int = maxi(start_at[index], 0) if index < start_at.size() else 0
+		if cell >= 0 and cell < cells and (dist[cell] < 0 or at < dist[cell]):
+			dist[cell] = at
+			if not buckets.has(at):
+				buckets[at] = []  # alloc-ok
+			(buckets[at] as Array).append(cell)
+			top = maxi(top, at)
 	while level <= top:
 		var bucket: Array = buckets.get(level, [])  # alloc-ok
 		buckets.erase(level)

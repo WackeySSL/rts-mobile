@@ -139,21 +139,63 @@ static func _entry(
 ## `ProductionSpawn` takes it. -1 for a type that makes no ground unit (no INFANTRY or VEHICLES
 ## tab) or an exit off the map.
 static func exit_cell(view: PlayerView, type: int, origin: Vector2i) -> int:
-	if type < 0 or type >= view.type_produces.size():
+	if not makes_ground(view, type):
 		return -1
-	var tab: int = view.type_produces[type]
-	if tab != PlayerView.Tab.INFANTRY and tab != PlayerView.Tab.VEHICLES:
-		return -1
-	var wide: int = view.type_foot_w[type]
-	var tall: int = view.type_foot_h[type]
-	var side: int = Buildings.facing(
-		view.map_cols,
-		view.map_rows,
-		origin.x * PlayerView.MILLI_PER_TILE + wide * PlayerView.TILE_CENTRE,
-		origin.y * PlayerView.MILLI_PER_TILE + tall * PlayerView.TILE_CENTRE,
-		view.map_symmetry
-	)
-	var tile: Vector2i = origin + Buildings.turned(KnownGround.exit_offset(view, type), wide, side)
+	var tile: Vector2i = origin + _turned_exit(view, type, origin)
 	if tile.x < 0 or tile.y < 0 or tile.x >= view.map_cols or tile.y >= view.map_rows:
 		return -1
 	return tile.y * view.map_cols + tile.x
+
+
+## The cell a ground unit of `move_class` appears on at building type `type` with its footprint at
+## `origin`, over `costs` (`KnownGround.costs_of`): `ProductionSpawn.tile_from`'s walk, the exit
+## tile when it is open, else the first open ring tile from it, clockwise or (a transpose map's EAST
+## or NORTH building, `Buildings.walks_back`) counter-clockwise. -1 for a type that makes no ground
+## unit, or when no ring tile is open (P1215-2).
+static func spawn_cell(
+	view: PlayerView, type: int, origin: Vector2i, costs: PackedByteArray, move_class: int
+) -> int:
+	if not makes_ground(view, type):
+		return -1
+	var size: Vector2i = Vector2i(view.type_foot_w[type], view.type_foot_h[type])
+	var side: int = _side(view, type, origin)
+	var back: bool = (
+		view.map_symmetry == MapRelief.SYM_TRANSPOSE
+		and (side == Buildings.Facing.EAST or side == Buildings.Facing.NORTH)
+	)
+	var walked: Vector3i = ProductionSpawn.ring_walk(
+		origin,
+		size,
+		_turned_exit(view, type, origin),
+		back,
+		costs,
+		move_class,
+		view.map_cols,
+		view.map_rows
+	)
+	return -1 if walked.x < 0 else walked.y * view.map_cols + walked.x
+
+
+## True when building type `type` makes ground units (its tab is INFANTRY or VEHICLES).
+static func makes_ground(view: PlayerView, type: int) -> bool:
+	if type < 0 or type >= view.type_produces.size():
+		return false
+	var tab: int = view.type_produces[type]
+	return tab == PlayerView.Tab.INFANTRY or tab == PlayerView.Tab.VEHICLES
+
+
+## The facing of building type `type` with its footprint at `origin` on this map.
+static func _side(view: PlayerView, type: int, origin: Vector2i) -> int:
+	return Buildings.facing(
+		view.map_cols,
+		view.map_rows,
+		origin.x * PlayerView.MILLI_PER_TILE + view.type_foot_w[type] * PlayerView.TILE_CENTRE,
+		origin.y * PlayerView.MILLI_PER_TILE + view.type_foot_h[type] * PlayerView.TILE_CENTRE,
+		view.map_symmetry
+	)
+
+
+## The exit offset of `type` turned to its facing at `origin`.
+static func _turned_exit(view: PlayerView, type: int, origin: Vector2i) -> Vector2i:
+	var side: int = _side(view, type, origin)
+	return Buildings.turned(KnownGround.exit_offset(view, type), view.type_foot_w[type], side)
