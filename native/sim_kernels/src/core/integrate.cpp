@@ -16,6 +16,7 @@ constexpr int64_t YIELD_SPREAD = 2; // Movement.YIELD_SPREAD
 constexpr int64_t YIELD_END = 3; // Movement.YIELD_END
 constexpr int64_t MOVE_CLASSES = 4; // World.MoveClass.size()
 constexpr int64_t ORDER_IDLE = 0; // World.Order.IDLE
+constexpr int64_t ORDER_ATTACK_MOVE = 1; // World.Order.ATTACK_MOVE
 constexpr int64_t ORDER_ATTACK = 3; // World.Order.ATTACK
 constexpr int64_t NAV_NONE = 0; // World.NavMode.NONE
 constexpr int64_t NAV_DIRECT = 1; // World.NavMode.DIRECT
@@ -53,6 +54,7 @@ private:
 	void remember(int64_t slot, bool complete);
 	int64_t acquire(int64_t goal_cell, int64_t move_class);
 	void end_order(int64_t row);
+	bool goal_near_key(int64_t row, int64_t slot) const;
 	bool take_own_field(int64_t row, int64_t slot, int64_t move_class);
 	int64_t rekey(int64_t row, int64_t slot, int64_t move_class);
 	void refresh_next(int64_t row, int64_t cell, int64_t move_class);
@@ -128,11 +130,29 @@ void Pass::end_order(int64_t row) {
 	rows_.field_stall.set(row, 0);
 }
 
+// Movement._goal_near_key: whether the unit's goal is within attack_rekey_milli of the centre of the tile its field
+// `slot` is keyed on (the ATTACK re-key distance, and P1215-1c's).
+bool Pass::goal_near_key(int64_t row, int64_t slot) const {
+	const int64_t cols = rules_.map_cols;
+	const int64_t key = keys_.key_goal.get(slot);
+	const int64_t dx = rows_.goal_x.get(row) - (key % cols * MILLI_PER_TILE + TILE_CENTRE);
+	const int64_t dy = rows_.goal_y.get(row) - (key / cols * MILLI_PER_TILE + TILE_CENTRE);
+	const int64_t limit = rules_.attack_rekey_milli;
+	return dx * dx + dy * dy <= limit * limit;
+}
+
 // Movement._take_own_field: a unit whose complete field names no next tile, on a field keyed on a tile other than its
-// goal's, takes the field of its goal's tile (a fresh best distance and stall count) and returns true.
+// goal's, takes the field of its goal's tile (a fresh best distance and stall count) and returns true. An ATTACK_MOVE
+// unit keeps its group's field instead (P1215-1c) while its goal is within attack_rekey_milli of the field's key and
+// the line from where it stands to its goal is clear (fixed_math::line_clear): it steers straight at its goal.
 bool Pass::take_own_field(int64_t row, int64_t slot, int64_t move_class) {
 	const int64_t own = cell_of(rows_.goal_x.get(row), rows_.goal_y.get(row));
 	if (keys_.key_goal.get(slot) == own) {
+		return false;
+	}
+	if (rows_.order.get(row) == ORDER_ATTACK_MOVE && goal_near_key(row, slot) &&
+			fixed_math::line_clear(move_cost_, rules_.map_cols, rules_.map_rows, rows_.pos_x.get(row), rows_.pos_y.get(row),
+					rows_.goal_x.get(row), rows_.goal_y.get(row), move_class)) {
 		return false;
 	}
 	const int64_t fresh = acquire(own, move_class);
@@ -151,12 +171,7 @@ bool Pass::take_own_field(int64_t row, int64_t slot, int64_t move_class) {
 // Movement._rekey: an ATTACK unit's goal follows its target; once the goal is more than attack_rekey_milli from the
 // centre of the tile its field is keyed on, the unit takes the field of its goal's tile (the old one with no free slot).
 int64_t Pass::rekey(int64_t row, int64_t slot, int64_t move_class) {
-	const int64_t cols = rules_.map_cols;
-	const int64_t key = keys_.key_goal.get(slot);
-	const int64_t dx = rows_.goal_x.get(row) - (key % cols * MILLI_PER_TILE + TILE_CENTRE);
-	const int64_t dy = rows_.goal_y.get(row) - (key / cols * MILLI_PER_TILE + TILE_CENTRE);
-	const int64_t limit = rules_.attack_rekey_milli;
-	if (dx * dx + dy * dy <= limit * limit) {
+	if (goal_near_key(row, slot)) {
 		return slot;
 	}
 	const int64_t goal = cell_of(rows_.goal_x.get(row), rows_.goal_y.get(row));

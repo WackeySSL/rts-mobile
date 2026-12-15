@@ -20,12 +20,12 @@ extends RefCounted
 ## steers straight at the unit in `target` (combat sets both, `Targeting._engage` of P41b, through
 ## `reset_row`). `integrate` has a C++ twin, the INTEGRATE kernel (native/sim_kernels,
 ## core/integrate.cpp with core/flow.cpp's best_neighbour and acquire and core/fixed_math.cpp's
-## isqrt, ADR 0013 section 5): `integrate` hands the phase to it when the World's mask has its bit,
-## and a change to `integrate` or to the helpers it calls (_refresh_next, _rekey, _take_own_field,
-## _end_order) edits both and passes the kernel's lockstep test; `reset_row` is not one of them
-## (only `Targeting` calls it). `run` is the twin of the INTENTS kernel that P37n2 may port later.
-## Keep both portable (typed locals, the World's arrays aliased before each loop, no allocation,
-## helper calls only at event cadence).
+## isqrt and line_clear, ADR 0013 section 5): `integrate` hands the phase to it when the World's
+## mask has its bit, and a change to `integrate` or to the helpers it calls (_refresh_next, _rekey,
+## _goal_near_key, _take_own_field, _end_order) edits both and passes the kernel's lockstep test;
+## `reset_row` is not one of them (only `Targeting` calls it). `run` is the twin of the INTENTS
+## kernel that P37n2 may port later. Keep both portable (typed locals, the World's arrays aliased
+## before each loop, no allocation, helper calls only at event cadence).
 ## The split follows ADR 0013 section 1: `run` holds the steering and the line checks, with the
 ## first acquire of a field (a GDScript caller of the cache); `integrate` holds the rest of what
 ## follows a field: `nav_next` with `best_neighbour`, the stall and the ATTACK re-key.
@@ -361,14 +361,8 @@ static func _refresh_next(
 ## field stays keyed on the tile the goal was in; once the goal is more than `attack_rekey_milli`
 ## from the centre of that tile, the unit takes the field of its goal's tile. With no free slot it
 ## keeps the old one and asks again at its next event.
-@warning_ignore("integer_division")
 static func _rekey(world: World, row: int, slot: int, move_class: int) -> int:
-	var cols: int = world.map_cols
-	var key: int = world.flow.key_goal[slot]
-	var dx: int = world.goal_x[row] - (key % cols * World.MILLI_PER_TILE + World.TILE_CENTRE)
-	var dy: int = world.goal_y[row] - (key / cols * World.MILLI_PER_TILE + World.TILE_CENTRE)
-	var limit: int = world.attack_rekey_milli
-	if dx * dx + dy * dy <= limit * limit:
+	if _goal_near_key(world, row, slot):
 		return slot
 	var goal: int = world.cell_of(world.goal_x[row], world.goal_y[row])
 	var fresh: int = world.flow.acquire(goal, move_class, world.map_version, world.tick)
@@ -381,15 +375,44 @@ static func _rekey(world: World, row: int, slot: int, move_class: int) -> int:
 	return fresh
 
 
+## Whether the goal of unit `row` is within `attack_rekey_milli` of the centre of the tile its
+## field `slot` is keyed on (the re-key distance of an ATTACK field, P1215-1c's too).
+@warning_ignore("integer_division")
+static func _goal_near_key(world: World, row: int, slot: int) -> bool:
+	var cols: int = world.map_cols
+	var key: int = world.flow.key_goal[slot]
+	var dx: int = world.goal_x[row] - (key % cols * World.MILLI_PER_TILE + World.TILE_CENTRE)
+	var dy: int = world.goal_y[row] - (key / cols * World.MILLI_PER_TILE + World.TILE_CENTRE)
+	var limit: int = world.attack_rekey_milli
+	return dx * dx + dy * dy <= limit * limit
+
+
 ## A FIELD unit whose complete field names no next tile, on a field keyed on a tile other than its
 ## goal's (a group's field, or an ATTACK field it has outrun), takes the field of its goal's tile
 ## and returns true; with every slot referenced it keeps the old one and asks again at its next
-## event. The unit starts over on the new field, as `reset_nav` does for a new one: no best distance
-## and no stall count, because what it counted while it waited for a slot was not progress on this
-## field, and a stale count would end the order of a unit that has just started to gain.
+## event. An ATTACK_MOVE unit keeps its group's field instead (P1215-1c) while its goal is within
+## `attack_rekey_milli` of the field's key and the line from where it stands to the goal is clear:
+## it steers straight at its goal from there, so a wave's members do not each hold a field of
+## their own (in a fight they filled the cache, one row a slot). A unit that takes the new field
+## starts over on it, as `reset_nav` does for a new one: no best distance and no stall count,
+## because what it counted while it waited for a slot was not progress on this field, and a stale
+## count would end the order of a unit that has just started to gain.
 static func _take_own_field(world: World, row: int, slot: int, move_class: int) -> bool:
 	var own: int = world.cell_of(world.goal_x[row], world.goal_y[row])
 	if world.flow.key_goal[slot] == own:
+		return false
+	if (
+		world.order[row] == World.Order.ATTACK_MOVE
+		and _goal_near_key(world, row, slot)
+		and FixedMath.line_clear(
+			world,
+			world.pos_x[row],
+			world.pos_y[row],
+			world.goal_x[row],
+			world.goal_y[row],
+			move_class
+		)
+	):
 		return false
 	var fresh: int = world.flow.acquire(own, move_class, world.map_version, world.tick)
 	if fresh < 0:
@@ -448,7 +471,9 @@ static func _end_order(world: World, row: int) -> void:
 ##   (or only the field's key, when that tile is blocked now) leaves NO_NEXT, which ends the asking
 ##   until the next tile or turn; if the field is keyed on a tile other than the unit's goal's (a
 ##   group's field), the unit then takes the field of its goal's tile (_take_own_field), with a
-##   fresh best distance and stall count. The unit steers on it from the next tick's `run`.
+##   fresh best distance and stall count; an ATTACK_MOVE unit whose goal is within
+##   `attack_rekey_milli` of the key, with a clear line to it, keeps the group's field and steers
+##   straight at its goal (P1215-1c). The unit steers on it from the next tick's `run`.
 ## - An ATTACK unit takes the field of its goal's tile when the goal has moved more than
 ##   `attack_rekey_milli` from the tile its field is keyed on (checked at those events, so a field
 ##   that is pending finishes first, and then the unit re-keys).

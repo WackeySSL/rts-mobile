@@ -8,7 +8,8 @@ extends GdUnitTestSuite
 ## count. With every slot referenced it keeps its field and NO_NEXT and asks again at its next
 ## turn. A key that is rock now counts as naming no tile (`_refresh_next`; the runs of that are in
 ## test_movement_blocked_key.gd). The rule holds for every order that follows a field: MOVE,
-## ATTACK_MOVE, and an ATTACK unit whose key tile is still within `attack_rekey_milli` of its
+## ATTACK_MOVE (except near the key on a clear line, P1215-1c), and an ATTACK unit whose key tile
+## is still within `attack_rekey_milli` of its
 ## goal (the second way an ATTACK unit changes its field besides the re-key; ADR 0008 section 3
 ## names only the first). The hand-set cases call `integrate` on its own (zero intents, so no unit
 ## leaves its tile); the whole run through a thin wall is in test_movement_fields.gd. Maps are
@@ -142,17 +143,34 @@ func test_taking_the_field_of_its_own_goal_starts_the_stall_count_over(
 	assert_array([full.best_dist[0], full.stall[0]]).is_equal([1000, 13])
 
 
-## ATTACK_MOVE takes the field of its own goal like MOVE (Formation gives it a group target the same
-## way): the unit stands on the group target, 2000 from its goal.
-func test_an_attack_move_unit_takes_the_field_of_its_own_goal_tile(
+## ATTACK_MOVE keeps its group's field (P1215-1c) while its goal is within `attack_rekey_milli`
+## (4000) of the field's key and the line from it to the goal is clear: it stands on the group
+## target, 2000 from its goal, keeps slot 0 with NO_NEXT and steers straight at the goal; no slot
+## is taken. A goal 5000 away, or one behind the wall (column 8) 2000 away, still gives it the field
+## of its own goal tile as MOVE does (Formation gives it a group target the same way).
+func test_an_attack_move_unit_keeps_its_group_field_near_the_key_on_a_clear_line(
 	impl: int, _test_parameters := _both()
 ) -> void:
 	var world: World = _world(8, impl)
 	_hold(world, 0, 12500, 4500, 14500, 4500, world.cell_of(12500, 4500))
 	world.order[0] = World.Order.ATTACK_MOVE
 	Movement.integrate(world)
-	assert_array([world.field[0], world.nav_next[0]]).is_equal([1, -1])
-	assert_int(world.flow.key_goal[1]).is_equal(world.cell_of(14500, 4500))
+	assert_array([world.field[0], world.nav_next[0]]).is_equal([0, Movement.NO_NEXT])
+	assert_int(world.flow.status.count(FlowCache.Status.FREE)).is_equal(7)
+	world.order[0] = MOVE  # The same unit on a MOVE order takes its own field.
+	world.nav_next[0] = -1
+	Movement.integrate(world)
+	assert_array([world.field[0], world.flow.key_goal[1]]).is_equal([1, world.cell_of(14500, 4500)])
+	for case: Array in [[12500, 4500, 17500, 4500], [7500, 4500, 9500, 4500]]:
+		var far: World = _world(8, impl)
+		_hold(far, 0, case[0], case[1], case[2], case[3], far.cell_of(case[0], case[1]))
+		far.order[0] = World.Order.ATTACK_MOVE
+		Movement.integrate(far)
+		var label: String = "unit at %d, goal at %d" % [case[0], case[2]]
+		assert_int(far.field[0]).override_failure_message(label).is_equal(1)
+		assert_int(far.flow.key_goal[1]).override_failure_message(label).is_equal(
+			far.cell_of(case[2], case[3])
+		)
 
 
 ## An ATTACK unit takes the field of its goal's tile when it has outrun its field. It stands on the

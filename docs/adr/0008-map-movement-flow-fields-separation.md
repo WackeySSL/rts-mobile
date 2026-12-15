@@ -541,6 +541,16 @@ every balance set, ADR 0030 §4's fifth note). 8 is the starting value: the froz
 this section's "`flow_cache_size` 8" hold for them. §3's probe figures (the cache of 8, 55 of 5,600
 units at 8 slots) were measured at 8.
 
+Note (2026-12-15, P1215-1c; the text above stays as accepted): an ATTACK_MOVE unit on its group's
+field that names no next tile keeps that field, instead of taking the field of its own goal tile,
+while its goal is within `attack_rekey_milli` of the field's key (the ATTACK re-key distance) and
+the line from where it stands to its goal is clear (`FixedMath.line_clear`, now also in the
+INTEGRATE kernel); it steers straight at its goal from there. A MOVE unit, or an ATTACK_MOVE unit
+far from the key or behind rock, takes its own field as before. In a fight each attack-mover had
+keyed a field on its own formation goal, three in four full slots held one row, and the 12-slot
+cache filled up on the generated maps (the flow-cache diagnostic, P1215-1b). The members of one
+group still share `group_cell`, so a wave's group key is unchanged.
+
 ## Consequences
 - Phase 1's straight-line behaviour is the special case "line clear". The Phase 1 movement tests
   and the controls map keep passing through the movement PRs, as long as the controls map keeps

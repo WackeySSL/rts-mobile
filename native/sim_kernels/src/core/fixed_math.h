@@ -1,6 +1,7 @@
 // FixedMath.isqrt for the INTEGRATE kernel and FixedMath.line_clear for the TARGETING kernel (ADR 0013 section 2, plans
 // P37n and P41n): the integer square root, which the stall rule takes of the distance to the goal, and the supercover
-// line test, which the engagement pass runs for the chase and for the re-test of an ATTACK unit's line. Plain C++17, no
+// line test, which the engagement pass runs for the chase and for the re-test of an ATTACK unit's line (and, since
+// P1215-1c, INTEGRATE for an ATTACK_MOVE unit that keeps its group's field). Plain C++17, no
 // Godot header, no float. step_toward, the other function that the ADR names for the INTEGRATE kernel, is not here:
 // Movement.integrate does not call it (the step is Movement.run's, the INTENTS phase), and a core/ function lands with
 // the kernel that calls it. The INTENTS caller of line_clear (Movement._check_line, P37n2, if that port fires) would take

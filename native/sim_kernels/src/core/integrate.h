@@ -4,7 +4,7 @@
 // flow::best_neighbour at event cadence, an ATTACK unit re-keys its field, and a unit that waits for no free slot
 // takes the field of its own goal (flow::acquire). Plain C++17, no Godot header, no float. Rule values come in
 // through `Rules`, read from the World by the bind layer.
-// Twin: game/sim/Movement.gd (integrate, _refresh_next, _rekey, _take_own_field, _end_order) and game/sim/World.gd
+// Twin: game/sim/Movement.gd (integrate, _refresh_next, _rekey, _goal_near_key, _take_own_field, _end_order) and game/sim/World.gd
 // (cell_of, is_passable, which integrate.cpp copies), in the twin's row order, so that the full state matches after every
 // call. Tests: tests/sim/test_movement*.gd under both implementations, tests/sim/native/test_integrate_kernel.gd and the lockstep
 // in test_integrate_lockstep.gd, test_integrate_lockstep_cases.gd and test_integrate_lockstep_off_map.gd (same folder); aircraft
