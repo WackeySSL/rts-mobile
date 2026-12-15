@@ -106,9 +106,13 @@ const GOLDEN_TICKS: int = 1194
 ## over in the far half of a half-turn map, not by the row): both hashes moved, the ticks and the
 ## words did not. Before: 4334505647109168223 landscape and -718452511981050037 portrait. With the
 ## kernel's tie put back on the row, both runs end in the Before values again.
-const GOLDEN_HASH: int = 217284359390557872
+## Re-pinned for P846 (the satellite upgrades join both factions' lists, so the type tables and
+## the "mission" section of the hash grow by one research type each; Basics plays the same): only
+## the hash moved, the ticks and the command words did not. Before: 217284359390557872 landscape
+## and 7113951827258090296 portrait.
+const GOLDEN_HASH: int = 2585150334032403189
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = 7113951827258090296
+const GOLDEN_HASH_PORTRAIT: int = -604610621334043641
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

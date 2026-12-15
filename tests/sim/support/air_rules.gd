@@ -196,7 +196,7 @@ static func upgrade_problems(
 		"cost is negative": up.cost < 0,
 		"research_ticks is below 1": up.research_ticks < 1,
 		"stat is not a stat":
-		up.stat < UpgradeDef.Stat.DAMAGE_DEALT or up.stat > UpgradeDef.Stat.AMMO,
+		up.stat < UpgradeDef.Stat.DAMAGE_DEALT or up.stat > UpgradeDef.Stat.SATELLITE,
 		"value is not in 1..400 percent": percent and (up.value < 1 or up.value > MAX_PERCENT),
 		"an ammo upgrade adds less than 1 shot": not percent and up.value < 1,
 		"requires is not set": up.requires == null,

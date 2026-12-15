@@ -324,7 +324,7 @@ func test_upgrade_rules_accept_their_edge_values_and_report_the_next() -> void:
 	var rows: Array = [
 		["cost", dealt, [0, 1], [-1], "cost is negative"],
 		["research_ticks", dealt, [1, 900], [0, -1], "research_ticks is below 1"],
-		["stat", dealt, [0, 1, 2], [-1, 3], "stat is not a stat"],
+		["stat", dealt, [0, 1, 2], [-1, 4], "stat is not a stat"],
 		["value", dealt, [1, 400], [0, 401], "value is not in 1..400 percent"],
 		["value", taken, [1, 400], [0, 401], "value is not in 1..400 percent"],
 		["value", ammo, [1, 1000], [0, -1], "an ammo upgrade adds less than 1 shot"],
