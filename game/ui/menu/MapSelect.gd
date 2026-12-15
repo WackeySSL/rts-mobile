@@ -21,8 +21,8 @@ extends MenuScreen
 ## landscape (`MapPreview.texture_for_spec`), and START plays that same map (the spec goes into the
 ## `MatchSetup`; the match seed is drawn by `MenuFlow.start_match`). Under the picture stand the map
 ## code (`MapCode`, to show and share) and NEW MAP, which draws a fresh seed. The map's size is
-## chosen in the MAP picker's SIZE row from the catalog's `size_ids` (Michael, 2026-12-14: MEDIUM
-## and LARGE, 56 and 64; SMALL, 48, waits for row P697b), and the summary line names it (P698, the
+## chosen in the MAP picker's SIZE row from the catalog's `size_ids` (SMALL, MEDIUM and LARGE:
+## 48, 56 and 64; Michael, 2026-12-15), and the summary line names it (P698, the
 ## lead's option A: no fourth stepper row). A
 ## seed whose map is refused is passed over for the next one (`usable_spec`, at most `SEED_TRIES`);
 ## a landscape with no preset, or no usable seed in reach, starts the template's own map.
