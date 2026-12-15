@@ -27,8 +27,8 @@ extends RefCounted
 ##   held aircraft, one layer while fewer than the level's `mine_layers` live or wait (none with the
 ##   rules' mine cap at 0), queued like the medic and paid with one mine's price on top.
 ## - then the drone squad (row 218 PR 1): one while fewer than the level's `drones_max` live or
-##   wait, queued like the medic above the research floor, none once the enemy's seen anti-air
-##   reaches `aa_max` (`_queue_drone`).
+##   wait, queued like the medic above the research floor, none while the enemy's known dedicated
+##   anti-air reaches `aa_max` (`_queue_drone`).
 ## - then the air and tech (ADR 0036 section 14, plan row P250), each at most one a think and none
 ##   while the scout waits for credits: the next upgrade in data order that changes a unit the
 ##   player owns (one at a time, while the credits left stay above `research_floor`), and one
@@ -314,7 +314,11 @@ func _take_census(view: PlayerView) -> bool:
 
 ## Whether `type` is an armed infantry squad (the medics' count).
 func _is_foot_squad(view: PlayerView, type: int) -> bool:
-	return view.type_tab[type] == PlayerView.Tab.INFANTRY and view.type_weapon[type] >= 0
+	return (
+		view.type_tab[type] == PlayerView.Tab.INFANTRY
+		and view.type_weapon[type] >= 0
+		and view.type_layer_bit[type] != PlayerView.Layer.LOW_AIR
+	)  # A drone squad is no foot squad.
 
 
 ## One medic squad when the armed infantry squads outnumber the medics (alive and queued) by
@@ -355,14 +359,14 @@ func _queue_layer(view: PlayerView, memory: AiMemory, out: Array[Command]) -> vo
 
 ## One drone squad (row 218 PR 1) while fewer than the level's `drones_max` live or wait, queued
 ## like the medic: a producer, the requirement (the airfield), queue room, the unit cap and the
-## credits as `_queueable` asks, and the credits left above the research floor. None while the enemy
-## units seen that hit the air (`AiMemory.seen_aa`, the most seen at once) reach the level's
-## `aa_max`: the drones are the craft the enemy's anti-air answers. They join the squads and the
-## waves like any squad (`AiIntel` leaves out only the aircraft).
+## credits as `_queueable` asks, and the credits left above the research floor. None while the
+## enemy's dedicated anti-air known now (`_drone_threat`) reaches the level's `aa_max`: the drones
+## are the craft that anti-air answers. They join the squads and the waves like any squad
+## (`AiIntel` leaves out only the aircraft).
 func _queue_drone(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	if _drone == _NONE or _have(view, _drone) >= _drones_wanted or not memory.can_send():
 		return
-	if _drone_aa_stop > 0 and memory.seen_aa >= _drone_aa_stop:
+	if _drone_aa_stop > 0 and _drone_threat(view, memory) >= _drone_aa_stop:
 		return
 	if _budget - view.type_cost[_drone] <= _research_floor:
 		return
@@ -370,6 +374,21 @@ func _queue_drone(view: PlayerView, memory: AiMemory, out: Array[Command]) -> vo
 		return
 	_send(view, memory, out, _drone)
 	drones_queued += 1
+
+
+## The enemy's dedicated anti-air the intel knows now (`AiMemory.seen_count`, rows seen and
+## remembered): the types whose weapon hits low air and not the ground, the anti-air buildings and
+## units (lens 1, #1227: `seen_aa` also counts the rifle and rocket squads, which every army has,
+## and the fighters, which cannot hit low air).
+func _drone_threat(view: PlayerView, memory: AiMemory) -> int:
+	var count: int = 0
+	for type: int in mini(memory.seen_count.size(), view.type_weapon.size()):
+		if memory.seen_count[type] == 0:
+			continue
+		var mask: int = AiEnemyScan.hit_mask(view, type)
+		if mask & PlayerView.Layer.LOW_AIR != 0 and mask & PlayerView.Layer.GROUND == 0:
+			count += memory.seen_count[type]
+	return count
 
 
 ## The next research item, in data order, whose upgrade is not researched and changes a unit the

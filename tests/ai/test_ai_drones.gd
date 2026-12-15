@@ -80,15 +80,63 @@ func test_a_queued_drone_counts_toward_the_cap() -> void:
 	assert_int(_drones(_run(production, memory, world), world)).is_equal(0)
 
 
-## The enemy's seen anti-air (the most at once) reaching `aa_max` (Normal 3) stops the queue.
-func test_seen_anti_air_at_the_level_cap_stops_the_drones() -> void:
+## The enemy's known dedicated anti-air (weapons that hit low air and not the ground) reaching
+## `aa_max` (Normal 3) stops the queue (lens 1, #1227: rifle and rocket squads, which every army
+## has, do not).
+func test_enemy_anti_air_at_the_level_cap_stops_the_drones() -> void:
 	var world: World = _airfield_world()
-	var memory: AiMemory = _memory("fossil")
-	memory.seen_aa = 3
 	var production: AiProduction = _production("fossil", "normal")
-	assert_int(_drones(_run(production, memory, world), world)).is_equal(0)
-	memory.seen_aa = 2
-	assert_int(_drones(_run(production, memory, world), world)).is_equal(1)
+	var infantry: AiMemory = _open(_seen(world, {"rifle_squad": 6, "rocket_squad": 6}, 0))
+	assert_int(_drones(_run(production, infantry, world), world)).is_equal(1)
+	var guns: AiMemory = _open(_seen(world, {"fossil_aa": 3}, 0))
+	assert_int(_drones(_run(_production("fossil", "normal"), guns, world), world)).is_equal(0)
+	var fewer: AiMemory = _open(_seen(world, {"fossil_aa": 2}, 0))
+	assert_int(_drones(_run(_production("fossil", "normal"), fewer, world), world)).is_equal(1)
+
+
+## The same through the intel: enemy rifle squads in sight do not stop the drones, enemy anti-air
+## buildings do.
+func test_the_intel_tally_stops_on_anti_air_only() -> void:
+	var world: World = _airfield_world()
+	for at: int in 4:
+		AiRig.add_unit_of(world, 2, "rifle_squad", 20500 + at * 1000, 30500)
+	world.fog.visible.fill(1)  # In sight: the rig steps no FOG.
+	var memory: AiMemory = _memory("fossil")
+	var intel: AiIntel = AiIntel.create(Rig.def_of("fossil"), Rig.level_of("normal"), 1)
+	_sight(intel, memory, world)
+	assert_int(memory.seen_count[AiRig.type_of(world, "rifle_squad")]).is_greater_equal(4)
+	assert_int(_drones(_run(_production("fossil", "normal"), memory, world), world)).is_equal(1)
+	for at: int in 3:
+		AiRig.give(world, 2, "fossil_aa", 20 + at * 3, 34)
+	world.fog.visible.fill(1)  # In sight: the rig steps no FOG.
+	_sight(intel, memory, world)
+	var aa: int = AiRig.type_of(world, "fossil_aa")
+	assert_int(memory.seen_count[aa]).is_equal(3)
+	assert_int(_drones(_run(_production("fossil", "normal"), memory, world), world)).is_equal(0)
+
+
+## One INTEL run of `intel` on `world` (the sightings `seen_count` the drone stop reads).
+func _sight(intel: AiIntel, memory: AiMemory, world: World) -> void:
+	memory.commands_left = 99
+	var out: Array[Command] = []
+	intel.run(PlayerView.of(world, 1), memory, _stream(), out)
+
+
+## Lens 1, #1227: a drone squad is no foot squad for the medics: Hard (one medic per 3 armed
+## squads) with 4 drones and no rifle squads queues no medic; with 3 rifle squads it does.
+func test_drones_do_not_count_toward_the_medics() -> void:
+	var world: World = _airfield_world()
+	for at: int in 4:
+		AiRig.add_unit_of(world, 1, DRONE, 6500 + at * 1000, 8500)
+	var hard: AiProduction = _production("fossil", "hard")
+	_run(hard, _memory("fossil"), world)
+	assert_int(hard.medics_queued).is_equal(0)
+	var squads: World = _airfield_world()
+	for at: int in 3:
+		AiRig.add_unit_of(squads, 1, "rifle_squad", 6500 + at * 1000, 8500)
+	var with_squads: AiProduction = _production("fossil", "hard")
+	_run(with_squads, _memory("fossil"), squads)
+	assert_int(with_squads.medics_queued).is_equal(1)
 
 
 ## The credits left after the drone must stay above the research floor (Normal 400).
