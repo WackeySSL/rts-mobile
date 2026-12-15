@@ -142,7 +142,7 @@ static func exit_cell(view: PlayerView, type: int, origin: Vector2i) -> int:
 	if type < 0 or type >= view.type_produces.size():
 		return -1
 	var tab: int = view.type_produces[type]
-	if tab != World.Tab.INFANTRY and tab != World.Tab.VEHICLES:
+	if tab != PlayerView.Tab.INFANTRY and tab != PlayerView.Tab.VEHICLES:
 		return -1
 	var wide: int = view.type_foot_w[type]
 	var tall: int = view.type_foot_h[type]

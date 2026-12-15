@@ -128,8 +128,9 @@ func cuts(
 ## class whose base walk reached: a producer placed into a pocket (P1215-2). An exit that is closed
 ## for a class (rock, a building) passes when a ring tile walks, as `ProductionSpawn` then takes
 ## one. It reads the base's walk from the estimate, so it floods nothing; a footprint that closes
-## its own exit's last way is `cuts`'s when it touches a corridor. A refusal counts in `skips`, as in `cuts`. False while
-## `producers` is off, for a head that makes no ground unit, and once `skips` reaches `limit`.
+## its own exit's last way is `cuts`'s when it touches a corridor. A refusal counts in `skips`, as
+## in `cuts`. False while `producers` is off, for a head that makes no ground unit, and once `skips`
+## reaches `limit`.
 func seals(
 	view: PlayerView,
 	head: int,
@@ -143,7 +144,7 @@ func seals(
 	if not on or not producers or skips >= limit:
 		return false
 	var tab: int = view.type_produces[head] if head < view.type_produces.size() else -1
-	if tab != World.Tab.INFANTRY and tab != World.Tab.VEHICLES:
+	if tab != PlayerView.Tab.INFANTRY and tab != PlayerView.Tab.VEHICLES:
 		return false  # No ground unit: nothing leaves by an exit.
 	var exit: int = AiSiteMath.exit_cell(view, head, tile)
 	_make(view, anchor, hq_size, fielded, count)

@@ -82,7 +82,8 @@ const COLUMNS_SITES: Dictionary[String, int] = {
 	"res://game/ai/AiDockLane.gd": 1,  # Row 134: the own rows' type, to find the own refineries.
 	"res://game/ai/AiEconomy.gd": 1,
 	"res://game/ai/AiRebuild.gd": 1,  # P867: the own rows' type, for the HQ, the vehicle, factory.
-	"res://game/ai/AiExitGuard.gd": 1,  # Row 152: the seen rows' type, to count known buildings.
+	"res://game/ai/AiExitGuard.gd": 2,  # Row 152: the seen rows' type, to count known buildings;
+	# P1215-2: the own rows' type and position, for the producers' exits.
 	"res://game/ai/AiEnemyScan.gd": 1,
 	"res://game/ai/AiIntel.gd": 3,
 	"res://game/ai/AiProduction.gd": 1,

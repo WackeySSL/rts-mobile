@@ -93,6 +93,24 @@ func test_a_barracks_into_a_sealed_pocket_is_refused() -> void:
 		assert_bool(off._cuts_exit(view, barracks, corner)).is_false()
 
 
+## A barracks out in the open whose exit tile an own plant closes is allowed: a unit then takes
+## another ring tile (`ProductionSpawn`), which walks. Both seats alike.
+func test_a_closed_exit_with_an_open_ring_is_allowed() -> void:
+	for seat: int in [1, 2]:
+		var world: World = _world()
+		var barracks: int = AiRig.type_of(world, "barracks")
+		var open: Vector2i = _at(seat, OPEN_BARRACKS, Vector2i(2, 2))
+		var exit: int = AiSiteMath.exit_cell(PlayerView.of(world, seat), barracks, open)
+		var plant: Vector2i = Vector2i(exit % SIZE, exit / SIZE)
+		if seat == 2:
+			plant -= Vector2i(1, 1)  # The plant's far corner on the exit, as seat 1's near one.
+		AiRig.give(world, seat, "power_plant", plant.x, plant.y)
+		var view: PlayerView = PlayerView.of(world, seat)
+		var economy: AiEconomy = _ready_economy(world, seat)
+		assert_bool(economy._cuts_exit(view, barracks, open)).is_false()
+		assert_int(economy._exit.skips).is_equal(0)
+
+
 ## The base is still made once per key: checks on the same census flood one walk per guarded exit
 ## and class when it is made, and a check off every corridor floods nothing.
 func test_the_exit_walks_are_made_with_the_base() -> void:
