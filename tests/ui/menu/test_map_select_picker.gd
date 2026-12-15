@@ -170,18 +170,24 @@ func _assert_words_fit(picker: SkirmishPicker, card: Button, hint: String) -> vo
 		)
 
 
-## Stacked tiles (one column, the picture at the left): the picture is at least `SHARE_MIN` of the
-## tile's width, and its art (a side's emblem, a map's preview) fills at least `FILL_MIN` of its
-## height; the level's pips are drawn, not a texture, so only the share is checked there.
+## Stacked tiles (one column, the picture at the left). The level's pips are drawn, not a texture:
+## their frame is at least `SHARE_MIN` of the tile's width. A side's or a map's picture is a square
+## (plan row 180b: no letterbox round its square art) as tall as the tile's words leave, and its art
+## fills at least `FILL_MIN` of its height.
 func _assert_picture_scales(card: Button, key: StringName, hint: String) -> void:
 	var frame: Control = card.find_child("Picture", true, false) as Control
-	(
-		assert_float(frame.size.x / card.size.x)
-		. override_failure_message("%s picture share" % hint)
-		. is_greater_equal(SHARE_MIN)
-	)
 	if key == &"level":
+		(
+			assert_float(frame.size.x / card.size.x)
+			. override_failure_message("%s picture share" % hint)
+			. is_greater_equal(SHARE_MIN)
+		)
 		return
+	(
+		assert_float(frame.size.x)
+		. override_failure_message("%s square picture %s" % [hint, frame.size])
+		. is_equal_approx(frame.size.y, TOLERANCE_PX)
+	)
 	var stage: Control = frame.find_child("Stage", true, false) as Control
 	var art: TextureRect = null
 	for child: Node in stage.get_children():

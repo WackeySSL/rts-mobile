@@ -81,6 +81,7 @@ static func pad_point(world: World, row: int, pad: int) -> Vector2i:
 ## reads them next tick (one count of the airfield's row each, no allocation).
 @warning_ignore("integer_division")
 static func run(world: World) -> void:
+	Buildings.rebuild_lists(world)  # One compare when current (Power.run rebuilt them this tick).
 	var air: PackedInt32Array = world.air_rows
 	if air.is_empty() or world.push_x.size() < world.unit_id.size():
 		return  # No aircraft, or a World that is not prepared (no scratch columns).

@@ -555,3 +555,67 @@ resumes and map codes store only the spec. Numbers: 200 seeds per type and size 
 kit fallbacks; generation at most 150 ms typical and 400 ms worst on the reference phone (CI's
 report); draw calls 18 / 19 / 25; relief at most 2,400 sprites and 640 page rows; the balance
 sweep's seat split within the balance gate's seat check (ADR 0031). Michael's look checks in P691 and P698."
+
+## P699 close-out (2026-12-15)
+Docs only: the GDD's "Maps (MVP)" is rewritten for generated maps; ADR 0055, ADR 0053 §7 and
+ADR 0033 carry dated notes; the ROADMAP box stays open with a status line. Retiring the fixed maps
+is a later row (policy, the lead, 2026-12-15), not part of P699.
+
+### The three fixed skirmish maps: nothing is retired
+The catalog (`data/maps/catalog.tres`) still lists the twelve `skirmish_kestrel_flats*`,
+`skirmish_heron_fords*` and `skirmish_curlew_crags*` scenarios as the **templates** of the three
+landscape types (factions, rules, spawns; the generator supplies the map). Their own fixed maps are
+still played, so every test that loads them stays:
+- **The menu fallback:** with generation off, or when no seed in `SEED_TRIES` gives a usable map,
+  the template's own map is played (`MapSelect`, `GeneratedMatch.skirmish_enabled`).
+- **CI controls:** the balance and gate sets play Kestrel Flats by default
+  (`scripts/ci/balance-plan.sh`, `map kestrel`), the `maps` suite plays Heron Fords and Curlew
+  Crags, the ai-maps run keeps an `authored` control on all three (`ai-maps.yml`,
+  `run_generated_ai.gd`), and `verify.sh`'s smoke plays Kestrel Flats. `run-sim-smoke.sh --map` is
+  a stable flag (CLAUDE.md).
+- **Looks, demos and tools:** Heron Fords and Curlew Crags are the only maps with the `heron` and
+  `crags` ground looks (generated maps use the default look); the Curlew Crags demos, the capture
+  tools, the dev menu and `tools/artgen/same_scene_ground.tres` load them. The showcase serves the
+  dev scene and the perf arena's showcase kind.
+- No mission, trophy or the main scene loads them (`main.tscn` starts `controls_test`).
+
+The tests that load the fixed maps fall in two groups, both kept:
+- **Properties of maps CI still plays:** `test_map_fairness.gd` (each map its own half turn),
+  `test_ai_map_fords.gd`, `test_ai_map_crags.gd`, `test_ai_map_stall.gd`,
+  `test_ai_map_placement.gd`, `test_kestrel_flats_scenarios.gd` (the twelve templates), the heron
+  and crags ground-look and kit suites, `test_ridge_band.gd`, `test_ridge_shadow.gd`,
+  `test_ci_balance_maps.gd` and the smoke `--map` suites. The generator suites
+  (`tests/sim/mapgen/test_mapgen_fairness.gd`, `test_mapgen_symmetry.gd`,
+  `tests/core/test_generated_match.gd`, the ai-maps rules) check the same kinds of property on
+  generated maps only, so none of these is covered twice.
+- **Fixtures and goldens** that need a real map: `kestrel_rig.gd` and its suites, the determinism
+  goldens (`test_relief_flat_maps.gd`, `test_mission_no_drift.gd`, `test_mirror_unmoved.gd`,
+  `test_ground_look_hash.gd`, `test_seat_symmetry.gd`, `test_ore_kinds.gd`), the menu-flow, HUD,
+  e2e, view and tool suites, and the generated-path suites that use Kestrel Flats as their template.
+
+The closest to dead is `test_map_select.gd`'s catalog case, which also loads the three fixed maps:
+it now checks the fallback path only, and stays while the fallback does.
+
+**Gates to retirement (a later row, if Michael asks):** `run-sim-smoke.sh --map`, the balance
+default and `maps` sets, the ai-maps `authored` control and the menu fallback all move to
+generated maps or are dropped; the `heron` and `crags` looks move onto generated types or retire;
+the demos and capture tools move to generated or fixture maps. Only then do the fixed-map tests
+above lose their subject.
+
+### The ROADMAP box: what is met and what is open
+- **Met:** every skirmish map generated from a map seed in three types and three sizes (SMALL
+  back since #1185), transpose-symmetric, validated before use; replays, resumes and map codes
+  store only the spec (P695); the draw calls 18 / 19 / 25 (`PerfBases`, pinned by
+  `test_perf_bases.gd`); ai-maps on generated maps 48 / 56 / 64 = 82 / 86 / 88 of 90 (#1179).
+- **Open:** "200 seeds per type and size validate with 0 kit fallbacks". The latest quality sweep
+  (`mapgen-quality.yml` run 49404085895, `MapGen.VERSION` 13) has 0 problems and 0 asymmetric maps
+  in every type and size, but ground-edge kit fallbacks of 243 / 188 / 155 (kestrel_flats 48 / 56
+  / 64), 576 / 673 / 831 (map_2) and 403 / 492 / 598 (map_3), 3,759 in all; the fallback recipe
+  ran on 1 map of map_3 56 and 5 of map_3 64. Row 155 left a residue on purpose (a1), and P696
+  made the sweep report-only. The number needs Michael's amendment before the box can be ticked.
+- **Open:** the balance sweep's seat split. The `generated` suite last ran on branches on
+  2026-12-10 (runs 48464946554 and 48526870089), before #1179; a fresh run on `main` is
+  dispatched (49496470292).
+- **Open:** generation time (150 ms typical, 400 ms worst) and the relief budgets (2,400 sprites,
+  640 page rows) on the reference phone: PerfRelief's card lines, read from Michael's phone card on
+  the showcase and perf scene.

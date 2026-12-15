@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## map, where the tie on the anti-diagonal turns another way.
 
 const Worlds: GDScript = preload("res://tests/sim/support/air_worlds.gd")
+const Carry: GDScript = preload("res://tests/sim/support/carry_rig.gd")
 const SCENARIOS: String = "res://data/scenarios/"
 ## Origins of 3x3 airfields on the 24 x 16 rig: south, north and west of the centre (the rig's own
 ## airfield at (2, 2) faces east), and (14, 3), whose centre has |dx| == |dy| with dx < 0 < dy:
@@ -89,6 +90,74 @@ func test_a_full_aircraft_on_its_pad_writes_no_repair() -> void:
 			assert_int(world.events[at]).is_not_equal(World.Event.REPAIRED)
 	var row: int = world.index_of(id)
 	assert_int(world.hp[row]).is_equal(world.type_max_hp[world.type_index[row]])
+
+
+## `Air.run` brings the lists up to date itself (as `cap_room` and `free_pad` do): an aircraft and
+## an airfield added since the last rebuild are seen by a direct call, with no Power.run before it.
+func test_air_run_rebuilds_stale_lists_before_it_reads_them() -> void:
+	var world: World = Worlds.world()
+	Worlds.step(world)  # Prepared, lists current, no aircraft yet.
+	var jet: int = Worlds.add(world, 1, "jet", 9000, 9000)
+	var id: int = world.unit_id[jet]
+	assert_int(world._lists_version).is_not_equal(world.rows_version)
+	Air.run(world)
+	assert_int(world._lists_version).is_equal(world.rows_version)
+	assert_int(world.home[world.index_of(id)]).is_equal(Worlds.FIELD)
+
+
+## A hand-built World that rebuilt its lists before it had a grid gets them rebuilt once
+## `prepare` derives the grass: the pad points cached on a 0 x 0 map took another facing.
+func test_prepare_drops_lists_cached_before_the_grid() -> void:
+	var world: World = Worlds.world()
+	var field: int = world.index_of(Worlds.FIELD)
+	var right: Vector2i = Air.pad_point(world, field, 0)
+	world.map_cols = 0
+	world.map_rows = 0
+	world.prepared = false
+	world._lists_version = -1
+	Buildings.rebuild_lists(world)
+	assert_bool(_cached(world, field)[0] == right).is_false()  # Cached for the 0 x 0 map.
+	world.prepare()
+	Buildings.rebuild_lists(world)
+	assert_int(world.map_cols).is_equal(Worlds.COLS)
+	assert_array(_cached(world, field)).is_equal([right, Air.pad_point(world, field, 1)])
+
+
+## The phase order (P893f): a squad ejected from a dying carrier in REMOVE is inserted below the
+## airfields (its old id is lower), so their rows shift by one in the same tick; Power.run rebuilds
+## the lists before Air.run reads them, so the aircraft on airfield X is served on X's pad, not on
+## the pad of Y, whose row X now holds.
+func test_a_row_inserted_below_the_airfields_in_remove_moves_their_pads_the_same_tick() -> void:
+	var world: World = Worlds.world()
+	var dummy: int = Worlds.type_of(world, "dummy")
+	world.type_carry_slots[dummy] = 2
+	world.type_carry_classes[dummy] = 1 << world.type_move_class[dummy]
+	world.type_carry_eject_percent[dummy] = 50
+	world.passenger_cap = 8
+	world.unload_reach_tiles = 2
+	WorldLoad.size_match_state(world)
+	world.had_producer[1] = 1
+	var squad: int = world.unit_id[Worlds.add(world, 1, "dummy", 9500, 12500)]
+	var kind: int = Worlds.type_of(world, "field")
+	var x_id: int = world.unit_id[world.unit_id.size() - 1] + 1
+	world.add_building(1, kind, 8, 2)
+	world.add_building(1, kind, 14, 2)
+	var y_id: int = x_id + 1
+	var carrier: int = world.unit_id[Worlds.add(world, 1, "dummy", 12500, 12500)]
+	var jet: int = world.unit_id[Worlds.add_homed(world, "jet", x_id, 0)]
+	world.ammo[world.index_of(jet)] = 0
+	Carry.aboard(world, squad, carrier)
+	Worlds.step(world)
+	var before_y: int = world.index_of(y_id)
+	world.ammo[world.index_of(jet)] = 0
+	world.ready_tick[world.index_of(jet)] = 0
+	world.hp[world.index_of(carrier)] = 0
+	Worlds.step(world)
+	assert_int(world.index_of(squad)).is_less(world.index_of(x_id))  # Ejected below X.
+	assert_int(world.index_of(x_id)).is_equal(before_y)  # X holds Y's old row.
+	var row: int = world.index_of(jet)
+	assert_int(world.ammo[row]).is_equal(1)  # Served on X's pad this very tick.
+	assert_int(world.order[row]).is_not_equal(World.Order.MOVE)
 
 
 ## The 24 x 16 air rig with airfields at every facing, on a map of `symmetry`, lists rebuilt.
