@@ -20,6 +20,7 @@ const UNITS: Array[String] = [
 	"res://data/units/light_tank.tres",
 	"res://data/units/rifle_squad.tres",
 	"res://data/units/renew_aa.tres",
+	"res://data/units/rocket_squad.tres",
 ]
 const SHOOTER: Vector2i = Vector2i(10500, 8500)
 const TARGET: Vector2i = Vector2i(12500, 8500)
@@ -307,6 +308,43 @@ func test_the_marks_frame_path_makes_no_array_and_no_node() -> void:
 		for token: String in Frames.ALLOCATING + [".new("]:
 			var note: String = "%s makes an array or a node with %s" % [spot[1], token]
 			assert_bool(code.contains(token)).override_failure_message(note).is_false()
+
+
+func test_a_flyer_killed_by_a_ground_and_air_weapon_leaves_no_scorch() -> void:
+	# The kill takes the flyer's row out of the tick's snapshot: its DIED record has its type.
+	var snap: MatchSnapshot = _runner.snapshot
+	var rocket: int = _weapon(&"rocket")
+	assert_int(snap.weapon_targets[rocket] & World.Layer.GROUND).is_not_equal(0)
+	assert_int(snap.weapon_targets[rocket] & World.Layer.AIR).is_not_equal(0)
+	var bomber: int = snap.type_ids.find(&"fossil_bomber")
+	var tank: int = snap.type_ids.find(&"light_tank")
+	assert_bool(WorldSort.is_flyer(snap, bomber)).is_true()
+	var died: Array = [World.Event.DIED, 77, TARGET.x, TARGET.y, bomber, 2, 0, 0]
+	_deliver(Rig.impact(TARGET, rocket, 5, 77) + PackedInt32Array(died))
+	_at(0)
+	assert_int(_decals.scorches().count() + _decals.scorches().waiting()).is_equal(0)
+	_later()
+	died[4] = tank  # A tank the rocket killed: its scorch stays.
+	_deliver(Rig.impact(TARGET, rocket, 6, 77) + PackedInt32Array(died))
+	_at(0)
+	assert_int(_decals.scorches().count()).is_equal(1)
+
+
+func test_a_freed_lifted_ring_is_made_again_and_clear_skips_it() -> void:
+	var world: Node2D = auto_free(Node2D.new())
+	add_child(world)
+	_decals.add_scorch(Vector2(10.0, 10.0), 0, _layer.life, 24, world)
+	_decals.add_bomb_crater(Vector2(10.0, 10.0), 3, 0, _layer.life, 24, world)
+	_decals.lifted_scorches().free()
+	_decals.lifted_bomb_craters().free()
+	_decals.clear()  # Freed rings: nothing to clear, no error.
+	_decals.follow_marks(0)
+	_decals.add_scorch(Vector2(10.0, 10.0), 0, _layer.life, 24, world)
+	_decals.add_bomb_crater(Vector2(10.0, 10.0), 3, 0, _layer.life, 24, world)
+	_decals.follow_marks(0)
+	assert_object(_decals.lifted_scorches().get_parent()).is_same(world)
+	assert_int(_decals.lifted_scorches().count()).is_equal(1)
+	assert_int(_decals.lifted_bomb_craters().count()).is_equal(1)
 
 
 # --- Helpers ---

@@ -1,11 +1,12 @@
 extends GdUnitTestSuite
 ## The result screen after a mission (plan row P712, ADR 0056 section 14) on the real battle scene
 ## with the P701 rig's mission (five objectives, `hold` hidden) and a fake MenuFlow that names the
-## mission: the objectives replace the units table, the stars show after a win (lit, "2/3", NEW on
-## the one earned first now), the rescued count shows and the delivered one does not at 0; NEXT
-## MISSION shows only while the flow names a next mission and starts it once; RETRY restarts and
-## MISSIONS leaves to the Missions screen. A loss shows no stars and no NEXT MISSION; a skirmish
-## keeps its table and its words. At the six sizes every button is at least 48 dp and on screen.
+## mission: the objectives replace the units table, the stars show after a win ("STARS 2/3 +1
+## NEW" and one line per star with its state word, P670), the rescued count shows and the
+## delivered one does not at 0; NEXT MISSION shows only while the flow names a next mission and
+## starts it once; RETRY restarts and MISSIONS leaves to the Missions screen. A loss shows no
+## stars and no NEXT MISSION; a skirmish keeps its table and its words. At the six sizes every
+## button is at least 48 dp and on screen.
 
 const MatchRig: GDScript = preload("res://tests/ui/support/match_rig.gd")
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -80,9 +81,10 @@ func test_a_win_shows_the_objectives_the_stars_and_next_mission() -> void:
 	assert_array([mission.star_lit(0), mission.star_lit(1), mission.star_lit(2)]).is_equal(
 		[true, true, false]
 	)
-	assert_array([mission.star_new(0), mission.star_new(1), mission.star_new(2)]).is_equal(
-		[false, true, false]
-	)
+	assert_str(mission.star_line(MissionResult.Star.WIN)).is_equal("DONE · Win")
+	assert_str(mission.star_line(MissionResult.Star.BONUS)).is_equal("DONE · All bonus goals")
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal("MISSED · Par 3:00 · you 3:21")
+	assert_str(mission.new_stars_text()).is_equal("+1 NEW")
 	assert_str(mission.star_count_text()).is_equal("2/3")
 	assert_bool((mission.find_child("Rescued", true, false) as Label).visible).is_true()
 	assert_str((mission.find_child("Rescued", true, false) as Label).text).is_equal("Rescued 2")
@@ -112,7 +114,7 @@ func test_a_replay_with_no_new_star_shows_the_stars_and_no_xp() -> void:
 	var mission: MissionResult = screen.find_child("MissionResult", true, false)
 	assert_bool((mission.find_child("Stars", true, false) as Control).visible).is_true()
 	assert_str(mission.star_count_text()).is_equal("2/3")
-	assert_array([mission.star_new(0), mission.star_new(1)]).is_equal([false, false])
+	assert_str(mission.new_stars_text()).is_equal("")
 	assert_bool((screen.find_child("XpBox", true, false) as Control).visible).is_false()
 
 
@@ -130,6 +132,59 @@ func test_retry_and_missions_and_no_next_after_the_last_mission() -> void:
 	_button(screen, "BackButton").pressed.emit()
 	assert_str(_flow.last_screen).is_equal(String(MenuRoutes.MISSIONS))
 	_flow.release.emit()
+
+
+## Within the par the third line is DONE with the player's time; a try with the rewarded credits
+## cannot earn it and says so in place of the time (P670): Michael's lines, never colour alone.
+func test_the_par_line_reads_the_time_or_the_assisted_retry() -> void:
+	await _open(true)
+	_flow.summary.ticks = 2700
+	_flow.award.stars = 3
+	_flow.award.new_stars = 2
+	MatchRig.end(_main, [2])
+	var mission: MissionResult = _screen().find_child("MissionResult", true, false)
+	assert_bool(mission.star_lit(MissionResult.Star.PAR)).is_true()
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal("DONE · Par 3:00 · you 3:00")
+	assert_str(mission.star_count_text()).is_equal("3/3")
+	assert_str(mission.new_stars_text()).is_equal("+2 NEW")
+	_flow.summary.assisted = true
+	_flow.award.stars = 2
+	_screen()._show_xp()
+	assert_bool(mission.star_lit(MissionResult.Star.PAR)).is_false()
+	var credits: int = AdsSettingsDef.load_default().reward_retry_credits
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal(
+		"MISSED · Par 3:00 · +%d retry" % credits
+	)
+
+
+## A mission with no par has no par line; the other two stay.
+func test_no_par_no_par_line() -> void:
+	await _open(true)
+	_flow.mission.par_ticks = 0
+	MatchRig.end(_main, [2])
+	var mission: MissionResult = _screen().find_child("MissionResult", true, false)
+	assert_str(mission.star_line(MissionResult.Star.PAR)).is_equal("")
+	assert_str(mission.star_line(MissionResult.Star.WIN)).is_equal("DONE · Win")
+
+
+## Every line (objective or star) runs right of its glyph: the line starts past the glyph's edge
+## and clips to its own rect, so a running line never slides under the glyph (P670).
+func test_a_running_line_stays_right_of_its_glyph() -> void:
+	_long_words()
+	await _open(true)
+	MatchRig.end(_main, [2])
+	await await_idle_frame()
+	var mission: MissionResult = _screen().find_child("MissionResult", true, false)
+	var rows: Array[Node] = mission.find_child("Objectives", true, false).get_children()
+	rows.append_array(mission.find_children("Star?", "HBoxContainer", true, false))
+	assert_int(rows.size()).is_equal(7)
+	for row: Node in rows:
+		var glyph: Control = row.get_child(0) as Control
+		var line: TickerLabel = row.get_child(1) as TickerLabel
+		assert_bool(line.clip_contents).is_true()
+		assert_float(line.get_global_rect().position.x).is_greater_equal(
+			glyph.get_global_rect().end.x
+		)
 
 
 ## A loss: DEFEAT, the objectives, no stars and no NEXT MISSION (a loss pays nothing: no award).
@@ -260,6 +315,11 @@ func _open(win: bool) -> void:
 	_flow.next.id = &"c1m2"
 	_flow.summary = MatchSummary.new()
 	_flow.summary.captives_rescued = 2
+	_flow.summary.bonus_done = win
+	_flow.summary.ticks = 3001  # 200.07 s: "3:21", over the par of 3:00.
+	_flow.mission = MissionDef.new()
+	_flow.mission.id = &"c1m1"
+	_flow.mission.par_ticks = 2700
 	if win:
 		_flow.award = XpAward.new()
 		_flow.award.base_xp = 150

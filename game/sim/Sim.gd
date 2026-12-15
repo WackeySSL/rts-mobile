@@ -320,8 +320,15 @@ static func _apply_stance(world: World, command: Command) -> bool:
 ## Whether the command's player has not been defeated (`defeated_tick` 0). False for a player past
 ## the arrays, which a hand-built world may have raised `player_count` to after prepare().
 static func _playing(world: World, command: Command) -> bool:
+	return playing(world, command.player_id)
+
+
+## Whether `player` still plays: its entry of `defeated_tick` is 0. The gate `_playing` of the
+## Commands a defeated player may no longer send (PLACE, QUEUE, SUPERWEAPON and the like), and
+## `PlayerView.playing`, which the AI reads (P848b).
+static func playing(world: World, player: int) -> bool:
 	var defeated: PackedInt32Array = world.defeated_tick
-	return command.player_id < defeated.size() and defeated[command.player_id] == 0
+	return player < defeated.size() and defeated[player] == 0
 
 
 ## Rows of the command's units, ascending and without duplicates; none when it holds more than

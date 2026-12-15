@@ -720,6 +720,9 @@ static func prepare_world(world: World) -> void:
 		reset_projectile_slots(world)
 	if world.map_cols == 0:
 		derive_open_grass(world)
+		# A hand-built World may have rebuilt its lists before it had a grid: the pad points cached
+		# then took their facing from a 0 x 0 map (P893f).
+		world._lists_version = -1
 	size_match_state(world)
 	world.fog.configure(world.map_cols, world.map_rows, world.player_count, world.height)
 	stamp_fog(world)

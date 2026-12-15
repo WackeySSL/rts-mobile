@@ -290,6 +290,10 @@ var warned_tick: PackedInt32Array = PackedInt32Array()
 ## blackout never sets it, so a rupture may follow a blackout in the same think; only a sweep (ADR
 ## 0036 section 11) may follow a rupture.
 var own_strike_tick: int = 0
+## Whether the viewing player still plays (`Sim.playing`: not defeated). The sim drops a defeated
+## player's SUPERWEAPON, PLACE, QUEUE and the like, so the AI sends none (P848b). Public: the match
+## shows who is out.
+var playing: bool = false
 ## Every player's map sweep, one entry per player (index 0 is neutral), a `Reveal.State`: 0 no
 ## sweep, 1 on, 2 paused (a blackout on the space centre, or its owner on low power; ADR 0036
 ## section 11). Public knowledge for every player, because the enemy sees the warning and the
@@ -373,6 +377,7 @@ static func of(world: World, player: int) -> PlayerView:
 	view._take_mines(world)
 	view._take_warned(world)
 	view.reveal_state = world.reveal.duplicate()
+	view.playing = Sim.playing(world, player)
 	view.upgrades = world.upgrades[player] if player < world.upgrades.size() else 0
 	view._take_mission(world)
 	view._take_rows(world)

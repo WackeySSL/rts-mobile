@@ -22,6 +22,15 @@ const RETIRED: Array[String] = [
 	"res://scripts/gen-intro.sh",
 ]
 
+## The only files that may name the brand folder, both offline tools that no export preset packs:
+## the splash generator renders the wordmark into the boot splash PNG (SP2a), and the video card
+## scene (plan row V3) draws it unmodified, scaled only, into the store videos' frames
+## (`tools/capture/` is excluded from every preset).
+const BRAND_READERS: Array[String] = [
+	"res://tools/artgen/splash_keyart.gd",
+	"res://tools/capture/cards/CardLayer.gd",
+]
+
 
 func test_the_brand_svgs_are_the_main_leads_files_unmodified() -> void:
 	for file_name: String in BRAND_SHA256:
@@ -32,8 +41,8 @@ func test_the_brand_svgs_are_the_main_leads_files_unmodified() -> void:
 
 
 func test_the_brand_textures_are_never_loaded_at_runtime() -> void:
-	# They import at 2048 px: only the baked splash PNG may be referenced by the game. The splash
-	# generator reads them offline; nothing else in the project, its settings, its tools or its
+	# They import at 2048 px: only the baked splash PNG may be referenced by the game. The tools of
+	# BRAND_READERS read them offline; nothing else in the project, its settings, its tools or its
 	# addons may name them.
 	var offenders: Array[String] = []
 	var scanned: int = 0
@@ -42,8 +51,8 @@ func test_the_brand_textures_are_never_loaded_at_runtime() -> void:
 		for extension: String in [".gd", ".tscn", ".tres", ".cfg", ".gdextension", ".json"]:
 			files.append_array(FileScan.list_files("res://" + dir, extension))
 	for path: String in files:
-		if path == "res://tools/artgen/splash_keyart.gd":
-			continue  # The splash generator renders the wordmark into a PNG; the game never does.
+		if BRAND_READERS.has(path):
+			continue
 		scanned += 1
 		var text: String = FileAccess.get_file_as_string(path)
 		if path == "res://export_presets.cfg":

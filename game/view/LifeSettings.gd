@@ -102,6 +102,12 @@ extends Resource
 @export var emit_ms: Dictionary[StringName, int] = {&"smoke": 700, &"steam": 600, &"flare": 500}
 @export
 var emit_life_ms: Dictionary[StringName, int] = {&"smoke": 1800, &"steam": 1200, &"flare": 700}
+## While a refinery pumps (a tanker docked at its bay, `DockView.bay_busy`; plan P804): the time
+## between its emitters' puffs per kind (held to the same 500 ms floor; a kind not named keeps its
+## `emit_ms`) and the size of each such puff, times its frame (the Oil Works' flare burns bigger,
+## the Salt Hall's pans steam more). `reduced` has no ambient puffs, so no pumping ones either.
+@export var pump_emit_ms: Dictionary[StringName, int] = {&"steam": 500, &"flare": 500}
+@export var pump_scale: Dictionary[StringName, float] = {&"steam": 1.5, &"flare": 1.4}
 @export var emit_rise_px: float = 24.0
 @export var emit_drift_px: float = 6.0
 @export var emitter_slots: int = 80
