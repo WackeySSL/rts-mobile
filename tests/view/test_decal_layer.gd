@@ -20,8 +20,8 @@ func test_the_layer_is_at_z_1_absolute_with_the_shadows_before_the_craters() -> 
 	assert_bool(_layer.z_as_relative).is_false()
 	(
 		assert_array(_layer.get_children().map(func(n: Node) -> StringName: return n.name))
-		. is_equal([&"Shadows", &"Craters"])
-	)
+		. is_equal([&"Shadows", &"Craters", &"Scorches", &"BombCraters"])
+	)  # P753's two rings after.
 	assert_bool(_layer.is_processing()).is_false()  # No work in a frame.
 	assert_int(WorldSort.Z_SHADOW).is_greater(DecalLayer.Z_DECALS)  # Under the unit shadows.
 	assert_int(WorldSort.Z_RING).is_greater(DecalLayer.Z_DECALS)
