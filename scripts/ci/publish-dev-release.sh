@@ -4,8 +4,8 @@
 # android-dev-release as above, and android-perf-release with the profile perf, which replaces the rolling
 # pre-release android-perf-release with the release-template perf APK of the android-perf-apk job (P51r,
 # Michael's answer 3 in the Phase 2 plan), by the same rules.
-# It deletes and recreates the release, so the caller must serialize runs: ci.yml does with a concurrency
-# group. Running it again after a failure is safe, it starts from scratch.
+# It moves the tag and updates the release in place (it never deletes either, row 221), so the caller
+# must serialize runs: ci.yml does with a concurrency group. Running it again after a failure is safe.
 # Usage: bash scripts/ci/publish-dev-release.sh DIR [dev|perf]
 #   DIR  the downloaded CI artifact: rts-mobile-debug.apk (perf: rts-mobile-perf-release.apk) and
 #        THIRD_PARTY_LICENSES.txt
@@ -16,8 +16,9 @@
 #   GITHUB_STEP_SUMMARY.
 # If the live release is already on a newer commit than GITHUB_SHA (an old run re-run after a newer
 # one published), it keeps that release and exits 0, so the stable URL never goes back in time.
-# After creating the release it checks: published pre-release, both assets present with the local
-# APK size, the tag on GITHUB_SHA, and the stable download URL serving a file with the local SHA-256.
+# After publishing it checks: published pre-release, both assets present with the local APK size, the
+# tag on GITHUB_SHA, and the stable download URL serving a file with the local SHA-256; 20 s later
+# it checks the release again (still published, same release).
 # Exit: 0 ok or kept a newer release; 1 failed (a file, a gh call or a check); 2 bad usage or env.
 set -euo pipefail
 
@@ -89,40 +90,75 @@ $intro
 - Download: $download_url
 EOF
 
-# Start from scratch: the old release and its tag, or a tag left behind by a failed run.
+# Never delete the release or its tag (row 221): GitHub drafts the releases of a deleted tag in the
+# background, and when that lands after a new release took the same tag name, the new release turns
+# into an "untagged" draft and the stable URL serves 404. So the tag is moved and the release is
+# updated in place; only a missing release is created.
 release_api="repos/$GITHUB_REPOSITORY/releases/tags/$TAG"
-if gh api "$release_api" >/dev/null 2>&1; then
+# gh api prints the error body on stdout when a call fails, so a failed call must clear the value.
+rel_id="$(gh api "$release_api" --jq .id 2>/dev/null)" || rel_id=""
+if [ -n "$rel_id" ]; then
   # Concurrency orders runs that overlap, not an old run that is re-run later. Keep a newer release.
-  live="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null || true)"
+  live="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null)" || live=""
   if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ]; then
-    rel="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$live" --jq .status 2>/dev/null || true)"
+    rel="$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$live" --jq .status 2>/dev/null)" || rel=""
     if [ "$rel" = ahead ]; then
       echo "- Pre-release \`$TAG\` is on newer commit \`$live\`; kept it, nothing published for \`$GITHUB_SHA\`." >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
       echo "publish-dev-release: $TAG is on newer commit $live, keeping it (this run is $GITHUB_SHA)"
       exit 0
     fi
   fi
-  gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
 fi
 if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
-  gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG"
+  gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+else
+  gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
 fi
-gh release create "$TAG" "$apk" "$notice" \
-  --repo "$GITHUB_REPOSITORY" \
-  --target "$GITHUB_SHA" \
-  --title "$TITLE" \
-  --notes-file "$work/notes.md" \
-  --prerelease
+if [ -z "$rel_id" ]; then
+  gh release create "$TAG" "$apk" "$notice" \
+    --repo "$GITHUB_REPOSITORY" \
+    --verify-tag \
+    --title "$TITLE" \
+    --notes-file "$work/notes.md" \
+    --prerelease
+else
+  # Upload under run-unique names first, then swap names, so the stable URL is gone only between
+  # one asset's delete and its rename, never for a whole upload.
+  mkdir "$work/up"
+  for f in "$apk" "$notice"; do cp "$f" "$work/up/new-$GITHUB_RUN_ID-$(basename "$f")"; done
+  gh release upload "$TAG" "$work/up"/* --repo "$GITHUB_REPOSITORY" --clobber
+  assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"')"
+  for name in "$APK_NAME" "$NOTICE_NAME"; do
+    new_id="$(awk -v n="new-$GITHUB_RUN_ID-$name" '$2 == n {print $1}' <<<"$assets")"
+    [ -n "$new_id" ] || die 1 "the upload of $name is missing from release $rel_id"
+    for old_id in $(awk -v n="$name" '$2 == n {print $1}' <<<"$assets"); do
+      gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old_id"
+    done
+    gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$new_id" -f name="$name" >/dev/null
+  done
+  # Uploads that a failed earlier run left behind.
+  for old_id in $(awk -v r="new-$GITHUB_RUN_ID-" '$2 ~ /^new-[0-9]+-/ && index($2, r) != 1 {print $1}' <<<"$assets"); do
+    gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old_id"
+  done
+  gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$work/notes.md" \
+    --prerelease --draft=false >/dev/null
+fi
 
-info="$(gh api "$release_api" --jq '{prerelease, draft, assets: [.assets[] | {name, size, state}]}')" ||
-  die 1 "release $TAG not found after creating it"
-jq -e --arg apk "$APK_NAME" --argjson size "$size" --arg notice "$NOTICE_NAME" '
-  .prerelease and (.draft | not)
-  and ([.assets[] | select(.name == $apk and .size == $size and .state == "uploaded")] | length == 1)
-  and ([.assets[] | select(.name == $notice and .state == "uploaded")] | length == 1)' <<<"$info" >/dev/null ||
-  die 1 "the release is not a published pre-release with both assets uploaded: $info"
-tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
-[ "$tag_sha" = "$GITHUB_SHA" ] || die 1 "tag $TAG is on $tag_sha, not on $GITHUB_SHA"
+# check_release: published pre-release, both assets uploaded with the local size, tag on GITHUB_SHA.
+check_release() {
+  local info tag_sha
+  info="$(gh api "$release_api" --jq '{id, prerelease, draft, assets: [.assets[] | {name, size, state}]}')" ||
+    die 1 "release $TAG not found (a draft or gone) $1"
+  jq -e --arg apk "$APK_NAME" --argjson size "$size" --arg notice "$NOTICE_NAME" '
+    .prerelease and (.draft | not)
+    and ([.assets[] | select(.name == $apk and .size == $size and .state == "uploaded")] | length == 1)
+    and ([.assets[] | select(.name == $notice and .state == "uploaded")] | length == 1)' <<<"$info" >/dev/null ||
+    die 1 "the release is not a published pre-release with both assets uploaded $1: $info"
+  tag_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+  [ "$tag_sha" = "$GITHUB_SHA" ] || die 1 "tag $TAG is on $tag_sha, not on $GITHUB_SHA $1"
+  jq -r .id <<<"$info"
+}
+rel_id="$(check_release "after publishing")"
 
 # The contract is the stable URL: download it the way the phone does and compare. Assets can lag
 # behind the API for a moment, so try a few times.
@@ -135,6 +171,12 @@ for attempt in 1 2 3 4; do
   if [ "$attempt" -lt 4 ]; then sleep 5; fi
 done
 [ "$served" = "$sha256" ] || die 1 "$download_url serves '${served:-nothing}', expected $sha256"
+
+# A release that GitHub drafts in the background passed every check above (row 221): look again
+# after a pause, and fail loudly instead of leaving a 404 behind a green job.
+sleep 20
+again="$(check_release "20 s after publishing")"
+[ "$again" = "$rel_id" ] || die 1 "release $TAG is $again now, not $rel_id that was published"
 
 echo "- Pre-release [\`$TAG\`]($repo_url/releases/tag/$TAG): $download_url ($size bytes, SHA-256 \`$sha256\`)" >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo "publish-dev-release: OK $download_url"
