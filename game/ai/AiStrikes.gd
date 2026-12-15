@@ -45,6 +45,12 @@ extends RefCounted
 ## the own sweep is off and the player is not on low power: the sim's checks. A pending own rupture
 ## does not hold it back (the sim never blocks a sweep for one). One pass over the own building
 ## list a think, and none at all while `uses_sweep` is 0.
+##
+## Both branches (P848b): a player the sim counts as out (`PlayerView.playing`, the sim's own
+## `Sim.playing` rule: in a match of 3 or more a defeated seat may keep a standing strike building
+## or space centre) sends no SUPERWEAPON, since the sim drops it. And neither sends a second one
+## before the first has landed (`lag_ticks` after its think): until then nothing in the view tells
+## a sent shot or sweep from none.
 
 ## `type_strike_kind` values (`Strike.Kind`; a test pins them equal).
 const RUPTURE: int = 1
@@ -80,6 +86,9 @@ var _sweeps: bool = false
 ## The tick of the last sweep Command (-1: none yet). A sweep does not restart the charge, so until
 ## the Command lands (`lag_ticks` later) nothing in the view tells it apart from no sweep at all.
 var _sweep_sent: int = -1
+## The tick of the last strike Command (-1: none yet): a shot changes the view (`own_strike_tick`,
+## the charge) only once it lands, `lag_ticks` later.
+var _strike_sent: int = -1
 var _strike_id: StringName = &""
 var _min_value: int = 0
 var _tests_max: int = 0
@@ -116,6 +125,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command]) -> void:
 	passes = 0
 	tests = 0
+	if not view.playing:
+		return  # Out of the match: the sim drops a SUPERWEAPON of a defeated player.
 	var sent: int = out.size()
 	_run_strike(view, memory, out)
 	if _sweeps and out.size() == sent:  # One SUPERWEAPON a think: the strike goes first.
@@ -126,6 +137,8 @@ func run(view: PlayerView, memory: AiMemory, _rng: DetRandom, out: Array[Command
 func _run_strike(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	if not _uses or view.own_strike_tick != 0 or not memory.can_send():
 		return
+	if _strike_sent >= 0 and view.tick <= _strike_sent + view.lag_ticks:
+		return  # The last shot is still on its way: the sim would drop a second.
 	if _type == -2:
 		_type = view.type_index_of(_strike_id)
 	if _type < 0 or _type >= view.type_strike_kind.size():
@@ -146,6 +159,7 @@ func _run_strike(view: PlayerView, memory: AiMemory, out: Array[Command]) -> voi
 		return
 	out.append(Command.superweapon(view.player, building, at.x, at.y))
 	memory.spent()
+	_strike_sent = view.tick
 	strikes += 1
 	if kind == BLACKOUT:
 		memory.strike_wave = memory.wave_count

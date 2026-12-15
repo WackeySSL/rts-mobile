@@ -91,6 +91,17 @@ func test_a_second_think_before_the_first_sweep_lands_sends_none() -> void:
 	assert_int(_shots().size()).is_equal(1)
 
 
+## A seat out of a match of 3 or more may keep its space centre: it sends no sweep (P848b).
+func test_a_defeated_player_fires_no_sweep() -> void:
+	_world.defeated_tick[1] = READY
+	_fire(READY)
+	assert_array(_out).is_empty()
+	assert_int(_striker.sweeps).is_equal(0)
+	_world.defeated_tick[1] = 0
+	_fire(READY)
+	assert_int(_shots().size()).is_equal(1)
+
+
 func test_it_does_not_fire_before_the_building_is_complete() -> void:
 	_world.build_left[_row_in_world(_space)] = 10
 	_fire(READY)
