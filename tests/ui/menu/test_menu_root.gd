@@ -53,11 +53,12 @@ func _check_defaults() -> void:
 	assert_int(_stack.depth()).is_equal(1)
 	var main: MainMenu = _stack.current() as MainMenu
 	var enabled: Array[String] = []
-	# Continue is enabled, shown only with a file (P515); PLAY and MORE are the levels (NS10).
+	# Continue is enabled, shown only with a file (P515); PLAY and MORE are the levels (NS10);
+	# SETTINGS sits on the main menu since P897.
 	for button: MenuRowButton in main._rows.get_children():
 		if not button.disabled:
 			enabled.append(button.text)
-	assert_array(enabled).is_equal(["CONTINUE", "PLAY", "MORE"])
+	assert_array(enabled).is_equal(["CONTINUE", "PLAY", "MORE", "SETTINGS"])
 	main._more.pressed.emit()  # HOW TO PLAY is a row of the MORE level.
 	await await_idle_frame()
 	var more: MoreLevel = _stack.current() as MoreLevel
