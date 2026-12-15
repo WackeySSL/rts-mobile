@@ -25,10 +25,12 @@ extends RefCounted
 ## strike keys of SmokeCount.STRIKE_KEYS (P571, ADR 0047 section 12; added keys too) and the
 ## controller's counters `waves`, `retreats`, `scouts`, `strikes`, `commands`, `think_work_max` and
 ## the three Dusk radar counts (P577c: `dusk_fires_radar_known`, `dusk_fires_radar_coverable`,
-## `dusk_fires_radar_chosen`; added keys).
+## `dusk_fires_radar_chosen`; added keys), and `closeout`, the close-out facts of
+## `smoke_closeout.gd` (report only, an added key; empty for a controller that is not OpponentAi).
 
 const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const SmokeCount: GDScript = preload("res://tests/smoke/smoke_count.gd")
+const SmokeCloseout: GDScript = preload("res://tests/smoke/smoke_closeout.gd")
 
 const FLATS: String = "res://data/scenarios/skirmish_kestrel_flats.tres"
 const FLATS_MIRRORED: String = "res://data/scenarios/skirmish_kestrel_flats_mirrored.tres"
@@ -676,4 +678,5 @@ static func _player(
 		"dusk_fires_radar_chosen": controller.dusk_fires_radar_chosen,
 	}
 	data.merge(counter.player_counts(world, player))
+	data["closeout"] = SmokeCloseout.facts(world, controller, player)  # Report only (close-out row).
 	return data

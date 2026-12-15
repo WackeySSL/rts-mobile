@@ -61,6 +61,7 @@ const PLAYER_KEYS: Array[String] = [
 	"blackout_building_ticks",
 	"buildings",
 	"built",
+	"closeout",
 	"commands",
 	"credits",
 	"defeated_tick",
