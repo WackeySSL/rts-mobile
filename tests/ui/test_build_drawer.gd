@@ -260,6 +260,50 @@ func test_sideways_the_card_list_ends_on_a_whole_row_on_every_tab() -> void:
 					)
 
 
+## Row 220: the card list hides its own scroll bar, so a thin pill at its right edge shows that more
+## cards lie below, only while a card is out of view (Structures, the suite's seven, on the 360 x
+## 640 and 640 x 360 dp phones), never while every card shows (Infantry, two): at the six sizes and
+## those phones, upright and sideways.
+## It stands in the list's right margin, inside the panel, over no card, and takes no touch.
+func test_the_scroll_hint_shows_only_while_cards_are_out_of_view() -> void:
+	var shown: int = 0
+	var screens: Array[Array] = []
+	for size: Vector2i in ScreenSizes.ALL:
+		screens.append([size, null])
+	var small: Dictionary[StringName, UiMetrics] = UiProfiles.smallest_phone()
+	for profile_name: StringName in [&"smallest", &"smallest_portrait"]:
+		screens.append([small[profile_name].window_size, small[profile_name]])
+	for screen: Array in screens:
+		await _open(screen[0], screen[1], true, true)
+		var why: String = "%s %s" % [screen[0], "dp" if screen[1] != null else "engine"]
+		var hint: ScrollHint = _hud("ScrollHint") as ScrollHint
+		assert_int(hint.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+		for index: int in [World.Tab.STRUCTURES, World.Tab.INFANTRY]:
+			_sidebar.select_tab(index)
+			await _settle()
+			var foot: float = _rect("Items").end.y - hint.slack_px
+			var hidden: bool = false
+			for tile: ItemTile in _sidebar._tiles:
+				if tile.visible and tile.get_global_rect().end.y > foot + 0.5:
+					hidden = true
+			var label: String = "%s tab %d" % [why, index]
+			assert_bool(hint.visible).override_failure_message(label).is_equal(hidden)
+			if index == World.Tab.INFANTRY:
+				assert_bool(hint.visible).override_failure_message(label).is_false()
+			if not hint.visible:
+				continue
+			shown += 1
+			var pill: Rect2 = hint.get_global_rect()
+			assert_float(pill.position.x).override_failure_message(label).is_greater_equal(
+				_rect("Items").end.x - TOLERANCE_PX
+			)
+			assert_bool(_rect("Backdrop").grow(TOLERANCE_PX).encloses(pill)).is_true()
+			for tile: ItemTile in _sidebar._tiles:
+				if tile.visible:
+					assert_bool(tile.get_global_rect().intersects(pill)).is_false()
+	assert_int(shown).is_greater_equal(2)  # Both small phones hold fewer than the seven structures.
+
+
 func test_upright_the_card_list_reaches_the_screens_edge_and_the_last_row_scrolls_clear() -> void:
 	var seen: int = 0
 	var scrolling: int = 0

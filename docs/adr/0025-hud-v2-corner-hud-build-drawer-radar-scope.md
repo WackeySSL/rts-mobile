@@ -671,6 +671,14 @@ the panel's foot with its name out of sight (on a 640 x 360 dp phone the list he
 96 dp cards; the cards are 120 dp high, two whole rows; on the 6-inch phone they grow about 1 dp).
 More rows still scroll. Upright nothing changes (`BuildSidebar._side_card_high`).
 
+Note (Michael, 2026-12-15, row 220). The card list hides its scroll bar, and since the whole-row
+notes above it ends on a whole row, so nothing showed that more cards lie below. A thin pill (3 dp,
+the tabs' resting grey) now stands in the list's right margin, upright and sideways, only while a
+card is out of view: its length is the share on view, its place the scroll's position. It is dim at
+rest, brighter for a second after a scroll, then fades back; with reduced effects it keeps one
+alpha. It covers no card and takes no touch (`ScrollHint`). The upright foot room under the gesture
+bar does not count as more.
+
 ### 6. What this does to ADR 0024's parts
 | Part (ADR 0024) | Here | Why |
 | --- | --- | --- |

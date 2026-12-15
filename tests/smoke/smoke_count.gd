@@ -38,6 +38,10 @@ extends RefCounted
 ##   `low_air` (`World.Layer`), from `type_layer_bit`; its sum is the sum of `kills` (ADR 0036
 ##   section 3, P254). Absent means 0.
 ## - `reveals`: the accepted sweeps, the STRIKE records of kind REVEAL, per player (P254).
+## - `refinery_ticks` (row 210 follow-up, report only): per refinery the player placed after tick 0
+##   (a building type with a dock), in order, `placed` (the tick after the step its row SPAWNED)
+##   and `done` (the tick after the step its site finished, `build_left` 0; -1 while still a site,
+##   -2 when it died, was cancelled or was sold first), so a refinery's delay is a number.
 ## - `research` (read at the end, in player_counts): the upgrades the player owns, `{upgrade id: 1}`
 ##   from the bits of `world.upgrades` (the sim has no research event, and a bit is never cleared).
 ## - The strike keys (ADR 0047 section 12, P571; added keys, schema 2 unchanged), `STRIKE_KEYS`, per
@@ -111,6 +115,9 @@ var structures: Array[Dictionary] = []
 var kills_by_layer: Array[Dictionary] = []
 var mine_kills: Array[Dictionary] = []
 var healed: Array[Dictionary] = []
+## Index p holds player p's `refinery_ticks`: `placed` and `done`, one entry per refinery.
+var refinery_placed: Array[PackedInt32Array] = []
+var refinery_done: Array[PackedInt32Array] = []
 ## Index p holds the sweeps player p started.
 var reveals: Array[int] = []
 ## Index p holds player p's strike keys: `STRIKE_KEYS` entry -> count.
@@ -133,6 +140,10 @@ var flow_full_near: int = 0
 var flow_full_pocket: int = 0
 var first_drop_tick: int = -1
 
+## The refinery sites not finished yet: row ids, owners and indexes into `refinery_placed`/`_done`.
+var _site_id: PackedInt32Array = PackedInt32Array()
+var _site_player: PackedInt32Array = PackedInt32Array()
+var _site_entry: PackedInt32Array = PackedInt32Array()
 ## Row id -> packed (player, type) of every row seen alive.
 var _meta: Dictionary[int, int] = {}
 ## Target id -> packed (player, type) of its last shooter, and the tick of that shot.
@@ -188,6 +199,8 @@ func _init(players: int = 0) -> void:
 		kills_by_layer.append({})
 		mine_kills.append({})
 		healed.append({})
+		refinery_placed.append(PackedInt32Array())
+		refinery_done.append(PackedInt32Array())
 		reveals.append(0)
 		var keys: Dictionary = {}
 		for key: String in STRIKE_KEYS:
@@ -273,6 +286,7 @@ func after_step(world: World) -> void:
 				_repaired(world, events, at)
 			World.Event.DIED:
 				_died(world, events, at)
+	_finish_sites(world)
 	_read_strikes(world)
 	_drop_landed_strikes(tick)
 	if first_drop_tick < 0 and world.dropped_commands > 0:
@@ -280,6 +294,20 @@ func after_step(world: World) -> void:
 	if _flow_full(world.flow):
 		flow_full_ticks += 1
 		_count_full_keys(world)
+
+
+## Marks the refinery sites that finished in this step (`build_left` 0) as done now, and the ones
+## that died, were cancelled or sold as -2. A row SPAWNED complete is done at once.
+func _finish_sites(world: World) -> void:
+	for at: int in range(_site_id.size() - 1, -1, -1):
+		var row: int = world.index_of(_site_id[at])
+		var left: int = world.build_left[row] if row >= 0 else -1
+		if left > 0:
+			continue
+		refinery_done[_site_player[at]][_site_entry[at]] = world.tick if left == 0 else -2
+		_site_id.remove_at(at)
+		_site_player.remove_at(at)
+		_site_entry.remove_at(at)
 
 
 ## The counts of `player` as the report holds them: the five maps and `spent` (produced times the
@@ -302,6 +330,8 @@ func player_counts(world: World, player: int) -> Dictionary:
 			"kills_by_layer": kills_by_layer[player],
 			"mine_kills": mine_kills[player],
 			"healed": healed[player],
+			"refinery_ticks":
+			{"placed": Array(refinery_placed[player]), "done": Array(refinery_done[player])},
 			"reveals": reveals[player],
 			"research": _research(world, player),
 		}
@@ -329,6 +359,12 @@ func _spawned(world: World, events: PackedInt32Array, at: int) -> void:
 	var type_id: String = world.type_ids[type]
 	if world.type_foot_w[type] > 0:
 		_bump(structures[player], type_id)
+		if world.type_dock_x[type] != 0 or world.type_dock_y[type] != 0:
+			_site_id.append(events[at + 1])
+			_site_player.append(player)
+			_site_entry.append(refinery_placed[player].size())
+			refinery_placed[player].append(world.tick)
+			refinery_done[player].append(-1)
 		var gift: int = world.type_free_unit[type]
 		if gift >= 0:
 			var key: int = player * META + gift

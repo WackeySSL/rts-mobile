@@ -87,3 +87,32 @@ No new measurement and no new frame time. Every card key is kept. Old cards keep
 ## Michael's answers (2026-12-15)
 1. (c) alone; (d) stays in reserve, for row 216b's cards only if their spread is above 5 %.
 2. p5 is fixed in the method; there is no `ref_run_percentile` in `perf_gate.tres`.
+
+## Row 216b result (2026-12-15)
+Michael's 6 cards: Pixel 9a, ai_4b arena, build `c0d5a5b4c` with this ADR's code. Process 1 is
+cards 1-3; the app was restarted before cards 4-6 (process 2).
+
+| Card | Process | `ref_peak_us` (burst p25) | `ref_peak_run_us` (run p5) | `ref_peak_from` | `speed_main_pct` | `work_tick_p95` raw ms | norm ms (limit 5.6) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 21.0 | 42.0 | burst | 39.6 | 15.37 | 6.02 FAIL |
+| 2 | 1 | 21.0 | 37.0 | burst | 39.6 | 15.44 | 5.84 FAIL |
+| 3 | 1 | 21.0 | 42.0 | burst | 39.6 | 15.77 | 5.88 FAIL |
+| 4 | 2 | 21.0 | 46.0 | burst | 34.4 | 15.07 | 5.11 PASS |
+| 5 | 2 | 21.0 | 49.0 | burst | 34.4 | 14.82 | 4.96 PASS |
+| 6 | 2 | 21.0 | 49.0 | burst | 34.4 | 14.99 | 5.25 PASS |
+
+- **The peak is accepted.** `ref_peak_used_us` is 21.0 on all 6 cards in both processes: a 0 %
+  spread, under the 5 % rule. The 18 % burst spread of #1218 (26 and 22 µs) did not come back.
+- **(c) is inert in practice, but harmless.** The run's p5 is about twice the burst on every card
+  (37-49 µs). Each frame's sample is one 1000-step run at the top of the frame, after the vsync
+  wait. That is far too short for the governor to ramp up or the scheduler to move the thread,
+  while the burst spins for 200 ms before it keeps anything. So the run's p5 beats the burst only
+  when the burst itself ran throttled, which is the case (c) exists for. It stays as it is.
+- **(d) is not needed for the peak.**
+- **The `work_tick_p95` verdict (Michael's answer 3) is not settled by the peak.** It splits
+  3 FAIL / 3 PASS by process, not by work.
+  - The raw work spans only 14.82-15.77 ms, and it is lower in process 2.
+  - The frame samples are slower in process 2 (`speed_main_pct` 34.4 against 39.6).
+  - So the per-frame factor moves the norm from 4.96 to 6.02 ms.
+  - The frame-top sample follows a per-process state that the frame's work does not share. That
+    is ADR 0014 §3's per-frame method, not this ADR's peak, and ADR 0068 (Proposed) takes it up.

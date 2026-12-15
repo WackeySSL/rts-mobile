@@ -1093,7 +1093,7 @@ jobs:
           name: rts-mobile-debug-apk-${{ github.sha }}
           path: ${{ runner.temp }}/apk
 
-      # Deletes and recreates the pre-release, then downloads the stable URL and compares SHA-256.
+      # Updates the pre-release in place, then downloads the stable URL and compares SHA-256.
       - name: Replace the android-dev-latest pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1254,7 +1254,7 @@ jobs:
           name: rts-mobile-perf-release-apk-${{ github.sha }}
           path: ${{ runner.temp }}/apk
 
-      # Deletes and recreates the pre-release, then downloads the stable URL and compares SHA-256.
+      # Updates the pre-release in place, then downloads the stable URL and compares SHA-256.
       - name: Replace the android-perf-release pre-release
         env:
           GH_TOKEN: ${{ github.token }}

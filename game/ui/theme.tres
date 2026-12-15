@@ -1662,6 +1662,15 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.2, 0.2627451, 0.29019608, 1)
 
+; The build drawer's scroll pill (row 220, `ScrollHint`): the tabs' resting grey, round ends; its
+; rest, lit and reduced alphas are the node's modulate.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_hint"]
+bg_color = Color(0.60392157, 0.64705882, 0.69411765, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
 [resource]
 ; The body face: Inter Regular (the file's header says where the other faces go).
 default_font = ExtResource("1_inter_400")
@@ -1915,6 +1924,8 @@ HudTokens/colors/touch = Color(0.1372549, 0.20784314, 0.24313725, 1)
 HudTokens/colors/warning = Color(0.96078431, 0.64705882, 0.14117647, 1)
 HudPlate/base_type = &"PanelContainer"
 HudPlate/styles/panel = SubResource("StyleBoxFlat_hud_plate")
+ScrollHint/base_type = &"Panel"
+ScrollHint/styles/panel = SubResource("StyleBoxFlat_scroll_hint")
 GroupKey/base_type = &"Button"
 GroupKey/styles/disabled = SubResource("StyleBoxFlat_group_key")
 GroupKey/styles/focus = SubResource("StyleBoxEmpty_focus")
