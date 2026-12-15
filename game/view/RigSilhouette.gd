@@ -78,10 +78,13 @@ func step(snap: MatchSnapshot, row: int, walls: WallLayer, shown: bool) -> void:
 			_copy(sprites[part], parts[part])
 
 
-## The stale silhouettes of `rigs` stepped again: the second step a merge frame's second pass of
-## the unit layer gave (P893a's timing), a flag test for each rig.
-static func catch_up(rigs: Array[Node2D], snap: MatchSnapshot, walls: WallLayer) -> void:
-	if walls == null:
+## The stale silhouettes of `rigs` stepped again after the unit layer's pass, on a merge frame: the
+## pass writes the hull's turn after it steps the silhouette, so without this the silhouette would
+## trail the hull by a frame there (on a plain frame it does, as before P211). Only when `merged`.
+static func catch_up(
+	rigs: Array[Node2D], snap: MatchSnapshot, walls: WallLayer, merged: bool
+) -> void:
+	if walls == null or not merged:
 		return
 	for row: int in rigs.size():
 		var rig: UnitRig = rigs[row] as UnitRig

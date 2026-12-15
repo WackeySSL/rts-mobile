@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
-## A frame that merges new rows (a death, P211) runs one full pass over the rigs, not two: the sync
-## a `ticked` handler makes (`sync_rows`) only merges, and the frame's `_process` places every rig.
-## The rows a sync makes (a new match, a spawn, a claim) have their rigs placed at once, so a
-## `ticked` handler that reads a position right after `sync_rows()` is right. On controls_test, as
-## test_unit_layer_rows.gd.
+## A frame that merges rows (a death, P211) runs one full pass over the rigs, not two: the sync a
+## `ticked` handler makes (`sync_rows`) only merges, and the frame's `_process` is the one pass.
+## Only the rows the merge made or claimed (a new match, a spawn, a claim) have their rigs placed at
+## once, so a handler that reads such a rig right after `sync_rows()` is right; a kept row holds the
+## last frame's placement until `_process`. On controls_test, as test_unit_layer_rows.gd.
 
 const SCENARIO: String = "res://data/scenarios/controls_test.tres"
 
@@ -65,3 +65,17 @@ func test_new_rows_have_their_rigs_placed_right_after_sync_rows() -> void:
 		var to: Vector2 = IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row])
 		var want: Vector2 = from.lerp(to, _runner.alpha())
 		assert_vector(fresh.rig(row).position).is_equal_approx(want, Vector2(0.001, 0.001))
+
+
+func test_a_unit_spawned_mid_match_is_placed_at_once_and_the_frame_is_one_pass() -> void:
+	_layer._process(0.0)
+	var kept: Vector2 = _layer.rig(1).position
+	assert_int(_runner.world.add_unit(2, 0, 30500, 12500)).is_equal(41)
+	_runner.run_ticks(1)
+	var before: int = _layer.rig_passes
+	_layer.sync_rows()  # What a `ticked` handler does.
+	assert_int(_layer.rig_passes).is_equal(before)  # Placing one row is not a pass.
+	assert_that(_layer.rig(40).position).is_equal(Vector2(576, 688))  # At its position, now.
+	assert_that(_layer.rig(1).position).is_equal(kept)  # A kept row holds the last frame's.
+	_layer._process(0.05)
+	assert_int(_layer.rig_passes).is_equal(before + 1)

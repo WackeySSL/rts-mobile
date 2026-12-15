@@ -149,9 +149,8 @@ func _process(delta: float) -> void:
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap != null:
 		_update_rigs(snap, delta)
-		if _merged:  # The second silhouette step the merge's pass gave (P893a).
-			_merged = false
-			RigSilhouette.catch_up(_rigs, snap, walls)
+		RigSilhouette.catch_up(_rigs, snap, walls, _merged)  # A merge frame's silhouettes follow.
+		_merged = false
 		_kick_rigs(snap)
 		_write_damage()
 		TankerCargo.follow_all(snap, _rigs, _cargo_rows, _dp_px, camera, world_sort)
@@ -207,7 +206,7 @@ func count_in(view: Rect2) -> int:
 ## the frame, `set_selected`, `unit_screen_position` and `fill_pick_snapshot` start with. Call it
 ## once before a loop over `hit_time_ms` and `is_ringed`, which do not sync themselves (they
 ## answer as the last entry point left them; a synced accessor would cost 150 syncs a frame).
-## Rigs of rows made or claimed here are placed at once; the others wait for `_process`'s pass.
+## Only the rigs of rows made or claimed here are placed at once; kept rows hold last frame's place.
 func sync_rows() -> void:
 	_sync_rigs()
 
@@ -675,8 +674,9 @@ static func frame_of(angle: float, counts: int) -> int:
 
 ## Places the rigs and turns what they show. Allocates nothing: it only sets properties.
 func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
-	var only: PackedInt32Array = _only  # A merge's: just its new rows, and no shot is used.
-	rig_passes += int(only.is_empty())
+	var only: PackedInt32Array = _only  # A merge's: just its new rows, and `_shots` is kept.
+	var whole: bool = only.is_empty()
+	rig_passes += int(whole)
 	var alpha: float = runner.alpha()
 	var step: float = turn_rate * delta
 	var prev_x: PackedInt32Array = snap.prev_pos_x
@@ -713,8 +713,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
-	for index: int in only.size() if only else rigs.size():
-		var row: int = only[index] if only else index
+	for index: int in rigs.size() if whole else only.size():
+		var row: int = index if whole else only[index]
 		if rigs[row] == null:
 			continue  # A building: BuildingLayer draws it.
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
@@ -830,7 +830,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var swing: float = angle_difference(_turret[row], want)
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
 			_show_turret(row, owners[row])
-	if only.is_empty():
+	if whole:
 		_shots.clear()
 
 
