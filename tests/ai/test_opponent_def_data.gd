@@ -26,6 +26,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"tech_army_value_min": 0,
 	"hold_in_waves": 0,
 	"search_hold_ticks": 0,
+	"search_explored_percent": 0,  # Close-out row, so the frozen files keep P250c's centre rule.
+	"search_stale_ticks": 0,
 	"assembly_tiles": 0,  # AI2a, so the frozen files keep one order a wave and P180's retreats.
 	"assembly_reach_tiles": 0,
 	"assembly_percent": 0,

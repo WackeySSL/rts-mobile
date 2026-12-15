@@ -664,6 +664,8 @@ func _fit(view: PlayerView, memory: AiMemory) -> void:
 		memory.scout_picked.fill(AiMemory.NONE)
 	if memory.search_skipped.size() != size:
 		memory.search_skipped.resize(size)
+	if memory.search_done.size() != size:
+		memory.search_done.resize(size)
 	if memory.search_swept.size() != size:
 		memory.search_swept.resize(size)
 	var types: int = view.type_cost.size()

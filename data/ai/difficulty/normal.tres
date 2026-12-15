@@ -40,6 +40,8 @@ tech_army_value_min = 4000
 hold_in_waves = 1
 ; Starting values for the Phase 4b balance run (P250c), no source yet.
 search_hold_ticks = 2700
+search_explored_percent = 90
+search_stale_ticks = 900
 ; AI2a starting values, tuned by the balance run.
 assembly_tiles = 4
 assembly_reach_tiles = 3

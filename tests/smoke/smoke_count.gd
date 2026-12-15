@@ -1,9 +1,9 @@
 extends RefCounted
 ## What the AI-vs-AI harness counts outside the sim (ADR 0031 section 1, plan row P186): per player
 ## and per unit type what was produced, given free, lost, killed and spent, the structures placed,
-## and `flow_full_ticks`. It only reads the World (`events`, `flow`, the type tables), so a match
-## has the same state hash with it and without it (a test pins that). Not a rule: the kills are an
-## attribution for balance reading.
+## and `flow_full_ticks` with what filled the cache (`flow_full_keys`). It only reads the World
+## (`events`, `flow`, the type tables), so a match has the same state hash with it and without it
+## (a test pins that). Not a rule: the kills are an attribution for balance reading.
 ##
 ## Call `start(world)` once before the first step and `after_step(world)` after each step. All
 ## counts are ints keyed by the type id as a String, so they survive JSON.
@@ -92,6 +92,14 @@ const META: int = 1 << META_BITS
 
 ## Index p holds player p's counts (index 0 is unused): type id -> count. `gifts` is the report's
 ## `free`.
+## The diagnostic's kinds (`flow_kind`), in their tie order.
+const FLOW_KINDS: Array[String] = ["harvest", "attack", "attack_move", "move", "idle"]
+const FLOW_HARVEST: int = 0
+const FLOW_ATTACK: int = 1
+const FLOW_ATTACK_MOVE: int = 2
+const FLOW_MOVE: int = 3
+const FLOW_IDLE: int = 4
+const FLOW_NEAR_TILES: int = 2
 var produced: Array[Dictionary] = []
 var gifts: Array[Dictionary] = []
 var lost: Array[Dictionary] = []
@@ -106,6 +114,18 @@ var reveals: Array[int] = []
 var strike: Array[Dictionary] = []
 ## The ticks after which every slot of the World's flow cache was referenced (ADR 0030 section 4).
 var flow_full_ticks: int = 0
+## What filled the cache in those ticks (the flow-cache diagnostic, P1215-1b; report only). Each
+## full tick counts every slot once, as a slot-tick, by the rows on it now (`World.field`): its kind
+## is the most common of its rows' `FLOW_KINDS` (ties to the earlier kind) and its player the most
+## common owner (ties to the lower player). `flow_full_lone` counts the slot-ticks with one row
+## only (a goal no one shares), `flow_full_rows` the rows on all counted slots and `flow_full_near`
+## the slot-ticks whose goal cell is within `FLOW_NEAR_TILES` (Chebyshev) of another counted slot's
+## goal of the same move class: keys a coarser goal would merge.
+var flow_full_kinds: Dictionary[String, int] = {}
+var flow_full_players: Dictionary[String, int] = {}
+var flow_full_lone: int = 0
+var flow_full_rows: int = 0
+var flow_full_near: int = 0
 var first_drop_tick: int = -1
 
 ## Row id -> packed (player, type) of every row seen alive.
@@ -113,6 +133,10 @@ var _meta: Dictionary[int, int] = {}
 ## Target id -> packed (player, type) of its last shooter, and the tick of that shot.
 var _shooter: Dictionary[int, int] = {}
 var _shot_tick: Dictionary[int, int] = {}
+## The diagnostic's scratch: rows per (slot, kind), per (slot, owner) and per slot.
+var _by_kind: PackedInt32Array = PackedInt32Array()
+var _by_owner: PackedInt32Array = PackedInt32Array()
+var _on_slot: PackedInt32Array = PackedInt32Array()
 ## Landing tick, packed (player, type), point and radius of every strike that has not landed yet,
 ## in order.
 var _strike_landing: Array[int] = []
@@ -246,6 +270,7 @@ func after_step(world: World) -> void:
 		first_drop_tick = tick - 1
 	if _flow_full(world.flow):
 		flow_full_ticks += 1
+		_count_full_keys(world)
 
 
 ## The counts of `player` as the report holds them: the five maps and `spent` (produced times the
@@ -599,6 +624,91 @@ func _drop_landed_strikes(tick: int) -> void:
 			_strike_radius.remove_at(index)
 		else:
 			index += 1
+
+
+## The flow-cache diagnostic's kind of `row`: a harvester at work (any harvest mode but IDLE) is
+## `harvest`, else its order: `attack`, `attack_move`, `move` or `idle` (a field kept with no
+## order).
+static func flow_kind(world: World, row: int) -> int:
+	if world.harvest_mode[row] != World.HarvestMode.IDLE:
+		return FLOW_HARVEST
+	match world.order[row]:
+		World.Order.ATTACK:
+			return FLOW_ATTACK
+		World.Order.ATTACK_MOVE:
+			return FLOW_ATTACK_MOVE
+		World.Order.MOVE:
+			return FLOW_MOVE
+	return FLOW_IDLE
+
+
+## One full tick of the diagnostic: per slot, the rows on it by kind and by owner, then one
+## slot-tick to the slot's most common kind and owner. The scratch arrays grow once.
+func _count_full_keys(world: World) -> void:
+	var slots: int = world.flow.ref_count.size()
+	var players: int = maxi(produced.size(), 1)
+	_by_kind.resize(slots * FLOW_KINDS.size())
+	_by_kind.fill(0)
+	_by_owner.resize(slots * players)
+	_by_owner.fill(0)
+	_on_slot.resize(slots)
+	_on_slot.fill(0)
+	for row: int in world.unit_count():
+		var slot: int = world.field[row]
+		if slot < 0 or slot >= slots:
+			continue
+		_on_slot[slot] += 1
+		_by_kind[slot * FLOW_KINDS.size() + flow_kind(world, row)] += 1
+		var player: int = world.owner[row]
+		if player >= 0 and player < players:
+			_by_owner[slot * players + player] += 1
+	for slot: int in slots:
+		if _on_slot[slot] == 0:
+			continue
+		flow_full_rows += _on_slot[slot]
+		flow_full_lone += int(_on_slot[slot] == 1)
+		var kind: String = FLOW_KINDS[_most(_by_kind, slot * FLOW_KINDS.size(), FLOW_KINDS.size())]
+		flow_full_kinds[kind] = int(flow_full_kinds.get(kind, 0)) + 1
+		var owner: String = str(_most(_by_owner, slot * players, players))
+		flow_full_players[owner] = int(flow_full_players.get(owner, 0)) + 1
+		flow_full_near += int(_has_near_key(world.flow, slot))
+
+
+## Whether another slot with rows has a goal of the same move class within `FLOW_NEAR_TILES`.
+@warning_ignore("integer_division")
+func _has_near_key(flow: FlowCache, slot: int) -> bool:
+	var cols: int = maxi(flow.cols, 1)
+	var x: int = flow.key_goal[slot] % cols
+	var y: int = flow.key_goal[slot] / cols
+	for other: int in _on_slot.size():
+		if other == slot or _on_slot[other] == 0 or flow.key_class[other] != flow.key_class[slot]:
+			continue
+		var dx: int = absi(flow.key_goal[other] % cols - x)
+		var dy: int = absi(flow.key_goal[other] / cols - y)
+		if maxi(dx, dy) <= FLOW_NEAR_TILES:
+			return true
+	return false
+
+
+## The index (0..`size` - 1) of the largest of `counts[start]` .. `counts[start + size - 1]`, the
+## lower one on a tie.
+static func _most(counts: PackedInt32Array, start: int, size: int) -> int:
+	var best: int = 0
+	for index: int in size:
+		if counts[start + index] > counts[start + best]:
+			best = index
+	return best
+
+
+## The diagnostic's part of the match record: `{kinds, players, lone, rows, near}`.
+func flow_full_keys() -> Dictionary:
+	return {
+		"kinds": flow_full_kinds,
+		"players": flow_full_players,
+		"lone": flow_full_lone,
+		"rows": flow_full_rows,
+		"near": flow_full_near,
+	}
 
 
 ## Whether the cache has slots and every one is referenced (a FREE slot has no references).
