@@ -344,15 +344,15 @@ satellite research. They are starting values; P849's balance run tunes them.
 - **Ironward:** riveted olive steel, gas bottles and flare-stack exhausts.
   - The fighter is a stubby delta with one big intake.
   - The bomber is a fat twin-boom lifting body with a drill-bit nose.
-  - The transport is a boxy armoured hull on four ducted fans.
-  - The drone squad is soldiers hanging under heavy six-rotor drones.
+  - The transport is a heavy cargo helicopter: a boxy body, a five-blade main rotor, a rear ramp and wheels.
+  - The drone squad is soldiers in open single-seat gyrocopters.
   - The anti-air gun is a stack of four short barrels on a concrete drum.
   - The space centre is a launch tower built like a drilling derrick.
 - **Facet:** white ceramic, glass and blue-grey.
   - The fighter is a slim forward-swept wing with a glass canopy.
   - The bomber is a wide solar-topped flying wing.
-  - The transport is a glider-like wing on two tilting fans.
-  - The drone squad is soldiers on light kite-wing drones.
+  - The transport is a light white utility helicopter with an enclosed tail fan and skids.
+  - The drone squad is soldiers on powered hang-glider trikes under delta wings.
   - The anti-air is a glass needle on a turning ring.
   - The space centre is a white tower with a solar collar (Michael, 2026-11-12: tower, not spire).
 - **Looks we never use:** no tandem twin-rotor transport, no jet-pack infantry and no dish uplink.

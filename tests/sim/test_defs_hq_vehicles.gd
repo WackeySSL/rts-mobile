@@ -80,10 +80,13 @@ func test_each_file_holds_the_adr_table() -> void:
 		assert_object(unit.weapon).override_failure_message(id).is_null()  # Unarmed.
 
 
-func test_each_ends_its_factions_roster() -> void:
+## The HQ vehicle was the roster's last entry (P859); P266 appended the transport and the drone
+## squad after it (so a cross match keeps the second faction's types in their order), so it is the
+## third from last.
+func test_each_is_the_third_from_last_of_its_factions_roster() -> void:
 	for id: String in TABLE:
 		var faction: FactionDef = load(FACTIONS % TABLE[id][1]) as FactionDef
-		assert_str(String(faction.roster[faction.roster.size() - 1].type_id)).is_equal(id)
+		assert_str(String(faction.roster[faction.roster.size() - 3].type_id)).is_equal(id)
 
 
 func test_no_other_roster_type_deploys_or_has_an_owned_max() -> void:
