@@ -466,25 +466,27 @@ func _fill_card() -> void:
 ## row the player owns names it, as BuildSidebar's tab does). Its emblem, in the accent's light, and
 ## the variations of Resume, the badge and the ON chip.
 func _show_side(snap: MatchSnapshot, player: int) -> void:
-	var id: StringName = FALLBACK_SIDE
-	if snap != null:
-		for row: int in snap.unit_id.size():
-			if snap.owner[row] != player:
-				continue
-			var index: int = snap.type_faction[snap.type_index[row]]
-			if (
-				index >= 0
-				and index < snap.faction_ids.size()
-				and SIDES.has(snap.faction_ids[index])
-			):
-				id = snap.faction_ids[index]
-				break  # A row without a faction is skipped, as BuildSidebar skips it.
+	var id: StringName = side_of(snap, player)
 	_side = id
 	var side: Dictionary = SIDES[id]
 	_emblem.texture = load(EMBLEM_ART % id) as Texture2D
 	_emblem.modulate = get_theme_color(&"light", side[&"accent"])
 	_badge.theme_type_variation = side[&"badge"]
 	_resume.theme_type_variation = side[&"primary"]
+
+
+## `player`'s side id in `snap` (a key of `SIDES`; `FALLBACK_SIDE` when no row of theirs has one).
+## The result screen reads it too, for NEXT MISSION's accent (P670).
+static func side_of(snap: MatchSnapshot, player: int) -> StringName:
+	if snap == null:
+		return FALLBACK_SIDE
+	for row: int in snap.unit_id.size():
+		if snap.owner[row] != player:
+			continue
+		var index: int = snap.type_faction[snap.type_index[row]]
+		if index >= 0 and index < snap.faction_ids.size() and SIDES.has(snap.faction_ids[index]):
+			return snap.faction_ids[index]  # A row without a faction is skipped, as BuildSidebar.
+	return FALLBACK_SIDE
 
 
 ## The HUD's controls (the pill, the scope, the group column, BUILD, the command bar and the rest

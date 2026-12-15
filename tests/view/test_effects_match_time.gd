@@ -59,7 +59,8 @@ func test_the_same_tick_and_alpha_give_the_same_plan_and_the_same_looks() -> voi
 	var one: EffectsLayer = _layers[0]
 	var two: EffectsLayer = _layers[1]
 	assert_int(one.quad_count()).is_equal(2)  # The dust and the burst; the flashes are coded.
-	assert_int(one.flashes.count()).is_equal(6)  # Two muzzle flashes and an impact's, two each.
+	# Two muzzle flashes and an impact's, two each, and the burst's fireball (P773).
+	assert_int(one.flashes.count()).is_equal(7)
 	assert_int(two.flashes.count()).is_equal(one.flashes.count())
 	for coded: int in one.flashes.count():
 		assert_object(two.flashes.code(coded)).is_equal(one.flashes.code(coded))

@@ -24,6 +24,7 @@ unit_retreat_hp_percent = 30
 focus_fire = 1
 counter_percent = 60
 uses_strike = 1
+uses_sweep = 1
 mend_below_percent = 70
 mend_floor = 250
 repair_retreat_percent = 50

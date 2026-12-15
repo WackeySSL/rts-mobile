@@ -294,6 +294,9 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		# P801: the refinery's arm (pinned in test_building_doors.gd).
 		"arm_swing_ms",
 		"pump_frame_ms",
+		# P804: the pumping refineries (pinned in test_air_fx_pump.gd).
+		"pump_emit_ms",
+		"pump_scale",
 		# P830: the oil field's pumpjack (pinned in test_pumpjack.gd).
 		"pumpjack_frame_ms",
 		# P863: the HQ vehicle's fold-out (pinned in test_deploy_view.gd).
@@ -325,12 +328,23 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"muzzle_core",
 		"impact_flash_halo",
 		"impact_flash_core",
+		"fireball_life_ms",
+		"fireball_hold_ms",
+		"fireball_size",
+		"fireball_rise",
+		"fireball_alpha",
+		"fireball_cool",
 		# P885b: the climb, arc, shadow and pitch (pinned in test_projectile_arc.gd).
 		"proj_arc",
 		"proj_arc_height",
 		"proj_shadow",
 		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
 		"bomb_kind",
+		"impact_px",
+		"bomb_crater_milli",
+		"bomb_crater_slots",
+		"scorch_slots",
+		"scorch_fade_marks",
 		# P884: the smoke trail's life and sizes per kind (the scalars are above).
 		"proj_trail_ms",
 		"proj_trail_size",

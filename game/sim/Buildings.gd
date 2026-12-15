@@ -275,10 +275,11 @@ static func aim(world: World, rows: PackedInt32Array, target_row: int) -> Packed
 ## Rebuilds `building_rows` (rows of a type with a footprint) and `harvester_rows` (mobile rows of
 ## a type with a cargo capacity, ADR 0018 section 3) and `air_rows` (rows of an AIR-layer type,
 ## P241) and `repair_rows` (a repair role and no pads, P276), all ascending, with `repair_rank`
-## (each repairer's rank among its owner's repairers, row 144), when `rows_version`
-## has moved since the last rebuild, and says whether it did. They are derived (ADR 0016): equal to
-## a scan of the rows whenever the version is current, and in no hash section. Power.run calls it
-## first in ECONOMY.
+## (each repairer's rank among its owner's repairers, row 144), and `field_rows` (the building rows
+## with pads, P893f) with their pad points cached in `pad_at`/`pad_xy` (`Air.pad_point`), when
+## `rows_version` has moved since the last rebuild, and says whether it did. They are derived (ADR
+## 0016): equal to a scan of the rows whenever the version is current, and in no hash section.
+## Power.run calls it first in ECONOMY.
 static func rebuild_lists(world: World) -> bool:
 	if world._lists_version == world.rows_version:
 		return false
@@ -297,7 +298,14 @@ static func rebuild_lists(world: World) -> bool:
 	var counted: PackedInt32Array = PackedInt32Array()  # Repairers per owner so far.
 	var roles: PackedInt32Array = world.type_repair_classes
 	var pads: PackedInt32Array = world.type_pads
+	var fields: PackedInt32Array = world.field_rows
+	var pad_at: PackedInt32Array = world.pad_at
+	var pad_xy: PackedInt32Array = world.pad_xy
 	buildings.clear()
+	fields.clear()
+	pad_xy.clear()
+	pad_at.resize(types.size())
+	pad_at.fill(-1)
 	harvesters.clear()
 	air.clear()
 	repairers.clear()
@@ -308,6 +316,9 @@ static func rebuild_lists(world: World) -> bool:
 			continue
 		if widths[type] > 0:
 			buildings.append(row)
+			if type < pads.size() and pads[type] > 0:
+				fields.append(row)
+				_cache_pads(world, row, pads[type])
 		elif speeds[type] > 0 and cargo[type] > 0:
 			harvesters.append(row)
 		if Air.is_aircraft(world, type):
@@ -320,6 +331,24 @@ static func rebuild_lists(world: World) -> bool:
 			ranks.append(counted[player])
 			counted[player] += 1
 	return true
+
+
+## Appends airfield row `row`'s `count` pad points (`Air.pad_point`) to `pad_xy` and sets its
+## `pad_at`, when the type's pad offsets are all there (a hand-built World may lack them: the row
+## then keeps -1 and `Air` computes its points).
+static func _cache_pads(world: World, row: int, count: int) -> void:
+	var type: int = world.type_index[row]
+	if (
+		type >= world.type_pad_first.size()
+		or world.type_pad_first[type] + count > world.pad_offset_x.size()
+		or world.type_pad_first[type] + count > world.pad_offset_y.size()
+	):
+		return
+	world.pad_at[row] = world.pad_xy.size()
+	for pad: int in count:
+		var point: Vector2i = Air.pad_point(world, row, pad)
+		world.pad_xy.append(point.x)
+		world.pad_xy.append(point.y)
 
 
 ## The top-left tile of a footprint of width x height tiles whose centre is (x, y) milli-tiles.

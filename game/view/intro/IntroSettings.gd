@@ -15,6 +15,9 @@ extends Resource
 ## The menu the intro opens into and the extra loads it holds until then.
 @export var menu_path: String = "res://scenes/menu/main_menu.tscn"
 @export var load_paths: PackedStringArray = ["res://game/ui/theme.tres"]
+## The UI theme (one of `load_paths`): the percentage takes its face from its `bar_label_type`
+## once it has loaded, as only the theme names a font (plan row P118).
+@export var ui_theme_path: String = "res://game/ui/theme.tres"
 
 ## The key-art splash (plan rows SP2a and SP2b, ADR 0058 section 2): one square PNG, made by
 ## `scripts/gen-splash.sh` from the dawn key art, the title, the wordmark and the empty bar track.
@@ -29,8 +32,20 @@ extends Resource
 @export var title_px: int = 84
 @export var title_rect: Rect2i = Rect2i(380, 374, 520, 90)
 @export var keyart_wordmark_rect: Rect2i = Rect2i(560, 862, 160, 21)
-@export var bar_rect: Rect2i = Rect2i(490, 824, 300, 4)
-@export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.25)
+## The bar (P898, Michael 2026-12-14): 12 px tall (about 9 dp on a 1080x2400 phone), right above
+## the wordmark, and its percentage in `bar_label_rect` above it. The label is drawn by IntroPlayer
+## only: the boot PNG carries no number (the engine boot cannot move one).
+@export var bar_rect: Rect2i = Rect2i(490, 816, 300, 12)
+@export var bar_track_color: Color = Color(0.94, 0.93, 0.91, 0.35)
+@export var bar_label_rect: Rect2i = Rect2i(490, 782, 300, 30)
+@export var bar_label_px: int = 24
+@export var bar_label_type: StringName = &"PillWord"  # Roboto Condensed Bold, 2 px tracking.
+@export var bar_label_color: Color = Color(0.94, 0.93, 0.91, 0.95)
+## The shown fill runs from 0 to 1 in no less than this (it never runs ahead of the real progress),
+## and the full bar holds `bar_hold_ms` before the open-out, so a fast load still shows the bar
+## filling. A tap or Back skips both.
+@export var bar_min_fill_ms: int = 1200
+@export var bar_hold_ms: int = 200
 ## The bar fills from Ironward orange to Facet cyan with the load's progress.
 @export var bar_from_color: Color = Color8(232, 132, 52)
 @export var bar_to_color: Color = Color8(64, 196, 222)

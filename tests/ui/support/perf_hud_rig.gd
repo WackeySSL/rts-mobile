@@ -34,6 +34,7 @@ static func hud(gate: PerfGateDef = null, burst: PackedFloat64Array = BURST) -> 
 	out.burst_step = func() -> PackedFloat64Array: return burst
 	out.kernels_source = func() -> Object: return null  # No library: the twins run.
 	out.debug_build = false
+	out.start_skip_frames = 0  # P893e: these cases time single frames from the run's start.
 	out.restart()
 	out.run_preflight(false, true)
 	out.worker_mode = true  # restart() clears it, as it clears every count.

@@ -49,3 +49,21 @@ static func value(x: float, y: float) -> float:
 	var top: float = lerpf(texel(x0, y0), texel(x0 + 1, y0), tx)
 	var low: float = lerpf(texel(x0, y0 + 1), texel(x0 + 1, y0 + 1), tx)
 	return lerpf(top, low, fy - y0)
+
+
+## `value` with a smoothstep fade between the texels (P773, the shader's `smooth_value`): the same
+## four texels, but no crease at the texel lines.
+static func smooth_value(x: float, y: float) -> float:
+	var fx: float = x * SIDE - 0.5
+	var fy: float = y * SIDE - 0.5
+	var x0: int = floori(fx)
+	var y0: int = floori(fy)
+	var tx: float = _fade(fx - x0)
+	var top: float = lerpf(texel(x0, y0), texel(x0 + 1, y0), tx)
+	var low: float = lerpf(texel(x0, y0 + 1), texel(x0 + 1, y0 + 1), tx)
+	return lerpf(top, low, _fade(fy - y0))
+
+
+## The smoothstep fade 3t^2 - 2t^3: 0 and 1 at the ends, flat at both.
+static func _fade(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)

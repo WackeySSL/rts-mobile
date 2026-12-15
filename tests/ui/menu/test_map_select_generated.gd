@@ -97,9 +97,10 @@ func test_new_map_draws_a_fresh_seed_and_start_plays_it() -> void:
 func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> void:
 	await _open(UiProfiles.smallest_phone()[&"smallest"])
 	var picker: SkirmishPicker = await _tap_value(&"map")
-	# Michael, 2026-12-14: MEDIUM and LARGE only (SMALL waits for row P697b), from the data.
-	assert_array(picker.choice_buttons.keys()).is_equal([&"medium", &"large"])
+	# SMALL, MEDIUM and LARGE from the data (Michael, 2026-12-15: SMALL is back), MEDIUM first.
+	assert_array(picker.choice_buttons.keys()).is_equal(MapSelect.SIZES_IDS)
 	assert_str(picker.choice_buttons[&"medium"].text).is_equal("✓ MEDIUM")
+	assert_str(picker.choice_buttons[&"small"].text).is_equal("SMALL")
 	assert_str(picker.choice_buttons[&"large"].text).is_equal("LARGE")
 	assert_str(picker.choice_buttons[&"medium"].theme_type_variation).is_equal("MenuItemOn")
 	var picture: Texture2D = picker._arts[&"kestrel_flats"].texture
@@ -114,6 +115,9 @@ func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> v
 	assert_str(_screen._summary.text).is_equal(
 		"IRONWARD\u00a0· OPEN PLAINS\u00a0· LARGE\u00a0· NORMAL"
 	)
+	picker.choice_buttons[&"small"].pressed.emit()
+	assert_int(_screen.map_spec().size).is_equal(48)
+	assert_str(picker.choice_buttons[&"small"].text).is_equal("✓ SMALL")
 	picker.choice_buttons[&"medium"].pressed.emit()
 	assert_int(_screen.map_spec().size).is_equal(56)
 	assert_int(_screen.map_spec().map_seed).is_equal(31)  # The size keeps the seed.
@@ -135,9 +139,9 @@ func test_the_map_picker_holds_the_size_row_and_a_size_follows_everywhere() -> v
 
 func test_the_offered_sizes_and_the_first_one_come_from_the_catalog_data() -> void:
 	var shipped: MapCatalog = load(MapCatalog.DEFAULT_PATH) as MapCatalog
-	assert_array(shipped.size_ids).is_equal([&"medium", &"large"])
+	assert_array(shipped.size_ids).is_equal(MapSelect.SIZES_IDS)  # SMALL is back (2026-12-15).
 	assert_str(String(shipped.default_size)).is_equal("medium")
-	# SMALL comes back by data alone: a catalog that lists it offers it, and its default leads.
+	# The data decides: a catalog's list (an unknown id left out) and its default lead.
 	var catalog: MapCatalog = shipped.duplicate() as MapCatalog
 	catalog.size_ids = [&"small", &"medium", &"large", &"huge"]
 	catalog.default_size = &"large"
@@ -186,9 +190,8 @@ func test_a_template_that_makes_no_map_plays_its_own_map_and_new_map_stays() -> 
 	await _open(UiProfiles.all()[&"desktop"], catalog)
 	assert_object(_screen.map_spec()).is_null()
 	# The code hides; NEW MAP stays, so the player can draw the next seed (lead review, item 4).
-	assert_bool(_screen._code_row.visible).is_true()
-	assert_bool(_screen._code.visible).is_false()
-	assert_bool(_screen._new_map.visible).is_true()
+	assert_bool(_screen._code_row.visible).is_false()
+	assert_bool(_screen._new_map.is_visible_in_tree()).is_true()
 	_screen._new_map.pressed.emit()
 	assert_int(_screen.map_seed()).is_equal(7)
 	assert_object(_screen.map_spec()).is_null()
@@ -224,6 +227,7 @@ func test_with_generated_maps_off_there_is_no_code_row() -> void:
 	await _open(UiProfiles.all()[&"desktop"])
 	assert_object(_screen.map_spec()).is_null()
 	assert_bool(_screen._code_row.visible).is_false()
+	assert_bool(_screen._new_map_row.visible).is_false()
 
 
 func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
@@ -234,7 +238,7 @@ func test_the_tutorials_first_skirmish_is_a_generated_map() -> void:
 	assert_int(setup.map_spec.map_seed).is_equal(31)
 
 
-func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
+func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 	var profiles: Array[UiMetrics] = []
 	var names: Array[StringName] = []
 	for group: Dictionary[StringName, UiMetrics] in [
@@ -260,6 +264,17 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			UiScale.dp(48.0) - TOLERANCE_PX
 		)
 		assert_bool(safe.encloses(button)).override_failure_message(label).is_true()
+		# P698c: NEW MAP stands right under the MAP row, exactly as wide as its value plate.
+		var plate: Rect2 = _screen._steppers[&"map"].value.get_global_rect()
+		assert_float(button.position.x).override_failure_message(label).is_equal_approx(
+			plate.position.x, 1.0
+		)
+		assert_float(button.size.x).override_failure_message(label).is_equal_approx(
+			plate.size.x, 1.0
+		)
+		assert_float(button.position.y).override_failure_message(label).is_greater(plate.end.y)
+		var level: Rect2 = _screen._steppers[&"level"].get_global_rect()
+		assert_float(button.end.y).override_failure_message(label).is_less(level.position.y)
 		var code: Label = _screen._code
 		var font: Font = code.get_theme_font("font")
 		var full: float = (
@@ -281,17 +296,116 @@ func test_the_code_row_fits_at_the_six_sizes_and_the_floors() -> void:
 			. override_failure_message(label)
 			. is_greater_equal(UiScale.dp(MapSelect.PREVIEW_MIN_DP) - TOLERANCE_PX)
 		)
-		# Only the narrowest pane (the floor phone sideways with its cutout) stacks the code over
-		# NEW MAP, and there alone the summary makes way (lead, 2026-12-14, option A).
-		var cut_sideways: bool = names[index] == &"smallest_cut"
-		assert_bool(_screen._code_row.vertical).override_failure_message(label).is_equal(
-			cut_sideways
-		)
-		assert_bool(_screen._summary.visible).override_failure_message(label).is_equal(
-			not cut_sideways
-		)
+		assert_bool(_screen._summary.visible).override_failure_message(label).is_true()
 		_close()
 		UiScale.clear_override()
+
+
+## P698c (Michael, 2026-12-15, choice C): the credits offer gives way only where the page is too
+## short for the NEW MAP plate and the offer together; where it fits it stays. Either way nothing
+## scrolls, NEW MAP is a full target inside the safe area, and the offer never overlaps a row.
+## P698c A+C (Michael, 2026-12-15): where the offer fits only with tight right-column gaps, the
+## gaps close (A, `_tight`); where even that is not enough the offer gives way (C). Measured: A
+## saves every profile here but web_phone_small, which gives way (C); it was 0.8 dp over before
+## this row (row 175), so its scroll check is left to that row.
+func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -> void:
+	# Profile: [tight gaps, offer gives way].
+	var outcome: Dictionary[StringName, Array] = {
+		&"smallest": [true, false],
+		&"smallest_cut": [true, false],
+		&"smallest_cut_portrait": [true, false],
+		&"smallest_portrait": [false, false],
+		&"notch_design": [true, false],
+		&"notch_design_portrait": [false, false],
+		&"web_phone": [true, false],
+		&"web_phone_small": [false, true],
+		&"desktop": [false, false],
+		&"desktop_portrait": [false, false],
+		&"android_6in": [false, false],
+		&"android_6in_portrait": [false, false],
+	}
+	for profile_name: StringName in outcome:
+		await _open(UiProfiles.by_name(profile_name))
+		var label: String = String(profile_name)
+		var offer: StartCreditsOffer = _screen.offer
+		var gives_way: bool = outcome[profile_name][1]
+		assert_array([_screen._tight, offer.no_room]).override_failure_message(label).is_equal(
+			outcome[profile_name]
+		)
+		var want_gap: int = roundi(
+			UiScale.dp(MapSelect.TIGHT_GAP_DP if _screen._tight else MapSelect.GAP_DP)
+		)
+		assert_int(_screen._rows.get_theme_constant("separation")).is_equal(want_gap)
+		assert_bool(offer.is_visible_in_tree()).override_failure_message(label).is_equal(
+			not gives_way
+		)
+		for key: StringName in _screen._steppers:
+			var row: MenuStepper = _screen._steppers[key]
+			for button: Button in [row.prev, row.next, row.value]:
+				assert_float(button.size.y).override_failure_message(label).is_greater_equal(
+					UiScale.dp(48.0) - TOLERANCE_PX
+				)
+		assert_float(_screen._new_map.size.y).is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		if profile_name != &"web_phone_small":
+			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+				TOLERANCE_PX
+			)
+		var plate: Rect2 = _screen._new_map.get_global_rect()
+		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(plate)).is_true()
+		if offer.is_visible_in_tree():
+			var level: Rect2 = _screen._steppers[&"level"].get_global_rect()
+			var slot: Rect2 = _screen._offer_slot.get_global_rect()
+			assert_float(slot.position.y).override_failure_message(label).is_greater_equal(
+				level.end.y - TOLERANCE_PX
+			)
+		_close()
+		UiScale.clear_override()
+
+
+## Lens 2 of #1189: the give-way and the tight gaps are a function of the screen alone. Over every
+## side, map, size and level, `no_room`, the gaps and the rects of the rows, NEW MAP, the offer's
+## slot and START stay put, so no choice can slide the offer under the finger that made it.
+func test_no_choice_moves_the_offer_or_the_rows() -> void:
+	for profile_name: StringName in [
+		&"smallest_cut_portrait",
+		&"smallest_portrait",
+		&"notch_design_portrait",
+		&"smallest_cut",
+		&"notch_design",
+		&"web_phone",
+	]:
+		await _open(UiProfiles.by_name(profile_name))
+		var first: Array = []
+		for side_id: StringName in MapSelect.SIDES:
+			for map: StringName in _screen.catalog.map_ids():
+				for size_id: StringName in _screen.catalog.size_ids:
+					for level_id: StringName in MapSelect.LEVELS:
+						_screen.side = side_id
+						_screen.map_id = map
+						_screen.map_size = size_id
+						_screen.level = level_id
+						_screen._refresh()
+						await _settle()
+						var now: Array = _layout()
+						if first.is_empty():
+							first = now
+						var label: String = (
+							"%s %s %s %s %s" % [profile_name, side_id, map, size_id, level_id]
+						)
+						assert_array(now).override_failure_message(label).is_equal(first)
+		_close()
+		UiScale.clear_override()
+
+
+func _layout() -> Array:
+	var rects: Array = [_screen.offer.no_room, _screen._offer_slot.visible, _screen._tight]
+	rects.append(_screen._rows.get_theme_constant("separation"))
+	for key: StringName in _screen._steppers:
+		rects.append(_screen._steppers[key].get_global_rect())
+	for item: Control in [_screen._new_map, _screen._offer_slot, _screen._start]:
+		rects.append(item.get_global_rect())
+	return rects
 
 
 func _open(profile: UiMetrics, catalog: MapCatalog = null) -> void:
