@@ -51,6 +51,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"rebuild_hq": 0,  # P867, so the frozen files never rebuild.
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
 	"exit_guard_producers": 0,  # P1215-2, so the frozen files keep their sites.
+	"exit_guard_pockets": 0,  # Row 210, so the frozen files keep their sites.
 	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.
