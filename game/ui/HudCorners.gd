@@ -62,6 +62,10 @@ const DRAWER_SHARE: float = 0.4
 const CLOSE_DP: float = 48.0
 const SHEET_SHARE: float = 0.5
 const SHEET_LEAST_DP: float = 312.0
+## Above the upright sheet's cards: the panel's 8 dp margin, the handle row (`CLOSE_DP`), the tabs
+## (`BuildSidebar.TAB_DP`) and two 8 dp gaps; test_build_drawer pins it against the real layout.
+const SHEET_CHROME_DP: float = 128.0
+const SHEET_GAP_DP: float = 8.0  ## Between two rows of cards (`BuildSidebar.GAP_DP`).
 
 const PILL: StringName = &"pill"
 const SCOPE: StringName = &"scope"
@@ -268,10 +272,19 @@ static func _reveal(
 
 
 ## The open drawer: the landscape panel at the right edge (40 % of the width, 312 to 420 dp), the
-## portrait sheet at the bottom (half the height, at least the tabs and a row of cards).
+## portrait sheet at the bottom: half the height, at least `SHEET_LEAST_DP`, then the nearest whole
+## number of card rows (the P266 follow-up, ADR 0025 section 5's note of 2026-12-15), at least one
+## and no taller than the safe height, so no card stands cut at its foot with its name out of sight.
+## The same on every tab: the rows are one caption line high (each faction's three upgrades, a line
+## taller, are one row).
 static func _drawer(w: float, h: float, portrait: bool) -> Rect2:
 	if portrait:
-		var height: float = minf(maxf(h * SHEET_SHARE, SHEET_LEAST_DP), h)
+		var half: float = minf(maxf(h * SHEET_SHARE, SHEET_LEAST_DP), h)
+		var pitch: float = ItemTile.CARD_PORTRAIT_DP.y + SHEET_GAP_DP
+		var rows: int = maxi(roundi((half - SHEET_CHROME_DP + SHEET_GAP_DP) / pitch), 1)
+		while rows > 1 and SHEET_CHROME_DP + rows * pitch - SHEET_GAP_DP > h:
+			rows -= 1
+		var height: float = minf(SHEET_CHROME_DP + rows * pitch - SHEET_GAP_DP, h)
 		return Rect2(0.0, h - height, w, height)
 	var width: float = minf(clampf(w * DRAWER_SHARE, DRAWER_DP.x, DRAWER_DP.y), w)
 	return Rect2(w - width, 0.0, width, h)

@@ -279,12 +279,28 @@ func test_the_drawer_is_a_side_panel_of_40_percent_between_312_and_420_dp_or_a_h
 	)
 	assert_float(out[HudCorners.BAR].end.x).is_less_equal(out[HudCorners.DRAWER].position.x - 8.0)
 	out = _place(Rect2(0.0, 0.0, 336.0, 676.0), true, shown)  # The sheet: the scope stays.
-	_assert_rect(out[HudCorners.DRAWER], Rect2(0.0, 338.0, 336.0, 338.0))
+	_assert_rect(out[HudCorners.DRAWER], Rect2(0.0, 340.0, 336.0, 336.0))  # Two whole rows of 338.
 	assert_bool(out.has(HudCorners.SCOPE)).is_true()
 	assert_bool(out.has(HudCorners.BUILD)).is_false()  # BUILD, the bar and the chip are covered.
 	assert_bool(out.has(HudCorners.BAR)).is_false()
-	out = _place(Rect2(0.0, 0.0, 776.0, 300.0), true, shown)  # Half of 300 is under 312.
-	assert_float(out[HudCorners.DRAWER].size.y).is_equal(300.0)
+	out = _place(Rect2(0.0, 0.0, 776.0, 300.0), true, shown)  # Half of 300 is under 312: two
+	assert_float(out[HudCorners.DRAWER].size.y).is_equal(228.0)  # rows do not fit, one does.
+
+
+## The P266 follow-up: the upright sheet is the chrome (128 dp) and a whole number of 100 dp card
+## rows with 8 dp gaps, the nearest to half the height (at least 312 dp): the 360 x 640 dp phone's
+## 1.78 rows become two (336 dp), a 280 dp screen's 1.48 rows one, never more than it holds.
+func test_upright_the_sheet_is_a_whole_number_of_card_rows() -> void:
+	var shown: HudCorners.Shown = _shown(["drawer"], 0)
+	for case: Array in [[640.0, 336.0], [280.0, 228.0], [900.0, 444.0], [1200.0, 552.0]]:
+		var out: Dictionary[StringName, Rect2] = _place(
+			Rect2(0.0, 0.0, 360.0, case[0]), true, shown
+		)
+		var sheet: Rect2 = out[HudCorners.DRAWER]
+		assert_float(sheet.size.y).override_failure_message(str(case)).is_equal(case[1])
+		assert_float(sheet.end.y).is_equal(case[0])
+		var rows: float = (sheet.size.y - 128.0 + 8.0) / 108.0
+		assert_float(rows).override_failure_message(str(case)).is_equal(roundf(rows))
 
 
 func test_the_toast_sits_between_the_pill_and_the_scope_or_under_the_pill() -> void:
