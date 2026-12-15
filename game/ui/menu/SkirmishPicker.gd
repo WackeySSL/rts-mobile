@@ -272,11 +272,12 @@ func _fit_columns() -> void:
 	_name_room_px = widest + UiScale.dp(CHECK_DP + GAP_DP)
 
 
-## The column count for the tiles: the width's count (`most`, as before) or one column of rows
-## (Michael, 2026-12-15: the picker's tiles as rows; never a grid with an empty cell), whichever
-## gives the larger square picture, where rows win unless the width's count gives a picture more
-## than `ROWS_BIAS` times theirs. A count whose rows fall under `TILE_MIN_DP` (a value would go to
-## a second page) is never taken; `most` where neither keeps one page (the list pages as before).
+## The column count for the tiles: it compares only two, the width's count (`most`, as before) and
+## one column of rows (Michael, 2026-12-15: the picker's tiles as rows), and takes the one with the
+## larger square picture, where rows win unless the width's count gives a picture more than
+## `ROWS_BIAS` times theirs. A count that the list's own plan (`PagedList.grid_for`) cannot hold on
+## one page is never taken; `most` where neither fits (the list pages as before, and with three
+## values and `most` 2 that is the 2 + 1 grid it was).
 ## Several columns stand the picture on top of the name and info lines; one column puts it at the
 ## left, at most `PICTURE_SHARE` of the tile's width.
 func _best_columns(room: Vector2, count: int, most: int) -> int:
@@ -290,9 +291,12 @@ func _best_columns(room: Vector2, count: int, most: int) -> int:
 	var widest: int = mini(most, maxi(count, 1))
 	for cols: int in [widest, 1] if widest > 1 else [1]:
 		var rows: int = ceili(float(count) / float(cols))
+		# The rows the list itself will plan (`grid_for` floors, with no slack): fewer than needed
+		# would send a value to a second page.
+		var fit: int = PagedList.grid_for(room, UiScale.dp(TILE_MIN_DP), list_gap, 1.0, 1).y
+		if fit < rows:
+			continue
 		var high: float = (room.y - list_gap * float(rows - 1)) / float(rows)
-		if high < UiScale.dp(TILE_MIN_DP) - 0.5:
-			continue  # These tiles would not hold every value on one page.
 		var wide: float = (room.x - list_gap * float(cols - 1)) / float(cols) - pad
 		var side: float = 0.0
 		if cols > 1:  # The picture on top of the name (two lines at most) and the info lines.

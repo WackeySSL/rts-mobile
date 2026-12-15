@@ -48,6 +48,8 @@ func test_sideways_every_picker_keeps_the_columns_the_width_allows() -> void:
 	var profiles: Dictionary = UiProfiles.all()
 	for floor_name: StringName in [&"smallest", &"smallest_cut"]:
 		profiles[floor_name] = UiProfiles.smallest_phone()[floor_name]
+	profiles[&"notch_design"] = UiProfiles.notch_design()[&"notch_design"]
+	profiles[&"review_phone"] = UiProfiles.review_phone()[&"review_phone"]
 	for profile_name: StringName in profiles:
 		await _open(profiles[profile_name])
 		for key: StringName in KEYS:
@@ -77,7 +79,9 @@ func test_sideways_every_picker_keeps_the_columns_the_width_allows() -> void:
 
 func test_upright_the_maps_stack_as_rows_with_square_pictures_on_every_phone_and_tablet() -> void:
 	var profiles: Dictionary = UiProfiles.portrait()
-	for group: Dictionary in [UiProfiles.smallest_phone(), UiProfiles.notch_design()]:
+	for group: Dictionary in [
+		UiProfiles.smallest_phone(), UiProfiles.notch_design(), UiProfiles.review_phone()
+	]:
 		for profile_name: StringName in group:
 			if UiScale.is_portrait_size((group[profile_name] as UiMetrics).window_size):
 				profiles[profile_name] = group[profile_name]
@@ -142,6 +146,40 @@ func test_a_column_rule_may_take_fewer_columns_and_is_held_to_one_up_to_the_widt
 	answer[0] = 0  # Held to one.
 	list.set_room(room)
 	assert_int(list.columns()).is_equal(1)
+
+
+## The boundary the list floors at (lens 2, #1198): rooms a pixel short of three rows of
+## `TILE_MIN_DP` never take one column, so no value goes to a second page; a pixel over does.
+func test_one_column_is_never_taken_a_pixel_short_of_three_rows() -> void:
+	await _open(UiProfiles.portrait()[&"android_6in_portrait"])
+	var picker: SkirmishPicker = await _tap_value(&"map")
+	var three: float = (
+		3.0 * UiScale.dp(SkirmishPicker.TILE_MIN_DP) + 2.0 * UiScale.dp(picker.list.gap_dp)
+	)
+	var wide: float = UiScale.dp(400.0)
+	for delta: float in [0.1, 1.0, 1.4]:
+		var short: int = picker._best_columns(Vector2(wide, three - delta), 3, 2)
+		assert_int(short).override_failure_message("short by %s" % delta).is_equal(2)
+	assert_int(picker._best_columns(Vector2(wide, three + 1.0), 3, 2)).is_equal(1)
+	# The list refuses a rule's answer its rows cannot hold, at the same boundary.
+	var list: PagedList = auto_free(PagedList.new()) as PagedList
+	list.fill = true
+	list.row_dp = SkirmishPicker.TILE_MIN_DP
+	list.gap_dp = picker.list.gap_dp
+	list.max_columns = 3
+	list.min_column_dp = 168.0
+	add_child(list)
+	list.column_rule = func(_room: Vector2, _count: int, _most: int) -> int: return 1
+	var items: Array[Control] = []
+	for _i: int in 3:
+		items.append(Control.new())
+	list.set_items(items)
+	list.set_room(Vector2(UiScale.dp(552.0), three - 1.0))
+	assert_int(list.columns()).is_equal(3)  # The width's count: one column would page.
+	assert_int(list.pages()).is_equal(1)
+	list.set_room(Vector2(UiScale.dp(552.0), three + 1.0))
+	assert_int(list.columns()).is_equal(1)
+	assert_int(list.pages()).is_equal(1)
 
 
 ## Each map's or side's picture is square and lies inside its tile; its art fills it.

@@ -14,8 +14,9 @@ extends PagedView
 ## share the room's height (a page of one row is as tall as the room), and no more columns stand
 ## than there are items, so a few tall tiles fill the room.
 ## `column_rule` (optional, plan row 180b): called with the room under the reserved part (px), the
-## item count and the columns the width allows; it may ask for fewer columns (at least 1). The
-## Skirmish picker takes the count whose tiles give the largest square picture.
+## item count and the columns the width allows; it may ask for fewer columns (at least 1), and an
+## answer whose rows the room cannot hold is refused (the width's count stays). The Skirmish picker
+## takes the count whose tiles give the largest square picture.
 
 const DEFAULT_MIN_COLUMN_DP: float = 264.0
 
@@ -176,7 +177,10 @@ func _replan() -> void:
 	_columns = mini(grid.x, maxi(_items.size(), 1)) if fill else grid.x
 	if column_rule.is_valid():
 		var room: Vector2 = Vector2(_room.x, _room.y - reserved_px)
-		_columns = clampi(int(column_rule.call(room, _items.size(), _columns)), 1, _columns)
+		var asked: int = clampi(int(column_rule.call(room, _items.size(), _columns)), 1, _columns)
+		# An answer whose rows the room cannot hold would page what the width's count does not.
+		if ceili(float(_items.size()) / float(asked)) <= grid.y:
+			_columns = asked
 	_rows = grid.y
 	_page = page_of(_first)
 	if fill:  # The rows the open page uses, the one count `_get_minimum_size` and the sort use.
