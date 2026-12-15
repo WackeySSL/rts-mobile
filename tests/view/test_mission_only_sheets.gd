@@ -215,7 +215,12 @@ func _sheet(id: StringName) -> IsoSheetDef:
 
 func _first_other(faction: StringName) -> IsoSheetDef:
 	for sheet: IsoSheetDef in IsoAtlas.load_sheets():
-		if sheet.faction == faction and sheet.category == &"inf" and not sheet.mission_only:
+		if (
+			sheet.faction == faction
+			and sheet.category == &"inf"
+			and not sheet.mission_only
+			and not sheet.flies()
+		):  # A drone squad (P266) is on page 2, not the sorted page.
 			return sheet
 	return null
 

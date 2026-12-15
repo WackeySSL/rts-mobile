@@ -58,6 +58,13 @@ const BUDGET_PX: int = PageBudget.ROWS  ## 7/8 of the 4096 px page.
 ## page-2 allocation of ADR 0036 section 15, P26bz note; the shadows are one slot for both players).
 ## Page 1 has left 1217 rows on the cross-faction page, 1305 on the Derrick League mirror and
 ## 1318 on the Lumen Accord mirror; page 2 has left 1538, 2426 and 2340.
+## P266 (the Skyhauler, Ferrywing, Hoist Crew and Kite Crew: flyers, so every frame, hull and
+## shadow, is on page 2, which is not trimmed) left page 1 as it was (2784, 2757 and 2710) and moved
+## page 2 from 2822, 1606 and 1570 to 3232, 1924 and 1884 (+410, +318 and +314 rows, inside the
+## lead's 420-row allocation of ADR 0036 section 15's P266 note; the helicopter, gyrocopter and
+## trike
+## redraw of 2026-12-15, the first sketch was 3104 + 222). Page 2 has left 352 rows on the
+## cross-faction page, 1660 on the Derrick League mirror and 1700 on the Lumen Accord mirror.
 ## P291 (the Bunk Wagon and the Linecar: a 16-direction hull and a 16-direction shadow each, the
 ## hull trimmed on page 1, the shadows untrimmed on page 2) moved page 1 from 2367, 2279 and 2266 to
 ## the pins below (+105, +128 and +75 rows) and page 2 from 2046, 1158 and 1244 (+218, +106 and
@@ -205,7 +212,9 @@ const TODAY_MIRROR_LUMEN: int = 2710
 ## P249: 1986 + 60
 ## (P245: 1514 + 472; P203: 1116 + 398, the pads).
 ## P645b: 2848 - 26.
-const TODAY2_CROSS: int = 2822
+## P266: 2822 + 410 (the two transports' 16 hull and 16 shadow frames each and the two drone squads'
+## 8 and 8, every frame of a flyer on page 2; the lead's allocation is at most 420 rows).
+const TODAY2_CROSS: int = 3232
 ## P857: 1478 + 128 (the Spudder's 16 shadows);
 ## P643: 1478 + 0 (the aircraft 0); P642: 1458 + 20 (the aircraft 0); P641: 1458 + 0;
 ## P639: 1458 + 0; P638: 1456 + 2; P280: 1386 + 70; P279: 1386 + 0; P292: 1264 +
@@ -213,7 +222,8 @@ const TODAY2_CROSS: int = 2822
 ## 106;
 ## P249: 1094 + 64
 ## (P245: 782 + 312; P245b: 780 + 2).
-const TODAY2_MIRROR_DERRICK: int = 1606
+## P266: 1606 + 318 (the Skyhauler and the Hoist Crew).
+const TODAY2_MIRROR_DERRICK: int = 1924
 ## P858: 1480 + 116 (the Hubcar's 16 shadows);
 ## P643: 1480 + 0 (the aircraft 0); P642: 1480 + 0; P641: 1478 + 2;
 ## P639: 1478 + 0; P280: 1408 + 70; P279: 1386 + 22; P292: 1286 + 100; P291: 1244
@@ -221,7 +231,8 @@ const TODAY2_MIRROR_DERRICK: int = 1606
 ## 46
 ## (P245: 814 + 384; P203: 634 + 180).
 ## P645b: 1596 - 26.
-const TODAY2_MIRROR_LUMEN: int = 1570
+## P266: 1570 + 314 (the Ferrywing and the Kite Crew).
+const TODAY2_MIRROR_LUMEN: int = 1884
 ## How far another pair of triads may move the page.
 const OTHER_TRIADS_PX: int = PageBudget.OTHER_TRIADS_ROWS
 const CRAFTED: String = (

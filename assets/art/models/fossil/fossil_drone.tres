@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="ArtModel" format=3]
+
+[ext_resource type="Script" path="res://tools/artgen/ArtModel.gd" id="1_model"]
+
+[resource]
+script = ExtResource("1_model")
+art_id = &"fossil_drone"
+faction = &"fossil"
+category = &"inf"
+silhouette = "Hoist Crew: three stocky soldiers in steel-grey kit and team-colour hard hats, each sitting in an open single-seat autogyro with a gunmetal tub, a team-colour nose fairing, a tall mast under a two-blade unpowered rotor, a small engine with a pusher propeller and a team-colour tail fin, on three small wheels, the three in an open arrowhead."
+low_fly_px = 10
+detail = 2
+prims = PackedStringArray(
+"prism hull iron 0.288 -0.117 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel 0.288 -0.09 0.313 0.351 -0.045 0.367 2",
+"prism hull iron 0.288 0.117 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel 0.288 0.09 0.313 0.351 0.045 0.367 2",
+"prism hull iron 0.504 0 0.25 0.09 0.036 0.09 axis=y sides=8",
+"rod hull gunsteel 0.504 0 0.295 0.468 0 0.367 2",
+"box hull gunsteel 0.342 0 0.331 0.414 0.045 0.045",
+"box hull team 0.288 0 0.367 0.198 0.144 0.09 chamfer=0.03 detail=1",
+"box hull team 0.423 0 0.367 0.081 0.135 0.09 chamfer=0.03 detail=1",
+"box hull gunmetal 0.369 0 0.385 0.081 0.081 0.054",
+"box hull gunsteel 0.27 0 0.457 0.108 0.117 0.135 chamfer=0.02",
+"prism hull team 0.279 0 0.583 0.099 0.099 0.063 sides=8 detail=1",
+"box hull lamp 0.333 0 0.61 0.018 0.045 0.018",
+"rod hull gunmetal 0.225 0 0.475 0.225 0 0.691 4",
+"box hull team 0.225 0 0.691 0.063 0.063 0.036 detail=1",
+"rod hull gunmetal 0.225 -0.252 0.727 0.225 0.252 0.727 4",
+"box hull gunsteel 0.126 0 0.385 0.108 0.108 0.108 chamfer=0.03",
+"rod hull gunmetal 0.054 0 0.331 0.054 0 0.547 3",
+"rod hull gunsteel 0.198 0 0.34 -0.072 0 0.385 3",
+"box hull team -0.09 0 0.367 0.072 0.036 0.144 detail=1",
+"prism hull iron -0.252 -0.567 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel -0.252 -0.54 0.313 -0.189 -0.495 0.367 2",
+"prism hull iron -0.252 -0.333 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel -0.252 -0.36 0.313 -0.189 -0.405 0.367 2",
+"prism hull iron -0.036 -0.45 0.25 0.09 0.036 0.09 axis=y sides=8",
+"rod hull gunsteel -0.036 -0.45 0.295 -0.072 -0.45 0.367 2",
+"box hull gunsteel -0.198 -0.45 0.331 0.414 0.045 0.045",
+"box hull team -0.252 -0.45 0.367 0.198 0.144 0.09 chamfer=0.03 detail=1",
+"box hull team -0.117 -0.45 0.367 0.081 0.135 0.09 chamfer=0.03 detail=1",
+"box hull gunmetal -0.171 -0.45 0.385 0.081 0.081 0.054",
+"box hull gunsteel -0.27 -0.45 0.457 0.108 0.117 0.135 chamfer=0.02",
+"prism hull team -0.261 -0.45 0.583 0.099 0.099 0.063 sides=8 detail=1",
+"box hull lamp -0.207 -0.45 0.61 0.018 0.045 0.018",
+"rod hull gunmetal -0.315 -0.45 0.475 -0.315 -0.45 0.691 4",
+"box hull team -0.315 -0.45 0.691 0.063 0.063 0.036 detail=1",
+"rod hull gunmetal -0.315 -0.702 0.727 -0.315 -0.198 0.727 4",
+"box hull gunsteel -0.414 -0.45 0.385 0.108 0.108 0.108 chamfer=0.03",
+"rod hull gunmetal -0.486 -0.45 0.331 -0.486 -0.45 0.547 3",
+"rod hull gunsteel -0.342 -0.45 0.34 -0.612 -0.45 0.385 3",
+"box hull team -0.63 -0.45 0.367 0.072 0.036 0.144 detail=1",
+"prism hull iron -0.252 0.333 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel -0.252 0.36 0.313 -0.189 0.405 0.367 2",
+"prism hull iron -0.252 0.567 0.25 0.108 0.041 0.108 axis=y sides=8",
+"rod hull gunsteel -0.252 0.54 0.313 -0.189 0.495 0.367 2",
+"prism hull iron -0.036 0.45 0.25 0.09 0.036 0.09 axis=y sides=8",
+"rod hull gunsteel -0.036 0.45 0.295 -0.072 0.45 0.367 2",
+"box hull gunsteel -0.198 0.45 0.331 0.414 0.045 0.045",
+"box hull team -0.252 0.45 0.367 0.198 0.144 0.09 chamfer=0.03 detail=1",
+"box hull team -0.117 0.45 0.367 0.081 0.135 0.09 chamfer=0.03 detail=1",
+"box hull gunmetal -0.171 0.45 0.385 0.081 0.081 0.054",
+"box hull gunsteel -0.27 0.45 0.457 0.108 0.117 0.135 chamfer=0.02",
+"prism hull team -0.261 0.45 0.583 0.099 0.099 0.063 sides=8 detail=1",
+"box hull lamp -0.207 0.45 0.61 0.018 0.045 0.018",
+"rod hull gunmetal -0.315 0.45 0.475 -0.315 0.45 0.691 4",
+"box hull team -0.315 0.45 0.691 0.063 0.063 0.036 detail=1",
+"rod hull gunmetal -0.315 0.198 0.727 -0.315 0.702 0.727 4",
+"box hull gunsteel -0.414 0.45 0.385 0.108 0.108 0.108 chamfer=0.03",
+"rod hull gunmetal -0.486 0.45 0.331 -0.486 0.45 0.547 3",
+"rod hull gunsteel -0.342 0.45 0.34 -0.612 0.45 0.385 3",
+"box hull team -0.63 0.45 0.367 0.072 0.036 0.144 detail=1"
+)

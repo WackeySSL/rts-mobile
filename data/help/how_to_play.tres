@@ -156,12 +156,36 @@ id = &"units-medic-squad-look"
 title = "Your medics"
 body = "A medic squad is two figures. The Patchers wear dark gunmetal coveralls and carry a kit chest and a roll of patch line. The Menders wear white and gunmetal suits and carry white cases ringed in mint. The hard hats and shoulder plates of the Patchers and the helmets and shoulder plates of the Menders wear your team colour."
 
+[sub_resource type="Resource" id="e_p266_0"]
+script = ExtResource("3_ent")
+id = &"units-build-transport"
+title = "Build a transport"
+body = "Open the Flight tab of the build drawer. The card stays locked until you finish an airfield. A transport counts as an aircraft, so it takes one of the landing pads, four to an airfield. It has no gun. It carries infantry squads, never vehicles, over cliffs, rock and water. Ironward's Skyhauler is slow and tough and has three seats. Facet's Ferrywing is fast and light and has two. To load squads, select them, tap Board, tap your transport and then the check mark. To drop them, select the loaded transport, tap Unload, tap the ground and then the check mark. Tap the ground beside a hovering transport, not right under it: a tap on its hull is refused and the button shakes."
+
+[sub_resource type="Resource" id="e_p266_1"]
+script = ExtResource("3_ent")
+id = &"units-look-transport"
+title = "Your transports"
+body = "A transport hovers above its shadow. The Skyhauler is a heavy cargo helicopter: a boxy gunmetal body with a five-blade rotor, a rear ramp and wheels, its upper body and tail fin in your team colour. The Ferrywing is a light white utility helicopter with a four-blade rotor, a shrouded tail fan and skids, and team-colour panels along its flanks and tail. A transport's chip shows its seats as small squares, filled for each squad aboard. You cannot see what an enemy transport holds."
+
+[sub_resource type="Resource" id="e_p266_2"]
+script = ExtResource("3_ent")
+id = &"units-build-drone-squad"
+title = "Build a drone squad"
+body = "Drone squads are built at a barracks, on the Infantry tab, like any squad, but the card stays locked until you finish an airfield. A drone squad is three soldiers carried by drones. It flies low, so it crosses cliffs and water, and it does not use up an aircraft pad. It cannot board a transport. Its gun hits the ground only. Rifle squads, rocket squads, the Redoubt and anti-air buildings can shoot it; tanks, artillery, fighters and the Rail Battery cannot. Ironward's Hoist Crew is slower and sturdier. Facet's Kite Crew is faster and more fragile."
+
+[sub_resource type="Resource" id="e_p266_3"]
+script = ExtResource("3_ent")
+id = &"units-look-drone-squad"
+title = "Your drone squads"
+body = "A drone squad flies low above its shadow. The Hoist Crew are three soldiers in open single-seat gyrocopters, each with a rotor on a mast and a propeller behind; their hard hats, tubs and tail fins wear your team colour. The Kite Crew are three soldiers on powered hang-glider trikes, each hanging under a delta wing in your team colour. You see an enemy drone squad only where you can see the ground under it."
+
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("2_sec")
 id = &"units"
 title = "Units"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e_units_hq_vehicle"), SubResource("e19"), SubResource("e20")])
+entries = Array[ExtResource("3_ent")]([SubResource("e11"), SubResource("e12"), SubResource("e_units_exit"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e_units_hq_vehicle"), SubResource("e19"), SubResource("e20"), SubResource("e_p266_0"), SubResource("e_p266_1"), SubResource("e_p266_2"), SubResource("e_p266_3")])
 
 [sub_resource type="Resource" id="e21"]
 script = ExtResource("3_ent")

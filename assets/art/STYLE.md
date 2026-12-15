@@ -654,6 +654,64 @@ zoom 1. They follow the tanker in each faction's roster (fighter, then bomber), 
 - **Gallery.** The Iso page lists them by themselves and draws each hull `fly_px` above its shadow; the Icons page
   shows the item cards.
 
+### The transports and the drone squads (P266, redrawn 2026-12-15)
+
+The air transports and the low-flying drone squads of both factions (ADR 0036 sections 8, 9 and 15, docs/GDD.md "Looks"):
+the Derrick League's **Skyhauler** (`fossil_transport`) and **Hoist Crew** (`fossil_drone`), the Lumen Accord's **Ferrywing**
+(`renew_transport`) and **Kite Crew** (`renew_drone`). A transport is a `veh` model with a hull in 16 directions, a cast
+shadow, an item card and `fly_px` (22 and 24); a drone squad is an `inf` model of three figures with a hull in 8
+directions, a cast shadow, an item card and `low_fly_px` (10 and 8). Neither has a turret, a damage picture, or any walk or
+idle frames: a flyer has no animation frames, and the generator writes a squad's `walk` and `idle` only when the model has
+poses, so a drone sheet is `hull` and `shadow` alone. They are drawn at detail 2 (large team panels). The transports follow
+the bomber on the Flight tab and the drone squads the medic squads on the Infantry tab (they are built at the barracks,
+need the airfield).
+
+**Redraw (Michael, 2026-12-15).** The first P266 art (ducted fans, a diamond sail, six-rotor drones, kite drones) read as
+space craft, and Michael asked for grounded aircraft "like the flyers and helicopters we know". The four are now a
+single-main-rotor helicopter each (Skyhauler, Ferrywing), an autogyro per soldier (Hoist Crew) and a powered hang-glider
+trike per soldier (Kite Crew). Type ids, names, `fly_px`, `low_fly_px`, directions and the faction palettes are unchanged.
+
+| Model | Silhouette |
+| --- | --- |
+| `fossil_transport` | A heavy, boxy cargo helicopter: a gunmetal belly under a team-colour upper body, a sloped steel nose with a dark windscreen and two warm lamps, a dark rear opening with a stepped ramp lowered from it, a team-colour engine deck under a five-blade main rotor, a long gunmetal tail boom ending in a tall team-colour fin with a small plus-shaped tail rotor, and fat wheels on side sponsons. |
+| `renew_transport` | A light, fast utility helicopter: a sleek white ceramic body on a ten-sided section with a glass nose, team-colour flank panels and a hexagonal team-colour engine cowling under a slim four-blade graphite rotor with a mint hub, a team-colour tail boom and fin carrying a team-colour ring round a dark shrouded tail fan, a mint nose light and two graphite skids. |
+| `fossil_drone` | Three stocky soldiers in steel-grey kit under team-colour hard hats with a warm lamp, each sitting in an open single-seat autogyro: a team-colour tub and nose fairing, a thick mast under a two-blade rotor with a team-colour hub, a small engine with a pusher propeller, a team-colour tail fin and three small wheels, the three in an open arrowhead. |
+| `renew_drone` | Three lean soldiers in white and graphite suits under team-colour hexagonal helmets with a mint visor, each seated on a small three-wheel powered trike with a pusher propeller, hung under a team-colour fabric delta wing with white edge battens and a mint nose light, the three in an open arrowhead. |
+
+- **Rotors are drawn still.** The generator has no animation for a flyer and no translucent shape, so a rotor or a
+  propeller is a few opaque thin strokes (`rod`, at least 2 art px wide) from its hub: five (Skyhauler), four (Ferrywing)
+  or two (a gyro's rotor, a propeller) blades, a plus for the Skyhauler's tail rotor. An opaque disc would hide the roof. A
+  spinning rotor (a blur or a turning frame) is a separate later task. The Kite Crew's fabric wing is six stepped thin slabs
+  with rod battens (a primitive is axis-aligned), and the Skyhauler's ramp is stepped slabs (a wedge slopes only towards
+  +x); the steps are the style.
+- **Grounded, and not another game's look.** One main rotor and a tail rotor or a shrouded fan on each helicopter, no
+  tandem rotor pair, no tilt-rotor or ducted-fan lift, no gunship nose, no jet pack or rocket pack on a soldier (GDD "Looks
+  we never use", ADR 0036 section 16). The shapes are generic, not a copy of one real helicopter, autogyro or trike.
+  Screened by eye, frame by frame, against the ADR 0036 section 16 set and Chinook, Orca, Nighthawk, Comanche, Hind,
+  Longbow, Black Hawk, Mi-8 and Bell. This is not a trademark search. At 32 px in greyscale
+  `tests/art/test_transport_art.gd` holds each one under 0.85 overlap with its faction's flyers, carriers, tanks and squads and
+  with its sibling (measured at the default view, highest first, over all units: Skyhauler 0.71 Harvester, 0.70 Sunfall;
+  Ferrywing 0.61 Tanker, 0.52 Linecar; Hoist Crew 0.44 Glint, 0.43 Sunfall; Kite Crew 0.58 Harvester, 0.58 Rifle Squad
+  (Facet)).
+- **Hovering.** No primitive starts below 0.25 tile (`ArtShadow.GROUND_Z`), so the shadow is the cast shadow alone and the
+  hull is drawn `fly_px` (a squad `low_fly_px`) above it, as the aircraft are. A squad's shadow is three marks, one under
+  each figure. A transport's shadow is one main mark in every direction (the body and boom); the thin rotor and tail-rotor
+  strokes may cast thin marks that part from it, and `test_transport_art.gd` holds the largest mark at 85 % of the ink or
+  more.
+- **Team colour** (detail 2: 30 to 65 % of the default view, 25 to 75 % in every direction). Skyhauler: the upper body, the
+  engine deck and the tail fin, 33.9 % (31.0 to 46.4 %). Ferrywing: the flank panels, cowling, tail boom, fin and fan ring,
+  50.6 % (27.8 to 64.5 %). Hoist Crew: the hard hats, tubs, hubs and fins, 45.3 % (28.8 to 46.1 %). Kite Crew: the helmets
+  and the delta wing, 54.3 % (44.3 to 66.2 %).
+- **Canvas** (2x px, hull then shadow): Skyhauler 178 x 110 and 180 x 92, Ferrywing 176 x 108 and 180 x 94, Hoist Crew
+  150 x 104 and 158 x 82, Kite Crew 144 x 102 and 146 x 76. The models are drawn at 0.85 (Skyhauler) and 0.9 (the other
+  three) of the first sketch to hold the rows below. Every frame is on page 2 (`page_of`: a sheet with a lift) and is not
+  trimmed (P306); page 1 does not move (2,784, 2,757 and 2,710 rows). Page 2 grows by 410, 318 and 314 rows (cross-faction,
+  Derrick League mirror, Lumen Accord mirror: 3,232, 1,924 and 1,884 from 2,822, 1,606 and 1,570), inside the lead's 420-row
+  cross-faction allocation for this row (ADR 0036 section 15, P266 note); 352, 1,660 and 1,700 rows are left of the 3,584.
+- **Emitters.** A transport has an `exhaust` and a `damage` point and no scar; a squad none.
+- **Gallery.** The Iso page lists the four by themselves (hull over shadow, `fly_px` or `low_fly_px` above it) and the
+  Icons page shows the cards.
+
 ### The ground carriers (P291)
 
 The ground carriers of both factions (ADR 0037 sections 7 and 14, docs/GDD.md): the Derrick League's **Bunk Wagon**
@@ -4793,3 +4851,4 @@ Michael approved the look on 2026-11-29 (look checks 3 to 6 of ADR 0056 section 
 | 2026-12-10 | v1.144 (P610, touch-ux-dev; v1.143 is P610a's): the command bar's look. `CommandBar` uses `glyph_mend` for Mend (Repair keeps `glyph_repair`); the gallery's Hud page shows it in the Bar row, an eleventh glyph at a 4 px gap, the small rows at a 1 px gap for 22. Every key and order button wears a flat raised plate (`OrderButton`, #18262D, 1 px #33434A edge, square; pressed and hover #23353E; dim #101A20), words `OrderWord*` at 14 sp, and the lit toggle is `OrderLit` in the ok green. No art file changed. |
 | 2026-12-14 | v1.147 (P896, art-director, no new art; v1.145 is P891's and P894's, v1.146 P890's): the muzzle point of a shot is the barrel's tip, one `Muzzle.point` for flash, tracer, smoke and shell, from `muzzle_barrel` in `data/life_settings.tres` ("Combat effects"); a SHOT turns its turret to the shot's bearing at once. Look to be approved by Michael on the phone preview |
 | 2026-12-15 | v1.148 (P781, the close-out of the realistic FX plan, architect, no new art; v1.147 is P896's): "Combat effects" gains the fireball (P773) and the bomb blasts, bomb craters and shell scorches (P753) with their data and the rank fade; the bursts' table names every burst; "Life effects" notes that the yellow SVG flames draw only under reduced effects since P771, the shader's flames being realistic orange (ADR 0059 answer 2). |
+| 2026-12-15 | v1.149 (P266 redraw, art-director, v1.148 is P781's; Michael: "ja koncepterne er ok"): the four flyers are grounded. The Skyhauler and Ferrywing are single-main-rotor helicopters, the Hoist Crew ride autogyros and the Kite Crew powered hang-glider trikes; rotors are drawn still. Type ids, names, lifts and directions are unchanged; page 2 is 3,232, 1,924 and 1,884 rows. See "The transports and the drone squads". |
