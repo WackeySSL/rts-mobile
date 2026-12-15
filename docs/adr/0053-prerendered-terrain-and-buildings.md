@@ -1763,3 +1763,10 @@ Michael's answers, relayed by the lead on 2026-12-03, confirm his decision of 20
    P644's ids stay in `tools/prerender/owned.tres`.
 2. **3D units:** not now. Units stay generator SVG with P658's look. 3D tanks may be revisited
    after Michael has seen all the buildings; until then no unit ADR or plan is opened.
+
+## Note (2026-12-15, P699): ground looks and generated maps
+§7's per-map looks (`MapDef.ground_look`) apply to fixed maps only. A generated map sets no
+`ground_look` and draws the default look, so the `heron` and `crags` looks are used by Heron Fords
+and Curlew Crags alone, which stay as templates, the menu fallback and CI's fixed-map controls
+(ADR 0055 §13, the plan's "P699 close-out"). Moving those looks onto generated landscape types is
+part of the later retirement row, if Michael asks for it; §7's budgets and the kit are unchanged.
