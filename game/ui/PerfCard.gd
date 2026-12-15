@@ -79,6 +79,20 @@ const CARD_ROWS: Array = [
 		"fog_update_p95_norm_ms",
 	],
 	[
+		(
+			"publish frames p95 raw / normalised ms: row change %.2f / %.2f (%d), plain %.2f / %.2f "
+			+ "(%d) | handlers %.2f, rest %.2f"
+		),
+		"work_tick_rows_p95_ms",
+		"work_tick_rows_p95_norm_ms",
+		"work_tick_rows_frames",
+		"work_tick_plain_p95_ms",
+		"work_tick_plain_p95_norm_ms",
+		"work_tick_plain_frames",
+		"tick_handlers_p95_ms",
+		"tick_rest_p95_ms",
+	],
+	[
 		"job ms mean %.2f p50 %.2f p95 %.2f p99 %.2f max %.2f | latency max %d us",
 		"job_mean_ms",
 		"job_p50_ms",

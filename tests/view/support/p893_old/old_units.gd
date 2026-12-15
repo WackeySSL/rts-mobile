@@ -5,6 +5,8 @@ extends UnitLayer
 const OldSilhouette: GDScript = preload("res://tests/view/support/p893_old/old_silhouette.gd")
 const OldDocks: GDScript = preload("res://tests/view/support/p893_old/old_docks.gd")
 
+var passes: int = 0  ## The passes `_update_rigs` has made (this reference's own count).
+
 
 func _init() -> void:
 	docks = OldDocks.new()
@@ -18,6 +20,15 @@ func _make_rig(kind: int) -> Rig:
 	if rig.silhouette != null:
 		rig.silhouette = OldSilhouette.of(rig.silhouette)
 	return rig
+
+
+## A merge as it was before P211: always followed by a full pass at step 0, even with no new row
+## (the new `_merge` places only the rows it made, and the inherited call may have done so).
+func _merge(snap: MatchSnapshot) -> void:
+	var before: int = passes
+	super(snap)
+	if passes == before:
+		_update_rigs(snap, 0.0)
 
 
 func _process(delta: float) -> void:
@@ -59,6 +70,7 @@ static func old_lift(field: ReliefField, x0: int, y0: int, x1: int, y1: int, alp
 
 
 func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
+	passes += 1
 	var alpha: float = runner.alpha()
 	var step: float = turn_rate * delta
 	var prev_x: PackedInt32Array = snap.prev_pos_x

@@ -130,6 +130,55 @@ func test_a_rig_along_a_wall_up_a_ramp_and_standing_draws_the_same_picture() -> 
 
 
 @warning_ignore("integer_division")
+## The one difference from the code before P211 (the old reference merges with a full pass, as
+## main did): a merge with no new row on the tick a tank by a wall starts to turn. Before, the
+## silhouette was copied before the hull turned, every frame, merge frames included; now the merge
+## frame's silhouette is in step with the hull. A plain frame is the same on both.
+func test_a_merge_frame_leaves_the_silhouette_in_step_with_the_turning_hull() -> void:
+	_runner = auto_free(MatchRunner.new())
+	_runner.scenario = FogRig.scenario(1)
+	_runner.start()
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.terrain[18 * snap.map_cols + 9] = snap.terrain_ids.find(&"rock")
+	snap.map_version += 1
+	_old = _stack(true, true, false, null, true)
+	_new = _stack(false, true, false, null, true)
+	for stack: Stack in [_old, _new]:
+		stack.walls._process(0.0)
+	var tick: int = snap.tick
+	for _frame: int in 6:  # Stands by the wall, silhouette on.
+		Recoil.at(_runner, tick, 0.0)
+		_play_frame()
+	assert_bool((_new.units.rig(WALKER) as UnitLayer.Rig).silhouette.on).is_true()
+	tick += 1  # The tick the rows merge (`rows_version` moves, no row is new) and it starts to turn.
+	snap.prev_pos_y[WALKER] = snap.pos_y[WALKER]
+	snap.pos_y[WALKER] += 600
+	snap.order[WALKER] = World.Order.MOVE
+	snap.rows_version += 1
+	Recoil.deliver(_runner, PackedInt32Array(), tick)
+	Recoil.at(_runner, tick, 0.0)
+	_play_frame(false)
+	var new_gap: float = _silhouette_gap(_new)
+	var old_gap: float = _silhouette_gap(_old)
+	assert_float(new_gap).is_equal(0.0)  # In step with the hull.
+	assert_float(old_gap).is_greater(0.0)  # The reference lagged a frame.
+	for _frame: int in 3:  # A plain frame: both are the same picture again.
+		Recoil.at(_runner, tick, 0.4)
+		_play_frame()
+
+
+## How far the silhouette of the walker's hull is from the hull's own region, offset and scale.
+func _silhouette_gap(stack: Stack) -> float:
+	var rig: UnitLayer.Rig = stack.units.rig(WALKER) as UnitLayer.Rig
+	var hull: Sprite2D = rig.sprites[UnitLayer.HULL]
+	var sil: Sprite2D = rig.silhouette.sprites[UnitLayer.HULL]
+	var offset: Vector2 = hull.offset + hull.position / hull.scale
+	var gap: float = absf(sil.offset.x - offset.x) + absf(sil.offset.y - offset.y)
+	if sil.region_rect != hull.region_rect:
+		gap += 1.0
+	return gap
+
+
 func test_a_standing_rig_by_a_wall_makes_no_silhouette_write_in_a_frame() -> void:
 	_runner = auto_free(MatchRunner.new())
 	_runner.scenario = FogRig.scenario(1)
@@ -434,8 +483,9 @@ func _ticks(tick: int, count: int) -> int:
 	return at
 
 
-## Plays one frame on both stacks, the units first as in the scene, and compares them.
-func _play_frame() -> void:
+## Plays one frame on both stacks, the units first as in the scene, and compares them (unless
+## `compare` is false: the one known difference, P211's merge frame).
+func _play_frame(compare: bool = true) -> void:
 	for stack: Stack in [_old, _new]:
 		if stack.walls != null:
 			stack.walls._process(DELTA)
@@ -443,6 +493,8 @@ func _play_frame() -> void:
 		if stack.buildings != null:
 			stack.buildings._process(DELTA)
 		stack.frames += 1
+	if not compare:
+		return
 	var want: Array = _state(_old)
 	var got: Array = _state(_new)
 	if got == want:
