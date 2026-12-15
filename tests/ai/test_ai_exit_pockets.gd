@@ -1,0 +1,167 @@
+extends GdUnitTestSuite
+## The producers' exits (P1215-2, `AiExitGuard.producers`, `AiDifficultyDef.exit_guard_producers`):
+## the exit guard also keeps every own barracks' and factory's exit walkable to the enemy base
+## estimate and refuses a new producer whose exit has no walk there. A smoke probe found barracks
+## squads born into corner pockets the base's own footprints had closed: they never left. The rig
+## is a 24 x 24 half-turn map of open ground with a rock-walled 4 x 4 pocket in each seat's corner
+## and a two-tile gap in its wall; the Headquarters stand near the middle, so the Headquarters'
+## walk (row 150) never passes the pockets. Every check runs from both seats, on mirrored tiles,
+## and must answer alike (the mirror seat).
+
+const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
+const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
+const FactionRig: GDScript = preload("res://tests/ai/support/faction_rig.gd")
+
+const SIZE: int = 24
+const HQ: int = 3
+## Seat 1's tiles (seat 2 takes their mirror, `_at`): the Headquarters, the barracks in the corner
+## pocket, the plant that fills the gap, a plant beside the gap that leaves it open, a barracks
+## out in the open.
+const HQ_1: Vector2i = Vector2i(8, 8)
+const CORNER: Vector2i = Vector2i(0, 0)
+const GAP_PLANT: Vector2i = Vector2i(4, 1)
+const NEAR_PLANT: Vector2i = Vector2i(6, 1)
+const OPEN_BARRACKS: Vector2i = Vector2i(12, 2)
+
+
+## The exit cell the guard reads is the one `ProductionSpawn` uses, in both seats (the barracks in
+## the corner faces south in seat 1 and north in seat 2).
+func test_the_exit_cell_is_the_spawn_exit() -> void:
+	var world: World = _world()
+	var barracks: int = AiRig.type_of(world, "barracks")
+	for seat: int in [1, 2]:
+		var origin: Vector2i = _at(seat, CORNER, Vector2i(2, 2))
+		AiRig.give(world, seat, "barracks", origin.x, origin.y)
+		var row: int = AiRig.row_of(world, seat, "barracks")
+		var exit: Vector2i = Vector2i(world.type_exit_x[barracks], world.type_exit_y[barracks])
+		var tile: Vector2i = origin + Buildings.turned_at(world, row, exit)
+		var view: PlayerView = PlayerView.of(world, seat)
+		assert_int(AiSiteMath.exit_cell(view, barracks, origin)).is_equal(tile.y * SIZE + tile.x)
+	var plant: int = AiRig.type_of(world, "power_plant")
+	assert_int(AiSiteMath.exit_cell(PlayerView.of(world, 1), plant, CORNER)).is_equal(-1)
+
+
+## With a barracks in the pocket, the plant that fills the gap is refused, though the
+## Headquarters' walk keeps its way; a plant beside the gap is not. With `exit_guard_producers` 0
+## (row 150 alone) the gap plant passes: the case this row exists for. Both seats alike.
+func test_a_plant_that_seals_a_barracks_pocket_is_refused() -> void:
+	assert_int(Rig.level_of("easy").exit_guard_producers).is_equal(1)
+	assert_int(Rig.level_of("normal").exit_guard_producers).is_equal(1)
+	assert_int(Rig.level_of("hard").exit_guard_producers).is_equal(1)
+	for seat: int in [1, 2]:
+		var world: World = _world()
+		var corner: Vector2i = _at(seat, CORNER, Vector2i(2, 2))
+		AiRig.give(world, seat, "barracks", corner.x, corner.y)
+		var plant: int = AiRig.type_of(world, "power_plant")
+		var view: PlayerView = PlayerView.of(world, seat)
+		var gap: Vector2i = _at(seat, GAP_PLANT, Vector2i(2, 2))
+		var near: Vector2i = _at(seat, NEAR_PLANT, Vector2i(2, 2))
+		var economy: AiEconomy = _ready_economy(world, seat)
+		assert_bool(economy._cuts_exit(view, plant, near)).is_false()
+		assert_int(economy._exit.skips).is_equal(0)
+		assert_bool(economy._cuts_exit(view, plant, gap)).is_true()
+		assert_int(economy._exit.skips).is_equal(1)
+		var off: AiEconomy = _ready_economy(world, seat, 0)
+		assert_bool(off._cuts_exit(view, plant, gap)).is_false()
+		assert_bool(off._cuts_exit(view, plant, near)).is_false()
+
+
+## A barracks is refused in a pocket whose gap a plant already fills (its squads would never
+## leave), and allowed in the same corner while the gap is open and out in the open. A plant is
+## never refused by its own exit (it makes no ground unit). Both seats alike.
+func test_a_barracks_into_a_sealed_pocket_is_refused() -> void:
+	for seat: int in [1, 2]:
+		var world: World = _world()
+		var barracks: int = AiRig.type_of(world, "barracks")
+		var plant: int = AiRig.type_of(world, "power_plant")
+		var corner: Vector2i = _at(seat, CORNER, Vector2i(2, 2))
+		var open: Vector2i = _at(seat, OPEN_BARRACKS, Vector2i(2, 2))
+		var view: PlayerView = PlayerView.of(world, seat)
+		var economy: AiEconomy = _ready_economy(world, seat)
+		assert_bool(economy._cuts_exit(view, barracks, corner)).is_false()
+		assert_bool(economy._cuts_exit(view, barracks, open)).is_false()
+		var gap: Vector2i = _at(seat, GAP_PLANT, Vector2i(2, 2))
+		AiRig.give(world, seat, "power_plant", gap.x, gap.y)
+		view = PlayerView.of(world, seat)
+		economy = _ready_economy(world, seat)
+		assert_bool(economy._cuts_exit(view, plant, corner)).is_false()
+		assert_bool(economy._cuts_exit(view, barracks, open)).is_false()
+		assert_int(economy._exit.skips).is_equal(0)
+		assert_bool(economy._cuts_exit(view, barracks, corner)).is_true()
+		assert_int(economy._exit.skips).is_equal(1)
+		var off: AiEconomy = _ready_economy(world, seat, 0)
+		assert_bool(off._cuts_exit(view, barracks, corner)).is_false()
+
+
+## The base is still made once per key: checks on the same census flood one walk per guarded exit
+## and class when it is made, and a check off every corridor floods nothing.
+func test_the_exit_walks_are_made_with_the_base() -> void:
+	var world: World = _world()
+	AiRig.give(world, 1, "barracks", CORNER.x, CORNER.y)
+	var plant: int = AiRig.type_of(world, "power_plant")
+	var view: PlayerView = PlayerView.of(world, 1)
+	var economy: AiEconomy = _ready_economy(world, 1)
+	for _try: int in 4:
+		economy._cuts_exit(view, plant, Vector2i(20, 2))
+	assert_int(economy._exit.bases_made).is_equal(1)
+	assert_int(economy._exit.floods).is_equal(0)
+	assert_int(economy._exit._exits.size()).is_greater(0)
+	for guarded: PackedInt32Array in economy._exit._exits:
+		assert_int(guarded.size()).is_equal(1)
+
+
+## `tile` for seat 1, or the origin of the footprint of `size` that mirrors it under the half turn
+## for seat 2.
+func _at(seat: int, tile: Vector2i, size: Vector2i) -> Vector2i:
+	if seat == 1:
+		return tile
+	return Vector2i(SIZE - tile.x - size.x, SIZE - tile.y - size.y)
+
+
+## The rig: open ground, a 4 x 4 pocket in each seat's corner walled with rock but for a two-tile
+## gap (seat 1: the wall is column 4 and row 4, the gap (4, 1) and (4, 2); seat 2 its mirror), the
+## Headquarters near the middle, every tile explored.
+func _world() -> World:
+	var scenario: ScenarioDef = FactionRig.scenario("fossil", "fossil")
+	var lines: Array[String] = []
+	for line: int in SIZE:
+		var text: String = ""
+		for column: int in SIZE:
+			text += "#" if _wall(column, line) or _wall(SIZE - 1 - column, SIZE - 1 - line) else "."
+		lines.append(text)
+	scenario.map.rows = PackedStringArray(lines)
+	scenario.map.symmetry = MapRelief.SYM_HALF_TURN
+	var spawns: Array[SpawnDef] = []
+	for seat: int in [1, 2]:
+		var spawn: SpawnDef = SpawnDef.new()
+		spawn.owner = seat
+		spawn.unit = load(FactionRig.UNIT_DIR + "headquarters.tres") as UnitDef
+		spawn.count = 1
+		spawn.origin_tile = _at(seat, HQ_1, Vector2i(HQ, HQ))
+		spawns.append(spawn)
+	scenario.spawns = spawns
+	var world: World = World.from_scenario(scenario)
+	AiRig.explore_all(world)
+	world.credits[1] = 100000
+	world.credits[2] = 100000
+	Power.run(world)
+	return world
+
+
+## Seat 1's pocket wall: column 4 and row 4 up to the corner, but for the gap.
+func _wall(column: int, line: int) -> bool:
+	var wall: bool = (column == 4 and line <= 4) or (line == 4 and column <= 4)
+	return wall and not (column == 4 and (line == 1 or line == 2))
+
+
+## A Normal fossil economy of `seat` whose census has run on `world`, with
+## `exit_guard_producers` as given (-1: the level's own).
+func _ready_economy(world: World, seat: int, producers: int = -1) -> AiEconomy:
+	var level: AiDifficultyDef = Rig.level_of("normal")
+	if producers >= 0:
+		level = level.duplicate()
+		level.exit_guard_producers = producers
+	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, seat)
+	economy._resolve(PlayerView.of(world, seat))
+	economy._take_census(PlayerView.of(world, seat))
+	return economy

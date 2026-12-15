@@ -21,8 +21,22 @@ extends RefCounted
 ## that does is closed in the known costs and the walk is taken again, per fielded class whose base
 ## walk reached.
 
+## The producers' exits (P1215-2, `AiDifficultyDef.exit_guard_producers`): with `producers` on,
+## the guard also keeps the exit cell of every own building that makes ground units
+## (`AiSiteMath.exit_cell`: barracks, factories) walkable to the enemy base estimate, for each class
+## whose base walk reached it, and refuses a new producer whose own exit has no walk there at all.
+## A smoke probe found barracks squads born into a pocket of 4 to 24 tiles that the base's own
+## footprints had closed against the map's corner: they never left, every wave order gave each a
+## field of its own and the flow cache filled. The walk is symmetric, so with `producers` on a
+## check floods once from the estimate and reads the ring and every exit off that one walk. Each
+## exit adds its corridor (every cell on a shortest walk from it to the estimate) when the base is
+## made, one flood per exit and class per base key, so a footprint off every corridor still needs
+## no flood.
+
 ## True when the guard is on (`exit_guard` above 0).
 var on: bool = false
+## True when it also guards the producers' exits (`exit_guard_producers` above 0).
+var producers: bool = false
 ## Tiles the current head was refused for; once a whole dense set's worth, the head is placed where
 ## it can be, so a base never stops building. `AiEconomy` sets it to 0 per head.
 var skips: int = 0
@@ -40,6 +54,9 @@ var _away: PackedInt32Array = PackedInt32Array()
 ## of all of them, one byte a cell.
 var _classes: PackedInt32Array = PackedInt32Array()
 var _costs: Array[PackedByteArray] = []
+## Per class (as `_classes`): the walk from the estimate and the guarded exit cells (P1215-2).
+var _far: Array[PackedInt32Array] = []
+var _exits: Array[PackedInt32Array] = []
 var _corridor: PackedByteArray = PackedByteArray()
 ## Reused per check: the footprint's cells and their costs before the closing.
 var _cells: PackedInt32Array = PackedInt32Array()
@@ -91,16 +108,70 @@ func cuts(
 			costs[base + cell] = 0
 		floods += 1
 		var ground: PackedInt32Array = KnownGround.walk_from_cells(
-			costs, move_class, cols, lines, _home
+			costs, move_class, cols, lines, _away if producers else _home
 		)
 		for index: int in _cells.size():
 			costs[base + _cells[index]] = _saved[index]
-		if _reach(ground, _away) < 0:
+		if _reach(ground, _home if producers else _away) < 0:
+			cut = true
+			break
+		if producers and _loses_exit(ground, _exits[at]):
 			cut = true
 			break
 	if cut:
 		skips += 1
 	return cut
+
+
+## True when `head` (a building that makes ground units) on the footprint origin `tile` would have
+## its exit cell (`AiSiteMath.exit_cell`) with no walk to the enemy base estimate for any fielded
+## class whose base walk reached: a producer placed into a pocket (P1215-2). An exit that is closed
+## for a class (rock, a building) passes when a ring tile walks, as `ProductionSpawn` then takes
+## one. It reads the base's walk from the estimate, so it floods nothing; a footprint that closes
+## its own exit's last way is `cuts`'s when it touches a corridor. A refusal counts in `skips`, as in `cuts`. False while
+## `producers` is off, for a head that makes no ground unit, and once `skips` reaches `limit`.
+func seals(
+	view: PlayerView,
+	head: int,
+	tile: Vector2i,
+	anchor: Vector2i,
+	hq_size: Vector2i,
+	fielded: PackedInt32Array,
+	count: int,
+	limit: int
+) -> bool:
+	if not on or not producers or skips >= limit:
+		return false
+	var tab: int = view.type_produces[head] if head < view.type_produces.size() else -1
+	if tab != World.Tab.INFANTRY and tab != World.Tab.VEHICLES:
+		return false  # No ground unit: nothing leaves by an exit.
+	var exit: int = AiSiteMath.exit_cell(view, head, tile)
+	_make(view, anchor, hq_size, fielded, count)
+	if _classes.is_empty():
+		return false
+	if exit >= 0:
+		var cells: int = view.map_cols * view.map_rows
+		var ring: PackedInt32Array = PackedInt32Array()
+		for at: int in _classes.size():
+			if _far[at][exit] >= 0:
+				return false
+			if _costs[at][_classes[at] * cells + exit] != 0:
+				continue  # An open exit with no walk: the squads are born in the pocket.
+			if ring.is_empty():
+				var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
+				ring = ring_cells(tile, size, view.map_cols, view.map_rows)
+			if _reach(_far[at], ring) >= 0:
+				return false  # A closed exit: a unit takes another ring tile, which walks.
+	skips += 1
+	return true
+
+
+## True when an exit of `exits` that the base walk reached has no walk on `ground`.
+static func _loses_exit(ground: PackedInt32Array, exits: PackedInt32Array) -> bool:
+	for cell: int in exits:
+		if ground[cell] < 0:
+			return true
+	return false
 
 
 ## The mirror of the ring cells `ring` of the `cols` x `lines` map under `symmetry`; none when a
@@ -153,6 +224,9 @@ func _make(
 	var lines: int = view.map_rows
 	_classes = PackedInt32Array()
 	_costs = []
+	_far = []
+	_exits = []
+	var exit_cells: PackedInt32Array = _exit_cells(view) if producers else PackedInt32Array()
 	_corridor = PackedByteArray()
 	_corridor.resize(cols * lines)
 	_home = ring_cells(anchor, hq_size, cols, lines)
@@ -173,8 +247,45 @@ func _make(
 		for cell: int in near.size():
 			if near[cell] >= 0 and far[cell] >= 0 and near[cell] + far[cell] == base:
 				_corridor[cell] = 1
+		var guarded: PackedInt32Array = PackedInt32Array()
+		for exit: int in exit_cells:
+			if far[exit] < 0 or guarded.has(exit):
+				continue  # Already no walk (or a second producer on it): nothing to keep.
+			guarded.append(exit)
+			var single: PackedInt32Array = PackedInt32Array([exit])
+			var out: PackedInt32Array = KnownGround.walk_from_cells(
+				costs, move_class, cols, lines, single
+			)
+			for cell: int in out.size():
+				if out[cell] >= 0 and far[cell] >= 0 and out[cell] + far[cell] == far[exit]:
+					_corridor[cell] = 1
 		_classes.append(move_class)
 		_costs.append(costs)
+		_far.append(far)
+		_exits.append(guarded)
+
+
+## The exit cells of the player's own buildings that make ground units (`AiSiteMath.exit_cell` of
+## each own building row's footprint origin), sites included, in row order.
+@warning_ignore("integer_division")
+func _exit_cells(view: PlayerView) -> PackedInt32Array:
+	var cells: PackedInt32Array = PackedInt32Array()
+	var columns: Array[PackedInt32Array] = view.columns()
+	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
+	var xs: PackedInt32Array = columns[PlayerView.Column.X]
+	var ys: PackedInt32Array = columns[PlayerView.Column.Y]
+	for row: int in view.own_rows:
+		var type: int = types[row]
+		if type < 0 or type >= view.type_foot_w.size() or view.type_foot_w[type] <= 0:
+			continue
+		var origin: Vector2i = Vector2i(
+			(xs[row] - view.type_foot_w[type] * PlayerView.TILE_CENTRE) / PlayerView.MILLI_PER_TILE,
+			(ys[row] - view.type_foot_h[type] * PlayerView.TILE_CENTRE) / PlayerView.MILLI_PER_TILE
+		)
+		var cell: int = AiSiteMath.exit_cell(view, type, origin)
+		if cell >= 0:
+			cells.append(cell)
+	return cells
 
 
 ## The buildings of other owners the player knows: seen rows with a footprint and last-seen

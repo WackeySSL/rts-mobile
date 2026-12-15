@@ -131,3 +131,32 @@ static func _entry(
 			):
 				return true
 	return false
+
+
+## The cell a ground unit of building type `type` leaves by when the footprint's top-left tile is
+## `origin` (P1215-2): the type's exit tile (`PlayerView.type_exit_x/y`) turned to the side the
+## building faces on this map (`Buildings.facing` of the footprint's centre, `Buildings.turned`), as
+## `ProductionSpawn` takes it. -1 for a type that makes no ground unit (no INFANTRY or VEHICLES
+## tab) or an exit off the map.
+static func exit_cell(view: PlayerView, type: int, origin: Vector2i) -> int:
+	if type < 0 or type >= view.type_produces.size():
+		return -1
+	var tab: int = view.type_produces[type]
+	if tab != World.Tab.INFANTRY and tab != World.Tab.VEHICLES:
+		return -1
+	var wide: int = view.type_foot_w[type]
+	var tall: int = view.type_foot_h[type]
+	var side: int = Buildings.facing(
+		view.map_cols,
+		view.map_rows,
+		origin.x * PlayerView.MILLI_PER_TILE + wide * PlayerView.TILE_CENTRE,
+		origin.y * PlayerView.MILLI_PER_TILE + tall * PlayerView.TILE_CENTRE,
+		view.map_symmetry
+	)
+	var tile: Vector2i = (
+		origin
+		+ Buildings.turned(Vector2i(view.type_exit_x[type], view.type_exit_y[type]), wide, side)
+	)
+	if tile.x < 0 or tile.y < 0 or tile.x >= view.map_cols or tile.y >= view.map_rows:
+		return -1
+	return tile.y * view.map_cols + tile.x
