@@ -57,7 +57,6 @@ func _answers(view: PlayerView, world: World, rows: int, names: Array[StringName
 					view.row_hp(row),
 					view.row_build_left(row),
 					view.row_order(row),
-					view.row_target(row),
 					view._row_harvest_mode(row),
 					view.row_home(row),
 					view.row_ready_tick(row),

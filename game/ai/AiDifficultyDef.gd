@@ -133,13 +133,6 @@ extends Resource
 ## front are worth more than `siege_units_percent` of the wave (`AiSiege`). 0 = off.
 @export var siege_radius_tiles: int = 0
 @export var siege_units_percent: int = 0
-## Close-out finish (the lead's row after the generated sweep, M1; 0 by default like the fields
-## above, so the frozen files play as before): while the siege keeps its target and no seen enemy
-## unit is near the front, the wave's members out of their weapon's range of it get the siege's
-## `ATTACK_MOVE` to its cell again, at most once each this many ticks (one Command, one flow key per
-## class: the group's cell). The siege also passes over an armed building whose ring the
-## Headquarters' ground does not reach (`ReliefFacts.ground`). 0 = off.
-@export var siege_finish_ticks: int = 0
 ## The last stand (plan row P866, ADR 0063 section 11; 0 by default like the fields above, so
 ## the frozen files play as before): an own row within this many tiles of the enemy HQ vehicle's
 ## last seen tile, with the vehicle not seen, clears that memory, and from then on, with no producer

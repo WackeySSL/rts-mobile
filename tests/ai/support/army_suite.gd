@@ -41,7 +41,6 @@ func _plain(level: String) -> AiDifficultyDef:
 	plain.press_trade_percent = 0
 	plain.recall_wave_percent = 0
 	plain.siege_radius_tiles = 0
-	plain.siege_finish_ticks = 0  # The close-out finish (M1) has its suite.
 	return plain
 
 
