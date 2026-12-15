@@ -234,11 +234,11 @@ func _walk(world: World, move_class: int, plant: Vector2i) -> int:
 
 
 ## A Normal fossil economy of player 1 whose census has run on `world`, with `exit_guard` as given
-## (-1: the level's own).
+## (-1: the level's own) and the pocket guard off.
 func _ready_economy(world: World, guard: int = -1) -> AiEconomy:
-	var level: AiDifficultyDef = Rig.level_of("normal")
+	var level: AiDifficultyDef = Rig.level_of("normal").duplicate()
+	level.exit_guard_pockets = 0  # Row 150's guard; row 210's pocket guard has its own suite.
 	if guard >= 0:
-		level = level.duplicate()
 		level.exit_guard = guard
 	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), level, 1)
 	economy._resolve(PlayerView.of(world, 1))

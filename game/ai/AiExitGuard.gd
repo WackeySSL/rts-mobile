@@ -35,10 +35,21 @@ extends RefCounted
 ## needs no flood. The key also holds the producers' layout, so a swap of buildings that keeps the
 ## count makes the base again.
 
+## The pocket guard (plan row 210, `AiDifficultyDef.exit_guard_pockets`): with `pockets` on, no
+## building, a refinery included, may close in the player's own ground units, its producers' spawn
+## cells or the Headquarters' ring. A smoke probe after P1215-2 found units idle by the base walled
+## in at the map's edge by a radar or a refinery, which neither the ring's walk nor an exit's
+## corridor passed. The local test comes first: a footprint whose open ring tiles are one run round
+## it (`_one_arc`) splits nothing, so it needs no flood; else one walk from the estimate with the
+## footprint closed, per class, and the site is refused when one of them that walked before (`_far`)
+## walks no more. It reads the own units once per view, with the producers (`_sites_of`).
+
 ## True when the guard is on (`exit_guard` above 0).
 var on: bool = false
 ## True when it also guards the producers' exits (`exit_guard_producers` above 0).
 var producers: bool = false
+## True when it guards against every pocket (`exit_guard_pockets` above 0, row 210).
+var pockets: bool = false
 ## Tiles the current head was refused for; once a whole dense set's worth, the head is placed where
 ## it can be, so a base never stops building. `AiEconomy` sets it to 0 per head.
 var skips: int = 0
@@ -48,8 +59,10 @@ var floods: int = 0
 
 var _for: Vector4i = Vector4i(-1, -1, -1, -1)
 var _layout: int = 0
-## The own producers (type, origin x, origin y) and their layout key, taken once per view.
+## The own producers (type, origin x, origin y) and their layout key, taken once per view, and the
+## own ground units (move class, cell).
 var _sites: Array[Vector3i] = []
+var _units: Array[Vector2i] = []
 var _sites_view: int = 0
 ## The other owners' known building count, counted once per view (`_others_of`).
 var _others: int = 0
@@ -90,7 +103,10 @@ func cuts(
 		return false
 	var cols: int = view.map_cols
 	var lines: int = view.map_rows
-	if not _take_cells(view, head, tile):
+	var touches: bool = _take_cells(view, head, tile)
+	if pockets:
+		return _splits(view, head, tile)
+	if not touches:
 		return false
 	var cut: bool = false
 	for at: int in _classes.size():
@@ -111,6 +127,37 @@ func cuts(
 	if cut:
 		skips += 1
 	return cut
+
+
+## `cuts` with `pockets` on: true when `head` at `tile` (its cells in `_cells`) splits the ground
+## for a class so that the Headquarters' ring, a guarded spawn cell or an own ground unit that
+## walked to the estimate walks no more. A refusal counts in `skips`.
+func _splits(view: PlayerView, head: int, tile: Vector2i) -> bool:
+	var cols: int = view.map_cols
+	var lines: int = view.map_rows
+	var size: Vector2i = Vector2i(view.type_foot_w[head], view.type_foot_h[head])
+	_sites_of(view)
+	for at: int in _classes.size():
+		var move_class: int = _classes[at]
+		var costs: PackedByteArray = _costs[at]
+		if _one_arc(costs, move_class, tile, size, cols, lines):
+			continue  # One run of open ring tiles: closing the footprint splits nothing.
+		_close(costs, move_class, cols * lines)
+		floods += 1
+		var ground: PackedInt32Array = KnownGround.walk_from_cells(
+			costs, move_class, cols, lines, _away
+		)
+		_reopen(costs, move_class, cols * lines)
+		var cut: bool = _reach(ground, _home) < 0 or _loses_exit(ground, _exits[at])
+		for unit: Vector2i in _units:
+			if cut:
+				break
+			if unit.x == move_class and not _cells.has(unit.y):
+				cut = _far[at][unit.y] >= 0 and ground[unit.y] < 0
+		if cut:
+			skips += 1
+			return true
+	return false
 
 
 ## True when `head` (a building that makes ground units) on the footprint origin `tile` would have
@@ -274,7 +321,7 @@ func _make(
 	view: PlayerView, anchor: Vector2i, hq_size: Vector2i, fielded: PackedInt32Array, count: int
 ) -> void:
 	var key: Vector4i = Vector4i(count, _others_of(view), anchor.x, anchor.y)
-	var layout: int = _sites_of(view) if producers else 0
+	var layout: int = _sites_of(view) if producers or pockets else 0
 	if key == _for and layout == _layout:
 		return
 	_for = key
@@ -303,13 +350,13 @@ func _make(
 		var far: PackedInt32Array = KnownGround.walk_from_cells(
 			costs, move_class, cols, lines, _away
 		)
-		if producers and _reach(far, _home) < 0:
+		if (producers or pockets) and _reach(far, _home) < 0:
 			continue  # No open ring cell walks: as `cuts` reads it, nothing to keep.
 		for cell: int in near.size():
 			if near[cell] >= 0 and far[cell] >= 0 and near[cell] + far[cell] == base:
 				_corridor[cell] = 1
 		var guarded: PackedInt32Array = PackedInt32Array()
-		for site: Vector3i in _sites if producers else []:
+		for site: Vector3i in _sites if producers or pockets else []:
 			if not AiSiteMath.fields(view, site.x, move_class):
 				continue
 			var spawn: int = AiSiteMath.spawn_cell(
@@ -353,7 +400,9 @@ func _mark_exits(
 
 
 ## `_sites`: the player's own buildings that make ground units (type, footprint origin), sites
-## included, in row order, taken once per view; returns their layout key (a running sum of them).
+## included, in row order, and `_units`, its own moving units (move class, cell; an aircraft's
+## class has no walk, so no class of `_classes` matches it), taken once per view; returns the
+## producers' layout key (a running sum of them).
 @warning_ignore("integer_division")
 func _sites_of(view: PlayerView) -> int:
 	var id: int = view.get_instance_id()
@@ -364,8 +413,23 @@ func _sites_of(view: PlayerView) -> int:
 		var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
 		var xs: PackedInt32Array = columns[PlayerView.Column.X]
 		var ys: PackedInt32Array = columns[PlayerView.Column.Y]
+		_units = []
 		for row: int in view.own_rows:
 			var type: int = types[row]
+			if type < 0 or type >= view.type_foot_w.size():
+				continue
+			if view.type_foot_w[type] <= 0 and view.type_speed[type] > 0:
+				var cell: Vector2i = Vector2i(xs[row], ys[row]) / PlayerView.MILLI_PER_TILE
+				if (
+					cell.x >= 0
+					and cell.y >= 0
+					and cell.x < view.map_cols
+					and cell.y < view.map_rows
+				):
+					_units.append(
+						Vector2i(view.type_move_class[type], cell.y * view.map_cols + cell.x)
+					)
+				continue
 			if not AiSiteMath.makes_ground(view, type) or view.type_foot_w[type] <= 0:
 				continue
 			_sites.append(
