@@ -1,7 +1,8 @@
 # ADR 0067: `ref_peak` bounded by the run's own reference samples
 
-Status: **Proposed** (2026-12-16, plan row 216, `docs/plans/2026-12-16-ref-peak.md`). Michael
-decides before any code.
+Status: **Accepted** (Michael, 2026-12-15: option (c) alone, with p5 fixed in the method; the
+reading rule (d) stays in reserve and follows only if row 216b's card spread is above 5 %). Plan row
+216, `docs/plans/2026-12-16-ref-peak.md`.
 
 Amends ADR 0014 §3 (the reference loop and the per-frame normalisation). ADR 0014's text stays as
 accepted, and a dated note points here once this is accepted.
@@ -38,7 +39,7 @@ No new measurement and no new frame time. Every card key is kept. Old cards keep
   - (c) This decision.
   - (d) A MARGINAL reading rule, held in reserve.
 
-## Decision (proposed)
+## Decision
 1. **`ref_peak_run_us`** is the p5 of the `ref` samples of every recorded frame of the run (all
    frames, not only heavy ones; frames skipped at the start, P893e, are not recorded). It is
    computed in `PerfHud.summary()`, after the run, outside every timed window. It is 0 when no
@@ -55,12 +56,11 @@ No new measurement and no new frame time. Every card key is kept. Old cards keep
    `ref_peak_us` and `ref_peak_p95_us` stay the burst's p25 and p95. `speed_*_pct` keep the burst
    as their reference, so a figure above 100 shows that the run's frames outran the burst. A card
    without `norm_method` normalised with the burst alone.
-4. **p5 is part of the method, not a tuned threshold.**
+4. **p5 is part of the method, not a tuned threshold** (Michael, 2026-12-15: fixed, no data value).
    - It ignores single timer outliers (1 µs steps on about 22 µs) and still picks the frames that
      ran at the top state.
    - The `ref` samples are spread on purpose (slow frames are what normalisation cancels), so
      their p25 would be slower than the peak.
-   - If Michael prefers, it becomes `ref_run_percentile` in `data/dev/perf_gate.tres`.
 5. **ADR 0014 §3's guarantees hold.**
    - Normalised ≤ raw, so a raw pass stays a pass.
    - A hot run gets a slower peak, because its own frames are slower.
@@ -81,6 +81,6 @@ No new measurement and no new frame time. Every card key is kept. Old cards keep
 - Comparing an old card with a new one: use the old card's `ref_peak_us` and the new card's
   `ref_peak_used_us`.
 
-## Open points (for Michael)
-1. (c) alone, or (c) with (d) now?
-2. p5 fixed in the method, or a tunable value in `perf_gate.tres`?
+## Michael's answers (2026-12-15)
+1. (c) alone; (d) stays in reserve, for row 216b's cards only if their spread is above 5 %.
+2. p5 is fixed in the method; there is no `ref_run_percentile` in `perf_gate.tres`.
