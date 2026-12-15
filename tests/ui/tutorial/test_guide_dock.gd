@@ -34,8 +34,9 @@ func test_the_adr_table_of_numbers() -> void:
 	_pin(Rect2(0, 0, 776, 280), false, false, false, true, Rect2(64, 64, 384, 126))
 	_pin(Rect2(0, 0, 336, 676), true, false, false, false, Rect2(64, 120, 272, 304))
 	_pin(Rect2(0, 0, 336, 676), true, true, false, false, Rect2(64, 250, 272, 298))
-	# The sheet (half of 676 dp) is open: the card ends 8 dp above it, 210 dp high.
-	_pin(Rect2(0, 0, 336, 676), true, false, true, false, Rect2(64, 120, 272, 210))
+	# The sheet (half of 676 dp on two whole card rows: 336, the P266 follow-up) is open: the card
+	# ends 8 dp above it, 212 dp high.
+	_pin(Rect2(0, 0, 336, 676), true, false, true, false, Rect2(64, 120, 272, 212))
 
 
 func test_it_does_not_move_when_the_map_opens_landscape_and_drops_under_it_upright() -> void:
