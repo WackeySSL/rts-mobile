@@ -93,6 +93,41 @@ func test_a_run_faster_than_its_burst_normalises_against_its_own_peak() -> void:
 	assert_float(s["work_p95_norm_ms"]).is_less_equal(s["work_p95_ms"])
 
 
+## No burst (a refused preflight, or a harness without `burst_step`): the run's own peak decides
+## (the min rule ignores a 0) and the card names it. Such a run is INVALID on a real card anyway.
+func test_without_a_burst_the_run_peak_decides_and_the_card_says_so() -> void:
+	assert_str(PerfHud.peak_from(0.0, 24.0)).is_equal(PerfHud.REF_FROM_RUN)
+	assert_str(PerfHud.peak_from(26.0, 22.0)).is_equal(PerfHud.REF_FROM_RUN)
+	assert_str(PerfHud.peak_from(22.0, 26.0)).is_equal(PerfHud.REF_FROM_BURST)
+	assert_str(PerfHud.peak_from(25.0, 25.0)).is_equal(PerfHud.REF_FROM_BURST)  # A tie: the burst.
+	assert_str(PerfHud.peak_from(25.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)
+	assert_str(PerfHud.peak_from(0.0, 0.0)).is_equal(PerfHud.REF_FROM_BURST)  # Raw, as before.
+	var hud: PerfHud = auto_free(Rig.hud(null, PackedFloat64Array()))  # A burst with no samples.
+	var at: Dictionary = {}
+	for i: int in 250:
+		at[i * 4] = {"process": 7000, "ref": 50}
+	Rig.pass_frames(hud, {"process": 2000}, at)
+	Rig.ticks(hud, 900)
+	var s: Dictionary = hud.summary()
+	assert_float(s["ref_peak_us"]).is_equal(0.0)
+	assert_float(s["ref_peak_run_us"]).is_equal(25.0)
+	assert_float(s["ref_peak_used_us"]).is_equal(25.0)
+	assert_str(s["ref_peak_from"]).is_equal(PerfHud.REF_FROM_RUN)
+	assert_float(s["work_p95_norm_ms"]).is_equal_approx(4.0, 0.0001)  # 8 ms x 25 / 50.
+
+
+## The used peak is worked out on every summary, never kept: a new run's summary reads its own.
+func test_each_summary_reads_its_own_runs_peak() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	Rig.pass_frames(hud, {"process": 2000, "ref": 10}, {})  # A run that ran the loop at 10 us.
+	Rig.ticks(hud, 900)
+	assert_float(hud.summary()["ref_peak_used_us"]).is_equal(10.0)
+	hud.restart()
+	Rig.pass_frames(hud, {"process": 2000}, {})  # The next run's frames at the burst's 25 us.
+	Rig.ticks(hud, 900)
+	assert_float(hud.summary()["ref_peak_used_us"]).is_equal(25.0)
+
+
 func _sorted(values: PackedFloat64Array) -> PackedFloat64Array:
 	var out: PackedFloat64Array = values.duplicate()
 	out.sort()

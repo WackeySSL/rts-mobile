@@ -61,6 +61,9 @@ No new measurement and no new frame time. Every card key is kept. Old cards keep
      ran at the top state.
    - The `ref` samples are spread on purpose (slow frames are what normalisation cancels), so
      their p25 would be slower than the peak.
+   - Below about 20 kept samples, p5 is the minimum sample (`PerfStats.percentile` ranks by
+     `(p × n + 99) / 100`), so one fast outlier would set the peak; a gate run records thousands of
+     frames (at least `heavy_frames_min` 600 heavy ones), so that never happens there.
 5. **ADR 0014 §3's guarantees hold.**
    - Normalised ≤ raw, so a raw pass stays a pass.
    - A hot run gets a slower peak, because its own frames are slower.
