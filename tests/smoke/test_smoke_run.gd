@@ -36,6 +36,7 @@ const SCHEMA_1_REPORT_KEYS: Array[String] = [
 const MATCH_KEYS: Array[String] = [
 	"dropped_commands",
 	"end",
+	"flow_full_keys",
 	"flow_full_ticks",
 	"match_end_tick",
 	"players",
