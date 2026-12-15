@@ -47,6 +47,11 @@ cat >"$tmp/bin/ffmpeg" <<'EOF'
 printf '%s\n' "$*" >>"$LOG/ffmpeg.txt"
 [ "${MODE:-ok}" != fail ] || exit 1
 for last in "$@"; do :; done
+if [ "$last" = - ]; then  # The silence check (volumedetect, -f null -): SILENT=1 reads -inf.
+  [ "${SILENT:-0}" = 1 ] && echo "[Parsed_volumedetect_0] max_volume: -inf dB" >&2 ||
+    echo "[Parsed_volumedetect_0] max_volume: -3.1 dB" >&2
+  exit 0
+fi
 printf 'mp4' >"$last"
 EOF
 chmod +x "$tmp/bin/"*
@@ -102,6 +107,12 @@ printf 'keep' >override.cfg
 expect "capture: override.cfg exists" 2 capture-video.sh --out "$tmp/a.avi"
 [ "$(cat override.cfg)" = keep ] || { rm -f override.cfg; fail "capture: override.cfg overwritten"; }
 rm -f override.cfg
+# A dangling link is refused too: writing through it and the cleanup would touch the user's link.
+ln -s "$tmp/nowhere.cfg" override.cfg
+expect "capture: dangling override.cfg link" 2 capture-video.sh --out "$tmp/a.avi"
+[ -L override.cfg ] && [ ! -e "$tmp/nowhere.cfg" ] ||
+  { rm -f override.cfg; fail "capture: the override.cfg link was followed or removed"; }
+rm -f override.cfg
 
 # make-video.sh: flags.
 printf 'x' >"$tmp/one.avi"
@@ -137,6 +148,24 @@ expect "make: no music" 0 make-video.sh --out "$tmp/v2.mp4" --music none --lufs 
 line="$(cat "$tmp/ffmpeg.txt")"
 [[ "$line" == *"loudnorm=I=-16"* && "$line" != *"stream_loop"* ]] || fail "make: no music: $line"
 MODE=fail expect "make: ffmpeg fails" 1 make-video.sh --out "$tmp/v3.mp4" "$tmp/one.avi"
+# A soundtrack with no sound and no music skips loudnorm (it makes NaN of silence); with sound it
+# keeps it; a failed probe stops the run.
+: >"$tmp/ffmpeg.txt"
+SILENT=1 expect "make: silent, no music" 0 make-video.sh --out "$tmp/v4.mp4" --music none \
+  "$tmp/mute.mp4"
+line="$(tail -n 1 "$tmp/ffmpeg.txt")"
+[[ "$line" == *"[game]anull"* && "$line" != *"loudnorm"* ]] || fail "make: silent: $line"
+grep -q "volumedetect" "$tmp/ffmpeg.txt" || fail "make: silent: no silence check"
+grep -q "no loudness step" "$tmp/err" || fail "make: silent: not said"
+: >"$tmp/ffmpeg.txt"
+expect "make: sound, no music" 0 make-video.sh --out "$tmp/v5.mp4" --music none "$tmp/one.avi"
+[[ "$(tail -n 1 "$tmp/ffmpeg.txt")" == *"loudnorm=I=-14"* ]] || fail "make: sound: no loudnorm"
+printf '#!/usr/bin/env bash\ncase " $* " in *" -select_streams a "*) exit 1 ;; esac\necho 2.5\n' \
+  >"$tmp/bin/ffprobe-fails"
+chmod +x "$tmp/bin/ffprobe-fails"
+FFPROBE="$tmp/bin/ffprobe-fails" expect "make: the audio probe fails" 1 make-video.sh \
+  --out "$tmp/v6.mp4" "$tmp/one.avi"
+
 
 # video.yml: by hand only, the scripts it calls, the artifact.
 yml=".github/workflows/video.yml"

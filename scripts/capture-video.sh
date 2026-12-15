@@ -81,7 +81,8 @@ case "$shape" in
   tall) size="1080x1920" play="tall" ;;
   *) bad "--shape must be wide, tall or square, got '$shape'" ;;
 esac
-[ ! -e override.cfg ] || bad "override.cfg already exists in the project; move it away first"
+[ ! -e override.cfg ] && [ ! -L override.cfg ] ||
+  bad "override.cfg already exists in the project (a file or a link); move it away first"
 
 tools=("$GODOT" "$XVFB_RUN")
 [ "$shape" != square ] || tools+=("$FFMPEG")
@@ -111,7 +112,7 @@ limit=()
 [ -z "$seconds" ] || limit=(--quit-after "$((seconds * fps))")
 status=0
 "$XVFB_RUN" -a -s "-screen 0 ${size}x24" "$GODOT" --rendering-driver opengl3 --path . \
-  --write-movie "$raw" --fixed-fps "$fps" "${limit[@]}" "$SCENE" -- \
+  --write-movie "$raw" --fixed-fps "$fps" ${limit[@]+"${limit[@]}"} "$SCENE" -- \
   "--demo=$demo" "--shape=$play" >"$work/godot.log" 2>&1 || status=$?
 if [ "$status" -ne 0 ] || grep -qE "$PATTERN" "$work/godot.log" || [ ! -s "$raw" ]; then
   cat "$work/godot.log" >&2

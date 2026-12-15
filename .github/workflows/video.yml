@@ -81,9 +81,17 @@ jobs:
             echo "music=$music"
           } >> "$GITHUB_OUTPUT"
 
+      # B39: ffmpeg's packages come from ci.yml's runner cache, not a slow mirror (restore only: ci.yml saves it).
+      - name: Restore the cached .deb files
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/apt-debs
+          key: apt-${{ runner.os }}-${{ runner.arch }}-binutils-ffmpeg-v1
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Install xvfb, Mesa's software GL and ffmpeg
         timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
-        run: bash scripts/ci/apt-install.sh xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg
+        run: APT_DEB_CACHE="$HOME/.cache/apt-debs" bash scripts/ci/apt-install.sh xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg
 
       - name: Install the native toolchain (SCons, binutils)
         timeout-minutes: 30  # B38: above apt-install.sh's worst case of 27.5 min
@@ -93,7 +101,9 @@ jobs:
 
       - name: Read the native cache key
         id: native-key
-        run: echo "key=$(bash scripts/build-native.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+        run: |
+          key="$(bash scripts/build-native.sh --print-cache-key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
 
       # Restore only: ci.yml's checks job and tests shards save this key on every push to main.
       - name: Restore godot-cpp and the SCons object cache

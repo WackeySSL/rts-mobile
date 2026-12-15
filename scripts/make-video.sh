@@ -94,8 +94,21 @@ for tool in "$FFMPEG" "$FFPROBE"; do
 done
 
 log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+trap 'rm -f "$log" "$log.peak"' EXIT
 probe() { "$FFPROBE" -v error "$@" 2>>"$log" || { cat "$log" >&2; echo "make-video: FAILED, ffprobe" >&2; exit 1; }; }
+
+# Whether the joined game sound of `filter` (its [game] pad) is silent: its peak is -inf or below
+# -90 dB (volumedetect over a pass that writes nothing). The inputs are the global `inputs`.
+silent_mix() {
+  local peak
+  "$FFMPEG" -nostdin -hide_banner -y ${inputs[@]+"${inputs[@]}"} \
+    -filter_complex "${1}[v]nullsink;[game]volumedetect[a]" -map "[a]" -f null - \
+    >/dev/null 2>"$log.peak" || { cat "$log.peak" >&2; echo "make-video: FAILED, the silence check" >&2; exit 1; }
+  peak="$(sed -n 's/.*max_volume: \(-\{0,1\}[0-9.inf]*\) dB.*/\1/p' "$log.peak" | tail -n 1)"
+  rm -f "$log.peak"
+  [ -n "$peak" ] || { echo "make-video: FAILED, the silence check read no peak" >&2; exit 1; }
+  [ "$peak" = "-inf" ] || awk -v p="$peak" 'BEGIN { exit !(p < -90) }'
+}
 
 # The clips are inputs 0..n-1; a silent input for each clip with no sound follows them, then the
 # music.
@@ -113,7 +126,8 @@ for i in "${!clips[@]}"; do
   inputs+=(-i "$clip")
   filter+="[$i:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,"
   filter+="setsar=1,fps=${fps},format=yuv420p[v$i];"
-  if [ -n "$(probe -select_streams a -show_entries stream=index -of csv=p=0 "$clip")" ]; then
+  has_audio="$(probe -select_streams a -show_entries stream=index -of csv=p=0 "$clip")"
+  if [ -n "$has_audio" ]; then
     filter+="[$i:a]aresample=48000,aformat=channel_layouts=stereo[a$i];"
   else
     filter+="[$((n + ${#silent_inputs[@]} / 6)):a]anull[a$i];"
@@ -122,11 +136,18 @@ for i in "${!clips[@]}"; do
   joined+="[v$i][a$i]"
 done
 silent=$((${#silent_inputs[@]} / 6))
-inputs+=("${silent_inputs[@]}")
+inputs+=(${silent_inputs[@]+"${silent_inputs[@]}"})
 filter+="${joined}concat=n=${n}:v=1:a=1[v][game];"
 fade="$(awk -v t="$total" 'BEGIN { s = t - 2; if (s < 0) s = 0; printf "%.3f", s }')"
 if [ "$music" = none ]; then
-  filter+="[game]loudnorm=I=${lufs}:TP=-1.5:LRA=11,aresample=48000[a]"
+  # loudnorm turns pure silence into NaN, which the AAC encoder refuses: a soundtrack with no
+  # sound at all (clips with no audio, or a quiet capture) keeps its silence instead.
+  if silent_mix "$filter"; then
+    echo "make-video: the game sound is silent and there is no music: no loudness step" >&2
+    filter+="[game]anull,aresample=48000[a]"
+  else
+    filter+="[game]loudnorm=I=${lufs}:TP=-1.5:LRA=11,aresample=48000[a]"
+  fi
 else
   inputs+=(-stream_loop -1 -i "$music")
   filter+="[$((n + silent)):a]aresample=48000,aformat=channel_layouts=stereo,volume=${music_db}dB,"
@@ -136,7 +157,7 @@ else
 fi
 
 mkdir -p "$(dirname "$out")"
-if ! "$FFMPEG" -nostdin -v error -y "${inputs[@]}" -filter_complex "$filter" -map "[v]" -map "[a]" \
+if ! "$FFMPEG" -nostdin -v error -y ${inputs[@]+"${inputs[@]}"} -filter_complex "$filter" -map "[v]" -map "[a]" \
   -c:v libx264 -preset slow -crf 20 -profile:v high -pix_fmt yuv420p -r "$fps" \
   -c:a aac -b:a 192k -movflags +faststart -t "$total" "$out" 2>>"$log" || [ ! -s "$out" ]; then
   cat "$log" >&2
