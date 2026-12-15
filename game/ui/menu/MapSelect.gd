@@ -554,7 +554,8 @@ func _summary_px(text: String, wide: float) -> float:
 ## P698c (Michael, 2026-12-15, choices A and C): where the page is too short for the NEW MAP
 ## plate and the credits offer at the page's gaps, the right column's gaps close to TIGHT_GAP_DP
 ## (A); where even that is too short, the offer gives way (`StartCreditsOffer.no_room`) at the
-## page's gaps (C).
+## page's gaps (C), unless the right column alone is too tall at them (row 175: web_phone_small
+## sideways, three rows and NEW MAP at 12 dp over a 545 px room), when its gaps close as well.
 ## A function of the screen alone (lens 2 of #1189): `_fit` decides only when the page room or the
 ## pane mode changes, never on a choice, and against the layout's worst case over every choice: the
 ## longest summary of any side, map, size and level, the code line and the NEW MAP plate both shown.
@@ -571,8 +572,9 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 		column_high = column_px(_title) + _worst_summary_px(wide)  # P897: the title's row and gap.
 		column_high += _code_row.get_combined_minimum_size().y + 2.0 * gap + frame_px + gap
 	var roomy: bool = _offer_fits(column_high, right, gap)
-	_tight = not roomy and _offer_fits(column_high, right - steps * (gap - tight), tight)
-	offer.no_room = not roomy and not _tight
+	var kept: bool = not roomy and _offer_fits(column_high, right - steps * (gap - tight), tight)
+	offer.no_room = not roomy and not kept
+	_tight = kept or (offer.no_room and not _fits(column_high, right, 0.0))
 	if _tight:
 		var px: int = roundi(tight)
 		_rows.add_theme_constant_override("separation", px)
@@ -584,7 +586,13 @@ func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 ## right pane against the room (two panes), or `column_high` (the rest of the one column, without
 ## the picture) with it and the picture at its least.
 func _offer_fits(column_high: float, right: float, right_gap: float) -> bool:
-	var need: float = right + offer.held_px() + right_gap
+	return _fits(column_high, right, offer.held_px() + right_gap)
+
+
+## Whether a right column of `right` px with `more` px under it fits: the right pane against the
+## room (two panes), or with `column_high` and the picture at its least (one column).
+func _fits(column_high: float, right: float, more: float) -> bool:
+	var need: float = right + more
 	if not _two:
 		need += column_high + UiScale.dp(PREVIEW_MIN_DP)
 	return need <= page_room_px().y + 0.5

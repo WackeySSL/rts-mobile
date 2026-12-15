@@ -254,12 +254,9 @@ func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 		var label: String = str(profile.window_size)
 		var safe: Rect2 = UiScale.safe_rect_base().grow(TOLERANCE_PX)
 		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
-		# web_phone_small's right pane was taller than its room before P698 (the lead's own row,
-		# 2026-12-14): its scroll is that row's; the code line is checked there all the same.
-		if names[index] != &"web_phone_small":
-			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
-				TOLERANCE_PX
-			)
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
 		var button: Rect2 = _screen._new_map.get_global_rect()
 		assert_float(button.size.y).override_failure_message(label).is_greater_equal(
 			UiScale.dp(48.0) - TOLERANCE_PX
@@ -307,8 +304,8 @@ func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 ## scrolls, NEW MAP is a full target inside the safe area, and the offer never overlaps a row.
 ## P698c A+C (Michael, 2026-12-15): where the offer fits only with tight right-column gaps, the
 ## gaps close (A, `_tight`); where even that is not enough the offer gives way (C). Measured: A
-## saves every profile here but web_phone_small, which gives way (C); it was 0.8 dp over before
-## this row (row 175), so its scroll check is left to that row.
+## saves every profile here but web_phone_small, which gives way (C). There the rows alone were
+## 2 px over their room at 12 dp (row 175), so its gaps close as well, and nothing scrolls.
 func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -> void:
 	# Profile: [tight gaps, offer gives way].
 	var outcome: Dictionary[StringName, Array] = {
@@ -319,7 +316,7 @@ func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -
 		&"notch_design": [true, false],
 		&"notch_design_portrait": [false, false],
 		&"web_phone": [true, false],
-		&"web_phone_small": [false, true],
+		&"web_phone_small": [true, true],
 		&"desktop": [false, false],
 		&"desktop_portrait": [false, false],
 		&"android_6in": [false, false],
@@ -348,10 +345,9 @@ func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -
 				)
 		assert_float(_screen._new_map.size.y).is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
 		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
-		if profile_name != &"web_phone_small":
-			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
-				TOLERANCE_PX
-			)
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
 		var plate: Rect2 = _screen._new_map.get_global_rect()
 		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(plate)).is_true()
 		if offer.is_visible_in_tree():
@@ -375,6 +371,7 @@ func test_no_choice_moves_the_offer_or_the_rows() -> void:
 		&"smallest_cut",
 		&"notch_design",
 		&"web_phone",
+		&"web_phone_small",
 	]:
 		await _open(UiProfiles.by_name(profile_name))
 		var first: Array = []
@@ -407,6 +404,44 @@ func _layout() -> Array:
 	for item: Control in [_screen._new_map, _screen._offer_slot, _screen._start]:
 		rects.append(item.get_global_rect())
 	return rects
+
+
+## Row 175: the small phone browser (800x304 CSS px at 3x) fits without a scroll both ways: held
+## sideways its rows close to the tight gaps and the offer gives way; upright (its transpose, not a
+## named profile) everything fits at the page's gaps, the offer kept.
+func test_the_small_phone_browser_fits_both_ways() -> void:
+	var sideways: UiMetrics = UiProfiles.all()[&"web_phone_small"]
+	var upright: UiMetrics = UiMetrics.create(
+		"Web",
+		288,
+		3.0,
+		912.0 / 720.0,
+		Vector2i(sideways.window_size.y, sideways.window_size.x),
+		Rect2i()
+	)
+	for case: Array in [[sideways, true, true], [upright, false, false]]:
+		await _open(case[0] as UiMetrics)
+		var label: String = str((case[0] as UiMetrics).window_size)
+		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
+		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+			TOLERANCE_PX
+		)
+		(
+			assert_array([_screen._tight, _screen.offer.no_room])
+			. override_failure_message(label)
+			. is_equal([case[1], case[2]])
+		)
+		(
+			assert_bool(
+				UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(
+					_screen._start.get_global_rect()
+				)
+			)
+			. override_failure_message(label)
+			. is_true()
+		)
+		_close()
+		UiScale.clear_override()
 
 
 func _open(profile: UiMetrics, catalog: MapCatalog = null) -> void:
