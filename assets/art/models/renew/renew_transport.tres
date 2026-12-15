@@ -7,41 +7,46 @@ script = ExtResource("1_model")
 art_id = &"renew_transport"
 faction = &"renew"
 category = &"veh"
-silhouette = "Ferrywing: a broad stepped diamond sail of team-colour panels on a white spine, a graphite hexagonal pod slung under its middle with a glass window band down each flank and a white sloped nose, and a tall white fan ring standing upright at each side of the sail, ringed in mint round a dark open disc, with a mint light on the nose."
+silhouette = "Ferrywing: a light fast utility helicopter with a sleek white ceramic fuselage on a hexagonal section, a glass nose, a team-colour flank panel and a hexagonal team-colour engine cowling under a slim four-blade rotor with a mint hub, a slender tail boom ending in a white fin with a team-colour ring round a shrouded tail fan, a mint nose light and a pair of graphite skids."
 fly_px = 24
 detail = 2
 prims = PackedStringArray(
-"box hull team -0.5 0 0.56 0.14 0.3 0.035 detail=1",
-"box hull team -0.34 0 0.56 0.18 0.6 0.035 detail=1",
-"box hull team -0.14 0 0.56 0.22 0.92 0.035 detail=1",
-"box hull team 0.08 0 0.56 0.26 1.1 0.035 detail=1",
-"box hull team 0.31 0 0.56 0.22 0.82 0.035 detail=1",
-"box hull team 0.48 0 0.56 0.14 0.44 0.035 detail=1",
-"box hull team 0.6 0 0.56 0.1 0.2 0.035 detail=1",
-"box hull ceramic 0 0 0.595 1.2 0.06 0.016",
-"box hull ceramic -0.08 -0.5 0.595 0.5 0.03 0.012",
-"box hull ceramic -0.08 0.5 0.595 0.5 0.03 0.012",
-"box hull graphite -0.62 0 0.56 0.1 0.34 0.03",
-"prism hull graphite 0 0 0.3 0.86 0.34 0.24 axis=x sides=6",
-"box hull glass 0.08 -0.145 0.37 0.5 0.014 0.08",
-"box hull glass 0.08 0.145 0.37 0.5 0.014 0.08",
-"box hull ceramic -0.38 0 0.34 0.1 0.26 0.16",
-"wedge hull ceramic 0.46 0 0.32 0.14 0.26 0.16 slope=1",
-"box hull ceramic -0.1 0 0.5 0.08 0.18 0.07",
-"box hull ceramic 0.1 0 0.5 0.08 0.18 0.07",
-"box hull titanium 0 -0.5 0.4 0.16 0.26 0.16",
-"prism hull ceramic 0 -0.6 0.4 0.32 0.07 0.32 axis=y sides=10",
-"prism hull mint 0 -0.64 0.42 0.24 0.02 0.24 axis=y sides=10",
-"prism hull interior 0 -0.65 0.45 0.17 0.01 0.17 axis=y sides=10",
-"box hull gunmetal 0 -0.6 0.4 0.06 0.08 0.32",
-"box hull titanium 0 0.5 0.4 0.16 0.26 0.16",
-"prism hull ceramic 0 0.6 0.4 0.32 0.07 0.32 axis=y sides=10",
-"prism hull mint 0 0.64 0.42 0.24 0.02 0.24 axis=y sides=10",
-"prism hull interior 0 0.65 0.45 0.17 0.01 0.17 axis=y sides=10",
-"box hull gunmetal 0 0.6 0.4 0.06 0.08 0.32",
-"box hull mint 0.58 0 0.595 0.08 0.06 0.03"
+"prism hull ceramic 0 0 0.4 0.78 0.3 0.3 axis=x sides=10",
+"wedge hull ceramic 0.46 0 0.4 0.2 0.28 0.26 slope=1",
+"wedge hull glass 0.34 0 0.52 0.24 0.25 0.15 slope=1",
+"box hull team -0.02 -0.153 0.42 0.46 0.012 0.14 detail=1",
+"box hull glass 0.22 -0.14 0.56 0.1 0.012 0.08",
+"box hull team -0.02 0.153 0.42 0.46 0.012 0.14 detail=1",
+"box hull glass 0.22 0.14 0.56 0.1 0.012 0.08",
+"prism hull team -0.08 0 0.66 0.46 0.24 0.1 axis=x sides=6 detail=1",
+"prism hull ceramic -0.08 0 0.62 0.4 0.2 0.05 axis=x sides=6",
+"box hull interior 0.14 0 0.68 0.03 0.14 0.04",
+"box hull titanium 0 0 0.76 0.06 0.06 0.1",
+"prism hull mint 0 0 0.86 0.12 0.12 0.04 sides=6",
+"prism hull ceramic -0.6 0 0.52 0.58 0.1 0.1 axis=x sides=6",
+"box hull ceramic -0.9 0 0.5 0.14 0.06 0.3",
+"box hull team -0.95 0 0.72 0.1 0.07 0.1 detail=1",
+"prism hull team -0.94 0 0.6 0.2 0.09 0.2 axis=y sides=10 detail=1",
+"prism hull interior -0.94 0 0.625 0.14 0.095 0.14 axis=y sides=10",
+"rod hull titanium -1 0.05 0.7 -0.88 0.05 0.7 2",
+"rod hull titanium -0.97 0.05 0.648 -0.91 0.05 0.752 2",
+"rod hull titanium -0.91 0.05 0.648 -0.97 0.05 0.752 2",
+"box hull ceramic -0.82 0 0.54 0.1 0.28 0.025",
+"rod hull graphite 0.38 -0.2 0.28 -0.42 -0.2 0.28 3",
+"rod hull graphite 0.38 -0.2 0.28 0.46 -0.2 0.36 3",
+"rod hull graphite 0.2 -0.12 0.43 0.2 -0.2 0.28 2",
+"rod hull graphite -0.2 -0.12 0.43 -0.2 -0.2 0.28 2",
+"rod hull graphite 0.38 0.2 0.28 -0.42 0.2 0.28 3",
+"rod hull graphite 0.38 0.2 0.28 0.46 0.2 0.36 3",
+"rod hull graphite 0.2 0.12 0.43 0.2 0.2 0.28 2",
+"rod hull graphite -0.2 0.12 0.43 -0.2 0.2 0.28 2",
+"box hull mint 0.58 0 0.46 0.03 0.05 0.03",
+"rod hull graphite 0 0 0.89 0.562 0.262 0.89 2",
+"rod hull graphite 0 0 0.89 -0.262 0.562 0.89 2",
+"rod hull graphite 0 0 0.89 -0.562 -0.262 0.89 2",
+"rod hull graphite 0 0 0.89 0.262 -0.562 0.89 2"
 )
 emitters = PackedStringArray(
-"exhaust -0.62 0 0.45",
-"damage 0.0 0 0.62"
+"exhaust -0.7 0 0.55",
+"damage 0.0 0 0.8"
 )
