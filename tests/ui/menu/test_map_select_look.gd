@@ -105,7 +105,7 @@ func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes()
 ## picture grows past the two-pane cap (`PREVIEW_MAX_DP`) toward `STACKED_MAX_DP`, square, inside
 ## the column, with nothing scrolling.
 func test_the_upright_tablet_stacks_with_a_large_picture() -> void:
-	await _open(_profile_with_window(Vector2i(1536, 2048)))
+	await _open(_profile_with_window(ScreenSizes.PORTRAIT[2]))  # The 4:3 tablet, upright.
 	assert_bool(_screen._two).is_false()
 	var side: float = _screen._preview.custom_minimum_size.y
 	assert_float(side).is_greater(UiScale.dp(MapSelect.PREVIEW_MAX_DP))
