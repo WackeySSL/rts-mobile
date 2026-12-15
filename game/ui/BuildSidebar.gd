@@ -976,6 +976,7 @@ func _notification(what: int) -> void:
 				_grab,
 				_grid,
 				_grid_room,
+				_hint,
 				_items,
 				_items_fit,
 				_pad,
