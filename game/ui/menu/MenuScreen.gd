@@ -16,8 +16,8 @@ extends Control
 ## foot it was missed): the amber chevron and the name of the screen it returns to. A screen with
 ## a title row at the top of a pane shares it with the link (`share_top_row`: the link at the left,
 ## the title right of it) and the bar hides, so it costs no height there; where the two do not fit
-## side by side, or below the floor in a web tab (where a page may scroll), the link stays in the
-## bar. The footer
+## side by side, or below the floor in a web tab where the page scrolls even so, the link stays in
+## the bar. The footer
 ## bar keeps the pager, the hint and what a screen adds to `footer_row` (START), and shows only
 ## while one of them does.
 
@@ -175,8 +175,15 @@ func _build_cue() -> void:
 	more.pivot_offset = Vector2(icon, icon) / 2.0
 	var bar: VScrollBar = scroll.get_v_scroll_bar()
 	bar.changed.connect(_update_cue)
+	bar.changed.connect(_on_page_length)
 	bar.value_changed.connect(func(_value: float) -> void: _update_cue())
 	scroll.resized.connect(_update_cue)
+
+
+## Below the floor in a web tab the page's length decides where the link stands (`_place_shared`).
+func _on_page_length() -> void:
+	if _shared != null and UiScale.current().os_name == "Web" and below_floor():
+		_place_shared.call_deferred()
 
 
 ## Shows the cue while the scroll has more below, below the floor, in a web tab.
@@ -362,9 +369,13 @@ func _place_shared() -> void:
 		tabs.room_px = room
 		tabs.select(tabs.selected, false)
 	var title_px: float = _one_line_width(_shared)
-	# A page that may scroll (below the floor in a web tab) keeps the link in the fixed bar: the
-	# web has no back event, so a page scrolled to its end must still show it (P672a).
-	var pinned: bool = UiScale.current().os_name == "Web" and below_floor()
+	# A page that scrolls even with the link in its title row (below the floor in a web tab, the
+	# only place a menu may scroll) keeps the link in the fixed bar: the web has no back event, so
+	# a page scrolled to its end must still show it (P672a). Measured first, so the bar never makes
+	# the scroll it is there to survive.
+	var pinned: bool = (
+		UiScale.current().os_name == "Web" and below_floor() and _scrolls_with_link_in_row()
+	)
 	var beside: bool = not pinned and _link_px(_link_word) + gap + title_px <= room
 	var compact: bool = not pinned and not beside and _link_px("") + gap + title_px <= room
 	beside = beside or compact
@@ -384,6 +395,16 @@ func _place_shared() -> void:
 	if label != null:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF if beside else _shared_wrap
 	top_bar.visible = _footer_on and not beside
+
+
+## Whether the page is taller than its scroll with the link in the title row: the room then is the
+## scroll's and, while the link stands in the bar, the bar's height too.
+func _scrolls_with_link_in_row() -> bool:
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var room: float = scroll.size.y
+	if top_bar.visible and not link_in_title_row():
+		room += top_bar.size.y
+	return bar.max_value > room + 1.0
 
 
 ## The link's width with `word` on it: its margins (the chevron's on the left) and the word, at

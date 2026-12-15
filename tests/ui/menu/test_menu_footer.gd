@@ -99,11 +99,21 @@ func test_the_link_is_on_top_outside_the_scroll_and_48_dp_at_the_six_sizes() -> 
 
 
 ## P897 and P672a: below the floor in a web tab a page may scroll and the web has no back event, so
-## the link stays in the fixed top bar there, never in a title row that scrolls away: scrolled to
-## its end, the page still shows it. The same window in the app (no scrolling) shares the row.
+## where the page scrolls even with the link in its title row (Skirmish at web_phone_small) the link
+## stays in the fixed top bar, never in a row that scrolls away: scrolled to its end, the page still
+## shows it. Where the page fits with the link in the row (web_phone) the link stays there and the
+## bar adds no scroll; the same window in the app (no scrolling) shares the row too.
 func test_below_the_floor_in_a_web_tab_the_link_stays_pinned_over_a_scrolled_page() -> void:
 	var web: Dictionary[StringName, UiMetrics] = UiProfiles.all()
-	for key: StringName in [&"web_phone", &"web_phone_small"]:
+	await _open(&"map", web[&"web_phone"])
+	await await_idle_frame()
+	var fits: VScrollBar = _screen.scroll.get_v_scroll_bar()
+	assert_bool(_screen.below_floor()).is_true()
+	assert_bool(_screen.link_in_title_row()).is_true()
+	assert_float(fits.max_value - fits.page).is_less_equal(TOLERANCE_PX)
+	_close()
+	UiScale.clear_override()
+	for key: StringName in [&"web_phone_small"]:
 		await _open(&"map", web[key])
 		await await_idle_frame()
 		var link: Button = _screen.back_link
