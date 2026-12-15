@@ -173,6 +173,11 @@ jobs:
       - name: Offline test of the mission bot report
         run: bash scripts/ci/test-mission-report.sh
 
+      # The video scripts (V2): capture-video.sh and make-video.sh against stub godot, xvfb-run and ffmpeg, and
+      # video.yml's manual-only trigger. The render itself runs only when video.yml is started by hand.
+      - name: Offline test of the video scripts
+        run: bash scripts/ci/test-video-scripts.sh
+
       # The AI generated-map report (P697): its table and verdict on hand-made reports (ai-maps.yml plays the maps).
       - name: Offline test of the AI generated-map report
         run: bash scripts/ci/test-ai-generated-report.sh
