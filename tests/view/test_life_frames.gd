@@ -221,6 +221,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	"res://game/view/UnitRig.gd": ["lift_to", "lift_between"],
 	"res://game/view/ReliefField.gd": ["lift_at", "lift_between"],
 	"res://game/view/LifeClock.gd": ["ms", "tick_ms", "age_ms", "mix", "pick"],
+	"res://game/view/TurretSight.gd": ["seen"],  # The SHOT kick test, moved from UnitLayer.
 	"res://game/view/UnitLayer.gd":
 	[
 		"_on_ticked",
