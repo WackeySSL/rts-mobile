@@ -152,9 +152,6 @@ var tick: int = 0
 var lag_ticks: int = COMMAND_LAG_TICKS
 var map_cols: int = 0
 var map_rows: int = 0
-## The exit tile of a producing building type, SOUTH side (`World.type_exit_x/y`), copies (P1215-2).
-var type_exit_x: PackedInt32Array = PackedInt32Array()
-var type_exit_y: PackedInt32Array = PackedInt32Array()
 ## The map's own symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8): static
 ## map data, so the AI knows where the mirror of a tile lies without naming a map.
 var map_symmetry: int = 0
@@ -707,8 +704,6 @@ func _take_tables(world: World) -> void:
 	type_power = world.type_power.duplicate()
 	type_build_ticks = world.type_build_ticks.duplicate()
 	_dock_x = world.type_dock_x.duplicate()
-	type_exit_x = world.type_exit_x.duplicate()
-	type_exit_y = world.type_exit_y.duplicate()
 	_dock_y = world.type_dock_y.duplicate()
 	_type_ids = world.type_ids.duplicate()
 	type_max_hp = world.type_max_hp.duplicate()
