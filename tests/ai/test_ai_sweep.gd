@@ -41,14 +41,6 @@ func _research() -> void:
 	_world.upgrades[1] |= 1 << up
 
 
-func _sweep_commands() -> Array[Command]:
-	var found: Array[Command] = []
-	for command: Command in _shots():
-		if command.target_id != _strike:
-			found.append(command)
-	return found
-
-
 func test_the_kind_is_the_sims() -> void:
 	assert_int(AiStrikes.REVEAL).is_equal(Strike.Kind.REVEAL)
 	assert_int(_view().type_strike_kind[_type(SPACE)]).is_equal(Strike.Kind.REVEAL)
@@ -80,6 +72,23 @@ func test_the_sim_takes_the_sweep() -> void:
 	AiRig.step(_world, _loop, _shots())
 	assert_int(_world.dropped_commands).is_equal(0)
 	assert_array([_world.reveal_site[1], _world.reveal[1]]).is_equal([_space, Reveal.State.ON])
+
+
+func test_a_second_think_before_the_first_sweep_lands_sends_none() -> void:
+	# Nothing steps the World between the thinks: the first Command has not landed (the sim
+	# applies it `lag_ticks` after the think), and a sweep never resets `ready_tick`.
+	_fire(READY)
+	var sent: int = _shots().size()
+	var lag: int = _view().lag_ticks
+	for tick: int in range(READY + 1, READY + lag + 1):
+		_fire(tick)
+		sent += _shots().size()
+	assert_int(sent).is_equal(1)
+	assert_int(_striker.sweeps).is_equal(1)
+	# Once the Command has landed, a sweep that ended may fire again (the World is not stepped here,
+	# so the sweep stands as the sim would have left it: off).
+	_fire(READY + lag + 1)
+	assert_int(_shots().size()).is_equal(1)
 
 
 func test_it_does_not_fire_before_the_building_is_complete() -> void:
@@ -183,8 +192,9 @@ func test_the_lowest_space_centre_is_chosen_of_two() -> void:
 	assert_int(shots.size()).is_equal(1)
 	assert_int(shots[0].target_id).is_equal(_space)
 	# The lowest one still charging: the spare, which is ready, fires.
+	# (A think later, the first Command having landed: the guard of a sweep in flight is past.)
 	_world.ready_tick[_row_in_world(_space)] = READY + 500
-	_fire(READY)
+	_fire(READY + _view().lag_ticks + 1)
 	assert_int(_shots().size()).is_equal(1)
 	assert_int(_shots()[0].target_id).is_equal(spare)
 

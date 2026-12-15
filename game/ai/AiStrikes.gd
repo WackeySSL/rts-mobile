@@ -77,6 +77,9 @@ var fires_radar_chosen: int = 0
 
 var _uses: bool = false
 var _sweeps: bool = false
+## The tick of the last sweep Command (-1: none yet). A sweep does not restart the charge, so until
+## the Command lands (`lag_ticks` later) nothing in the view tells it apart from no sweep at all.
+var _sweep_sent: int = -1
 var _strike_id: StringName = &""
 var _min_value: int = 0
 var _tests_max: int = 0
@@ -183,6 +186,8 @@ func _charged_building(view: PlayerView, memory: AiMemory) -> int:
 func _run_sweep(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
 	if view.low_power or not memory.can_send():
 		return
+	if _sweep_sent >= 0 and view.tick <= _sweep_sent + view.lag_ticks:
+		return  # The last one is still on its way: the sim would drop a second.
 	if view.player < view.reveal_state.size() and view.reveal_state[view.player] != 0:
 		return
 	var building: int = _sweep_building(view, memory)
@@ -190,6 +195,7 @@ func _run_sweep(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void
 		return
 	out.append(Command.superweapon(view.player, building, 0, 0))
 	memory.spent()
+	_sweep_sent = view.tick
 	sweeps += 1
 
 
