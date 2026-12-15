@@ -42,6 +42,9 @@ const LEFT_MIN_DP: float = 176.0
 const LEFT_MAX_DP: float = 320.0
 const PREVIEW_MIN_DP: float = 96.0  ## The picture's side: at least, at most.
 const PREVIEW_MAX_DP: float = 320.0
+## P698c choice A (Michael, 2026-12-15): the right column's gaps where the offer fits only with
+## them (the page's own gap, 12 dp, elsewhere).
+const TIGHT_GAP_DP: float = 4.0
 ## Seeds tried, one after another, before the template's own map is played (P698).
 const SEED_TRIES: int = 8
 const NEW_MAP_ICON: Texture2D = preload("res://assets/art/svg/icons/glyph_restart.svg")
@@ -111,6 +114,8 @@ var _starting: bool = false
 var _two: bool = false
 ## The page room (x, y) and pane mode the offer's give-way was last decided for (P698c lens 2).
 var _way_for: Vector3 = Vector3(-1.0, -1.0, -1.0)
+## Whether the right column stands at TIGHT_GAP_DP (choice A), decided with the give-way.
+var _tight: bool = false
 var _body: BoxContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -457,6 +462,7 @@ func _apply() -> void:
 		return
 	var room: float = column_room_px()
 	_way_for = Vector3(-1.0, -1.0, -1.0)  # A turn, a resize or a new scale: decide the offer anew.
+	_tight = false  # Decided again from the page's own gaps.
 	_two = room >= UiScale.dp(PANES_DP)
 	_body.vertical = not _two
 	if _two:
@@ -509,16 +515,17 @@ func _fit() -> void:
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size
-	var right: float = _right_without_offer(gap)
 	var room: Vector2 = page_room_px()
 	var key: Vector3 = Vector3(room.x, room.y, 1.0 if _two else 0.0)
 	if key != _way_for:
 		_way_for = key
-		_give_way(wide, frame.y, right, gap)
+		_give_way(wide, frame.y, _right_without_offer(), gap)
+	var right: float = _right_without_offer()
+	var right_gap: float = _right.get_theme_constant("separation")
 	if not _two:
 		others += right + gap
 		if _offer_slot.visible:
-			others += offer.held_px() + gap
+			others += offer.held_px() + right_gap
 	var high: float = page_room_px().y - others - frame.y
 	high = minf(minf(high, (wide - frame.x) / _aspect), UiScale.dp(PREVIEW_MAX_DP))
 	high = maxf(high, UiScale.dp(PREVIEW_MIN_DP))
@@ -528,10 +535,10 @@ func _fit() -> void:
 
 
 ## The right pane's height without the credits offer's slot (and its gap), whatever it shows now.
-func _right_without_offer(gap: float) -> float:
+func _right_without_offer() -> float:
 	var right: float = _right.get_combined_minimum_size().y
 	if _offer_slot.visible:
-		right -= _offer_slot.get_combined_minimum_size().y + gap
+		right -= _offer_slot.get_combined_minimum_size().y + _right.get_theme_constant("separation")
 	return right
 
 
@@ -544,25 +551,43 @@ func _summary_px(text: String, wide: float) -> float:
 	return block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
 
 
-## P698c (Michael, 2026-12-15, choice C): where the page is too short for the NEW MAP plate and the
-## credits offer together, the offer gives way (`StartCreditsOffer.no_room`); where it fits, it
-## stays. A function of the screen alone (lens 2 of #1189): `_fit` decides only when the page room
-## or the pane mode changes, never on a choice, and against the layout's worst case over every
-## choice: the longest summary of any side, map, size and level, the code line and the NEW MAP plate
-## both shown. Two panes: the right pane with the offer against the room; one column: everything
-## with the offer and the picture at its least. `frame_px` is the picture frame's own height and
-## `right` the right pane without the offer.
+## P698c (Michael, 2026-12-15, choices A and C): where the page is too short for the NEW MAP
+## plate and the credits offer at the page's gaps, the right column's gaps close to TIGHT_GAP_DP
+## (A); where even that is too short, the offer gives way (`StartCreditsOffer.no_room`) at the
+## page's gaps (C).
+## A function of the screen alone (lens 2 of #1189): `_fit` decides only when the page room or the
+## pane mode changes, never on a choice, and against the layout's worst case over every choice: the
+## longest summary of any side, map, size and level, the code line and the NEW MAP plate both shown.
+## Two panes: the right pane with the offer against the room; one column: everything with the offer
+## and the picture at its least. `right` is the right pane without the offer, measured at the
+## page's gaps (`_apply` set them), and `frame_px` the picture frame's own height.
 func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
-	var room: float = page_room_px().y
 	if not _new_map_row.visible:
 		right += _new_map_row.get_combined_minimum_size().y + gap
-	var with_offer: float = offer.held_px() + gap
-	var fits: bool = right + with_offer <= room + 0.5
+	var tight: float = UiScale.dp(TIGHT_GAP_DP)
+	var steps: float = maxf(_rows.get_child_count() - 1.0, 0.0)  # The gaps between the rows.
+	var column_px: float = 0.0
 	if not _two:
-		var column_px: float = _title.get_combined_minimum_size().y + _worst_summary_px(wide)
-		column_px += _code_row.get_combined_minimum_size().y + 3.0 * gap + frame_px + right + gap
-		fits = column_px + with_offer + UiScale.dp(PREVIEW_MIN_DP) <= room + 0.5
-	offer.no_room = not fits
+		column_px = _title.get_combined_minimum_size().y + _worst_summary_px(wide)
+		column_px += _code_row.get_combined_minimum_size().y + 3.0 * gap + frame_px + gap
+	var roomy: bool = _offer_fits(column_px, right, gap)
+	_tight = not roomy and _offer_fits(column_px, right - steps * (gap - tight), tight)
+	offer.no_room = not roomy and not _tight
+	if _tight:
+		var px: int = roundi(tight)
+		_rows.add_theme_constant_override("separation", px)
+		_right.add_theme_constant_override("separation", px)
+		_fit_later()  # The picture takes the room the gaps gave back.
+
+
+## Whether the offer fits under a right column of `right` px whose gaps are `right_gap` px: the
+## right pane against the room (two panes), or `column_px` (the rest of the one column, without
+## the picture) with it and the picture at its least.
+func _offer_fits(column_px: float, right: float, right_gap: float) -> bool:
+	var need: float = right + offer.held_px() + right_gap
+	if not _two:
+		need += column_px + UiScale.dp(PREVIEW_MIN_DP)
+	return need <= page_room_px().y + 0.5
 
 
 ## The summary's height at `wide` px for its longest text over every side, map, size and level.

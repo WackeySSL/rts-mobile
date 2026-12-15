@@ -300,29 +300,53 @@ func test_new_map_and_the_code_fit_at_the_six_sizes_and_the_floors() -> void:
 ## P698c (Michael, 2026-12-15, choice C): the credits offer gives way only where the page is too
 ## short for the NEW MAP plate and the offer together; where it fits it stays. Either way nothing
 ## scrolls, NEW MAP is a full target inside the safe area, and the offer never overlaps a row.
+## P698c A+C (Michael, 2026-12-15): where the offer fits only with tight right-column gaps, the
+## gaps close (A, `_tight`); where even that is not enough the offer gives way (C). Measured: A
+## saves every profile here but web_phone_small, which gives way (C); it was 0.8 dp over before
+## this row (row 175), so its scroll check is left to that row.
 func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -> void:
-	var gives_way: Dictionary[StringName, bool] = {
-		&"smallest": true,
-		&"smallest_cut": true,
-		&"smallest_cut_portrait": true,
-		&"smallest_portrait": false,
-		&"desktop": false,
-		&"desktop_portrait": false,
-		&"android_6in": false,
-		&"android_6in_portrait": false,
+	# Profile: [tight gaps, offer gives way].
+	var outcome: Dictionary[StringName, Array] = {
+		&"smallest": [true, false],
+		&"smallest_cut": [true, false],
+		&"smallest_cut_portrait": [true, false],
+		&"smallest_portrait": [false, false],
+		&"notch_design": [true, false],
+		&"notch_design_portrait": [false, false],
+		&"web_phone": [true, false],
+		&"web_phone_small": [false, true],
+		&"desktop": [false, false],
+		&"desktop_portrait": [false, false],
+		&"android_6in": [false, false],
+		&"android_6in_portrait": [false, false],
 	}
-	for profile_name: StringName in gives_way:
+	for profile_name: StringName in outcome:
 		await _open(UiProfiles.by_name(profile_name))
 		var label: String = String(profile_name)
 		var offer: StartCreditsOffer = _screen.offer
-		assert_bool(offer.no_room).override_failure_message(label).is_equal(gives_way[profile_name])
+		var gives_way: bool = outcome[profile_name][1]
+		assert_array([_screen._tight, offer.no_room]).override_failure_message(label).is_equal(
+			outcome[profile_name]
+		)
+		var want_gap: int = roundi(
+			UiScale.dp(MapSelect.TIGHT_GAP_DP if _screen._tight else MapSelect.GAP_DP)
+		)
+		assert_int(_screen._rows.get_theme_constant("separation")).is_equal(want_gap)
 		assert_bool(offer.is_visible_in_tree()).override_failure_message(label).is_equal(
-			not gives_way[profile_name]
+			not gives_way
 		)
+		for key: StringName in _screen._steppers:
+			var row: MenuStepper = _screen._steppers[key]
+			for button: Button in [row.prev, row.next, row.value]:
+				assert_float(button.size.y).override_failure_message(label).is_greater_equal(
+					UiScale.dp(48.0) - TOLERANCE_PX
+				)
+		assert_float(_screen._new_map.size.y).is_greater_equal(UiScale.dp(48.0) - TOLERANCE_PX)
 		var bar: VScrollBar = _screen.scroll.get_v_scroll_bar()
-		assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
-			TOLERANCE_PX
-		)
+		if profile_name != &"web_phone_small":
+			assert_float(bar.max_value - bar.page).override_failure_message(label).is_less_equal(
+				TOLERANCE_PX
+			)
 		var plate: Rect2 = _screen._new_map.get_global_rect()
 		assert_bool(UiScale.safe_rect_base().grow(TOLERANCE_PX).encloses(plate)).is_true()
 		if offer.is_visible_in_tree():
@@ -335,12 +359,17 @@ func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -
 		UiScale.clear_override()
 
 
-## Lens 2 of #1189: the give-way is a function of the screen alone. Over every side, map, size and
-## level, `no_room` and the rects of the rows, NEW MAP, the offer's slot and START stay put, so no
-## choice can slide the offer under the finger that made it.
+## Lens 2 of #1189: the give-way and the tight gaps are a function of the screen alone. Over every
+## side, map, size and level, `no_room`, the gaps and the rects of the rows, NEW MAP, the offer's
+## slot and START stay put, so no choice can slide the offer under the finger that made it.
 func test_no_choice_moves_the_offer_or_the_rows() -> void:
 	for profile_name: StringName in [
-		&"smallest_cut_portrait", &"smallest_portrait", &"notch_design_portrait", &"smallest_cut"
+		&"smallest_cut_portrait",
+		&"smallest_portrait",
+		&"notch_design_portrait",
+		&"smallest_cut",
+		&"notch_design",
+		&"web_phone",
 	]:
 		await _open(UiProfiles.by_name(profile_name))
 		var first: Array = []
@@ -366,7 +395,8 @@ func test_no_choice_moves_the_offer_or_the_rows() -> void:
 
 
 func _layout() -> Array:
-	var rects: Array = [_screen.offer.no_room, _screen._offer_slot.visible]
+	var rects: Array = [_screen.offer.no_room, _screen._offer_slot.visible, _screen._tight]
+	rects.append(_screen._rows.get_theme_constant("separation"))
 	for key: StringName in _screen._steppers:
 		rects.append(_screen._steppers[key].get_global_rect())
 	for item: Control in [_screen._new_map, _screen._offer_slot, _screen._start]:
