@@ -33,7 +33,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 16.7 ms at tick -1
+longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -133,6 +133,7 @@ GATE: PASS
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
@@ -204,6 +205,7 @@ GATE: PASS
   "screen": "<screen>",
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,
@@ -275,7 +277,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 40.0 ms at tick -1
+longest frame 40.0 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -377,6 +379,7 @@ GATE: FAIL
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
@@ -448,6 +451,7 @@ GATE: FAIL
   "screen": "<screen>",
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,
@@ -520,7 +524,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 16.7 ms at tick -1
+longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -620,6 +624,7 @@ GATE: FAIL
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
@@ -691,6 +696,7 @@ GATE: FAIL
   "screen": "<screen>",
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,
@@ -761,7 +767,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 16.7 ms at tick -1
+longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: PASS
 {
   "ai_think_max_ms": 0.0,
@@ -861,6 +867,7 @@ GATE: PASS
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "arm64 release",
   "native_phases": [
@@ -935,6 +942,7 @@ GATE: PASS
   "screen": "<screen>",
   "self_check": "match",
   "sim_impl": "NATIVE",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,
@@ -1005,7 +1013,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 16.7 ms at tick -1
+longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: FAIL
 {
   "ai_think_max_ms": 0.0,
@@ -1105,6 +1113,7 @@ GATE: FAIL
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
@@ -1176,6 +1185,7 @@ GATE: FAIL
   "screen": "<screen>",
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,
@@ -1247,7 +1257,7 @@ phase means per tick (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00,
 p95 per phase without checkpoint ticks (ms): commands 0.00, flow 0.00, grids 0.00, targeting 0.00, intents 0.00, separation 0.00, integrate 0.00, projectiles 0.00, fire 0.00, remove 0.00, fog 0.00, economy 0.00, production 0.00, memory 0.00
 ECONOMY parts and INTENTS lines, mean (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
 ECONOMY parts and INTENTS lines, p95 (ms, no checkpoint ticks): power 0.000, harvest 0.000, air 0.000, carry 0.000, repair 0.000, mend 0.000, mines_lay 0.000, deploy 0.000, lines 0.000
-longest frame 16.7 ms at tick -1
+longest frame 16.7 ms at tick -1 | match build -1.0 ms (0 start frames left out)
 GATE: PASS
 {
   "ai_think_max_ms": 2.5,
@@ -1347,6 +1357,7 @@ GATE: PASS
   "layer_mode": "all",
   "mapgen_attempts": 0,
   "mapgen_ms": 0.0,
+  "match_build_ms": -1.0,
   "model": "<model>",
   "native_build": "",
   "native_phases": [],
@@ -1418,6 +1429,7 @@ GATE: PASS
   "screen": "<screen>",
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
+  "skipped_start_frames": 0,
   "speed_fog_pct": 100.0,
   "speed_main_pct": 100.0,
   "speed_tick_pct": 100.0,

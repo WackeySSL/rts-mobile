@@ -22,8 +22,8 @@ const DEFAULT_PATH: String = "res://data/maps/catalog.tres"
 @export var entries: Array[Dictionary] = []
 ## The map sizes the MAP picker offers (P698), ids of `MapSelect.SIZES_IDS` in that order, and the
 ## one a fresh screen starts on. Michael, 2026-12-14: MEDIUM and LARGE (56 and 64) only; SMALL (48)
-## comes back here, in data, once the AI copes with small maps (row P697b).
-@export var size_ids: Array[StringName] = [&"medium", &"large"]
+## came back on 2026-12-15 ("tag SMALL tilbage", with #1179). The shipped list is in the data.
+@export var size_ids: Array[StringName] = [&"small", &"medium", &"large"]
 @export var default_size: StringName = &"medium"
 
 
