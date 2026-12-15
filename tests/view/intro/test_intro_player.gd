@@ -49,10 +49,11 @@ func test_still_frame_sits_where_the_cover_splash_does_at_the_six_sizes() -> voi
 		assert_float(player.picture.scale.x).is_equal_approx(fit, 0.0001)
 		assert_that(shown.position).is_equal((area - Vector2.ONE * side * fit) / 2.0)
 		assert_bool(shown.encloses(Rect2(Vector2.ZERO, area))).is_true()
-		# The baked title, bar and wordmark are on screen at every size.
+		# The baked title, bar and wordmark, and the bar's percentage, are on screen at every size.
 		for rect: Rect2i in [
 			player.settings.title_rect,
 			player.settings.bar_rect,
+			player.settings.bar_label_rect,
 			player.settings.keyart_wordmark_rect
 		]:
 			var on_screen: Rect2 = Rect2(
@@ -68,6 +69,7 @@ func test_still_frame_sits_where_the_cover_splash_does_at_the_six_sizes() -> voi
 func test_the_first_frame_is_the_png_alone() -> void:
 	var player: IntroPlayer = _rig.make(self, _size)
 	assert_float(player.bar_fill.size.x).is_equal(0.0)
+	assert_str(player.bar_label.text).is_equal("0 %")
 	for flare: TextureRect in player.flares:
 		assert_float(flare.modulate.a).is_equal(0.0)
 

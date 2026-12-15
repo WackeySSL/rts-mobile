@@ -1253,14 +1253,20 @@ entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"),
 script = ExtResource("3_ent")
 id = &"the-intro-skip"
 title = "Skip the intro"
-body = "Tap the screen while the game starts to stop the intro. If the game is ready, the menu opens right away. While the privacy form is open, your tap also reaches the form."
+body = "Tap the screen while the game starts to stop the intro. If the game is ready, the menu opens right away; if not, the still picture and the loading bar with its percentage stay until it is. While the privacy form is open, your tap also reaches the form."
+
+[sub_resource type="Resource" id="e150l"]
+script = ExtResource("3_ent")
+id = &"the-intro-loading"
+title = "Loading"
+body = "While the game starts, a loading bar above the AppCode name fills from left to right with the percentage over it. It takes at least about a second, and at 100 % the menu opens. While the phone starts the game engine, before anything moves, the bar stands empty."
 
 [sub_resource type="Resource" id="s19"]
 script = ExtResource("2_sec")
 id = &"the-intro"
 title = "The intro"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e150")])
+entries = Array[ExtResource("3_ent")]([SubResource("e150l"), SubResource("e150")])
 
 [sub_resource type="Resource" id="e157"]
 script = ExtResource("3_ent")
