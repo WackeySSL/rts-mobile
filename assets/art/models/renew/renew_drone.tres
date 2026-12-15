@@ -36,7 +36,7 @@ prims = PackedStringArray(
 "rod hull ceramic 0.612 0 0.709 0.054 0 0.709 2",
 "box hull mint 0.621 0 0.691 0.027 0.036 0.027",
 "box hull graphite 0.09 0 0.385 0.09 0.081 0.081",
-"rod hull titanium 0.036 0 0.322 0.036 0 0.538 2",
+"disc hull titanium 0.036 0 0.322 0.01 0.216 0.216 axis=x",
 "prism hull graphite -0.234 -0.513 0.25 0.09 0.036 0.09 axis=y sides=6",
 "rod hull titanium -0.234 -0.495 0.295 -0.18 -0.432 0.349 2",
 "prism hull graphite -0.234 -0.279 0.25 0.09 0.036 0.09 axis=y sides=6",
@@ -62,7 +62,7 @@ prims = PackedStringArray(
 "rod hull ceramic 0.18 -0.396 0.709 -0.378 -0.396 0.709 2",
 "box hull mint 0.189 -0.396 0.691 0.027 0.036 0.027",
 "box hull graphite -0.342 -0.396 0.385 0.09 0.081 0.081",
-"rod hull titanium -0.396 -0.396 0.322 -0.396 -0.396 0.538 2",
+"disc hull titanium -0.396 -0.396 0.322 0.01 0.216 0.216 axis=x",
 "prism hull graphite -0.234 0.279 0.25 0.09 0.036 0.09 axis=y sides=6",
 "rod hull titanium -0.234 0.297 0.295 -0.18 0.36 0.349 2",
 "prism hull graphite -0.234 0.513 0.25 0.09 0.036 0.09 axis=y sides=6",
@@ -88,5 +88,5 @@ prims = PackedStringArray(
 "rod hull ceramic 0.18 0.396 0.709 -0.378 0.396 0.709 2",
 "box hull mint 0.189 0.396 0.691 0.027 0.036 0.027",
 "box hull graphite -0.342 0.396 0.385 0.09 0.081 0.081",
-"rod hull titanium -0.396 0.396 0.322 -0.396 0.396 0.538 2"
+"disc hull titanium -0.396 0.396 0.322 0.01 0.216 0.216 axis=x"
 )

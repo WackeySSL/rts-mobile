@@ -90,9 +90,11 @@ func test_a_sheet_is_a_hull_and_a_shadow_with_a_card_and_a_lift_and_no_poses() -
 			assert_int(model.low_fly_px).is_equal(0)
 			assert_int(model.fly_px).is_between(FLY_PX.x, FLY_PX.y)
 		var sheet: IsoSheetDef = _index.sheet(id)
-		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(
-			["hull", "shadow"]
+		# Row 209: a rotor craft's main rotor is a part of its own, seen from above.
+		var parts: Array = (
+			["hull", "shadow"] if id == &"renew_drone" else ["hull", "rotor", "shadow"]
 		)
+		assert_array(Array(sheet.parts)).override_failure_message(String(id)).is_equal(parts)
 		var dirs: Array = range(0, 16, 2) if squad else range(16)
 		assert_array(sheet.directions(&"hull")).is_equal(dirs)
 		assert_array(sheet.directions(&"shadow")).is_equal(dirs)
@@ -151,24 +153,61 @@ func test_the_faction_marks_are_on_each() -> void:
 			assert_int(lamp).override_failure_message(String(id)).is_greater(0)
 
 
-## A helicopter has one main rotor: the rods at the highest rod height share one hub (no tandem
-## pair, no rotor on a wing tip), five blades on the Skyhauler and four on the Ferrywing.
-func test_a_transport_has_one_main_rotor_of_still_blades() -> void:
-	for id: StringName in BLADES:
-		var rods: Array[ArtPrim] = []
-		var top: float = 0.0
-		for prim: ArtPrim in _model(id).primitives(&"hull"):
+## A helicopter has one main rotor: the `rotor` part's rods share one hub (no tandem pair, no rotor
+## on a wing tip), five blades on the Skyhauler and four on the Ferrywing; a Hoist Crew has three
+## gyros of two blades. The rotor is a part of two frames seen from above (row 209), blades and
+## blur, which the view turns at one `rotor` point per hub; the hull keeps the mast and the hub.
+func test_a_rotor_craft_has_its_blades_in_the_rotor_part_round_one_hub() -> void:
+	var hubs: Dictionary[StringName, int] = {
+		&"fossil_transport": 1, &"renew_transport": 1, &"fossil_drone": 3, &"renew_drone": 0
+	}
+	for id: StringName in IDS:
+		var model: ArtModel = _model(id)
+		var sheet: IsoSheetDef = _index.sheet(id)
+		assert_int(ArtRotor.hubs(model).size()).override_failure_message(String(id)).is_equal(
+			hubs[id]
+		)
+		assert_int(Array(sheet.emitters).count("rotor")).is_equal(hubs[id])
+		if hubs[id] == 0:
+			assert_bool(sheet.has_part(&"rotor")).is_false()
+			continue
+		assert_int(ArtRotor.blade_count(model)).override_failure_message(String(id)).is_equal(
+			BLADES.get(id, 2)
+		)
+		assert_array(Array(sheet.directions(&"rotor"))).is_equal([-1])
+		assert_int(sheet.frame_count(&"rotor")).is_equal(2)
+		for frame: int in 2:
+			assert_bool(FileAccess.file_exists(sheet.path(&"rotor", -1, frame))).is_true()
+		var blur: String = FileAccess.get_file_as_string(sheet.path(&"rotor", -1, ArtRotor.BLUR))
+		assert_str(blur).contains('fill-opacity="%s"' % ArtRotor.BLUR_OPACITY)
+		# No blade is left in the hull: every rod at the rotor's height is in the rotor part.
+		var top: float = ArtRotor.hubs(model)[0].z
+		for prim: ArtPrim in model.primitives(&"hull"):
 			if prim.shape == &"rod":
-				rods.append(prim)
-				top = maxf(top, maxf(prim.rod_a.z, prim.rod_b.z))
-		var hub: Vector3 = Vector3.INF
-		var blades: int = 0
-		for rod: ArtPrim in rods:
-			if is_equal_approx(rod.rod_a.z, top) and is_equal_approx(rod.rod_b.z, top):
-				if hub == Vector3.INF:
-					hub = rod.rod_a
-				blades += int(rod.rod_a.is_equal_approx(hub))
-		assert_int(blades).override_failure_message(String(id)).is_equal(BLADES[id])
+				(
+					assert_bool(prim.rod_a.z >= top - 0.01 and prim.rod_b.z >= top - 0.01)
+					. override_failure_message("%s: %s" % [id, prim.line])
+					. is_false()
+				)
+
+
+## The small props (the tail rotors, the Ferrywing's fan, the pushers of both crews) are flat blur
+## discs in the hull frames at the rotor's blur opacity, never blades and a disc together (row 209).
+func test_the_small_props_are_flat_blur_discs_in_the_hull() -> void:
+	var discs: Dictionary[StringName, int] = {
+		&"fossil_transport": 1, &"renew_transport": 1, &"fossil_drone": 3, &"renew_drone": 3
+	}
+	for id: StringName in IDS:
+		var model: ArtModel = _model(id)
+		var found: int = 0
+		for prim: ArtPrim in model.primitives(&"hull"):
+			if prim.shape == &"disc":
+				found += 1
+				assert_int(prim.axis).override_failure_message(prim.line).is_not_equal(2)
+		assert_int(found).override_failure_message(String(id)).is_equal(discs[id])
+		var sheet: IsoSheetDef = _index.sheet(id)
+		var hull: String = FileAccess.get_file_as_string(sheet.path(&"hull", 6))
+		assert_str(hull).contains('fill-opacity="%s"' % ArtRotor.BLUR_OPACITY)
 
 
 func test_a_transport_has_an_exhaust_and_a_damage_point_and_a_squad_none() -> void:

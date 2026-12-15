@@ -104,7 +104,7 @@ func test_the_bar_lift_is_the_lowest_top_that_clears_three_of_four_hull_poses_re
 		var sheet: IsoSheetDef = _index.sheet(model.art_id)
 		if sheet.png:
 			continue  # No SVG to read the tops off; artgen still writes its lift (ADR 0053 s. 5).
-		var tops: Array[float] = _pose_tops(sheet)
+		var tops: Array[float] = _pose_tops(sheet, model)
 		var clears: int = 0
 		for top: float in tops:
 			clears += 1 if top <= sheet.bar_lift_px * 2.0 + ROUNDING else 0
@@ -254,11 +254,22 @@ func test_stale_names_the_files_that_are_missing_or_differ_and_only_those() -> v
 ## How high each hull pose of the sheet reaches above the ground point, in px of the 2x art, read
 ## off the committed frames: the hull's lowest polygon corner, and the turret's or head's frame
 ## straight ahead (its pivot lies at the mount).
-func _pose_tops(sheet: IsoSheetDef) -> Array[float]:
+func _pose_tops(sheet: IsoSheetDef, model: ArtModel) -> Array[float]:
 	var tops: Array[float] = []
+	var blades: Array[ArtPrim] = []
+	for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
+		if prim.shape != &"disc":
+			blades.append(prim)
 	for dir: int in sheet.directions(&"hull"):
 		var ahead: int = 6 if dir < 0 else dir
 		var top: float = _frame_top(sheet.path(&"hull", dir), sheet.origin(&"hull"))
+		if not blades.is_empty():
+			# A rotor's blades as the hull drew them before row 209: its frame is seen from above.
+			var highest: float = INF
+			for poly: ArtRender.Poly in ArtDetail.render(model, blades, ArtGen.yaw(dir)):
+				for point: Vector2 in poly.points:
+					highest = minf(highest, point.y)
+			top = maxf(top, -highest)
 		for part: StringName in [&"turret", &"head"]:
 			if sheet.has_part(part):
 				var raised: float = _frame_top(sheet.path(part, ahead), sheet.origin(part))

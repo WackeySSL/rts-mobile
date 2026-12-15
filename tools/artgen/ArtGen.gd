@@ -375,11 +375,14 @@ static func _shoot(model: ArtModel, part: StringName) -> Shot:
 		for frame: int in shot.frames:
 			var prims: Array[ArtPrim] = []
 			prims.assign(posed[frame])
-			var polys: Array[ArtRender.Poly] = (
-				ArtShadow.frame(prims, turn, model.category == &"inf")
-				if part == ArtModel.SHADOW
-				else ArtDetail.render(model, prims, turn, model.frame_rest(part))
-			)
+			var polys: Array[ArtRender.Poly] = []
+			if part == ArtModel.SHADOW:
+				polys = ArtShadow.frame(prims, turn, model.category == &"inf")
+				polys.append_array(ArtRotor.shadow(model, turn))
+			elif part == ArtPrim.ROTOR:
+				polys = ArtRotor.frame(model, frame)
+			else:
+				polys = ArtDetail.render(model, prims, turn, model.frame_rest(part))
 			var bounds: Rect2 = ArtRender.bounds(polys)
 			box = bounds if shot.polys.is_empty() else box.merge(bounds)
 			shot.polys.append(polys)

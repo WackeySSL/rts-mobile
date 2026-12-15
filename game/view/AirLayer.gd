@@ -21,11 +21,16 @@ extends Node2D
 ##   cancelled site) and a death out of sight is no fall. It bursts where it lands
 ##   (`effects.burst_at`).
 ## - A flyer whose type has no art (P245 draws it) stands in as the `UnitLayer.Marker` ellipse.
+## - A flyer whose sheet has a `rotor` part (row 209) turns its blades at every `rotor` emitter
+##   (`RotorSpin`): one squashed node per hub over the hull, the blur disc and the blades in it,
+##   regions of the same page in the hulls' call.
 ## Rigs are pooled; a frame sets properties only.
 
 const Z_AIR: int = 20
 const HULL: StringName = &"hull"
 const SHADOW: StringName = &"shadow"
+const ROTOR: StringName = &"rotor"
+const SALT_ROTOR: int = 0x52
 const NO_FRAME: int = -1
 const SALT_BOB: int = 0x41
 ## A shadow whose ground point lies in a raised cell (`WallLayer.is_wall`) is drawn this far up,
@@ -57,6 +62,7 @@ var _rows_version: int = -1
 var _by_id: Dictionary[int, Rig] = {}  ## The rigs of the rows, by unit id.
 var _rows: PackedInt32Array = PackedInt32Array()  ## The snapshot rows that are flyers, ascending.
 var _rigs: Array[Rig] = []  ## The rig of `_rows[i]`.
+var _fields: PackedInt32Array = PackedInt32Array()  ## `RotorSpin.airfields` of the rows.
 var _falling: Array[Rig] = []  ## Rigs of flyers that died in sight, oldest first.
 var _pool: Array[Rig] = []
 var _pool_root: Node2D = null
@@ -93,6 +99,16 @@ class Rig:
 	var ground: int = 0
 	var glide: float = 0.0
 	var flat: Vector2 = Vector2.INF
+	## Its rotors (row 209): a squashed node per hub, made the first time a rig needs it and kept
+	## with the rig; `hubs` are the sheet's `rotor` emitters the first `hubs.size()` of them show.
+	var rotors: Array[Node2D] = []
+	var blades: Array[Sprite2D] = []
+	var blurs: Array[Sprite2D] = []
+	var hubs: PackedInt32Array = PackedInt32Array()
+	var hub_px: PackedVector2Array = PackedVector2Array()  ## Each hub from the hull, this frame.
+	var spin: float = 0.0  ## The blade angle, radians.
+	var spin_rev_s: float = 0.0
+	var spin_ms: float = -1.0  ## The match time of the last turn; -1 before the first.
 
 
 func _init() -> void:
@@ -292,6 +308,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	for gone: Rig in old.values():
 		_pool_rig(gone)
 	_by_id = fresh
+	_fields = RotorSpin.airfields(snap)
 
 
 ## A rig for row `row`, dressed and facing east, under this node.
@@ -317,6 +334,10 @@ func _new_rig(snap: MatchSnapshot, row: int) -> Rig:
 	rig.ground = 0
 	rig.glide = 0.0
 	rig.flat = Vector2.INF
+	rig.hubs = PackedInt32Array()
+	rig.spin = deg_to_rad(float(LifeClock.pick(rig.id, SALT_ROTOR, 360)))
+	rig.spin_rev_s = 0.0
+	rig.spin_ms = -1.0
 	_shadow_to(rig, false)
 	rig.hull.visible = art
 	rig.shadow.visible = art
@@ -326,6 +347,7 @@ func _new_rig(snap: MatchSnapshot, row: int) -> Rig:
 		world_sort.dress(rig.hull, sheet, HULL)
 		if sheet.has_part(SHADOW):
 			world_sort.dress(rig.shadow, sheet, SHADOW)
+		_dress_rotors(rig, sheet)
 		_turn(rig)
 	else:
 		rig.marker.colour = world_sort.mid_colour(rig.owner_id)
@@ -359,6 +381,10 @@ func _pool_rig(rig: Rig) -> void:
 		rig.get_parent().remove_child(rig)
 	rig.hull.texture = null
 	rig.shadow.texture = null
+	for k: int in rig.rotors.size():
+		rig.blades[k].texture = null
+		rig.blurs[k].texture = null
+		rig.rotors[k].visible = false
 	rig.sheet = null
 	_pool_root.add_child(rig)
 	_pool.append(rig)
@@ -372,6 +398,9 @@ func _turn(rig: Rig) -> void:
 		return
 	rig.frame = dir
 	world_sort.show_frame(rig.hull, rig.sheet, HULL, dir, rig.owner_id)
+	for k: int in rig.hubs.size():
+		rig.hub_px[k] = rig.sheet.emitter_point(rig.hubs[k], dir) * WorldSort.ART_SCALE
+		rig.rotors[k].position = rig.hull.position + rig.hub_px[k]
 	if rig.sheet.has_part(SHADOW):
 		world_sort.show_frame(rig.shadow, rig.sheet, SHADOW, dir, rig.owner_id)
 
@@ -421,6 +450,8 @@ func _lift(rig: Rig, px: float) -> void:
 	var y: float = -(px + rig.glide - float(rig.ground))
 	rig.hull.position.y = y
 	rig.marker.position.y = y
+	for k: int in rig.hubs.size():
+		rig.rotors[k].position = Vector2(0.0, y) + rig.hub_px[k]
 
 
 ## Places the flyers' rigs at the point the sim interpolates to, hides an enemy on a tile the local
@@ -479,6 +510,59 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 			life.air_bob_px * sin(TAU * (now_ms + rig.phase_ms) / life.air_bob_ms) if bob else 0.0
 		)
 		_lift(rig, rig.lift + sway)
+		if not rig.hubs.is_empty():
+			_spin(rig, RotorSpin.target_of(snap, row, _fields, life), now_ms)
+
+
+## Eases the rig's rotor speed towards `target` (rev/s) over the match time since its last turn,
+## turns the blades by it and sets the blur disc's opacity: one rotation and one alpha per hub.
+func _spin(rig: Rig, target: float, now_ms: float) -> void:
+	var elapsed: float = LifeClock.age_ms(now_ms, rig.spin_ms) if rig.spin_ms >= 0.0 else 0.0
+	rig.spin_ms = now_ms
+	var speed: float = RotorSpin.eased(rig.spin_rev_s, target, elapsed, life)
+	rig.spin = RotorSpin.turned(rig.spin, rig.spin_rev_s, speed, elapsed)
+	rig.spin_rev_s = speed
+	var alpha: float = RotorSpin.blur_alpha(speed, life)
+	for k: int in rig.hubs.size():
+		rig.blades[k].rotation = rig.spin + RotorSpin.PLAN_TURN
+		rig.blurs[k].modulate.a = alpha
+
+
+## Dresses `rig`'s rotors from `sheet`: one squashed node per `rotor` emitter (made when the rig has
+## fewer), the blur disc and the blades in it, for the rig's owner. None without a `rotor` part.
+func _dress_rotors(rig: Rig, sheet: IsoSheetDef) -> void:
+	rig.hubs = PackedInt32Array()
+	if sheet.has_part(ROTOR):
+		for index: int in sheet.emitters.size():
+			if sheet.emitters[index] == String(ROTOR):
+				rig.hubs.append(index)
+	while rig.rotors.size() < rig.hubs.size():
+		var node: Node2D = Node2D.new()
+		node.name = "Rotor%d" % rig.rotors.size()
+		node.scale = RotorSpin.SQUASH
+		var blur: Sprite2D = Sprite2D.new()
+		blur.name = "Blur"
+		node.add_child(blur)
+		var blade: Sprite2D = Sprite2D.new()
+		blade.name = "Blades"
+		node.add_child(blade)
+		rig.add_child(node)
+		rig.rotors.append(node)
+		rig.blurs.append(blur)
+		rig.blades.append(blade)
+	rig.hub_px.resize(rig.hubs.size())
+	for k: int in rig.rotors.size():
+		var on: bool = k < rig.hubs.size()
+		rig.rotors[k].visible = on
+		if not on:
+			continue
+		rig.rotors[k].rotation = 0.0
+		for sprite: Sprite2D in [rig.blurs[k], rig.blades[k]]:
+			world_sort.dress(sprite, sheet, ROTOR)
+		world_sort.show_frame(rig.blurs[k], sheet, ROTOR, -1, rig.owner_id, RotorSpin.BLUR)
+		world_sort.show_frame(rig.blades[k], sheet, ROTOR, -1, rig.owner_id, RotorSpin.BLADES)
+		rig.blurs[k].modulate.a = 0.0
+		rig.blades[k].rotation = rig.spin + RotorSpin.PLAN_TURN
 
 
 ## Stands `rig`, whose node is at its flat ground point, at the ground lift `ground` (px): the node,
@@ -510,6 +594,8 @@ func _fall(now_ms: float) -> void:
 			var at_milli: Vector2i = IsoProjection.px_to_ground(rig.position)
 			_shadow_to(rig, walls.is_wall(runner.snapshot.cell_of(at_milli.x, at_milli.y)))
 		_lift(rig, rig.lift * (1.0 - t * t))
+		if not rig.hubs.is_empty():
+			_spin(rig, 0.0, now_ms)
 		at += 1
 
 

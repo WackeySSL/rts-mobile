@@ -59,6 +59,16 @@ func test_a_card_ends_in_the_default_view_of_the_hull_and_its_turret_over_the_sh
 			want.clear()
 			for poly: ArtRender.Poly in ArtDetail.render(model, at_rest, 0.0):
 				want.append(_fill_of(poly.fill))
+		if not ArtRotor.hubs(model).is_empty():
+			# A rotor's blades stand still in the card, sorted with the hull, its blur disc left
+			# out (row 209).
+			var still: Array[ArtPrim] = model.primitives(&"hull")
+			for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
+				if prim.shape != &"disc":
+					still.append(prim)
+			want.clear()
+			for poly: ArtRender.Poly in ArtDetail.render(model, still, ArtGen.yaw(dir)):
+				want.append(_fill_of(poly.fill))
 		# The turret or head, drawn at the model's own detail level like its frame (P639b).
 		for part: StringName in [&"turret", &"head"]:
 			if model.parts().has(part):

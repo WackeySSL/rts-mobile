@@ -13,7 +13,9 @@ extends Control
 ## under them (plan row P160, STYLE.md "Damage overlays"): its 16 directions at stage 1 (`Scar` of
 ## `scar1`) and at stage 2 (`Scar` of `scar2` and `Loose`), the neutral sheet's sprites at the
 ## model's `damage` and `hang` points, over the hull and under the turret. Built on first show;
-## view-only.
+## view-only. An aircraft with a `rotor` part (row 209) turns its blades over the blur disc at every
+## hub at the full speed of `data/life_settings.tres`, and has a last row: its hull alone (no
+## blades) at 32 px wide in grey, at 1x and 4x, the silhouette check of the art lens.
 
 const FACTION_NAMES: Dictionary[StringName, String] = {&"fossil": "Ironward", &"renew": "Facet"}
 ## The players' triads (ADR 0023 section 5): player 1 Signal, player 2 Kobolt.
@@ -53,6 +55,11 @@ const DAMAGE_STAGES: int = 2  ## The stages a vehicle is shown at.
 ## The loose part's scale on every vehicle (STYLE.md "Damage overlays"; the scar's is `scar_milli`):
 ## an alias of the view's one constant, `VehicleDamage.LOOSE_SCALE`.
 const LOOSE_SCALE: float = VehicleDamage.LOOSE_SCALE
+const BLADES_GROUP: StringName = &"gallery_rotor_blades"
+const GREY_PX: float = 32.0  ## The silhouette check: the hull's canvas this wide.
+const GREY_ZOOM: float = 4.0
+const GREY_DIRS: int = 4  ## Directions in the check, spread round the turn.
+const LIFE: LifeSettings = preload("res://data/life_settings.tres")
 
 var grass_color: Color = Color("6F8F57")
 var sand_color: Color = Color("CDB98F")
@@ -77,6 +84,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	var turn: float = TAU * LIFE.rotor_full_rev_s * delta
+	for node: Node in get_tree().get_nodes_in_group(BLADES_GROUP):
+		(node as Node2D).rotation += turn
 
 
 ## The list, the two buttons and the title, built when the page is first shown, so that a gallery
@@ -179,6 +194,11 @@ func _fill() -> void:
 					ground, model, layouts, box, triad, top, [ArtModel.BRACE]
 				)
 			top += brace_height
+	if layouts.has(ArtPrim.ROTOR):
+		var grey_height: float = 0.0
+		for ground: ColorRect in grounds:
+			grey_height = _grey_section(ground, model, layouts, top)
+		top += grey_height
 	if MINE_MARK_FACTION.has(model.art_id):
 		var marks_height: float = 0.0
 		for ground: ColorRect in grounds:
@@ -222,6 +242,50 @@ func _section(
 		var rig_name: String = "Zoom%d" % roundi(zoom * 100.0)
 		rigs.append(_rig(model, layouts, model.default_dir(), triad, zoom, rig_name, true))
 	return _flow(row, rigs, ZOOMS, box, y, INF)
+
+
+## The silhouette check of a rotor craft (row 209) on one ground: the hull alone, no blades, in
+## `GREY_DIRS` directions at `GREY_PX` wide in grey, at 1x and at `GREY_ZOOM` x.
+@warning_ignore("integer_division")
+func _grey_section(
+	ground: ColorRect, model: ArtModel, layouts: Dictionary[StringName, ArtGen.Layout], top: float
+) -> float:
+	var row: Control = Control.new()
+	row.name = "Grey32"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.anchor_left = 0.5
+	row.anchor_right = 0.5
+	row.offset_top = top
+	ground.add_child(row)
+	var title: Label = _label("hull only, %d px, grey: 1x, then %dx" % [GREY_PX, GREY_ZOOM], 600.0)
+	title.position.x = -300.0
+	row.add_child(title)
+	var layout: ArtGen.Layout = layouts[&"hull"]
+	var scale_px: float = GREY_PX / float(layout.size.x)
+	var dirs: Array[int] = model.directions(&"hull")
+	var step: int = maxi(dirs.size() / GREY_DIRS, 1)
+	var x: float = -HALF_WIDTH_PX / 2.0 + SLOT_GAP_PX
+	var tall: float = 0.0
+	for at: int in range(0, dirs.size(), step):
+		var image: Image = Image.new()
+		image.load_svg_from_string(
+			FileAccess.get_file_as_string(ArtGen.frame_path(model, &"hull", dirs[at])), scale_px
+		)
+		image.convert(Image.FORMAT_LA8)
+		image.convert(Image.FORMAT_RGBA8)
+		var texture: ImageTexture = ImageTexture.create_from_image(image)
+		for zoom: float in [1.0, GREY_ZOOM]:
+			var shown: TextureRect = TextureRect.new()
+			shown.texture = texture
+			shown.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shown.size = Vector2(image.get_size()) * zoom
+			shown.position = Vector2(x, LABEL_PX + (0.0 if zoom == 1.0 else GREY_PX))
+			shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(shown)
+			tall = maxf(tall, shown.position.y + shown.size.y)
+		x += GREY_PX * GREY_ZOOM + SLOT_GAP_PX
+	return tall + LINE_GAP_PX
 
 
 ## Whether the Damage rows are drawn: a vehicle with a `damage` point, once the neutral sheet is in.
@@ -420,6 +484,21 @@ func _rig(
 	rig.add_child(hull)
 	if stage > 0:
 		_add_damage(rig, model, dir, zoom, stage)
+	if layouts.has(ArtPrim.ROTOR):
+		for hub: Vector3 in ArtRotor.hubs(model):
+			var rotor: Node2D = Node2D.new()
+			rotor.name = "Rotor"
+			rotor.scale = RotorSpin.SQUASH
+			rotor.position = hull.position + ArtGen.point_px(hub, dir) * BASE_SCALE * zoom
+			var layout: ArtGen.Layout = layouts[ArtPrim.ROTOR]
+			rotor.add_child(_sprite(model, ArtPrim.ROTOR, -1, layout, triad, zoom, ArtRotor.BLUR))
+			var blades: Sprite2D = _sprite(
+				model, ArtPrim.ROTOR, -1, layout, triad, zoom, ArtRotor.BLADES
+			)
+			blades.rotation = RotorSpin.PLAN_TURN + dir * 0.4
+			blades.add_to_group(BLADES_GROUP)
+			rotor.add_child(blades)
+			rig.add_child(rotor)
 	for part: StringName in [&"turret", &"head"]:
 		if layouts.has(part):
 			var top: Sprite2D = _sprite(model, part, dir, layouts[part], triad, zoom)

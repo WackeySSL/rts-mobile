@@ -1,7 +1,49 @@
 # Plan: spinning rotors (queue row 209)
 
-Status: draft for the lead and the art-director lens, 2026-12-15. Michael approved row 209 as its
-own task on 2026-12-15. Gate for the build: Michael sees the rotors move before merge.
+Status: built, 2026-12-15. Michael approved row 209 as its own task on 2026-12-15; the lead and
+the art-director lens said go with changes the same day (the decisions below). Gate: Michael sees
+the rotors move before merge.
+
+## Decisions (lead and art lens, 2026-12-15)
+
+1. Option A, the top-down frame turned by the view: yes.
+2. Idle on the pad, never a full stop while it flies: yes. "Land on the pad" is a follow-up row.
+3. The tail rotors, the Ferrywing's fan and the pushers of both crews (the Kite Crew too, so the
+   crews match) lose their baked blades for a small static translucent blur disc (a flat ellipse,
+   the `disc` primitive) in the hull frame, at the main rotor's blur opacity. Never blades and a
+   disc together on a 2-6 px prop.
+4. The rotor's shadow is a soft static disc in the shadow group (`ArtShadow.OPACITY`'s one 35 %
+   group), a bit smaller than the blade circle (`ArtRotor.SHADOW_SCALE` 0.85, at fill-opacity
+   0.5 inside the group). No turning shadow sprite.
+
+Changes to the plan, as built:
+
+- a. The `rotor` part has two frames: f0 the blades, f1 the blur disc (15 % of the rotor's tint,
+  one flat fill, no gradient, no filter). The disc is its own sprite under the blades, so its
+  opacity follows the speed with one `modulate.a` write a frame: 0 at idle, 1 at full speed.
+- b. The blades take the material's top tone, a lighter root (the light edge, to 30 % of the
+  radius) and a darker tip band (the right-face tone, from 82 %), no directional gradient; at least
+  4 px wide at 2x (2 px at zoom 1).
+- c. `LifeSettings`: `rotor_full_rev_s` 2.5, `rotor_idle_rev_s` 0.7, `rotor_spinup_ms` 1200,
+  `rotor_spindown_ms` 1400. The strobe limit is half the blade spacing a frame: for the five-blade
+  Skyhauler 36 degrees, so 6 rev/s at 60 fps and only 3 rev/s at 30 fps. 2.5 rev/s is 15 degrees
+  a frame at 60 fps and 30 at 30 fps; `test_air_rotors.gd` pins every craft under its 30 fps limit.
+- d. The hull keeps its mast and hub (only the blade rods moved to the `rotor` part). The gallery's
+  last row shows the hull alone at 32 px in grey for the silhouette check.
+- e. `scenes/dev/art_gallery.tscn` (the Iso page): each rotor craft in both team colours on grass and
+  sand, its rotors turning at full speed, and the 32 px grey row.
+- f. Once Michael approves, `assets/art/STYLE.md` records the `plan` projection and the `rotor`
+  element in the same PR.
+
+Built differently from the draft:
+
+- "Parked" is read from the snapshot, which has no pad points (the sim's derived `pad_xy` and
+  `field_rows` are not copied): a flyer that did not move in the tick and stands over the footprint
+  of one of its owner's airfields (as `Air` seats an idle aircraft over its airfield) turns at idle.
+- The hubs are the centres of the `rotor` part's `disc` primitives (axis z); the sheet gets one
+  `rotor` emitter per hub from them, so a model states each hub once.
+- No `IsoSheetDef.keyed` change: an SVG frame is keyed by its text, and the rotor frames carry no
+  team colour, so `IsoAtlas` packs one slot per faction for them already.
 
 ## Problem
 

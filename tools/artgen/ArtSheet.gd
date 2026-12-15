@@ -96,6 +96,8 @@ static func of(
 			sheet.cuts.append(shots[part].cut if shots.has(part) else 0)
 	var quiet: PackedInt32Array = PackedInt32Array()
 	var emitters: Array[Array] = model.emitter_list()
+	for hub: Vector3 in ArtRotor.hubs(model):  # Where the view turns the rotor frame (row 209).
+		emitters.append([ArtRotor.EMITTER, hub, &""])
 	if not emitters.any(func(e: Array) -> bool: return e[0] == ArtModel.BURN):
 		for at: Vector3 in ArtDamage.burn_defaults(model):  # P754: a building's default burns.
 			emitters.append([ArtModel.BURN, at, &""])
@@ -289,6 +291,13 @@ static func _clearing_top(model: ArtModel, shots: Dictionary[StringName, ArtGen.
 			if shots.has(part):
 				var at: Vector2 = ArtGen.mount_px(model, dir)
 				top = maxf(top, -(at.y + _top(shots[part].polys[dir])))
+		if shots.has(ArtPrim.ROTOR):
+			# The blades as the hull drew them before row 209 (the dimetric view), not the disc.
+			var blades: Array[ArtPrim] = []
+			for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
+				if prim.shape != &"disc":
+					blades.append(prim)
+			top = maxf(top, -_top(ArtDetail.render(model, blades, ArtGen.yaw(dir))))
 		if shots.has(ArtPrim.ANIM):
 			# The moving element is part of the picture: the bar clears it in its highest frame.
 			var anim: ArtGen.Shot = shots[ArtPrim.ANIM]

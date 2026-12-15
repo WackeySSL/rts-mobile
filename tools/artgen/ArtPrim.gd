@@ -27,7 +27,14 @@ extends RefCounted
 ## primitives of a group together, see `ArtMove`. `moved` returns the primitive as a pose frame
 ## places it, which `aabb`, `ArtMesh.faces` and `ArtRender` all read.
 
-const SHAPES: Array[StringName] = [&"box", &"wedge", &"prism", &"sphere", &"broken", &"rod"]
+const SHAPES: Array[StringName] = [
+	&"box", &"wedge", &"prism", &"sphere", &"broken", &"rod", &"disc"
+]
+## `disc` (row 209, `docs/plans/2026-12-15-spinning-rotors.md`) is a flat translucent ellipse, the
+## blur of a spinning rotor or propeller: the ellipse inscribed in the box's face across `axis` (x,
+## y or z, default z; the box's extent along `axis` is its thickness and is not drawn), filled with
+## the material's top tone at `ArtRotor.BLUR_OPACITY`, no edge. It has no faces: it casts no shadow
+## and takes no detail.
 ## `broken` (ADR 0029 section 5, generator v5b) is a box whose top edge, along its longer
 ## horizontal axis, is a zigzag of `teeth=N` points (2 to 12, default 5) between `low=f` (above 0,
 ## below 1, default 0.5) and the full height, the heights from a hash of the art id and the line.
@@ -54,7 +61,12 @@ const ANIM: StringName = &"anim"
 const DOOR: StringName = &"door"
 const DOOR_E: StringName = &"door_e"
 const DOORS: Array[StringName] = [&"door", &"door_e"]
-const ALL_PARTS: Array[StringName] = [&"hull", &"turret", &"head", &"anim", &"door", &"door_e"]
+## The main rotor of an aircraft (row 209): one frame seen from straight above (`ArtRotor`), which
+## the view turns at each hub; a `disc` of the part (axis z) is a hub and the blur of its blades.
+const ROTOR: StringName = &"rotor"
+const ALL_PARTS: Array[StringName] = [
+	&"hull", &"turret", &"head", &"anim", &"door", &"door_e", &"rotor"
+]
 const AXES: String = "xyz"
 const FIELDS: int = 9
 const MAX_DETAIL: int = 3  ## The top of `detail=` (the model's detail levels, ADR 0050 section 1).
@@ -313,7 +325,7 @@ func _set_option(word: String) -> bool:
 	match pair[0]:
 		"axis":
 			axis = AXES.find(pair[1])
-			allowed = pair[1].length() == 1 and axis >= 0 and shape == &"prism"
+			allowed = pair[1].length() == 1 and axis >= 0 and shape in [&"prism", &"disc"]
 		"sides":
 			sides = int(value)
 			allowed = shape == &"prism" and sides >= 3 and sides <= 24

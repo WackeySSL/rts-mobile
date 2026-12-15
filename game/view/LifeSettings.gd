@@ -370,6 +370,17 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var air_fall_ms: int = 700
 @export var air_fall_drift_milli: int = 1500
 
+## Rotors (row 209, `RotorSpin`): the main rotor turns `rotor_full_rev_s` in the air and
+## `rotor_idle_rev_s` when parked on a pad (never 0 while it flies). A new rig spins up from 0, at
+## full speed per `rotor_spinup_ms`; a fall spins down towards 0 (and a landing on the pad towards
+## idle), full speed per `rotor_spindown_ms`. The full speed stays under the strobe limit of the
+## five-blade Skyhauler at 30 fps: 2.5 rev/s is 30 degrees a frame there, under 36 (half its 72
+## degree blade spacing). `reduced` keeps the spin.
+@export var rotor_full_rev_s: float = 2.5
+@export var rotor_idle_rev_s: float = 0.7
+@export var rotor_spinup_ms: int = 1200
+@export var rotor_spindown_ms: int = 1400
+
 ## Combat effects (P752, ADR 0059, `EffectsLayer`): the lifetimes in ms of match time of an impact's
 ## puff and of a blast's burst (a vehicle's death, a rupture, a mine, a splash, a flyer's crash):
 ## the length of their flipbooks (P765). The flash, the tracer and the infantry fade keep their
