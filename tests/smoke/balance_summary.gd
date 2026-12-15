@@ -22,6 +22,7 @@ const TABLE_HEAD: String = (
 )
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const StrikeSummary: GDScript = preload("res://tests/smoke/strike_summary.gd")
+const FlowKeysSummary: GDScript = preload("res://tests/smoke/flow_keys_summary.gd")
 
 const PREFIX: String = "balance-summary: "
 const FACTION_PATH: String = "res://data/factions/%s.tres"
@@ -325,6 +326,9 @@ static func summarize(
 	if levels[0] != levels[1]:
 		summary["by_level"] = _shares(matches, "level")
 	summary["strikes"] = StrikeSummary.build(matches, levels[0] != levels[1])
+	var flow_keys: Dictionary = FlowKeysSummary.build(matches)
+	if not flow_keys.is_empty():
+		summary["flow_keys"] = flow_keys
 	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
@@ -823,6 +827,8 @@ static func markdown(report: Dictionary) -> String:
 	)
 	lines.append("")
 	StrikeSummary.append_lines(summary["strikes"], lines)
+	if summary.has("flow_keys"):
+		FlowKeysSummary.append_lines(summary["flow_keys"], lines)
 	lines.append("### Flags")
 	lines.append("")
 	if summary["flags"].is_empty():

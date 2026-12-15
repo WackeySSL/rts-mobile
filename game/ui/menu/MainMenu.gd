@@ -1,8 +1,9 @@
 class_name MainMenu
 extends MenuScreen
 ## The main menu (ADR 0043 section 5, ADR 0052 section 3, ADR 0066 section 3, plans P524, P664 and
-## NS10), after the Figma main menu: three numbered items, CONTINUE (only while a resume file
-## exists), PLAY and MORE (each a `MenuLevel`, through `MenuRoutes`). Two panes where the measured
+## NS10, P897), after the Figma main menu: numbered items, CONTINUE (only while a resume file
+## exists), PLAY and MORE (each a `MenuLevel`) and SETTINGS (Michael 2026-12-14: on the start menu,
+## not under MORE), all through `MenuRoutes`. Two panes where the measured
 ## width holds them (`PANES_DP`, never the orientation): the header (TREADLINE, its tagline in
 ## amber caps, the two sides and the version line) on the left, the items on the right; else one
 ## column with the version line under the items. The first item shown is filled amber. The
@@ -50,6 +51,7 @@ var _chip: Button
 var _continue: MenuRowButton
 var _play: MenuRowButton
 var _more: MenuRowButton
+var _settings: MenuRowButton
 var _panes: BoxContainer
 var _head: VBoxContainer
 var _rows: VBoxContainer
@@ -81,6 +83,7 @@ func _ready() -> void:
 	_continue = _row(MainMenuText.CONTINUE, MenuRoutes.CONTINUE)  # P515.
 	_play = _row(MainMenuText.PLAY, MenuRoutes.PLAY)
 	_more = _row(MainMenuText.MORE, MenuRoutes.MORE)
+	_settings = _row(MainMenuText.SETTINGS, MenuRoutes.SETTINGS)  # P897.
 	var notice: StringName = take_notice.call()
 	if notice != &"":
 		_label(tr(notice), &"PauseMuted").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -98,6 +101,7 @@ func _ready() -> void:
 	slot.host(band)
 	_listen()
 	_refresh()
+	scroll.resized.connect(_fit_strip)  # The room shows only once the banner slot has its height.
 	_apply()
 
 
@@ -116,10 +120,11 @@ func _listen() -> void:
 func _refresh() -> void:
 	_continue.visible = resume_check.call()
 	var shown: int = 0
-	for item: MenuRowButton in [_continue, _play, _more]:
+	for item: MenuRowButton in [_continue, _play, _more, _settings]:
 		if item.visible:
 			shown += 1
 			item.show_as(shown, shown == 1, routes.has(item.route))
+	_fit_strip()  # CONTINUE came or went.
 
 
 ## The chip at the footer's right end: FULL SCREEN, or on an iPhone ADD TO HOME SCREEN (its tap
@@ -171,7 +176,7 @@ func _row(text_key: StringName, route: StringName) -> MenuRowButton:
 ## The items shown, in order.
 func items() -> Array[MenuRowButton]:
 	var shown: Array[MenuRowButton] = []
-	for item: MenuRowButton in [_continue, _play, _more]:
+	for item: MenuRowButton in [_continue, _play, _more, _settings]:
 		if item.visible:
 			shown.append(item)
 	return shown
@@ -220,16 +225,26 @@ func _apply() -> void:
 	_head.custom_minimum_size.x = UiScale.dp(HEADER_DP) if _two else 0.0
 	if _two:
 		column.custom_minimum_size.x = minf(room, UiScale.dp(PANES_MAX_DP))
-	# Two panes: the items start level with the tagline's first line, so the strip beside the
-	# title stays free; the offset is the real title's height and the header's gap.
-	var strip: float = (
-		_title.get_combined_minimum_size().y + float(_head.get_theme_constant("separation"))
-	)
-	_rows_margin.add_theme_constant_override("margin_top", roundi(strip) if _two else 0)
+	_fit_strip()
 	var home: Node = _head if _two else column
 	if _version.get_parent() != home:
 		_version.reparent(home, false)
 	_fit_names.call_deferred()
+
+
+## Two panes: the items start level with the tagline's first line, so the strip beside the title
+## stays free; the offset is the real title's height and the header's gap. Where the items do not
+## fit under the strip (a short phone held sideways with a banner, P897's fourth item) they start
+## level with the title instead. One column: no offset.
+func _fit_strip() -> void:
+	var strip: float = (
+		_title.get_combined_minimum_size().y + float(_head.get_theme_constant("separation"))
+	)
+	var room: float = scroll.size.y - 2.0 * UiScale.dp(GAP_DP)
+	var under: bool = _rows.get_combined_minimum_size().y + strip <= room + 0.5
+	var offset: int = roundi(strip) if _two and under else 0
+	if _rows_margin.get_theme_constant("margin_top") != offset:
+		_rows_margin.add_theme_constant_override("margin_top", offset)
 
 
 ## Compact and centred while the row's natural width fits the widest column the screen allows (the

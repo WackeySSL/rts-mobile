@@ -270,7 +270,7 @@ func test_the_pause_menus_how_to_play_has_the_same_three_levels() -> void:
 		assert_bool(how.open_section != null).override_failure_message(level).is_equal(
 			level == "section"
 		)
-	assert_str(how.back_link.text).is_equal("\u2039 CONTROLS")
+	assert_str(how.back_link.text).is_equal("CONTROLS")
 	assert_bool(overlay.current() == how).is_true()
 	overlay.back()  # The text closes, the section list shows, and the overlay stays.
 	overlay.back()

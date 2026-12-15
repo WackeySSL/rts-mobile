@@ -79,14 +79,14 @@ func test_play_hides_missions_without_a_catalog() -> void:
 	assert_str(empty.items[0].word).is_equal("SKIRMISH")
 
 
-func test_more_lists_rank_how_to_play_settings_and_credits() -> void:
+func test_more_lists_rank_how_to_play_and_credits_and_no_settings() -> void:
 	var more: MoreLevel = await _open_level(MoreLevel.new()) as MoreLevel
 	var words: Array[String] = []
 	for row: MenuRowButton in more.items:
 		words.append(row.text)
-	assert_array(words).is_equal(
-		["RANK · RECRUIT", "HOW TO PLAY", "SETTINGS", "CREDITS & LICENCES"]
-	)
+	assert_array(words).is_equal(["RANK · RECRUIT", "HOW TO PLAY", "CREDITS & LICENCES"])
+	for row: MenuRowButton in more.items:
+		assert_str(row.route).is_not_equal(MenuRoutes.SETTINGS)  # P897: on the main menu.
 
 
 func test_every_item_of_play_routes_where_the_plan_says() -> void:
@@ -98,9 +98,7 @@ func test_every_item_of_play_routes_where_the_plan_says() -> void:
 func test_every_item_of_more_routes_where_the_plan_says() -> void:
 	var more: MoreLevel = await _open_level(MoreLevel.new()) as MoreLevel
 	var routes: Array[StringName] = await _press_each(more)
-	assert_array(routes).is_equal(
-		[MenuRoutes.RANK, MenuRoutes.HOW_TO_PLAY, MenuRoutes.SETTINGS, MenuRoutes.LICENCES]
-	)
+	assert_array(routes).is_equal([MenuRoutes.RANK, MenuRoutes.HOW_TO_PLAY, MenuRoutes.LICENCES])
 
 
 func test_main_menu_items_open_the_levels_and_back_returns_to_the_main_menu() -> void:
@@ -111,17 +109,32 @@ func test_main_menu_items_open_the_levels_and_back_returns_to_the_main_menu() ->
 		await await_idle_frame()
 		var level: MenuLevel = _stack.current() as MenuLevel
 		assert_object(level).is_not_null()
-		assert_str(level.back_link.text).is_equal("‹ MAIN MENU")
+		assert_str(level.back_link.text).is_equal("MAIN MENU")
 		level.back_link.pressed.emit()
 		await await_idle_frame()
 		assert_object(_stack.current()).is_same(_main)
+
+
+## P897: SETTINGS opens from the main menu, and its back link returns there.
+func test_settings_opens_from_the_main_menu_and_back_returns_to_it() -> void:
+	MenuRoutesDefaults.register(_routes)
+	await _open_main()
+	_main._settings.pressed.emit()
+	for _frame: int in range(3):
+		await await_idle_frame()
+	var settings: SettingsScreen = _stack.current() as SettingsScreen
+	assert_object(settings).is_not_null()
+	assert_str(settings.back_link.text).is_equal("MAIN MENU")
+	settings.back_link.pressed.emit()
+	await await_idle_frame()
+	assert_object(_stack.current()).is_same(_main)
 
 
 func test_a_screen_over_a_level_names_the_level_in_its_back_link() -> void:
 	var more: MoreLevel = await _open_level(MoreLevel.new()) as MoreLevel
 	more.items[1].pressed.emit()
 	await await_idle_frame()
-	assert_str((_stack.current() as MenuScreen).back_link.text).is_equal("‹ MORE")
+	assert_str((_stack.current() as MenuScreen).back_link.text).is_equal("MORE")
 
 
 func test_a_route_nobody_registered_leaves_its_row_disabled() -> void:

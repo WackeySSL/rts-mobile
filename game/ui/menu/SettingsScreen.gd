@@ -16,10 +16,11 @@ extends MenuScreen
 ##   The tab is not built in battle (opened from the pause menu: no purchase slot and no privacy
 ##   row, Michael, 2026-11-17), and it hides while it would be empty (the store is known to be out
 ##   of reach and privacy is not required).
-## How to play and Licences are in MORE (NS10). A route nobody registered leaves its button present
-## and disabled. The saved volume reaches `AudioService` from `MenuFlow._ready`; the reduced switch
-## reaches the intro, the menu stack and the next match's `LifeSettings` from `MenuFlow` (P526b). No
-## Command, no sim. The footer's back link leaves it (the web has no back event, P672a).
+## The main menu opens it (P897); How to play and Licences are in MORE (NS10). A route nobody
+## registered leaves its button present and disabled. The saved volume reaches `AudioService` from
+## `MenuFlow._ready`; the reduced switch reaches the intro, the menu stack and the next match's
+## `LifeSettings` from `MenuFlow` (P526b). No Command, no sim. The back link at the top leaves it
+## (the web has no back event, P672a).
 
 const ROW_DP: Vector2 = Vector2(0.0, 48.0)
 const TOGGLE_DP: Vector2 = Vector2(88.0, 48.0)

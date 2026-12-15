@@ -88,7 +88,7 @@ func test_the_title_picture_steppers_and_offer_stand_in_order_at_the_six_sizes()
 			level.end.y - TOLERANCE_PX
 		)
 		assert_bool(_screen.footer.visible).override_failure_message(label).is_true()
-		assert_object(_screen._start.get_parent()).is_same(_screen.back_link.get_parent())
+		assert_object(_screen._start.get_parent()).is_same(_screen.footer_row)
 		_assert_one_line(label)
 		_close()
 		UiScale.clear_override()
@@ -105,7 +105,7 @@ func test_the_words_the_emblem_and_no_numbered_steps() -> void:
 	assert_object(_screen._steppers[&"side"]._icon.texture).is_not_null()
 	assert_object(_screen.find_child("MapPreviewSlot", true, false)).is_not_null()
 	assert_str(_screen._start.text).is_equal("START BATTLE")
-	assert_str(_screen.back_link.text).is_equal("\u2039 PLAY")
+	assert_str(_screen.back_link.text).is_equal("PLAY")
 
 
 func test_each_stepper_shows_its_choice_and_the_summary_follows_it() -> void:

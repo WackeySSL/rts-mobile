@@ -48,7 +48,7 @@ func test_the_group_level_lists_the_four_groups_and_no_pager() -> void:
 		await _open(profile)
 		assert_array(_words()).is_equal(["CONTROLS", "BATTLE", "BASE", "MATCH & MENUS"])
 		assert_bool(_screen.pager.visible).is_false()
-		assert_str(_screen.back_link.text).is_equal("‹ BACK")  # Nothing named below it.
+		assert_str(_screen.back_link.text).is_equal("BACK")  # Nothing named below it.
 		_close()
 
 
@@ -61,7 +61,7 @@ func test_a_group_lists_its_sections_in_file_order() -> void:
 		for section: HelpSectionDef in help.sections_of(group):
 			wanted.append(section.title.to_upper())
 		assert_array(await _all_words()).is_equal(wanted)
-		assert_str(_screen.back_link.text).is_equal("‹ HOW TO PLAY")
+		assert_str(_screen.back_link.text).is_equal("HOW TO PLAY")
 		assert_bool(_screen.on_back()).is_true()
 		await await_idle_frame()
 
@@ -126,7 +126,7 @@ func test_the_text_has_its_name_on_top_and_the_pager_in_the_footer() -> void:
 	assert_int(text.page()).is_equal(0)
 	assert_bool(_screen.pager.visible).is_true()
 	assert_str(_screen.pager_label.text.strip_edges()).is_equal("1 / %d" % text.pages())
-	assert_str(_screen.back_link.text).is_equal("‹ CONTROLS")
+	assert_str(_screen.back_link.text).is_equal("CONTROLS")
 	var heading: Label = text.get_child(0) as Label
 	assert_str(heading.text).is_equal("CAMERA")
 	assert_bool(_screen.pager_prev.disabled).is_true()
@@ -146,7 +146,7 @@ func test_back_climbs_one_level_and_the_list_pops() -> void:
 	await await_idle_frame()
 	assert_object(_screen.open_section).is_null()
 	assert_str(String(_screen.open_group)).is_equal("base")
-	assert_str(_screen.back_link.text).is_equal("‹ HOW TO PLAY")
+	assert_str(_screen.back_link.text).is_equal("HOW TO PLAY")
 	_stack.back()
 	await await_idle_frame()
 	assert_str(String(_screen.open_group)).is_empty()
