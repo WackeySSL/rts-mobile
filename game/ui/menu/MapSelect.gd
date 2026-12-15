@@ -109,6 +109,8 @@ var _aspect: float = 1.0
 var _start: Button
 var _starting: bool = false
 var _two: bool = false
+## The page room (x, y) and pane mode the offer's give-way was last decided for (P698c lens 2).
+var _way_for: Vector3 = Vector3(-1.0, -1.0, -1.0)
 var _body: BoxContainer
 var _left: VBoxContainer
 var _right: VBoxContainer
@@ -454,6 +456,7 @@ func _apply() -> void:
 	if _body == null or not is_inside_tree():
 		return
 	var room: float = column_room_px()
+	_way_for = Vector3(-1.0, -1.0, -1.0)  # A turn, a resize or a new scale: decide the offer anew.
 	_two = room >= UiScale.dp(PANES_DP)
 	_body.vertical = not _two
 	if _two:
@@ -500,20 +503,18 @@ func _fit() -> void:
 		return
 	var gap: float = UiScale.dp(GAP_DP)
 	var wide: float = _left_width() if _two else column.custom_minimum_size.x
-	var font: Font = _summary.get_theme_font("font")
-	var size: int = _summary.get_theme_font_size("font_size")
-	var block: float = (
-		font.get_multiline_string_size(_summary.text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
-	)
-	var count: float = roundf(block / font.get_height(size))
-	var lines: float = block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
+	var lines: float = _summary_px(_summary.text, wide)
 	_summary.custom_minimum_size.y = lines
 	var others: float = _title.get_combined_minimum_size().y + lines + 2.0 * gap
 	if _code_row.visible:
 		others += _code_row.get_combined_minimum_size().y + gap
 	var frame: Vector2 = _slot.get_combined_minimum_size() - _preview.custom_minimum_size
 	var right: float = _right_without_offer(gap)
-	_give_way(others + frame.y + right + gap, right, gap)
+	var room: Vector2 = page_room_px()
+	var key: Vector3 = Vector3(room.x, room.y, 1.0 if _two else 0.0)
+	if key != _way_for:
+		_way_for = key
+		_give_way(wide, frame.y, right, gap)
 	if not _two:
 		others += right + gap
 		if _offer_slot.visible:
@@ -534,20 +535,51 @@ func _right_without_offer(gap: float) -> float:
 	return right
 
 
+## The height of `text` in the summary's font, wrapped at `wide` px, with its line spacing.
+func _summary_px(text: String, wide: float) -> float:
+	var font: Font = _summary.get_theme_font("font")
+	var size: int = _summary.get_theme_font_size("font_size")
+	var block: float = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, size).y
+	var count: float = roundf(block / font.get_height(size))
+	return block + (count - 1.0) * _summary.get_theme_constant("line_spacing")
+
+
 ## P698c (Michael, 2026-12-15, choice C): where the page is too short for the NEW MAP plate and the
 ## credits offer together, the offer gives way (`StartCreditsOffer.no_room`); where it fits, it
-## stays. Decided from the layout without the offer, so the answer cannot flip the layout it reads:
-## two panes, the right pane with the offer against the room; one column, everything with the offer
-## and the picture at its least. `column_px` is the one column without the picture and the offer.
-func _give_way(column_px: float, right: float, gap: float) -> void:
+## stays. A function of the screen alone (lens 2 of #1189): `_fit` decides only when the page room
+## or the pane mode changes, never on a choice, and against the layout's worst case over every
+## choice: the longest summary of any side, map, size and level, the code line and the NEW MAP plate
+## both shown. Two panes: the right pane with the offer against the room; one column: everything
+## with the offer and the picture at its least. `frame_px` is the picture frame's own height and
+## `right` the right pane without the offer.
+func _give_way(wide: float, frame_px: float, right: float, gap: float) -> void:
 	var room: float = page_room_px().y
+	if not _new_map_row.visible:
+		right += _new_map_row.get_combined_minimum_size().y + gap
 	var with_offer: float = offer.held_px() + gap
-	var fits: bool = (
-		right + with_offer <= room + 0.5
-		if _two
-		else column_px + with_offer + UiScale.dp(PREVIEW_MIN_DP) <= room + 0.5
-	)
+	var fits: bool = right + with_offer <= room + 0.5
+	if not _two:
+		var column_px: float = _title.get_combined_minimum_size().y + _worst_summary_px(wide)
+		column_px += _code_row.get_combined_minimum_size().y + 3.0 * gap + frame_px + right + gap
+		fits = column_px + with_offer + UiScale.dp(PREVIEW_MIN_DP) <= room + 0.5
 	offer.no_room = not fits
+
+
+## The summary's height at `wide` px for its longest text over every side, map, size and level.
+func _worst_summary_px(wide: float) -> float:
+	var most: float = 0.0
+	for side_id: StringName in SIDES:
+		for map: StringName in catalog.map_ids():
+			for level_id: StringName in LEVELS:
+				var words: Array = [_word(&"side", side_id), _word(&"map", map)]
+				var level_word: String = _word(&"level", level_id)
+				most = maxf(
+					most, _summary_px(tr(MapSelectText.SUMMARY) % (words + [level_word]), wide)
+				)
+				for size_id: StringName in SIZE_TEXT:
+					var sized: Array = words + [tr(SIZE_TEXT[size_id]), level_word]
+					most = maxf(most, _summary_px(tr(MapSelectText.SUMMARY_SIZED) % sized, wide))
+	return most
 
 
 ## The map's picture: a framed panel holding the image, a dimming layer (shown for a locked map).

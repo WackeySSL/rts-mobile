@@ -335,6 +335,45 @@ func test_the_credits_offer_gives_way_only_where_the_plate_and_it_do_not_fit() -
 		UiScale.clear_override()
 
 
+## Lens 2 of #1189: the give-way is a function of the screen alone. Over every side, map, size and
+## level, `no_room` and the rects of the rows, NEW MAP, the offer's slot and START stay put, so no
+## choice can slide the offer under the finger that made it.
+func test_no_choice_moves_the_offer_or_the_rows() -> void:
+	for profile_name: StringName in [
+		&"smallest_cut_portrait", &"smallest_portrait", &"notch_design_portrait", &"smallest_cut"
+	]:
+		await _open(UiProfiles.by_name(profile_name))
+		var first: Array = []
+		for side_id: StringName in MapSelect.SIDES:
+			for map: StringName in _screen.catalog.map_ids():
+				for size_id: StringName in _screen.catalog.size_ids:
+					for level_id: StringName in MapSelect.LEVELS:
+						_screen.side = side_id
+						_screen.map_id = map
+						_screen.map_size = size_id
+						_screen.level = level_id
+						_screen._refresh()
+						await _settle()
+						var now: Array = _layout()
+						if first.is_empty():
+							first = now
+						var label: String = (
+							"%s %s %s %s %s" % [profile_name, side_id, map, size_id, level_id]
+						)
+						assert_array(now).override_failure_message(label).is_equal(first)
+		_close()
+		UiScale.clear_override()
+
+
+func _layout() -> Array:
+	var rects: Array = [_screen.offer.no_room, _screen._offer_slot.visible]
+	for key: StringName in _screen._steppers:
+		rects.append(_screen._steppers[key].get_global_rect())
+	for item: Control in [_screen._new_map, _screen._offer_slot, _screen._start]:
+		rects.append(item.get_global_rect())
+	return rects
+
+
 func _open(profile: UiMetrics, catalog: MapCatalog = null) -> void:
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
