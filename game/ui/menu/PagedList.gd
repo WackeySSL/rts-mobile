@@ -13,6 +13,9 @@ extends PagedView
 ## `fill` (the Skirmish picker's tiles, NS13b): `row_dp` is the least row height; the rows then
 ## share the room's height (a page of one row is as tall as the room), and no more columns stand
 ## than there are items, so a few tall tiles fill the room.
+## `column_rule` (optional, plan row 180b): called with the room under the reserved part (px), the
+## item count and the columns the width allows; it may ask for fewer columns (at least 1). The
+## Skirmish picker takes the count whose tiles give the largest square picture.
 
 const DEFAULT_MIN_COLUMN_DP: float = 264.0
 
@@ -27,6 +30,8 @@ const DEFAULT_MIN_COLUMN_DP: float = 264.0
 ## with fewer items fills only the rows they need (`page_rows`): four in two columns are 2 + 2.
 @export var column_major: bool = false
 
+## See the header: `func(room: Vector2, count: int, most: int) -> int`, or empty for the widest.
+var column_rule: Callable = Callable()
 var _fill_px: float = 0.0  # The shared row height (px) in `fill` mode.
 
 var _items: Array[Control] = []
@@ -169,6 +174,9 @@ func _replan() -> void:
 		max_columns
 	)
 	_columns = mini(grid.x, maxi(_items.size(), 1)) if fill else grid.x
+	if column_rule.is_valid():
+		var room: Vector2 = Vector2(_room.x, _room.y - reserved_px)
+		_columns = clampi(int(column_rule.call(room, _items.size(), _columns)), 1, _columns)
 	_rows = grid.y
 	_page = page_of(_first)
 	if fill:  # The rows the open page uses, the one count `_get_minimum_size` and the sort use.
