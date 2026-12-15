@@ -756,7 +756,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# P251c (the airfield last in the standard and strong orders, AiAir's raids, the repair reserve)
 	# moved row 144's [8, 7, 737], [4, 4, 521] and [0, 0, 349] to [7, 6, 621], [4, 4, 489] and
 	# [0, 0, 516]. Hard seed 1 has 1 stale drop that is not expired, inside the limit.
-	var cases: Array = [[1, hard, [7, 6, 621]], [2, hard, [4, 4, 489]], [1, NORMAL, [0, 0, 516]]]
+	# Hard's aa_max 4 -> 2 (P251c's separate commit) moved Hard seed 1 to [6, 6, 600]; every stale
+	# drop is expired.
+	var cases: Array = [[1, hard, [6, 6, 600]], [2, hard, [4, 4, 489]], [1, NORMAL, [0, 0, 516]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

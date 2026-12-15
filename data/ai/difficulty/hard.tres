@@ -31,7 +31,8 @@ medic_per_squads = 3
 repair_wave_retreat = 1
 ; Starting values for the Phase 4b balance run (P250), no source yet.
 aa_per_seen_aircraft = 1
-aa_max = 4
+; P251c (a separate commit, droppable): Hard's anti-air as Normal's at most, 2; with an airfield on both sides 4 cost 2800 credits that cannot hit the ground army.
+aa_max = 2
 ; P251c: one repair period's charge of a fighter, rounded up; a starting value.
 air_repair_reserve = 20
 research_floor = 250
