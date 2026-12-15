@@ -32,6 +32,7 @@ const LIFE_FILES: Array[String] = [
 	"res://game/view/VehicleDamage.gd",
 	"res://game/view/EffectsLayer.gd",  # P752: the combat effects on match time.
 	"res://game/view/BuildingDoors.gd",  # P797: the doors on match time.
+	"res://game/view/TurretSight.gd",  # The SHOT kick test, moved from UnitLayer.
 ]
 ## The life functions of the layers, by file.
 const LIFE_FUNCTIONS: Dictionary[String, Array] = {
@@ -39,7 +40,6 @@ const LIFE_FUNCTIONS: Dictionary[String, Array] = {
 	[
 		"_on_ticked",
 		"_shot_seen",
-		"_build_turret_table",
 		"_kick_rigs",
 		"_apply_kick",
 		"_update_rigs",
