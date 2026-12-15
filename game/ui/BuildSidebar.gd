@@ -2,10 +2,11 @@ class_name BuildSidebar
 extends Control
 ## The build drawer (ADR 0025 sections 5 and 6, plan P120; it grew out of ADR 0019 section 1, ADR
 ## 0023 section 12 and ADR 0024): a side panel at the right edge in landscape, a bottom sheet in
-## portrait, over the map. From the top: the handle row (upright; the close chevron at its right
-## end), the tabs, three to five (an icon over the name), and the grid of the open tab's item
-## cards, which scrolls vertically. Sideways the close chevron is a 48 dp handle on the panel's left
-## (map-side) edge, outside the tabs row (Michael, 2026-11-15, ADR 0025 section 5).
+## portrait, over the map. From the top: the handle row (upright; one full-width 48 dp close button
+## with the chevron in its middle, pointing down; Michael, 2026-12-15, row 214), the tabs, three to
+## five (an icon over the name), and the grid of the open tab's item cards, which scrolls
+## vertically. Sideways the close chevron is a 48 dp handle on the panel's left (map-side) edge,
+## outside the tabs row (Michael, 2026-11-15, ADR 0025 section 5).
 ## The economy pill stays in its corner while the drawer is open (Michael, 2026-11-05; ADR 0025's
 ## "folds under the drawer" no longer holds). It sends nothing to the sim but Commands through
 ## `PlayerController.command_sink`: a tap on an available card is one QUEUE, a hold on any card
@@ -78,9 +79,7 @@ const TAB_BARE_DP: float = 48.0
 ## "Structures" the widest; beyond it `_fit_tabs` measures.
 const NAMED_TABS_MAX: int = 3
 const NAME_VARIATION: StringName = &"ItemCaption"  ## 14 sp: "Structures" fits a tab.
-const HANDLE_DP: Vector2 = Vector2(40.0, 4.0)  ## The sheet's handle (ADR 0025 section 5).
 const CLOSE_DP: float = HudCorners.CLOSE_DP  ## The close chevron's size, both ways.
-const HANDLE_GAP_DP: float = 4.0  ## Above and below the handle.
 ## Beside the backdrop's own 8 dp: the 16 dp each side that three 88 dp cards need 312 dp for.
 const PAD_DP: float = 8.0
 const GAP_DP: float = 8.0
@@ -117,10 +116,7 @@ var _tab_row: HBoxContainer = HBoxContainer.new()
 var _tabs: Array[Button] = []
 var _tab_icons: Array[TextureRect] = []
 var _tab_names: Array[Label] = []
-var _handle: ColorRect = ColorRect.new()  ## Upright only.
-var _handle_box: CenterContainer = CenterContainer.new()  ## Upright: centres the handle in its row.
 var _pull_plate: PanelContainer = PanelContainer.new()  ## Sideways: the close handle's plate.
-var _grab_spacer: Control = Control.new()  ## Upright: balances the close chevron at the far end.
 var _items: ScrollContainer = ScrollContainer.new()
 var _items_fit: DpMinSize = DpMinSize.new()  ## The least height of `_items`: a sliver of a row.
 var _makers: PackedInt32Array = PackedInt32Array()  ## The type that produces each tab, else -1.
@@ -377,27 +373,16 @@ static func _min_dp(control: Control, size_dp: Vector2) -> void:
 	control.add_child(min_size)
 
 
-## The handle's row (upright only): the sheet's grab handle, centred.
+## The handle's row (upright only): it holds the close button, as wide as the row (`_seat_close`).
 func _build_grab() -> void:
 	_grab.name = "Grab"
 	_grab.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grab.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stack.add_child(_grab)
-	_handle.name = "Handle"
-	_handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grab_spacer.name = "Spacer"
-	_grab_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_min_dp(_grab_spacer, Vector2(CLOSE_DP, CLOSE_DP))
-	_grab.add_child(_grab_spacer)
-	_handle_box.name = "HandleBox"
-	_handle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_handle_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grab.add_child(_handle_box)
-	_handle_box.add_child(_handle)
 
 
-## The close chevron, toward the edge the drawer leaves by: upright at the right end of the handle
-## row, sideways a handle on the panel's map-side edge (`_seat_close`), never in the tabs row.
+## The close chevron, toward the edge the drawer leaves by: upright the whole handle row (a tap
+## anywhere on it closes; row 214), sideways a handle on the panel's map-side edge (`_seat_close`),
+## never in the tabs row.
 func _build_close() -> void:
 	_close.name = "Close"
 	_close.flat = true
@@ -828,11 +813,8 @@ func _apply_dp() -> void:
 		content.offset_right = -roundi(UiScale.dp(TAB_EDGE_DP))
 		content.offset_bottom = -plate.get_margin(SIDE_BOTTOM)
 	_grab.visible = _portrait
-	_handle.visible = _portrait
-	_handle.custom_minimum_size = Vector2(UiScale.dp(HANDLE_DP.x), UiScale.dp(HANDLE_DP.y))
 	_grab.custom_minimum_size.y = UiScale.dp(CLOSE_DP)  # The chevron's row.
 	_seat_close()
-	_handle.color = _tab_tint(false)  # The resting grey of the tabs' icons.
 	for at: int in _tab_icons.size():
 		_tab_icons[at].modulate = _tab_tint(_tabs[at].button_pressed)
 	var pad: int = roundi(UiScale.dp(PAD_DP))
@@ -854,7 +836,8 @@ func _apply_dp() -> void:
 		state_changed.emit()  # `HudLayout.drawer_side_dp` has a new value.
 
 
-## Seats the close chevron for the orientation: upright the last child of the handle row; sideways
+## Seats the close chevron for the orientation: upright the handle row's one child, as wide as it,
+## the chevron (its own 48 dp) in the middle; sideways
 ## a child of the holder, at the panel's left edge and as low as its middle (the holder reaches
 ## `CLOSE_DP` further left than the panel for it, `_apply_extent`), in the panel's own look.
 func _seat_close() -> void:
@@ -866,6 +849,7 @@ func _seat_close() -> void:
 		if _close.get_parent() != null:
 			_close.get_parent().remove_child(_close)
 		home.add_child(_close)
+	_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # Upright: the whole row.
 	_chevron.rotation = PI / 2.0 if _portrait else 0.0  # Toward the edge it leaves by.
 
 
@@ -963,11 +947,8 @@ func _notification(what: int) -> void:
 				_chevron,
 				_close,
 				_grab,
-				_grab_spacer,
 				_grid,
 				_grid_room,
-				_handle,
-				_handle_box,
 				_items,
 				_items_fit,
 				_pad,

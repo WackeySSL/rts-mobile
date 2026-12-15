@@ -5,7 +5,8 @@ extends PanelContainer
 ## the card that shows it (the card's text and the verdicts of a PerfGateDef are PerfCard's, P184).
 ## A run keeps one row per frame and one per published tick, read from `runner.snapshot` only (ADR
 ## 0012 section 3, never the World, the loop or the replay). Main-thread CPU verdicts use ADR 0014's
-## per-frame normalisation (RefLoop.normalised_p95), worker verdicts stay raw. Tests feed
+## per-frame normalisation (RefLoop.normalised_p95) against the lower of the burst's peak and the
+## run's own (ADR 0067), worker verdicts stay raw. Tests feed
 ## record_frame() and record_snapshot(); the live path feeds them from `frame_post_draw` and
 ## `ticked`. The card is hidden while a run records, so it adds no draw call to a measured frame; at
 ## `run_ticks` it shows and pauses the runner. Put it in a SafeAreaMargin (a full-rect child of a
@@ -23,6 +24,12 @@ signal run_finished
 
 const PASS: String = PerfCard.PASS
 const FAIL: String = PerfCard.FAIL
+## ADR 0067 (Michael, 2026-12-15): the verdicts' peak is the lower of the burst's p25 and the p5
+## of the run's own frame samples. The percentile is part of the method, not a tuned number.
+const RUN_PEAK_PERCENTILE: int = 5
+const NORM_METHOD: String = "min_burst_run_p5"
+const REF_FROM_BURST: String = "burst"
+const REF_FROM_RUN: String = "run"
 const SYNC: String = "SYNC"
 const WORKER: String = "WORKER"
 ## P893e: a run leaves out of every interval each drawn frame until its first published tick (the
@@ -538,6 +545,9 @@ func summary() -> Dictionary:
 	var other: PackedInt32Array = _rows(true, 0)
 	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
 	var plain_only: PackedInt32Array = _split(publish, 0)
+	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
+	var run_us: float = run_peak(_col(&"ref"))
+	var used_us: float = used_peak(_ref_peak_us, run_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
 	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
 	var mean_ms: float = PerfStats.mean(everything)
@@ -591,21 +601,21 @@ func summary() -> Dictionary:
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
 		"work_p95_ms": _p(_take(&"work", heavy), 95),
-		"work_p95_norm_ms": _norm(&"work", &"ref", heavy),
+		"work_p95_norm_ms": _norm(&"work", &"ref", heavy, used_us),
 		"work_tick_p95_ms": _p(_take(&"work", publish), 95),
-		"work_tick_p95_norm_ms": _norm(&"work", &"ref", publish),
+		"work_tick_p95_norm_ms": _norm(&"work", &"ref", publish, used_us),
 		"work_tick_rows_p95_ms": _p(_take(&"work", rows_only), 95),
-		"work_tick_rows_p95_norm_ms": _norm(&"work", &"ref", rows_only),
+		"work_tick_rows_p95_norm_ms": _norm(&"work", &"ref", rows_only, used_us),
 		"work_tick_rows_frames": rows_only.size(),
 		"work_tick_plain_p95_ms": _p(_take(&"work", plain_only), 95),
-		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only),
+		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only, used_us),
 		"work_tick_plain_frames": plain_only.size(),
 		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
 		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
 		"work_other_p95_ms": _p(_take(&"work", other), 95),
-		"work_other_p95_norm_ms": _norm(&"work", &"ref", other),
+		"work_other_p95_norm_ms": _norm(&"work", &"ref", other, used_us),
 		"fog_update_p95_ms": _p(_col(&"fog"), 95),
-		"fog_update_p95_norm_ms": _norm_fog(),
+		"fog_update_p95_norm_ms": _norm_fog(used_us),
 		"fog_updates": _col(&"fog").size(),
 		"job_ticks": _col(&"job").size(),
 		# The main thread's whole process time, not the layers' own _process time that ADR 0011
@@ -616,6 +626,11 @@ func summary() -> Dictionary:
 		"drawn_rigs_p50": roundi(_p(_col(&"rigs"), 50)),
 		"drawn_rigs_max": roundi(_p(_col(&"rigs"), 100)),
 		"ref_peak_us": _ref_peak_us,
+		# ADR 0067: the run's own peak, the one the *_norm_ms verdicts use, and where it came from.
+		"ref_peak_run_us": run_us,
+		"ref_peak_used_us": used_us,
+		"ref_peak_from": peak_from(_ref_peak_us, run_us),
+		"norm_method": NORM_METHOD,
 		"ref_peak_p95_us": _ref_peak_p95_us,
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
 		"speed_tick_pct": _speed(_take(&"ref", publish)),
@@ -902,13 +917,46 @@ func _p(values: PackedFloat64Array, p: int) -> float:
 
 
 ## The p95 of a work column over `rows`, each value scaled by its frame's own reference sample
-## against `ref_peak_us` (ADR 0014 section 3, the per-frame method).
-func _norm(work: StringName, ref: StringName, rows: PackedInt32Array) -> float:
-	return RefLoop.normalised_p95(_take(work, rows), _take(ref, rows), _ref_peak_us)
+## against `peak_us`, the peak the verdicts use (`ref_peak_used_us`: ADR 0014 section 3's
+## per-frame method, with ADR 0067's peak).
+func _norm(work: StringName, ref: StringName, rows: PackedInt32Array, peak_us: float) -> float:
+	return RefLoop.normalised_p95(_take(work, rows), _take(ref, rows), peak_us)
 
 
-func _norm_fog() -> float:
-	return RefLoop.normalised_p95(_col(&"fog"), _col(&"fog_ref"), _ref_peak_us)
+## The fog patch the same way, on its own samples, against `peak_us`.
+func _norm_fog(peak_us: float) -> float:
+	return RefLoop.normalised_p95(_col(&"fog"), _col(&"fog_ref"), peak_us)
+
+
+## ADR 0067, `ref_peak_from`: the run's peak decides when it is measured and lower (or no burst).
+static func peak_from(burst_us: float, run_us: float) -> String:
+	if run_us > 0.0 and (burst_us <= 0.0 or run_us < burst_us):
+		return REF_FROM_RUN
+	return REF_FROM_BURST
+
+
+## ADR 0067: the p5 of a run's frame reference samples (frames without one, 0, left out), 0 for
+## none. A sample is the wall time of a fixed loop, so the run's frames prove the main thread ran
+## at least this fast; p5 leaves single timer outliers out.
+static func run_peak(samples: PackedFloat64Array) -> float:
+	var kept: PackedFloat64Array = PackedFloat64Array()
+	for sample: float in samples:
+		if sample > 0.0:
+			kept.append(sample)
+	if kept.is_empty():
+		return 0.0
+	kept.sort()
+	return PerfStats.percentile(kept, RUN_PEAK_PERCENTILE)
+
+
+## ADR 0067: the peak of the main-thread verdicts, the lower of the burst's and the run's, a 0
+## (none measured) ignored; 0 when neither was.
+static func used_peak(burst_us: float, run_us: float) -> float:
+	if burst_us <= 0.0:
+		return maxf(run_us, 0.0)
+	if run_us <= 0.0:
+		return burst_us
+	return minf(burst_us, run_us)
 
 
 ## 100 x ref_peak / ref_span, the span being the p25 of a class's reference samples: the class
