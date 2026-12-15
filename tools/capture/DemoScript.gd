@@ -116,6 +116,7 @@ func problems() -> PackedStringArray:
 			found.append("a video card is empty or not a VideoCard")
 		else:
 			found.append_array(video_card.problems(end_tick))
+	found.append_array(_full_frame_overlaps())
 	if scenario != null:
 		var size: Vector2i = scenario.map_size_tiles
 		for entry: Resource in camera_keys:
@@ -126,6 +127,28 @@ func problems() -> PackedStringArray:
 			var order: DemoCommand = entry as DemoCommand
 			if order != null and not Rect2i(Vector2i.ZERO, size).has_point(order.cell):
 				found.append("command at tick %d aims off the map" % order.tick)
+	return found
+
+
+## A card drawn over a full-frame card (the wordmark or the end card) would cover the brand: each
+## card whose ticks overlap a full-frame card's is a problem.
+func _full_frame_overlaps() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for full_entry: Resource in video_cards:
+		var full: VideoCard = full_entry as VideoCard
+		if full == null or not VideoCard.FULL_FRAME.has(full.kind):
+			continue
+		for entry: Resource in video_cards:
+			var card: VideoCard = entry as VideoCard
+			if card == null or card == full:
+				continue
+			if card.from_tick < full.to_tick and full.from_tick < card.to_tick:
+				found.append(
+					(
+						"the %s card at tick %d overlaps the full-frame %s card at tick %d"
+						% [card.kind, card.from_tick, full.kind, full.from_tick]
+					)
+				)
 	return found
 
 

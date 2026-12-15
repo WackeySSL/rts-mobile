@@ -191,6 +191,116 @@ func test_the_preview_shows_every_kind_at_its_stills() -> void:
 		assert_bool(seen.has(kind)).override_failure_message(String(kind)).is_true()
 
 
+func test_a_caption_with_line_breaks_takes_one_line_per_break_and_stays_in_its_scrim() -> void:
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(1080, 1920)]:
+		var card: VideoCard = _card(VideoCard.CAPTION)
+		card.text = "Line one.\nLine two.\nLine three."
+		var built: Control = auto_free(_layer.build(card, size))
+		var line: Label = built.get_node("Caption") as Label
+		var font: Font = line.get_theme_font(&"font")
+		var px: int = line.get_theme_font_size(&"font_size")
+		var spacing: int = line.get_theme_constant(&"line_spacing")
+		var want: float = font.get_height(px) * 3.0 + spacing * 2.0
+		assert_float(line.size.y).override_failure_message(str(size)).is_greater_equal(want - 0.5)
+		var column: Rect2 = CardLayer.content_rect(size).grow(TOLERANCE_PX)
+		var rect: Rect2 = Rect2(line.position, line.size)
+		(
+			assert_bool(column.encloses(rect))
+			. override_failure_message("%s %s" % [size, rect])
+			. is_true()
+		)
+		var scrim: ColorRect = built.get_node("CaptionScrim") as ColorRect
+		assert_bool(Rect2(scrim.position, scrim.size).encloses(rect)).is_true()
+
+
+func test_in_the_tree_every_label_is_as_tall_as_its_laid_out_lines() -> void:
+	add_child(_layer)
+	var tagline_caption: VideoCard = _card(VideoCard.CAPTION)
+	tagline_caption.text = "Line one.\nLine two, a little longer than the first.\nLine three."
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(1080, 1920)]:
+		for card: VideoCard in [
+			_card(VideoCard.TITLE),
+			_card(VideoCard.TAGLINE),
+			_card(VideoCard.CAPTION),
+			tagline_caption,
+			_card(VideoCard.END),
+		]:
+			var built: Control = _layer.build(card, size)
+			_layer.add_child(built)
+			await get_tree().process_frame
+			for child: Node in built.get_children():
+				var label: Label = child as Label
+				if label == null:
+					continue
+				var why: String = "%s %s %s" % [size, card.kind, label.name]
+				var real: Vector2 = label.get_combined_minimum_size()
+				if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+					assert_float(real.x).override_failure_message(why).is_less_equal(
+						label.size.x + TOLERANCE_PX
+					)
+				else:  # A wrapped label's minimum height is one line: ask it for its lines.
+					var lines: int = label.get_line_count()
+					var px: int = label.get_theme_font_size(&"font_size")
+					var font: Font = label.get_theme_font(&"font")
+					var spacing: int = label.get_theme_constant(&"line_spacing")
+					real.y = font.get_height(px) * lines + spacing * (lines - 1)
+				(
+					assert_float(label.size.y)
+					. override_failure_message("%s: %s, laid out %s" % [why, label.size, real])
+					. is_greater_equal(real.y - TOLERANCE_PX)
+				)
+			_layer.remove_child(built)
+			built.free()
+	remove_child(_layer)
+
+
+func test_the_tagline_and_a_caption_due_together_never_overlap() -> void:
+	var demo: DemoScript = DemoScript.load_script(PREVIEW)["demo"] as DemoScript
+	var together: Array[Resource] = []
+	for entry: Resource in demo.video_cards:
+		var card: VideoCard = entry as VideoCard
+		if card.shows_at(150):
+			together.append(card)
+	assert_int(together.size()).is_equal(2)
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(1080, 1920)]:
+		var rects: Array[Rect2] = []
+		for entry: Resource in together:
+			var built: Control = auto_free(_layer.build(entry as VideoCard, size))
+			for child: Node in built.get_children():
+				if String(child.name).ends_with("Scrim"):
+					rects.append(Rect2((child as Control).position, (child as Control).size))
+		assert_int(rects.size()).is_equal(2)
+		(
+			assert_bool(rects[0].intersects(rects[1]))
+			. override_failure_message("%s: %s and %s" % [size, rects[0], rects[1]])
+			. is_false()
+		)
+
+
+func test_the_end_cards_group_stands_in_the_middle_of_the_column() -> void:
+	for size: Vector2 in [Vector2(1920, 1080), Vector2(1080, 1920)]:
+		var card: Control = auto_free(_layer.build(_card(VideoCard.END), size))
+		var top: float = (card.get_node("Emblem0") as Control).position.y
+		var tag: Control = card.get_node("Tagline") as Control
+		var middle: float = (top + tag.position.y + tag.size.y) * 0.5
+		assert_float(middle).override_failure_message(str(size)).is_equal_approx(
+			CardLayer.content_rect(size).get_center().y, 2.0
+		)
+
+
+func test_no_card_may_overlap_a_full_frame_card() -> void:
+	var demo: DemoScript = (DemoScript.load_script(PREVIEW)["demo"] as DemoScript).duplicate()
+	var end: VideoCard = _card(VideoCard.END, 180, 241)
+	var caption: VideoCard = _card(VideoCard.CAPTION, 170, 200)
+	var title: VideoCard = _card(VideoCard.TITLE, 0, 20)  # Over the wordmark's 0-15.
+	var after: VideoCard = _card(VideoCard.TAGLINE, 15, 30)  # Starts as the wordmark ends: fine.
+	demo.video_cards = [_card(VideoCard.WORDMARK, 0, 15), end, caption, title, after]
+	var found: String = " ".join(demo.problems())
+	assert_str(found).contains("the caption card at tick 170 overlaps the full-frame end card")
+	assert_str(found).contains("the title card at tick 0 overlaps the full-frame wordmark card")
+	assert_str(found).not_contains("tagline")
+
+
 func _card(kind: StringName, from_tick: int = 0, to_tick: int = 15) -> VideoCard:
 	var card: VideoCard = VideoCard.new()
 	card.kind = kind

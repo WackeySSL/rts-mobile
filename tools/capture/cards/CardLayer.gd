@@ -54,12 +54,23 @@ static func content_rect(size: Vector2) -> Rect2:
 	return Rect2(Vector2((size.x - width) * 0.5, safe.position.y), Vector2(width, safe.size.y))
 
 
-## The largest font size up to `px` at which `text` stands on one line of `width`.
+## The largest font size up to `px` at which each of `text`'s lines (split at "\n") stands on one
+## line of `width`.
 static func fit_px(font: Font, text: String, px: float, width: float) -> int:
 	var size: int = maxi(roundi(px), 1)
-	while size > 8 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+	while size > 8 and _widest(font, text, size) > width:
 		size -= 1
 	return size
+
+
+## The width of the widest of `text`'s lines (split at "\n") at `size`.
+static func _widest(font: Font, text: String, size: int) -> float:
+	var widest: float = 0.0
+	for paragraph: String in text.split("\n"):
+		widest = maxf(
+			widest, font.get_string_size(paragraph, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		)
+	return widest
 
 
 ## Draws the cards of `cards` due at `tick` in a frame of `size`, when they differ from the shown.
@@ -130,7 +141,7 @@ func _end(root: Control, column: Rect2) -> void:
 	)
 	var emblem: float = w * EMBLEM_SHARE
 	var gap: float = w * 0.04
-	var block: float = emblem + gap + title.size.y + gap * 0.5 + tag.size.y
+	var block: float = emblem + gap + w * SIDE_PX + title.size.y + gap * 0.5 + tag.size.y
 	var y: float = column.get_center().y - block * 0.5
 	# The sides: Ironward's emblem and name left of the middle, Facet's right, as the menu pairs them.
 	for side: int in range(2):
@@ -212,28 +223,30 @@ func _line(
 	root.add_child(label)
 	# From the font, not the label's minimum size: the card is built outside the tree, where a
 	# label has not laid its lines out yet. The wrap width is the label's, less nothing (no style).
-	var high: float = font.get_height(size)
-	if label.autowrap_mode != TextServer.AUTOWRAP_OFF:
-		var lines: int = _line_count(font, text, size, width)
-		high = high * lines
+	var wrap: bool = label.autowrap_mode != TextServer.AUTOWRAP_OFF
+	var lines: int = line_count(font, text, size, width if wrap else INF)
+	var spacing: int = label.get_theme_constant(&"line_spacing")
+	var high: float = font.get_height(size) * lines + spacing * (lines - 1)
 	label.size = Vector2(width, ceilf(high))
 	return label
 
 
-## The lines `text` takes at `size` wrapped at word ends to `width`.
-static func _line_count(font: Font, text: String, size: int, width: float) -> int:
-	var lines: int = 1
-	var line: String = ""
-	for word: String in text.split(" ", false):
-		var trial: String = word if line.is_empty() else line + " " + word
-		if (
-			line.is_empty()
-			or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width
-		):
-			line = trial
-		else:
-			lines += 1
-			line = word
+## The lines `text` takes at `size`: one per "\n" paragraph, each wrapped at word ends to `width`.
+static func line_count(font: Font, text: String, size: int, width: float) -> int:
+	var lines: int = 0
+	for paragraph: String in text.split("\n"):
+		lines += 1
+		var line: String = ""
+		for word: String in paragraph.split(" ", false):
+			var trial: String = word if line.is_empty() else line + " " + word
+			if (
+				line.is_empty()
+				or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width
+			):
+				line = trial
+			else:
+				lines += 1
+				line = word
 	return lines
 
 
