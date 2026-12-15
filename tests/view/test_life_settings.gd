@@ -337,6 +337,11 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"proj_shadow",
 		# P887: the weapons that drop a bomb (pinned in test_bomb_fall.gd).
 		"bomb_kind",
+		"impact_px",
+		"bomb_crater_milli",
+		"bomb_crater_slots",
+		"scorch_slots",
+		"scorch_fade_ms",
 		# P884: the smoke trail's life and sizes per kind (the scalars are above).
 		"proj_trail_ms",
 		"proj_trail_size",

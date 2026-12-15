@@ -505,6 +505,22 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## The bomb's drop: its height is the release height times 1 - t ^ this, t the share of the fall
 ## (2 would be a free fall from rest; 1.5 leaves the belly sooner and reads as a bomb, not a lob).
 @export var bomb_drop_power: float = 1.5
+## The blast of a bomb at its landing (P753, ADR 0059 section 6): a burst (P773's fireball over
+## P765's smoke) `impact_px` world px wide per weapon id, its ground point the target's, and a
+## crater of ground radius `bomb_crater_milli` there. The craters are a pooled ring of
+## `bomb_crater_slots` in `DecalLayer`; a weapon without a row draws no blast and no crater.
+@export var impact_px: Dictionary[StringName, float] = {
+	&"drillhead_bombs": 96.0,
+	&"sunfall_bombs": 96.0,
+}
+@export var bomb_crater_milli: int = 600
+@export var bomb_crater_slots: int = 16
+## The scorch a shell's IMPACT leaves on the ground (P753, ADR 0059 section 6): the crater sheet's
+## shell scorch in `DecalLayer`'s pooled ring of `scorch_slots`. When the ring is full the oldest
+## mark fades out over `scorch_fade_ms` from the newest's birth and the next mark takes its place.
+## The bomb craters' ring fades the same way.
+@export var scorch_slots: int = 48
+@export var scorch_fade_ms: int = 4000
 
 ## The hot exhaust of a missile (P883, plan `docs/plans/2026-12-01-projectile-look.md` section 2,
 ## point 3), per kind of `proj_px`. `proj_tail` is how far behind the body's centre its nozzle is,

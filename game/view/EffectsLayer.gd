@@ -251,6 +251,8 @@ func _process(_delta: float) -> void:
 		_follow_match(snap)
 		_fx.follow(LifeClock.ms(snap, runner.alpha()), life.reduced, life)  # The data's ramp.
 	_plan()
+	if decals != null:
+		decals.follow_marks(int(clock.call()))  # The scorches' and bomb craters' fade (P753).
 	if had_plan or _lines > 0 or _quads > 0 or _bombs.count() > 0:
 		queue_redraw()
 	# ProjectileLayer is processed before this layer (its node comes first in main.tscn and
@@ -621,8 +623,19 @@ func _add_bomb(snap: MatchSnapshot, at: int, now: int, bomb: int, along: float) 
 	var target_at: Vector2 = Vector2(events[at + 6], events[at + 7])
 	var release_at: Vector2 = shooter_at.lerp(target_at, along)
 	var drop: float = BombFall.release_px(snap, world_sort, snap.index_of(events[at + 1]))
-	_push(Kind.BOMB, now, _lifted(release_at, 0.0), _lifted(target_at, 0.0), drop)
+	var ground: Vector2 = _lifted(target_at, 0.0)
+	_push(Kind.BOMB, now, _lifted(release_at, 0.0), ground, drop)
 	_bombs.set_slot((_head - 1 + _size) % _size, bomb, release_at, target_at, _look_id)
+	# At the landing (P753): the blast (the fireball and the smoke) on the target's ground point,
+	# `impact_px` wide, and its crater; no row, no blast.
+	var width: float = _life().impact_px.get(_weapon_id(snap, events[at + 5]), 0.0)
+	if width > 0.0:
+		var landing: int = now + BombFall.delay_ms(snap, events[at + 5], _life())
+		_push(Kind.BURST, landing, ground, Vector2.ZERO, width)
+		var slot: int = (_head - 1 + _size) % _size
+		_later[slot] = int(landing > now)
+		if decals != null:  # Its variant by the blast's look: each bomb of a bomber its own.
+			decals.add_bomb_crater(ground, _look[slot], landing, _life())
 
 
 ## The world px of the ground point `at` (milli-tiles, rounded to the milli) lifted `lift` px, and
@@ -671,6 +684,8 @@ func _add_impact(snap: MatchSnapshot, at: int, now: int) -> void:
 	_push(Kind.PUFF, now, landing, Vector2.ZERO, puff)
 	var radius: int = events[at + 7]
 	var settings: LifeSettings = life if life != null else DEFAULT_LIFE
+	if decals != null:  # The shell's scorch on the ground (P753), under the puff's fog rule.
+		decals.add_scorch(landing, now, settings)
 	if not settings.reduced:  # The short bright flash over the dust (P888): the larger of the two.
 		var side: float = puff
 		if radius > 0:

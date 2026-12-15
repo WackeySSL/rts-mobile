@@ -165,7 +165,9 @@ func test_a_bombed_vehicles_burst_starts_at_the_landing_and_a_shell_kill_bursts_
 			assert_int(_bursts()).override_failure_message(weapon_id).is_equal(0)
 		_now_ms = delay  # The landing (or at once for the cannon): the burst.
 		_layer._plan()
-		assert_int(_bursts()).override_failure_message(weapon_id).is_equal(1)
+		# A bomb's landing bursts twice (P753): the vehicle's death and the bomb's own blast.
+		var bursts: int = 2 if delay > 0 else 1
+		assert_int(_bursts()).override_failure_message(weapon_id).is_equal(bursts)
 	# The puff of a hit that starts later is not drawn before it starts (FxRing, HitFx's ring).
 	var ring: FxRing = FxRing.new()
 	ring.setup([&"hit_flash"], 1)

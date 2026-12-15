@@ -13,6 +13,10 @@ extends Node2D
 ## circle scaled to the radius it is given (`CraterRegions.draw_scale`) and its pit's ground point
 ## (the variant's anchor) on the crater's ground point. With no sheet a crater is not drawn, and a
 ## texture assigned to `crater_texture` stands in (tests do).
+## The shells' scorches and the bombs' craters (P753) are two pooled rings (`GroundMarks`, children
+## `Scorches` and `BombCraters` after `Craters`) of the same sheet, sized by `LifeSettings`; their
+## oldest fades when a ring is full. `EffectsLayer` adds them under its fog rules and moves their
+## fade on match time (`follow_marks`).
 
 const Z_DECALS: int = 1
 const SALT_CRATER: int = 0x6C000000  ## `LifeClock.pick`'s salt for a crater's variant.
@@ -22,6 +26,8 @@ var crater_texture: Texture2D = null  ## Null: no crater sheet, so `add_crater` 
 var _shadows: Node2D = Node2D.new()
 var _craters: Node2D = Node2D.new()
 var _lifted: Node2D = null  ## The lifted craters' node in the sorted world (`add_crater`).
+var _scorches: GroundMarks = GroundMarks.new()
+var _bomb_craters: GroundMarks = GroundMarks.new()
 
 
 func _init() -> void:
@@ -31,6 +37,10 @@ func _init() -> void:
 	_craters.name = "Craters"
 	add_child(_shadows)
 	add_child(_craters)
+	_scorches.name = "Scorches"
+	_bomb_craters.name = "BombCraters"
+	add_child(_scorches)
+	add_child(_bomb_craters)
 	crater_texture = CraterRegions.texture()
 
 
@@ -100,6 +110,45 @@ func add_crater(
 	return true
 
 
+## Leaves a shell's scorch (`CraterRegions.SCORCH` at its own ground radius) with its ground point
+## on the world px `at`, born at match time `born_ms`, in the scorch ring of `life`.
+func add_scorch(at: Vector2, born_ms: int, life: LifeSettings) -> void:
+	var scorch: StringName = CraterRegions.SCORCH
+	_scorches.texture = crater_texture
+	_scorches.add(
+		scorch, at, CraterRegions.GROUND[scorch], born_ms, life.scorch_slots, life.scorch_fade_ms
+	)
+
+
+## Leaves a bomb's crater (the variant of `id`, ground radius `life.bomb_crater_milli`) on the world
+## px `at`, shown from match time `born_ms` (its landing), in the bomb craters' ring of `life`.
+func add_bomb_crater(at: Vector2, id: int, born_ms: int, life: LifeSettings) -> void:
+	_bomb_craters.texture = crater_texture
+	_bomb_craters.add(
+		crater_variant(id),
+		at,
+		life.bomb_crater_milli,
+		born_ms,
+		life.bomb_crater_slots,
+		life.scorch_fade_ms
+	)
+
+
+## Shows the marks born by match time `now_ms` and fades the oldest of each full ring.
+func follow_marks(now_ms: int) -> void:
+	_scorches.follow(now_ms)
+	_bomb_craters.follow(now_ms)
+
+
+## The scorch ring and the bomb craters' ring (tests and the shots read them).
+func scorches() -> GroundMarks:
+	return _scorches
+
+
+func bomb_craters() -> GroundMarks:
+	return _bomb_craters
+
+
 ## The y-sorted node in `world` that holds the lifted craters, made on first use.
 func _lifted_holder(world: Node2D) -> Node2D:
 	if _lifted == null or not is_instance_valid(_lifted) or _lifted.get_parent() != world:
@@ -125,12 +174,14 @@ func lifted_crater(index: int) -> Sprite2D:
 	return _lifted.get_child(index) as Sprite2D
 
 
-## Forgets every shadow and crater (a new match).
+## Forgets every shadow, crater and mark (a new match).
 func clear() -> void:
 	if _lifted != null and is_instance_valid(_lifted):
 		for child: Node in _lifted.get_children():
 			_lifted.remove_child(child)
 			child.queue_free()
+	_scorches.clear()
+	_bomb_craters.clear()
 	for node: Node2D in [_shadows, _craters]:
 		for child: Node in node.get_children():
 			node.remove_child(child)
