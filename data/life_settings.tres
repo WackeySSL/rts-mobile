@@ -257,6 +257,14 @@ bomb_kind = Dictionary[StringName, StringName]({
 bomb_fall_ms = 450
 bomb_tumble_deg = 6.0
 bomb_drop_power = 1.5
+impact_px = Dictionary[StringName, float]({
+&"drillhead_bombs": 96.0,
+&"sunfall_bombs": 96.0
+})
+bomb_crater_milli = 600
+bomb_crater_slots = 16
+scorch_slots = 48
+scorch_fade_marks = 8
 proj_tail = Dictionary[StringName, float]({
 &"breaker_missile": 0.27,
 &"wildcatter_rocket": 0.25
