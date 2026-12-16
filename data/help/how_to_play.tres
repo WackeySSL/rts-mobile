@@ -99,8 +99,8 @@ body = "Units turn to face where they drive. A tank's turret turns on its own to
 [sub_resource type="Resource" id="e_units_exit"]
 script = ExtResource("3_ent")
 id = &"units-exit"
-title = "Vehicles leave the factory"
-body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once."
+title = "New units leave their building"
+body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once. A new squad steps out of its barracks the same way, always through a wall you can see."
 
 [sub_resource type="Resource" id="e13"]
 script = ExtResource("3_ent")
