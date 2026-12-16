@@ -93,6 +93,9 @@ extends GdUnitTestSuite
 ## `perf_bases` and `tutorial_basics` moved in both tables (the runs with harvesters and mending
 ## buildings); the other five did not. Before, REST: perf_bases 5ba7700016aa3f5d, tutorial_basics
 ## 2edd1d4de32422cf; ROWS: perf_bases 9637212abd1ba5f0, tutorial_basics b923636e0ad21341.
+## Re-pinned for row 245 (the halls require the refinery): only `tutorial_basics` moved, a relabel
+## of its type indices (test_mission_no_drift says why; only the `type_index` section differs).
+## REST b193967d302438b9 -> c991bbf8d1355323, ROWS e1260a95d9eb249f -> e292fb84c601baa9.
 const SEED: int = 42
 ## The row sections P791 added: all zeros on these maps.
 const EXIT_COLUMNS: Array[StringName] = [&"exit_left", &"exit_dir"]
@@ -108,7 +111,7 @@ const REST: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "5f00a9da33966a05",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "d5fb596bbeb94680",
 	"res://data/scenarios/skirmish_heron_fords.tres": "5fdcf0c32bdb2c46",
-	"res://data/scenarios/tutorial_basics.tres": "b193967d302438b9",
+	"res://data/scenarios/tutorial_basics.tres": "c991bbf8d1355323",
 }
 ## path -> the same digest of the parts of sections 2 to 33 only (the 32 row columns before P852,
 ## the exit pair included), equal on `origin/main` at 018eae4e and on P852's tree: the proof that
@@ -133,7 +136,7 @@ const ROWS: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "977c3bad19a1b897",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "cdfea9804893c9d4",
 	"res://data/scenarios/skirmish_heron_fords.tres": "3b7bce440d6ae6fc",
-	"res://data/scenarios/tutorial_basics.tres": "e1260a95d9eb249f",
+	"res://data/scenarios/tutorial_basics.tres": "e292fb84c601baa9",
 }
 
 

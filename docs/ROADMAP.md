@@ -189,10 +189,13 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   `docs/plans/2026-11-30-hq-vehicle.md`, rows P850-P868): build, deploy anywhere free, more than one
   HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look
   checks (proof: `docs/proof/p868-hq-vehicle-proof.md`, P868)
-- [ ] Every menu fits one screen at 640x360 and 360x640 dp, no scrolling (Michael, 2026-12-07)
+- [x] Every menu fits one screen at 640x360 and 360x640 dp, no scrolling (Michael, 2026-12-07)
   (ADR 0066, accepted 2026-12-07; `docs/plans/2026-12-07-no-scroll-menus.md`, rows NS1-NS23):
   levels, tabs and pages with `‹ n / N ›`; the licence texts are the one exception and scroll with an
-  always-visible scrollbar. NS23 ticks it once `STILL_SCROLLS` is pinned empty
+  always-visible scrollbar. NS23 ticks it once `STILL_SCROLLS` is pinned empty. Done 2026-12-16:
+  `STILL_SCROLLS` pinned empty and `menus-scroll-page` retired (NS23, #1251); NS22's look pass and
+  Michael's answers of 2026-12-16 (an opaque confirm plate, wrapped result goal lines, the footer's
+  right edge, a centred column on tablet-class screens) in this row's look-fix PR
 
 - [ ] Review fixes (Michael, 2026-11-30: an external review of `main` 73a3d04a; he approved this
   order). Each row is checked against current `main` before it starts; numbers are measured in

@@ -115,7 +115,7 @@ func test_the_eight_building_files_hold_the_gdd_table_and_the_plan_starting_valu
 		["headquarters", Vector2i(3, 3), 0, 20, "", STRUCTURES, -1, 0, 2000, ""],
 		["power_plant", Vector2i(2, 2), 300, 100, "headquarters", -1, STRUCTURES, 150, 800, ""],
 		["refinery", Vector2i(3, 3), 1400, -30, "power_plant", -1, STRUCTURES, 375, 1500, ""],
-		["barracks", Vector2i(2, 2), 400, -20, "power_plant", INFANTRY, STRUCTURES, 150, 1000, ""],
+		["barracks", Vector2i(2, 2), 400, -20, "refinery", INFANTRY, STRUCTURES, 150, 1000, ""],
 		[
 			"vehicle_factory",
 			Vector2i(3, 3),
@@ -322,10 +322,11 @@ func test_every_requirement_chain_reaches_the_headquarters_without_visiting_a_fi
 		units.append(load(path))
 	assert_array(_chain_problems(units)).is_empty()
 	# The chains the plan names, followed from the file that ends them: the turret asks for a
-	# barracks, which asks for a power plant, which asks for the Headquarters; the radar comes after
+	# barracks, which asks for a refinery (row 245, Michael 2026-12-16), which asks for a power plant,
+	# which asks for the Headquarters; the radar comes after
 	# the refinery, and artillery and the strike after the radar (ADR 0023 section 7).
 	assert_array(_chain(_unit("defence_turret"))).is_equal(
-		["defence_turret", "barracks", "power_plant", "headquarters"]
+		["defence_turret", "barracks", "refinery", "power_plant", "headquarters"]
 	)
 	assert_array(_chain(_unit("vehicle_factory"))).is_equal(
 		["vehicle_factory", "refinery", "power_plant", "headquarters"]

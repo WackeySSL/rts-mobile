@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## ADR 0066): the real mission scenario on the battle scene, won, with its real objectives, the
 ## Double XP offer, a rank-up and NEXT MISSION (the guard's worst case, which plays the P701 rig's
 ## shorter objectives), measured with the guard's own checks (`menu_fit_cases.gd`'s `find`). Each
-## objective is one line, a `TickerLabel` that runs when it is longer than the column; a long line
-## that does not run fails too.
+## objective's line wraps and shows all its lines inside the panel, never cut (NS22's look pass,
+## Michael 2026-12-16); a star's line that is longer than the column runs.
 
 const Cases: GDScript = preload("res://tests/ui/menu/support/menu_fit_cases.gd")
 const FakeAudio: GDScript = preload("res://tests/ui/support/fake_audio.gd")
@@ -76,6 +76,14 @@ func _measure(def: MissionDef, profile_name: StringName) -> Array[String]:
 	var label: String = "%s @ %s" % [def.id, profile_name]
 	if not screen.visible:
 		out.append(label + ": no result")
+	var mission: MissionResult = screen.find_child("MissionResult", true, false) as MissionResult
+	var panel: Rect2 = screen.panel.get_global_rect().grow(0.5)
+	for row: Node in mission.find_child("Objectives", true, false).get_children():
+		var goal: Label = row.get_child(1) as Label
+		if goal.get_visible_line_count() < goal.get_line_count():
+			out.append(label + ": a goal line is cut: " + goal.text)
+		if not panel.encloses(goal.get_global_rect()):
+			out.append(label + ": a goal line leaves the panel: " + goal.text)
 	for ticker: Node in screen.find_children("*", "TickerLabel", true, false):
 		var line: TickerLabel = ticker as TickerLabel
 		if line.is_visible_in_tree() and line.overflow_px() > 0.0 and not line.is_running():

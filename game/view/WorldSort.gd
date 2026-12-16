@@ -170,7 +170,7 @@ func sync() -> void:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap != null and snap.match_serial != _serial:
 		_serial = snap.match_serial
-		bake(runner.scenario)
+		bake(runner.played())
 		_muzzles = _muzzle_table(snap)
 
 
