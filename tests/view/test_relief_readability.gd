@@ -1,29 +1,22 @@
 extends GdUnitTestSuite
-## High ground reads (plan row 241b; Michael, 2026-12-16: "you can't see the high ground"). The
-## fog's veil takes `ReliefLook`'s colour over HIGH and CLIFF cells, so the plateaus' outline shows
-## through it (static map data, the alpha and so what is hidden stay the fog's); the minimap gives
-## unexplored high ground its own tones; `CrestBoost` thickens a back crest's line and grows its
-## shadow; and a plateau's back edge onto low rock gets its crest. The map is the 12 x 12 plateau
-## of tests/sim/support/relief_maps.gd: rows 0 to 7 high (their south edge a cliff), 8 to 11 low.
+## A plateau's back crest reads (plan row 241b; Michael, 2026-12-16: "you can't see the high
+## ground"; he kept the crest only). `CrestBoost` thickens a back crest's line and grows its shadow
+## to a band, and a cliff's back edge onto low rock gets its crest: low rock was read as raised, so
+## on kestrel_flats seed 12345 87 of 131 back edges drew none.
 
-const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
-const Maps: GDScript = preload("res://tests/sim/support/relief_maps.gd")
+const CATALOG_PATH: String = "res://data/maps/catalog.tres"
+const MAP_SEED: int = 12345
 
-var _runner: MatchRunner
+var _made: Array[Node] = []
 
 
 func after_test() -> void:
+	for node: Node in _made:
+		if is_instance_valid(node):
+			remove_child(node)
+			node.free()
+	_made.clear()
 	CommandQueue.clear()
-
-
-func _start(heights: Array[String]) -> MatchSnapshot:
-	var spawns: Array[SpawnDef] = [
-		Rig.spawn(1, "light_tank", 10, 10), Rig.spawn(2, "renew_tank", 1, 10)
-	]
-	var scenario: ScenarioDef = Rig.scenario(spawns)
-	scenario.map = Maps.map(Maps.grass(), heights, not heights.is_empty())
-	_runner = auto_free(Rig.runner(scenario))
-	return _runner.snapshot
 
 
 func _rgb(colour: Color) -> Vector3i:
@@ -33,86 +26,13 @@ func _rgb(colour: Color) -> Vector3i:
 # --- The data ---
 
 
-func test_the_look_is_data_and_its_tones_stand_apart() -> void:
+func test_the_look_is_data_and_boosts_the_crest() -> void:
 	var look: ReliefLook = ReliefLook.load_default()
 	assert_object(look).is_not_null()
-	var veil: Color = (auto_free(FogLayer.new()) as FogLayer).fog_rgb
-	assert_float(look.fog_high.get_luminance()).is_greater(veil.get_luminance())
-	assert_float(look.fog_cliff.get_luminance()).is_greater(look.fog_high.get_luminance())
-	var hidden: float = MinimapImage.UNEXPLORED.get_luminance()
-	assert_float(look.minimap_unexplored_high.get_luminance()).is_greater(hidden)
-	assert_float(look.minimap_unexplored_cliff.get_luminance()).is_greater(
-		look.minimap_unexplored_high.get_luminance()
-	)
+	assert_float(look.crest_shadow.get_luminance()).is_less(0.2)
+	assert_float(look.crest_shadow_max).is_between(0.0, 1.0)
 	assert_float(look.crest_shadow_gain).is_greater_equal(1.0)
 	assert_int(look.crest_line_px).is_greater(0)
-
-
-# --- The veil ---
-
-
-func test_the_veil_takes_the_looks_colour_over_high_and_cliff_cells_and_keeps_the_alpha() -> void:
-	var snap: MatchSnapshot = _start(Maps.plateau())
-	var fog: FogLayer = auto_free(FogLayer.new())
-	fog.runner = _runner
-	add_child(fog)
-	fog.set_process(false)
-	fog._process(0.0)
-	var look: ReliefLook = ReliefLook.load_default()
-	var image: Image = fog.image()
-	var seen: Dictionary[int, bool] = {}
-	for cell: int in snap.height.size():
-		var level: int = snap.height[cell]
-		var want: Color = fog.fog_rgb
-		if level == MapRelief.HIGH:
-			want = look.fog_high
-		elif level == MapRelief.CLIFF:
-			want = look.fog_cliff
-		seen[level] = true
-		var pixel: Color = image.get_pixel(cell % snap.map_cols, cell / snap.map_cols)
-		assert_vector(_rgb(pixel)).override_failure_message("cell %d" % cell).is_equal(_rgb(want))
-		assert_int(pixel.a8).is_equal(fog.target_alpha(cell))
-	assert_array(seen.keys()).contains([MapRelief.LOW, MapRelief.HIGH, MapRelief.CLIFF])
-
-
-func test_a_map_without_height_keeps_fog_rgb_everywhere() -> void:
-	_start(Maps.NONE)
-	var fog: FogLayer = auto_free(FogLayer.new())
-	fog.runner = _runner
-	add_child(fog)
-	fog.set_process(false)
-	fog._process(0.0)
-	var image: Image = fog.image()
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			assert_vector(_rgb(image.get_pixel(x, y))).is_equal(_rgb(fog.fog_rgb))
-
-
-# --- The minimap ---
-
-
-func test_unexplored_high_ground_has_its_own_tones_on_the_minimap() -> void:
-	var snap: MatchSnapshot = _start(Maps.plateau())
-	var look: ReliefLook = ReliefLook.load_default()
-	var picture: MinimapImage = MinimapImage.new()
-	picture.terrain_colours = auto_free(MapView.new()).colors
-	picture.unexplored_high = look.minimap_unexplored_high
-	picture.unexplored_cliff = look.minimap_unexplored_cliff
-	picture.update(snap, 1)
-	var fog: FogGrid = snap.fog
-	var checked: int = 0
-	for cell: int in snap.height.size():
-		if fog.visible[cell] > 0 or fog.explored[cell] != 0:
-			continue
-		var want: Color = MinimapImage.UNEXPLORED
-		if snap.height[cell] == MapRelief.HIGH:
-			want = look.minimap_unexplored_high
-		elif snap.height[cell] == MapRelief.CLIFF:
-			want = look.minimap_unexplored_cliff
-		var got: Color = picture.image().get_pixel(cell % snap.map_cols, cell / snap.map_cols)
-		assert_vector(_rgb(got)).override_failure_message("cell %d" % cell).is_equal(_rgb(want))
-		checked += int(snap.height[cell] != MapRelief.LOW)
-	assert_int(checked).is_greater(0)
 
 
 # --- The back crest ---
@@ -160,3 +80,42 @@ func test_a_cliffs_back_crest_reads_low_rock_as_open_on_a_relief_map_only() -> v
 	var high_rock: PackedByteArray = PackedByteArray([MapRelief.HIGH, MapRelief.CLIFF])
 	assert_array(Array(layer._crest_bytes(solid, drawn, high_rock))).is_equal([1, 1])
 	assert_array(Array(layer._crest_bytes(solid, drawn, PackedByteArray()))).is_equal([1, 1])
+
+
+func test_every_back_edge_of_a_generated_plateau_draws_its_crest() -> void:
+	var maps: MapCatalog = load(CATALOG_PATH) as MapCatalog
+	for map: StringName in maps.map_ids():
+		var spec: MapSpec = MapSelect.spec_for(map, MAP_SEED)
+		var setup: MatchSetup = MapSelect.make_setup(maps, map, MapSelect.FOSSIL, &"normal", spec)
+		var main: Node = (load(DevRoutes.MAIN_SCENE) as PackedScene).instantiate()
+		var runner: MatchRunner = main.get_node("MatchRunner")
+		assert_int(setup.apply(runner)).is_equal(OK)
+		add_child(main)
+		_made.append(main)
+		await await_idle_frame()
+		runner.wait_idle()
+		await await_idle_frame()
+		var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+		var snap: MatchSnapshot = runner.snapshot
+		var cols: int = snap.map_cols
+		var edges: int = 0
+		for cell: int in snap.height.size():
+			var col: int = cell % cols
+			var row: int = cell / cols
+			var north_low: bool = row > 0 and snap.height[cell - cols] == MapRelief.LOW
+			var west_low: bool = col > 0 and snap.height[cell - 1] == MapRelief.LOW
+			if snap.height[cell] != MapRelief.CLIFF or not (north_low or west_low):
+				continue
+			edges += 1
+			var keys: Array[String] = []
+			for piece: Dictionary in walls.pieces_of(cell):
+				keys.append(String(piece["key"]).get_slice("/", 1))
+			(
+				assert_array(keys)
+				. override_failure_message(
+					"%s (%d, %d): a back edge with no crest: %s" % [map, col, row, keys]
+				)
+				. contains([String(WallKit.RIM)])
+			)
+		assert_int(edges).is_greater(0)
+		after_test()

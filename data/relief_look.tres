@@ -4,10 +4,6 @@
 
 [resource]
 script = ExtResource("1_relief_look")
-fog_high = Color(0.2, 0.25, 0.31, 1)
-fog_cliff = Color(0.33, 0.39, 0.45, 1)
-minimap_unexplored_high = Color(0.13, 0.15, 0.18, 1)
-minimap_unexplored_cliff = Color(0.22, 0.24, 0.28, 1)
 crest_shadow = Color(0.08, 0.08, 0.06, 1)
 crest_shadow_gain = 2.2
 crest_shadow_max = 0.8

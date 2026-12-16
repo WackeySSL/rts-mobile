@@ -43,8 +43,6 @@ const FRAME_DP: float = 1.5  ## The frame's light line; its dark edge is as wide
 @export var cues: AttackCues
 ## Keep equal to `FogLayer.explored_alpha`. The cadence is the scenario's `fog_period_ticks`.
 @export var explored_alpha: int = 140
-## The tones of unexplored high ground (row 241b); the data file when unset.
-@export var relief_look: ReliefLook
 
 ## Returns the time in ms. Tests replace it.
 var clock: Callable = Time.get_ticks_msec
@@ -306,10 +304,6 @@ func _sync() -> void:
 	if map_view != null:
 		_picture.terrain_colours = map_view.colors
 	_picture.explored_alpha = explored_alpha
-	if relief_look == null:
-		relief_look = ReliefLook.load_default()
-	_picture.unexplored_high = relief_look.minimap_unexplored_high
-	_picture.unexplored_cliff = relief_look.minimap_unexplored_cliff
 	if runner.scenario != null:
 		_picture.team_triads = runner.scenario.team_triads
 	if runner.scenario != null and runner.scenario.rules != null:
