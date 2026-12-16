@@ -73,3 +73,19 @@ func test_a_frame_with_two_ticks_counts_as_rows_if_the_first_moved_them() -> voi
 	plain.tick = 2
 	hud.record_snapshot(plain)  # its second does not: the frame is still a merge frame.
 	assert_bool(hud._rows_changed).is_true()
+
+
+func test_publish_frames_split_by_whether_a_fog_update_ran_in_them() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	for i: int in 200:  # Every fourth publish frame has a fog update (a time, not -1): 9 ms and 5 ms.
+		var fog: bool = i % 4 == 0
+		hud.record_frame(16667, 9000 if fog else 5000, 0, 0, 150, true, 25, 400 if fog else -1)
+	for i: int in 50:  # A frame with a fog update but no tick is not a publish frame.
+		hud.record_frame(16667, 20000, 0, 0, 150, false, 25, 400)
+	var s: Dictionary = hud.summary()
+	assert_int(s["work_tick_fog_frames"]).is_equal(50)
+	assert_int(s["work_tick_nofog_frames"]).is_equal(150)
+	assert_float(s["work_tick_fog_p95_ms"]).is_equal_approx(9.0, 0.0001)
+	assert_float(s["work_tick_nofog_p95_ms"]).is_equal_approx(5.0, 0.0001)
+	assert_float(s["work_tick_fog_p95_norm_ms"]).is_equal_approx(9.0, 0.0001)  # Sample = peak.
+	assert_float(s["work_tick_p95_ms"]).is_equal_approx(9.0, 0.0001)  # The old column is as it was.

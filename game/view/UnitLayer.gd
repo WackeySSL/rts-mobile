@@ -441,6 +441,8 @@ func _note_hits(snap: MatchSnapshot) -> void:
 	_hp_tick = snap.tick
 	var hp: PackedInt32Array = snap.hp
 	var last_hp: PackedInt32Array = _last_hp
+	if hp == last_hp:
+		return  # No row lost or gained hp: nothing to note (a whole-array compare, P211).
 	var hit_ms: PackedInt64Array = _hit_ms
 	var now: int = NEVER_HIT
 	for row: int in hp.size():

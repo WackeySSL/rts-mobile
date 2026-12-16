@@ -156,6 +156,9 @@ var flow_cells_per_tick: int = RulesDef.new().flow_cells_per_tick
 ## Sample columns by name, created on first use: per frame (interval, process, render, work in ms;
 ## calls, rigs, published, ref in us) and per published tick (job, step, flow in ms).
 var _series: Dictionary[StringName, PackedFloat64Array] = {}
+## The per-tick columns, found once a run (P211), not by name at each append: the phases, the parts.
+var _phase_series: Array[PackedFloat64Array] = []
+var _part_series: Array[PackedFloat64Array] = []
 var _runs: int = 0
 var _finished: bool = false
 var _active: bool = false
@@ -306,6 +309,8 @@ func restart() -> void:
 	if runner != null:
 		runner.paused = false
 	_series.clear()
+	_phase_series.clear()
+	_part_series.clear()
 	_x.reset()
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
@@ -394,6 +399,7 @@ func record_frame(
 	_col(&"published").append(int(published))
 	_col(&"ref").append(ref_usec)
 	_col(&"rowchg").append(int(rows_changed))
+	_col(&"fogupd").append(int(fog_usec >= 0))
 	_col(&"handlers").append(tick_usec.x / 1000.0)
 	_col(&"runner").append(tick_usec.y / 1000.0)
 	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x, published)
@@ -412,6 +418,11 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	_skip_waiting = false  # The run's first tick: START_SKIP_FRAMES more frames, then the gate.
 	_rows_changed = _rows_changed or (_last_rows >= 0 and snap.rows_version != _last_rows)
 	_last_rows = snap.rows_version
+	if _phase_series.is_empty():
+		for phase: int in SimProbe.Phase.COUNT:
+			_phase_series.append(_col(_phase_cols()[phase]))
+		for part: int in SimProbe.Part.COUNT:
+			_part_series.append(_col(_part_cols()[part]))
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
 	_col(&"step").append(snap.step_usec / 1000.0)
@@ -425,7 +436,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 		for phase: int in SimProbe.Phase.COUNT:
 			_phase_sum[phase] += usec[phase]
 			if plain:
-				_col(_phase_cols()[phase]).append(usec[phase] / 1000.0)
+				_phase_series[phase].append(usec[phase] / 1000.0)
 		_phase_ticks += 1
 		var cells: int = snap.stats[World.Stat.FLOW_CELLS] if not snap.stats.is_empty() else -1
 		if cells == flow_cells_per_tick:
@@ -433,7 +444,7 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	var parts: PackedInt64Array = snap.part_usec
 	if plain and parts.size() == SimProbe.Part.COUNT:  # P893d, report-only.
 		for part: int in SimProbe.Part.COUNT:
-			_col(_part_cols()[part]).append(parts[part] / 1000.0)
+			_part_series[part].append(parts[part] / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
 	_x.note_think(snap.tick, snap.think_usec / 1000.0)
@@ -560,6 +571,8 @@ func summary() -> Dictionary:
 	var other: PackedInt32Array = _rows(true, 0)
 	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
 	var plain_only: PackedInt32Array = _split(publish, 0)
+	var fog_only: PackedInt32Array = _split(publish, 1, &"fogupd")  # Row 211: fog update or none.
+	var nofog_only: PackedInt32Array = _split(publish, 0, &"fogupd")
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
 	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
 	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
@@ -627,6 +640,12 @@ func summary() -> Dictionary:
 		"work_tick_plain_p95_ms": _p(_take(&"work", plain_only), 95),
 		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only, used_us),
 		"work_tick_plain_frames": plain_only.size(),
+		"work_tick_fog_p95_ms": _p(_take(&"work", fog_only), 95),
+		"work_tick_fog_p95_norm_ms": _norm(&"work", &"ref", fog_only, used_us),
+		"work_tick_fog_frames": fog_only.size(),
+		"work_tick_nofog_p95_ms": _p(_take(&"work", nofog_only), 95),
+		"work_tick_nofog_p95_norm_ms": _norm(&"work", &"ref", nofog_only, used_us),
+		"work_tick_nofog_frames": nofog_only.size(),
 		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
 		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
 		"tick_runner_p95_ms": _p(_take(&"runner", publish), 95),
@@ -897,9 +916,12 @@ func _rows(heavy: bool, published: int) -> PackedInt32Array:
 	return rows
 
 
-## Of `rows`, those whose frame moved `rows_version` (1) or did not (0).
-func _split(rows: PackedInt32Array, changed: int) -> PackedInt32Array:
-	var flags: PackedFloat64Array = _col(&"rowchg")
+## Of `rows`, those whose frame moved `rows_version` (1) or did not (0), or by another 0/1
+## `column` (the frames with a fog update).
+func _split(
+	rows: PackedInt32Array, changed: int, column: StringName = &"rowchg"
+) -> PackedInt32Array:
+	var flags: PackedFloat64Array = _col(column)
 	var out: PackedInt32Array = PackedInt32Array()
 	for i: int in rows:
 		if int(flags[i]) == changed:
