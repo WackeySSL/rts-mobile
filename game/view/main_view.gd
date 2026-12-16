@@ -25,7 +25,7 @@ func _ready() -> void:
 	var scenario: ScenarioDef = runner.scenario
 	# A generated Skirmish plays a copy of the template whose camera tile is the local start
 	# (GeneratedMatch.scenario_for); the template's tile is a corner of another map.
-	var played: ScenarioDef = runner.played_scenario if runner.played_scenario != null else scenario
+	var played: ScenarioDef = runner.played()
 	camera.set_map_rect(map_view.map_diamond_px())
 	camera.centre_on(
 		IsoProjection.cell_centre_px(played.camera_start_tile.x, played.camera_start_tile.y)
