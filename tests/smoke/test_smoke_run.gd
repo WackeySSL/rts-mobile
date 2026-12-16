@@ -762,7 +762,10 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Normal and Hard rules never fire here and Kestrel Flats has no plateau. The siege finish (M1d:
 	# only the stuck members, no target and short of `stall_progress_tiles` since the previous
 	# check) moves none either.
-	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
+	# Row 240 (the infantry halls step their squads out through a 600 door depth on a wall the
+	# camera sees, about 0.9 s from done to orderable) moved row 144's [8, 7, 737], [4, 4, 521] and
+	# [0, 0, 349] to [8, 8, 544], [4, 4, 654] and [0, 0, 403]. Every drop is expired.
+	var cases: Array = [[1, hard, [8, 8, 544]], [2, hard, [4, 4, 654]], [1, NORMAL, [0, 0, 403]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
