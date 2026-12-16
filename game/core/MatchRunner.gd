@@ -340,7 +340,7 @@ func start() -> void:
 	first.match_serial = match_serial
 	first.last_hash = _loop.last_hash
 	first.capture(_world, null)
-	_publish(first)
+	_publish(first, false)  # The old match is freed here, at once, as before.
 	_micro_ticks = 0
 	held_ticks = 0
 	late_ticks = 0
@@ -675,6 +675,7 @@ func _join_worker() -> void:
 		_thread = null
 		_live_workers -= 1
 		_release_job()
+		_job.discard = null  # The worker is gone: the last snapshot goes here.
 		_state = step.x
 	_join_ai_thread()
 
@@ -797,6 +798,7 @@ func _release_job() -> void:
 	_job.loop = null
 	_job.snapshot = null
 	_job.previous = null
+	_job.discard = null
 
 
 ## Resolves sim_impl for `kernels` (NativeKernels.create(), or null) on `os_name` (OS.get_name())
@@ -830,6 +832,25 @@ func _shared(what: StringName) -> bool:
 	return false
 
 
+## Lets go of the snapshot that `_publish` replaces (row 211). With a worker the job takes the last
+## reference and the worker drops it at the start of its next job, so its arrays are freed off the
+## main thread. The ownership: a published snapshot is read by the layers through `snapshot` at each
+## call and kept by none (the ones that keep a column copy it, `UnitLayer._ids` and `_owners`
+## are `duplicate()`s, and `WallLayer` keeps the static map arrays only); `_job.previous` is let go
+## in `_release_job` before this runs; the next snapshot shares only the position arrays of this
+## one (`capture`'s `prev_*`), which are freed with that snapshot in its turn. So after this call
+## the job holds the one reference, and the worker's drop is the final release. The job's fields
+## are written only while the worker is idle (a job is finished and published before this runs),
+## and the next `work` post orders the write before the worker's read; `run()` clears it first, so
+## a running match never finds one pending (a publish always follows a finished job). A publish
+## that ends the match, and `start()`, do not retire: no job follows, so the old snapshot would sit
+## through the end screen or a paused new match, and neither is a measured publish frame. SYNC (and
+## a worker that failed to start) has no other thread: the old snapshot is dropped here, as before.
+func _retire(old: MatchSnapshot) -> void:
+	if old != null and _thread != null and _mode == TickMode.WORKER:
+		_job.discard = old
+
+
 ## Whether the published snapshot shows the end of the match: then no tick runs until start().
 func _ended() -> bool:
 	return snapshot != null and snapshot.match_end_tick > 0
@@ -837,7 +858,9 @@ func _ended() -> bool:
 
 ## Makes `published` the runner's snapshot and sets the published fields from it (ADR 0012
 ## section 1).
-func _publish(published: MatchSnapshot) -> void:
+func _publish(published: MatchSnapshot, to_worker: bool = true) -> void:
+	if to_worker and published.match_end_tick == 0:  # No job follows a match's end.
+		_retire(snapshot)
 	snapshot = published
 	last_hash = published.last_hash
 	last_tick_usec = published.step_usec
