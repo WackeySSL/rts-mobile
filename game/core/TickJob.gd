@@ -36,6 +36,10 @@ var batch: AiBatch = AiBatch.new()
 ## capture() compares it with the one of `previous`, the published snapshot (or null).
 var snapshot: MatchSnapshot
 var previous: MatchSnapshot
+## The snapshot the runner replaced at its last publish (row 211): the runner puts its last
+## reference here and run() lets go of it first thing, so on the worker the hundreds of arrays the
+## snapshot owns are freed there and not in the main thread's publish frame.
+var discard: MatchSnapshot
 ## Time.get_ticks_usec() when the runner handed the job over, and when run() ended.
 var post_usec: int = 0
 var end_usec: int = 0
@@ -103,6 +107,7 @@ func wait_ai_done() -> int:
 ## thinks. `think_usec` is the time the batch collected this tick took to think (at least 1), 0 on
 ## a tick that collects no batch (ADR 0038 section 7).
 func run() -> void:
+	discard = null
 	var started: int = Time.get_ticks_usec()
 	ai_wait_usec = 0
 	if ai_work != null:
