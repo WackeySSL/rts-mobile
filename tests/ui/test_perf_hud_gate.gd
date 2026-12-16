@@ -115,6 +115,8 @@ func test_frames_outside_the_heavy_window_are_not_judged() -> void:
 	assert_bool(s["gate_pass"]).is_true()
 
 
+## With rule (d) off: near the limit the three main-thread rows read MARGINAL instead (their band
+## is test_perf_hud_marginal.gd's).
 func test_every_verdict_is_inclusive_at_its_limit_and_fails_just_past_it() -> void:
 	var hud: PerfHud = auto_free(Rig.hud())
 	Rig.run(hud)
@@ -123,6 +125,7 @@ func test_every_verdict_is_inclusive_at_its_limit_and_fails_just_past_it() -> vo
 	for c: Array in LIMITS:
 		for past: bool in [false, true]:
 			hud.gate = PerfGateDef.new()
+			hud.gate.marginal_pct = 0.0
 			hud.gate.set(c[2], _limit(c, s[c[1]], past))
 			var label: String = "%s %s" % [c[0], "past its limit" if past else "at its limit"]
 			(

@@ -160,6 +160,10 @@ var _series: Dictionary[StringName, PackedFloat64Array] = {}
 var _phase_series: Array[PackedFloat64Array] = []
 var _part_series: Array[PackedFloat64Array] = []
 var _runs: int = 0
+## ADR 0067's rule (d): each PerfCard.MARGINAL_ROWS verdict's values of this app start's valid
+## finished runs, oldest first, and the run last kept; restart() keeps them.
+var _marginal_runs: Dictionary = {}
+var _marginal_kept_run: int = 0
 var _finished: bool = false
 var _active: bool = false
 var _timing: TimingProbe = TimingProbe.new()
@@ -668,10 +672,25 @@ func summary() -> Dictionary:
 	out.merge(_x.summary())
 	if not _x.probes.is_empty():
 		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
+	_keep_marginal_run(out)
+	out.merge(_card.marginal_keys(out, _marginal_runs))
 	var lines: Array[String] = _card.verdicts(out)
 	out["verdicts"] = lines
-	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.failed)
+	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.blocks)
 	return out
+
+
+## Rule (d): a valid finished run's main-thread values join `_marginal_runs`, once per run, each
+## only when the run sampled it.
+func _keep_marginal_run(s: Dictionary) -> void:
+	if not _finished or s["invalid"] or _marginal_kept_run == _runs:
+		return
+	_marginal_kept_run = _runs
+	for row: Array in PerfCard.MARGINAL_ROWS:
+		if s[row[2]] > 0:
+			var kept: PackedFloat64Array = _marginal_runs.get(row[0], PackedFloat64Array())
+			kept.append(s[row[1]])
+			_marginal_runs[row[0]] = kept
 
 
 ## The card's lines (see PerfCard).
@@ -687,7 +706,7 @@ func _show_card() -> void:
 	for line: String in lines:
 		if line.begins_with("INVALID"):
 			why.append(line)
-		elif PerfCard.failed(line):
+		elif PerfCard.blocks(line):
 			why.append(line.get_slice(":", 0))
 	var verdict: String = lines[lines.size() - 1]
 	_header.text = (

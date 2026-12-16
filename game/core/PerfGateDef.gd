@@ -24,6 +24,12 @@ extends Resource
 @export var late_ticks_max: int = 0
 ## The fog patch on the main thread, normalised p95.
 @export var fog_update_p95_ms: float = 0.4
+## ADR 0067's reading rule (d) (Michael, 2026-12-16, row 216): a main-thread verdict (work_p95_ms,
+## work_tick_p95_ms and fog_update_p95_ms, all normalised) within `marginal_pct` percent of its
+## limit, both edges included, reads MARGINAL, and the median of the app start's last
+## `marginal_runs` valid runs judges it against the limit. 0 turns the rule off.
+@export var marginal_pct: float = 5.0
+@export var marginal_runs: int = 3
 ## Draw calls p95; a count, not divided.
 @export var draw_calls_max: int = 60
 ## A card from a debug template fails the build verdict.
