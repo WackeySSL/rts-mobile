@@ -108,6 +108,7 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_deploys_to",
 	&"type_deploy_ticks",
 	&"type_owned_max",
+	&"type_exit_front",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the

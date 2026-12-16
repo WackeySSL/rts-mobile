@@ -19,3 +19,5 @@ footprint = Vector2i(2, 2)
 power = -20
 produces = 1
 exit = Vector2i(1, 2)
+exit_front_walls = true
+door_depth_milli = 600

@@ -40,6 +40,8 @@ var type_foot_h: PackedInt32Array = PackedInt32Array()
 ## building's exit or dock tile (ADR 0060 section 5).
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
+## Each type's `World.type_exit_front` (row 240): its exit keeps to the SOUTH and EAST walls.
+var type_exit_front: PackedInt32Array = PackedInt32Array()
 var type_dock_x: PackedInt32Array = PackedInt32Array()
 var type_dock_y: PackedInt32Array = PackedInt32Array()
 var map_symmetry: int = 0
@@ -73,6 +75,7 @@ static func of_world(world: World) -> PlacementInput:
 	input.type_foot_h = world.type_foot_h
 	input.type_exit_x = world.type_exit_x
 	input.type_exit_y = world.type_exit_y
+	input.type_exit_front = world.type_exit_front
 	input.type_dock_x = world.type_dock_x
 	input.type_dock_y = world.type_dock_y
 	input.map_symmetry = world.map_symmetry
@@ -103,6 +106,7 @@ static func copy_of_world(world: World) -> PlacementInput:
 	input.type_foot_h = world.type_foot_h.duplicate()
 	input.type_exit_x = world.type_exit_x.duplicate()
 	input.type_exit_y = world.type_exit_y.duplicate()
+	input.type_exit_front = world.type_exit_front.duplicate()
 	input.type_dock_x = world.type_dock_x.duplicate()
 	input.type_dock_y = world.type_dock_y.duplicate()
 	return input

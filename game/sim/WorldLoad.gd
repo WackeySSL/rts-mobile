@@ -427,6 +427,7 @@ static func _type_for(world: World, unit: UnitDef) -> int:
 	world.type_dock_y.append(building.dock.y if building != null else World.TYPE_PAD_V0)
 	world.type_exit_x.append(building.exit.x if building != null else World.TYPE_PAD_V0)
 	world.type_exit_y.append(building.exit.y if building != null else World.TYPE_PAD_V0)
+	world.type_exit_front.append(1 if building != null and building.exit_front_walls else 0)
 	_strike_for(world, building)
 	_air_for(world, unit, building)
 	# The other types last, so that this type is complete before they are read.
@@ -828,6 +829,7 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_dock_y,
 		world.type_exit_x,
 		world.type_exit_y,
+		world.type_exit_front,
 		world.type_strike_kind,
 		world.type_charge_ticks,
 		world.type_strike_radius,

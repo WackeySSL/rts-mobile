@@ -15,6 +15,7 @@ const BUILDING_FIELDS: Array[String] = [
 	"free_unit",
 	"dock",
 	"exit",
+	"exit_front_walls",
 	"door_depth_milli",
 	"door_depth_e_milli"
 ]
@@ -100,6 +101,7 @@ func test_building_def_adds_exactly_its_own_fields_to_a_unit_def() -> void:
 	# The door depth: P792, and P809s for the east and west facing.
 	for field: String in ["power", "produces", "door_depth_milli", "door_depth_e_milli"]:
 		assert_int(types[field]).override_failure_message(field).is_equal(TYPE_INT)
+	assert_int(types["exit_front_walls"]).is_equal(TYPE_BOOL)  # Row 240.
 	assert_int(types["free_unit"]).is_equal(TYPE_OBJECT)
 	assert_str(_hint_string(BuildingDef.new(), "free_unit")).is_equal("UnitDef")
 	assert_str(_hint_string(BuildingDef.new(), "produces")).is_equal(TAB_HINT)
