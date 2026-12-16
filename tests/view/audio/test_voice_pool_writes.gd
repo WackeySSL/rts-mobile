@@ -11,6 +11,7 @@ var _pool: VoicePool
 var _settings: AudioSettings
 var _a: AudioStream
 var _b: AudioStream
+var _frame: int = 0
 
 
 func before_test() -> void:
@@ -18,6 +19,8 @@ func before_test() -> void:
 	_pool = auto_free(VoicePool.new())
 	add_child(_pool)
 	_pool.setup(_settings)
+	_frame = 0
+	_pool.frame_clock = func() -> int: return _frame
 	_a = PlaceholderTone.make(SPACE_TONE, 200, 0)
 	_b = PlaceholderTone.make(SPACE_TONE * 2, 200, 0)
 
@@ -40,6 +43,7 @@ func test_the_player_holds_what_each_call_asked_for_whatever_repeats_and_changes
 		[_a, Vector2(0, 0), 0.0, 0.97],  # Everything again.
 	]
 	for call: Array in calls:
+		_frame += 1  # One voice a frame: each starts at once (row 211's limit is not the subject).
 		assert_bool(_pool.play_world(call[0], call[1], &"shot", 1, 1, call[2], call[3])).is_true()
 		var player: AudioStreamPlayer2D = _player_of(&"shot")
 		assert_object(player).is_not_null()

@@ -16,11 +16,19 @@ func test_data_file_holds_the_adr_numbers() -> void:
 	assert_int(s.world_voices).is_equal(16)
 	assert_int(s.ui_voices).is_equal(4)
 	assert_int(s.voices_per_tick).is_equal(6)
+	assert_int(s.voices_started_per_frame).is_equal(2)
 	assert_int(s.crossfade_ms).is_equal(1500)
 	assert_float(s.duck_db).is_equal(6.0)
 	assert_int(s.fade_ms).is_equal(150)
 	assert_int(s.duck_release_ms).is_equal(100)
 	assert_int(s.steps).is_equal(10)
+
+
+## Row 211: at least one world voice starts a frame, or the waiting ones would never start.
+func test_at_least_one_world_voice_starts_a_frame() -> void:
+	var s: AudioSettings = load(SETTINGS_PATH)
+	assert_int(s.voices_started_per_frame).is_greater_equal(1)
+	assert_int(s.voices_started_per_frame).is_less_equal(s.world_voices)
 
 
 func test_default_steps_are_inside_the_scale() -> void:

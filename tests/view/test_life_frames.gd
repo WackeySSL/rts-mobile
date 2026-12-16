@@ -376,6 +376,20 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_write_stages",
 		"_refresh_shown",
 	],
+	# Row 211: the world voices of a tick and the frame's pump of the ones that wait.
+	"res://game/view/audio/VoicePool.gd":
+	[
+		"begin_tick",
+		"end_ticking",
+		"pump",
+		"play_world",
+		"_start",
+		"_start_held",
+		"_oldest_held",
+		"_roll_frame",
+		"_pick_fresh_victim",
+		"_claim",
+	],
 }
 const ALLOCATING: Array[String] = [
 	"Array(",

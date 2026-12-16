@@ -26,11 +26,13 @@ extends Node
 ## A point farther than `hear_margin_px` (world px) from the view is not played. Events of one
 ## cue in a tick make one voice, louder by `stack_db` for each extra one, and the cue is quiet
 ## for its `cooldown_ms` after it played; the pool then caps the new voices of a tick
-## (`voices_per_tick`). The variant and the pitch come from `(event id * 31 + tick)`, no random
-## generator. Nothing is allocated per tick: the per-cue state is packed arrays made at match
-## start. The streams (file or placeholder tone) are made once per process for a table. A restart
-## (a new `match_serial`) builds the tables again, which also clears the cooldowns, and
-## `match_ended` lifts the pool's tick budget.
+## (`voices_per_tick`) and starts at most `voices_started_per_frame` of them in a frame, the rest
+## in order in the next frames (row 211). The variant and the pitch come from
+## `(event id * 31 + tick)`, no random generator. Nothing is allocated per tick: the per-cue state
+## is packed arrays made at match start. The streams (file or placeholder tone) are made once per
+## process for a table. A restart (a new `match_serial`) builds the tables again, which also
+## clears the cooldowns, and `match_ended` lifts the pool's tick budget and starts the voices that
+## still wait.
 
 
 ## The streams and pitch steps of one table, made once per process (`_built`).

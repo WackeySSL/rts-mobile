@@ -247,6 +247,28 @@ func test_at_most_voices_per_tick_new_voices_start() -> void:
 	assert_int(service.get_pool_for_tests().active_world()).is_equal(3)
 
 
+## Row 211: voices over the frame's start limit wait; the match's end starts them, so none of a
+## finished match starts in a later frame.
+func test_the_match_end_starts_the_voices_that_wait() -> void:
+	_settings.voices_started_per_frame = 1
+	var service: Node = _real_service()
+	var pool: VoicePool = service.get_pool_for_tests()
+	pool.frame_clock = func() -> int: return 5
+	var events: PackedInt32Array = _record(World.Event.SHOT, SEEN, 1, 1)
+	events.append_array(_record(World.Event.MINE_BLAST, SEEN, 2, 1))
+	events.append_array(_record(World.Event.DIED, SEEN, 3, 1))
+	_deliver(events)
+	assert_int(pool.active_world()).is_equal(3)
+	assert_int(pool.held_world()).is_equal(2)
+	_runner.match_ended.emit(1)
+	assert_int(pool.held_world()).is_equal(0)
+	var playing: int = 0
+	for player: AudioStreamPlayer2D in pool._world:
+		if player.playing:
+			playing += 1
+	assert_int(playing).is_equal(3)
+
+
 func test_a_tick_makes_no_object() -> void:
 	var events: PackedInt32Array = _record(World.Event.SHOT, SEEN)
 	events.append_array(_record(World.Event.DIED, SEEN, 2))

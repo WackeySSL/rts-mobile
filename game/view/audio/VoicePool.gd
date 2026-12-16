@@ -9,6 +9,15 @@ extends Node
 ## by arrival. `end_ticking` lifts the limit (play outside a tick loop is never blocked; before the
 ## first `begin_tick` there is none). Which sounds may play
 ## at all (mute reasons, volume steps) is `AudioService`'s decision, not the pool's.
+##
+## At most `voices_started_per_frame` world players start in one frame (row 211, Michael,
+## 2026-12-16): a player's stop, writes and play cost the frame far more than the bookkeeping. The
+## slot of every world voice is still picked when it is asked for, by the rules above, so what
+## plays, what is stolen and what is dropped are decided as before; only the player calls of a
+## voice over the frame's count wait, oldest first, for `pump` in the next frames. A held slot is
+## busy, so the caps count it; a later voice that steals it takes over its place in the queue
+## (the held one is cut, as a started one would be). Each held voice holds a slot, so the queue is
+## never longer than `world_voices`. `end_ticking` starts what waits; a mute or step 0 clears it.
 
 
 ## Bookkeeping of one voice. `busy` is cleared by the player's `finished` signal or by a steal, so
@@ -27,10 +36,20 @@ class Slot:
 	var reach: float = NAN
 	var volume: float = NAN
 	var pitch: float = NAN
+	## Waits for `pump` (row 211), with what its player is to be given. `was_busy`: the slot was
+	## busy when it was taken, so its player must be stopped first (`must_stop`).
+	var held: bool = false
+	var was_busy: bool = false
+	var held_stream: AudioStream = null
+	var held_at: Vector2 = Vector2.ZERO
+	var held_volume: float = 0.0
+	var held_pitch: float = 1.0
 
 
 ## Scales the world voices' `max_distance` (the camera zoom check of ADR 0041 section 3).
 var distance_scale: float = 1.0
+## `() -> int`: the frame count the per-frame start limit runs on. Tests replace it.
+var frame_clock: Callable = Engine.get_process_frames
 
 var _settings: AudioSettings
 var _world: Array[AudioStreamPlayer2D] = []
@@ -39,11 +58,15 @@ var _ui: Array[AudioStreamPlayer] = []
 var _ui_slots: Array[Slot] = []
 var _seq: int = 0
 var _tick_left: int = -1
+var _frame: int = -1
+var _frame_left: int = 0
+var _held: int = 0
 
 
 ## Makes every player. Call once, from the owner's `_ready`.
 func setup(settings: AudioSettings) -> void:
 	_settings = settings
+	set_process(false)  # Only while world voices wait (`pump`).
 	for _i: int in settings.world_voices:
 		var world: AudioStreamPlayer2D = AudioStreamPlayer2D.new()
 		world.bus = &"Sfx"
@@ -70,13 +93,35 @@ func begin_tick() -> void:
 		slot.fresh = false
 
 
-## Lifts the per-tick limit; the owner calls it when its tick loop stops.
+## Lifts the per-tick limit; the owner calls it when its tick loop stops. The world voices that
+## wait start now, past the frame's limit, so none of a finished match starts later.
 func end_ticking() -> void:
 	_tick_left = -1
+	_roll_frame()
+	while _held > 0:
+		_start_held(_oldest_held())
+
+
+## Starts the waiting world voices, oldest first, while the frame's count allows.
+func pump() -> void:
+	_roll_frame()
+	while _held > 0 and _frame_left > 0:
+		_start_held(_oldest_held())
+	if _held == 0:
+		set_process(false)
+
+
+## World voices that wait for a later frame.
+func held_world() -> int:
+	return _held
+
+
+func _process(_delta: float) -> void:
+	pump()
 
 
 ## Plays `stream` at `position` (world px). `max_voices` 0 means only the pool limits the cue.
-## Returns whether a voice started.
+## Returns whether a voice got a slot: it starts now, or in a later frame (`pump`).
 func play_world(
 	stream: AudioStream,
 	position: Vector2,
@@ -97,10 +142,45 @@ func play_world(
 		return false
 	if _tick_left > 0:
 		_tick_left -= 1
+	var slot: Slot = _world_slots[index]
+	var was_busy: bool = slot.busy
+	if slot.held:
+		# Stolen before it started: the new voice takes its place, its stop rule stays.
+		was_busy = slot.was_busy
+		slot.held = false
+		_held -= 1
+	_roll_frame()
+	if _held == 0 and _frame_left > 0:
+		var stop: bool = must_stop(was_busy, _world[index].playing)
+		_claim(slot, cue, priority)
+		_start(index, stream, position, volume_db, pitch_scale, stop)
+		return true
+	_claim(slot, cue, priority)
+	slot.held = true
+	slot.was_busy = was_busy
+	slot.held_stream = stream
+	slot.held_at = position
+	slot.held_volume = volume_db
+	slot.held_pitch = pitch_scale
+	_held += 1
+	set_process(true)
+	return true
+
+
+## The player calls of a world voice whose slot is claimed: the writes it does not have yet, then
+## play. One of the frame's starts.
+func _start(
+	index: int,
+	stream: AudioStream,
+	position: Vector2,
+	volume_db: float,
+	pitch_scale: float,
+	stop: bool
+) -> void:
 	var player: AudioStreamPlayer2D = _world[index]
 	var slot: Slot = _world_slots[index]
 	var reach: float = _settings.max_distance * distance_scale
-	if must_stop(slot.busy, player.playing):
+	if stop:
 		player.stop()
 	if slot.stream != stream:
 		slot.stream = stream
@@ -117,9 +197,46 @@ func play_world(
 	if slot.pitch != pitch_scale:
 		slot.pitch = pitch_scale
 		player.pitch_scale = pitch_scale
-	_claim(slot, cue, priority)
 	player.play()
-	return true
+	_frame_left = maxi(_frame_left - 1, 0)
+
+
+## Starts the waiting voice of slot `index`.
+func _start_held(index: int) -> void:
+	var slot: Slot = _world_slots[index]
+	slot.held = false
+	_held -= 1
+	var stop: bool = must_stop(slot.was_busy, _world[index].playing)
+	var stream: AudioStream = slot.held_stream
+	slot.held_stream = null
+	_start(index, stream, slot.held_at, slot.held_volume, slot.held_pitch, stop)
+
+
+## The waiting slot asked for first (the lowest `seq`), or -1.
+func _oldest_held() -> int:
+	var oldest: int = -1
+	for i: int in _world_slots.size():
+		var slot: Slot = _world_slots[i]
+		if slot.held and (oldest < 0 or slot.seq < _world_slots[oldest].seq):
+			oldest = i
+	return oldest
+
+
+## A new frame gets its count of starts again.
+func _roll_frame() -> void:
+	var frame: int = int(frame_clock.call())
+	if frame != _frame:
+		_frame = frame
+		_frame_left = maxi(_settings.voices_started_per_frame, 1)
+
+
+## Forgets the waiting world voices (their slots are freed by the caller).
+func _drop_held() -> void:
+	for slot: Slot in _world_slots:
+		slot.held = false
+		slot.held_stream = null
+	_held = 0
+	set_process(false)
 
 
 ## Whether a world player must be stopped before its slot plays again. A busy slot always is:
@@ -186,6 +303,7 @@ func active_of(cue: StringName) -> int:
 ## slots, for a bus that was set to step 0.
 func stop_voices(bus: StringName) -> void:
 	if bus == &"Sfx":
+		_drop_held()
 		for i: int in _world.size():
 			_world[i].stop()
 			_world_slots[i].busy = false
@@ -196,6 +314,7 @@ func stop_voices(bus: StringName) -> void:
 
 
 func stop_all() -> void:
+	_drop_held()
 	for i: int in _world.size():
 		_world[i].stop()
 		_world_slots[i].busy = false
@@ -272,5 +391,8 @@ func _count_busy(slots: Array[Slot]) -> int:
 	return count
 
 
+## A held slot's `finished` is its old voice's, late: the slot stays busy for the new one.
 func _on_finished(slot: Slot) -> void:
+	if slot.held:
+		return
 	slot.busy = false
