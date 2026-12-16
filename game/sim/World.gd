@@ -279,6 +279,8 @@ var blackout_sight_cut: int = 0
 ## Relief rules (ADR 0055 sections 2 and 6; RulesDef): the ramp clearance Placement keeps, and the
 ## ramp width and length MapRelief.validate accepts at load.
 var ramp_clearance_tiles: int = 0
+## How far a ground unit on low ground sees up, in tiles (RulesDef.sight_up_tiles; FogGrid.stamp).
+var sight_up_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0

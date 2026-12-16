@@ -105,7 +105,7 @@ func test_the_rule_scalars_are_the_rules_def_ints() -> void:
 			rule_ints.append(StringName(info.name))
 	assert_array(World.RULE_SCALARS).contains_exactly_in_any_order(rule_ints)
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent.
-	assert_int(rule_ints.size()).is_equal(62)  # P697f: field_stall_tiles.
+	assert_int(rule_ints.size()).is_equal(63)  # P697f: field_stall_tiles; P241a: sight_up_tiles.
 
 
 ## A `+` on typed constants gives an untyped Array (Godot 4.7.2), which a typed local or parameter

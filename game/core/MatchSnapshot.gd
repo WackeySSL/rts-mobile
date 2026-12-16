@@ -280,6 +280,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"mine_known_cap",
 	&"mine_cap",
 	&"ramp_clearance_tiles",
+	&"sight_up_tiles",
 	&"ramp_width_min",
 	&"ramp_width_max",
 	&"ramp_length_max",
@@ -570,6 +571,8 @@ var unit_cap: int = 0  ## The most mobile rows a player may have: the pill's cou
 ## The ramp rule ints (ADR 0055 section 6, RulesDef): the clearance the ghost marks, the widths and
 ## the length a ramp has.
 var ramp_clearance_tiles: int = 0
+## How far a ground unit on low ground sees up (RulesDef.sight_up_tiles, ADR 0055 section 4).
+var sight_up_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
@@ -737,6 +740,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	building_cap = world.building_cap
 	unit_cap = world.unit_cap
 	ramp_clearance_tiles = world.ramp_clearance_tiles
+	sight_up_tiles = world.sight_up_tiles
 	ramp_width_min = world.ramp_width_min
 	ramp_width_max = world.ramp_width_max
 	ramp_length_max = world.ramp_length_max

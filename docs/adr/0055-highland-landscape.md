@@ -1681,3 +1681,32 @@ Note (2026-12-15, Michael): the fallback number is decided: the fallbacks are co
 reported, not a gate (the note under §12). The 3,759 of the latest sweep stand as reported. Still
 open: the generated balance sweep on `main` (run 49496470292: 63 of 180 matches timed out) and the
 phone's numbers.
+
+## Amendment (2026-12-16, row 241a): sight up at the edge
+Amends section 4 (the rule). Michael, 2026-12-16, after a phone look at a generated Skirmish where
+a scout stood at the edge of a plateau and the fog beyond it never cleared: "the biggest fault is
+that you can't see the high ground: fix it. And the fog that hides the high ground must clear when
+you drive up to the edge, so you can see the high ground."
+
+- **The rule.** A ground viewer on `LOW` ground also stamps the `HIGH` and `CLIFF` cells of its
+  disc that lie within `sight_up_tiles` of it, centre to centre, by the disc's own metric
+  (`dx^2 + dy^2 <= sight_up_tiles^2`). Its sight radius still caps it, so the reach is the smaller of the
+  two. At an edge it clears the one-cell cliff band and the first plateau cells behind it; a few tiles
+  from the edge it shows nothing up there, as before. Ramp, `HIGH`, `CLIFF` and air viewers see
+  as section 4 says; cliffs still block movement; one spotter still lights the plateau for
+  every unit of the player (`Targeting.sees` reads `fog.visible`).
+- **One number, `K = sight_up_tiles`, default 3** (`data/rules.tres`, `RulesDef.sight_up_tiles`,
+  copied to `World` and `FogGrid.sight_up_tiles`). The lead's framing was N tiles to the edge plus M past
+  it. One K covers both with one number and one integer compare per raised cell of a disc: a unit
+  at distance d from the band sees K - d plateau tiles deeper, so the nearer it drives the more it
+  shows, which reads as "the fog clears as I drive up". With K = 3, at the edge: the band and about
+  two plateau cells. The script default of `RulesDef` is 0 (the original rule), as for
+  `blackout_sight_cut`, so a hand-built World and the frozen arena rules keep section 4 as written; the
+  shipped file says 3. A negative number counts as 0.
+- **Where.** `FogGrid.stamp` (GDScript reference) and `fog::stamp` in `core/fog.cpp` (the FOG kernel,
+  which reads `FogGrid.sight_up_tiles` through `world_access.h`), in one change with the lockstep
+  tests. The stamp and unstamp of one row read the same static facts, so the counts stay symmetric;
+  the walk is the same, so `stats[FOG_CELLS]` does not move.
+- **Effect on the AI.** Easy and Normal AI read only their own player's sight, so they see the
+  edge cells too. The balance sets of generated maps move; they are re-run in CI, not here.
+- **Not changed:** combat (no high-ground bonus), movement, the satellite and strike reveals.

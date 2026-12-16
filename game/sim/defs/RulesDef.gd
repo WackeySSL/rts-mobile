@@ -127,6 +127,11 @@ extends Resource
 ## it (steps along the grid axes) is not buildable. A ramp is `ramp_width_min` to `ramp_width_max`
 ## cells across and 1 to `ramp_length_max` cells long (MapRelief.validate).
 @export var ramp_clearance_tiles: int = 1
+## Sight up (ADR 0055 section 4, amended 2026-12-16): a ground unit on low ground sees the `HIGH`
+## and `CLIFF` cells within this many tiles of itself (centre to centre, inside its sight radius),
+## so at a plateau's edge it clears the cliff band and the first plateau cells. Farther up it sees
+## nothing, as before. 0 = the original rule; ramp, high and air viewers are unaffected.
+@export var sight_up_tiles: int = 0
 @export var ramp_width_min: int = 2
 @export var ramp_width_max: int = 8
 @export var ramp_length_max: int = 2
