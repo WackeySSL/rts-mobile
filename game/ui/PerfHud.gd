@@ -187,6 +187,8 @@ var _match_build_usec: int = -1  ## The longest of them, -1 when none was left o
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
 var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
+var _pending: Array[MatchSnapshot] = []  ## Published this frame, not yet recorded.
+var _ending: bool = false  ## The run's last tick is published and waits to be recorded.
 var _x: PerfExtras = PerfExtras.new()  ## Report-only extras (row 211).
 var _runner_base: int = 0  ## `runner.process_usec_total` at the top of the frame.
 var _handlers_base: int = 0  ## `runner.ticked_usec_total` at the top of the frame.
@@ -314,6 +316,8 @@ func restart() -> void:
 	_phase_series.clear()
 	_part_series.clear()
 	_x.reset()
+	_pending.clear()
+	_ending = false
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
 	_last_tick = -1
@@ -650,6 +654,10 @@ func summary() -> Dictionary:
 		"ref_peak_used_us": used_us,
 		"ref_peak_from": PerfSamples.peak_from(_ref_peak_us, run_us),
 		"norm_method": NORM_METHOD,
+		# Row 211 PR 4 (ADR 0014 section 4 note): the work window holds no recording of the card's
+		# own; a card without this key counted it (about 0.3 ms of a publish frame), so do not
+		# compare the two blindly.
+		"work_excludes_card": true,
 		"ref_peak_p95_us": _ref_peak_p95_us,
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
 		"speed_tick_pct": _speed(_take(&"ref", publish)),
@@ -751,14 +759,25 @@ func _apply_dp() -> void:
 
 
 func _on_ticked(_tick_number: int) -> void:
-	if _finished:
+	if _finished or _ending:
 		return
 	_published = true
 	late_ticks = runner.late_ticks
 	held_ticks = runner.held_ticks
 	latency_usec_max = runner.latency_usec_max
 	worker_mode = runner.worker_active()
-	record_snapshot(runner.snapshot)
+	_pending.append(runner.snapshot)  # Recorded after the draw (see _on_post_draw).
+	_ending = runner.snapshot.tick >= run_ticks  # The run's last tick: nothing after it counts.
+
+
+## The snapshots published this frame are recorded now, after the draw and outside the work
+## window: a release build has no card, so it never pays for its bookkeeping (row 211 PR 4, ADR 0014
+## section 3 note). The same calls in the same order as when `ticked` did it, so before the skip
+## and the frame's own record.
+func _record_pending() -> void:
+	for snap: MatchSnapshot in _pending:
+		record_snapshot(snap)
+	_pending.clear()
 
 
 ## The frame's `ticked` time (a publish frame's) and the runner's own time outside it, us.
@@ -776,6 +795,7 @@ func _on_pre_draw() -> void:
 ## The frame is drawn: files its samples, with the end sample (ADR 0068: a discarded warm-up run,
 ## then the sample, after the draw, so outside the work window). The four seams run after it.
 func _on_post_draw() -> void:
+	_record_pending()
 	if not _active or _finished or _interval_usec < 0:
 		return
 	if _skip_waiting or _skip_left > 0:  # P893e: the match's view build, outside every interval.
