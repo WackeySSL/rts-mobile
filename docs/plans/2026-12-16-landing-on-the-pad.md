@@ -58,12 +58,14 @@ The sim moves an aircraft the tick its order arrives; it has no spool-up hold. S
 keep a craft on the pad while its rotor spins up: it would slide along the deck.
 
 The numbers keep that slide short:
-- `rotor_takeoff_ms` is 400, so the rotor goes from 0 to full in 0.4 s;
-- `air_lift_rev_share` is 0.5, so the hull starts to rise after about 0.2 s;
-- `air_takeoff_ms` is 500.
+- `rotor_takeoff_ms` is 300, so the rotor goes from 0 to full in 0.3 s;
+- `air_lift_rev_share` is 0.4, so the hull starts to rise after about 0.12 s;
+- `air_takeoff_ms` is 400.
 
-At the Skyhauler's 1.6 tiles a second, it moves about 0.3 tile before it lifts, still on the
-deck. The Ferrywing, at 2.4 tiles a second, moves about 0.5 tile.
+At the Skyhauler's 1.6 tiles a second, it moves about 0.2 tile before it lifts and about 0.8 tile
+before it is back at its hover. The Ferrywing, at 2.4 tiles a second, moves about 0.3 and 1.2 tiles.
+The first capture (400, 0.5 and 500) showed the craft leaving the deck while it was still low, so
+the numbers were tightened.
 
 A true hold, where the craft stays on the pad until its rotor is up, would be a sim rule: N ticks
 before an idle-on-pad aircraft moves. That is a separate row, if Michael wants it after seeing the
@@ -74,10 +76,10 @@ clip.
 | Field | Value | Meaning |
 |---|---|---|
 | `air_land_ms` | 900 | from the hover to the pad |
-| `air_takeoff_ms` | 500 | from the pad to the hover |
-| `air_lift_rev_share` | 0.5 | the rotor speed share at which the hull starts to rise |
+| `air_takeoff_ms` | 400 | from the pad to the hover |
+| `air_lift_rev_share` | 0.4 | the rotor speed share at which the hull starts to rise |
 | `air_land_px` | {fossil_transport: -6, renew_transport: -4} | the landed lift, px at zoom 1 |
-| `rotor_takeoff_ms` | 400 | 0 to full on a take-off |
+| `rotor_takeoff_ms` | 300 | 0 to full on a take-off |
 | `rotor_idle_rev_s` | removed | |
 
 ## Tests (`tests/view/test_air_landing.gd`, new)

@@ -380,7 +380,7 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 @export var rotor_full_rev_s: float = 2.0
 @export var rotor_spinup_ms: int = 1200
 @export var rotor_spindown_ms: int = 1400
-@export var rotor_takeoff_ms: int = 400
+@export var rotor_takeoff_ms: int = 300
 
 ## Landing (row 215, `AirLayer`, `docs/plans/2026-12-16-landing-on-the-pad.md`): a craft parked on
 ## its home airfield (`RotorSpin.parked`) sets down over `air_land_ms`, its lift easing from its
@@ -389,8 +389,8 @@ var crater_scale_milli: Dictionary[StringName, int] = {&"refinery": 1500, &"rene
 ## never lands. On a take-off the hull waits until the rotor turns `air_lift_rev_share` of full
 ## speed and rises over `air_takeoff_ms`.
 @export var air_land_ms: int = 900
-@export var air_takeoff_ms: int = 500
-@export var air_lift_rev_share: float = 0.5
+@export var air_takeoff_ms: int = 400
+@export var air_lift_rev_share: float = 0.4
 @export var air_land_px: Dictionary[StringName, float] = {
 	&"fossil_transport": -6.0, &"renew_transport": -4.0
 }
