@@ -6,8 +6,19 @@ extends GdUnitTestSuite
 
 const CATALOG_PATH: String = "res://data/maps/catalog.tres"
 const SEEDS: Array[int] = [12345, 7, 90210]
+## Michael's Pixel 9a, upright and sideways (the report came from the upright one).
+const PHONE_SIZES: Array[Vector2i] = [Vector2i(1080, 2424), Vector2i(2424, 1080)]
 
 var _made: Array[Node] = []
+var _window_size_before: Vector2i
+
+
+func before() -> void:
+	_window_size_before = get_window().size
+
+
+func after() -> void:
+	get_window().size = _window_size_before
 
 
 func after_test() -> void:
@@ -50,6 +61,42 @@ func test_a_generated_skirmish_opens_on_the_local_start() -> void:
 			)
 			checked += 1
 	assert_int(checked).is_greater(0)
+
+
+## The local player's start units are in view when the match opens, upright and sideways.
+func test_the_local_start_units_are_in_view_in_both_orientations() -> void:
+	var maps: MapCatalog = load(CATALOG_PATH) as MapCatalog
+	for map: StringName in maps.map_ids():
+		for size: Vector2i in PHONE_SIZES:
+			get_window().size = size
+			await await_idle_frame()
+			var spec: MapSpec = MapSelect.spec_for(map, SEEDS[0])
+			var setup: MatchSetup = MapSelect.make_setup(
+				maps, map, MapSelect.FOSSIL, &"normal", spec
+			)
+			var runner: MatchRunner = await _open(setup)
+			var played: ScenarioDef = runner.played_scenario
+			var view: Rect2 = (_made.back().get_node("Camera") as RtsCamera).visible_world_rect()
+			var seen: int = 0
+			for spawn: SpawnDef in played.spawns:
+				if spawn.owner != played.local_player:
+					continue
+				var at: Vector2 = IsoProjection.cell_centre_px(
+					spawn.origin_tile.x, spawn.origin_tile.y
+				)
+				(
+					assert_bool(view.has_point(at))
+					. override_failure_message(
+						(
+							"%s at %s: the start unit at %s is outside the view %s"
+							% [map, size, at, view]
+						)
+					)
+					. is_true()
+				)
+				seen += 1
+			assert_int(seen).is_greater(0)
+			after_test()
 
 
 func test_a_fixed_map_opens_on_its_own_camera_tile() -> void:
