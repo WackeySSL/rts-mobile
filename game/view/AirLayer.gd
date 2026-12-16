@@ -26,7 +26,8 @@ extends Node2D
 ##   regions of the same page in the hulls' call.
 ## - A craft whose type `air_land_px` lists (the transports, row 215) sets down on its home
 ##   airfield's pad when it is parked there (`RotorSpin.parked`) and stops its rotor once down; it
-##   lifts off once its rotor is up to speed again. The bob fades as it settles.
+##   climbs from the first tick the sim moves it, its rotor spinning up beside the climb. The bob
+##   fades with its height over the pad, and a craft killed on the pad falls where it stands.
 ## Rigs are pooled; a frame sets properties only.
 
 const Z_AIR: int = 20
@@ -535,7 +536,8 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 		var sway: float = (
 			life.air_bob_px * sin(TAU * (now_ms + rig.phase_ms) / life.air_bob_ms) if bob else 0.0
 		)
-		_lift(rig, rig.lift + sway * (1.0 - maxf(rig.settle, 0.0)))
+		var up: float = RotorSpin.height(rig.settle, rig.rising, life) if rig.lands else 1.0
+		_lift(rig, rig.lift + sway * up)
 		if not rig.hubs.is_empty():
 			_spin(rig, RotorSpin.target(parked, rig.settle, life), now_ms, rig.settle > 0.0)
 
@@ -645,7 +647,7 @@ func _fall(now_ms: float) -> void:
 		if walls != null and runner.snapshot != null and rig.ground == 0:
 			var at_milli: Vector2i = IsoProjection.px_to_ground(rig.position)
 			_shadow_to(rig, walls.is_wall(runner.snapshot.cell_of(at_milli.x, at_milli.y)))
-		_lift(rig, rig.lift * (1.0 - t * t))
+		_lift(rig, rig.lift + (minf(rig.lift, 0.0) - rig.lift) * t * t)  # A landed hull stays down.
 		if not rig.hubs.is_empty():
 			_spin(rig, 0.0, now_ms)
 		at += 1
@@ -676,8 +678,8 @@ func _on_ticked(_tick: int) -> void:
 		_by_id.erase(rig.id)
 		rig.born_ms = LifeClock.tick_ms(snap.tick)
 		rig.origin = rig.position
+		var drift: float = life.air_fall_drift_milli * (1.0 - maxf(rig.settle, 0.0))  # Not off a pad.
 		rig.drift = IsoProjection.ground_to_px(
-			roundi(cos(rig.heading) * life.air_fall_drift_milli),
-			roundi(sin(rig.heading) * life.air_fall_drift_milli)
+			roundi(cos(rig.heading) * drift), roundi(sin(rig.heading) * drift)
 		)
 		_falling.append(rig)
