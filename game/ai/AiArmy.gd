@@ -5,7 +5,7 @@ extends RefCounted
 ## `defend_radius_tiles` of a building after `reaction_ticks`, and the `MOVE` back; the waves (a
 ## second squad, WAVE, launched from the home squad, pulled back with a `MOVE` and rejoined, or
 ## recalled into the home squad when a threat at the base outweighs it); the unseen-hit response
-## (`AiUnseen`, P179b); Hard's unit control (`_step_back`, `_focus`). It makes no pass over the
+## (`AiUnseen`, P179b); Hard's unit control (`AiUnitControl`). It makes no pass over the
 ## view's rows: `AiIntel.refresh` fills the lists it walks. Goal keys: the defence, the shift, a
 ## wave and a focus `ATTACK` are owner ARMY (one goal cell at a time, the last order's), the rally,
 ## return, retreat and step-back owner STAGING; both precede the scout, which yields at the cap (its
@@ -82,21 +82,18 @@ var _send: PackedInt32Array = PackedInt32Array()
 ## defence radius (`_box`): a unit outside it is within the radius of none.
 var _home_value: int = 0
 var _ready_value: int = 0
-var _capped: bool = false
 var _wave_value: int = 0
 var _wave_units: int = 0
 var _wave_idle: int = 0
 var _wave_at: Vector2i = Vector2i.ZERO
 var _lo: Vector2i = Vector2i.ZERO
 var _hi: Vector2i = Vector2i.ZERO
+## Hard's unit control (`AiUnitControl`: the step-back and the focus fire).
+var _control: AiUnitControl = AiUnitControl.new()
 ## The unseen-hit response (`AiUnseen`, P179b), made in `create`.
 var _unseen: AiUnseen = AiUnseen.new()
 ## The answer to a stalled wave (`AiStall`, P555b), made in `create`.
 var _stall: AiStall = AiStall.new()
-## Scratch for the swap of the withdrawn list of `_step_back`.
-var _kept: PackedInt32Array = PackedInt32Array()
-## The ids under the step-back percent that have not stepped back yet (`_step_back`).
-var _low: PackedInt32Array = PackedInt32Array()
 ## This think's standing threat after `reaction_ticks` (before the all-in), for the wave's recall.
 var _threat_on: bool = false
 ## Whether this level keeps `memory.threat_value` for the economy's rebuild rule (AI2d).
@@ -165,7 +162,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 	_join(memory)
 	_refresh_value(view, memory)
 	_stage(view, memory, out)
-	_step_back(view, memory, out)
+	_control.step_back(self, view, memory, out)
 	var threat: int = _threat(view, memory)
 	if _keeps_threat_value:
 		memory.threat_value = _near(view, memory, view.row_pos(threat)) if threat >= 0 else 0
@@ -183,7 +180,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		):
 			_threat_on = true
 			_threat_at = view.row_pos(threat)
-			if not focus_fire or not _focus(view, memory, out, HOME):
+			if not focus_fire or not _control.focus(self, view, memory, out, HOME):
 				_defend(view, memory, out, _threat_at)
 	# After the threat and the return, so a launch reads this think's threat and the return cannot
 	# replace the new wave's army key.
@@ -530,7 +527,7 @@ func _wave_holds_army(memory: AiMemory) -> bool:
 ## A wave in the field: pulled back when beaten (never from the all-in tick), else sent to the
 ## target when that moved, and from the all-in tick joined by every unit of the home squad.
 func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: bool) -> void:
-	if not all_in and _pull_back(view, memory, out):
+	if not all_in and AiRetreat.pull_back(self, view, memory, out):
 		return
 	# The press counts and watches after the pull-back and recall reads, so its tests never starve
 	# them (AI2a).
@@ -540,7 +537,9 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	# Hard's focus fire waits while the wave assembles: an ATTACK from the point would pull it into
 	# the defences before it has gathered (AI2a).
 	var assembling: bool = memory.assembly_tick != AiMemory.NONE
-	var focused: bool = focus_fire and not assembling and _focus(view, memory, out, WAVE)
+	var focused: bool = (
+		focus_fire and not assembling and _control.focus(self, view, memory, out, WAVE)
+	)
 	var goal: Vector2i = Vector2i(memory.squad_goal_x[WAVE], memory.squad_goal_y[WAVE])
 	var target: Vector2i = Vector2i(memory.base_x, memory.base_y)
 	if not focused and not assembling:
@@ -566,72 +565,6 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 		and _order(view, memory, out, home, goal, AiMemory.Owner.ARMY, _at(goal))
 	):
 		_join_wave(memory, true)
-
-
-## Whether the wave is beaten (its value is under `retreat_percent` of its launch value, or the
-## seen enemy value near it passes `retreat_ratio` percent of its own) and so goes home with a
-## `MOVE`, asking again next think when that is refused. Or recalled: the seen enemy value near the
-## threat at the base passes `retreat_ratio` percent of the home squad's, and the wave disbands
-## into the home squad at once (`recalls`, not `retreats`), so the standing defence sends it to the
-## threat. True when either happened. The army keys go when the wave held them (judged before the
-## state changes). With the press on (AI2a, `AiPress`), only a collapse pulls the wave home, and
-## the recall's threat must outweigh the home squad plus `recall_wave_percent` of the wave.
-@warning_ignore("integer_division")
-func _pull_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> bool:
-	var weak: bool = false
-	if press.on():
-		# The press (AI2a): only a collapse pulls the wave home (the recall's guard is below).
-		var near: int = _near(view, memory, _wave_at)
-		weak = press.collapsed(memory, _wave_value, memory.squad_launch_value[WAVE], near)
-		if not weak and _beaten(view, memory, near):
-			press.hold(memory)
-	else:
-		weak = _beaten(view, memory, -1)
-	var guard: int = _home_value + _wave_value * recall_wave_percent / 100
-	if not weak and retreat_ratio > 0:
-		# The recall: a threat at the base that outweighs the home squad plus `recall_wave_percent`
-		# of the wave calls the wave home, to defend (not a retreat).
-		if _threat_on and _near(view, memory, _threat_at) * 100 > guard * retreat_ratio:
-			_disband(memory)
-			recalls += 1
-			# The home goal left at the staging point would make the next slot's defence or return
-			# order nothing: the recalled units must get an order.
-			if (
-				memory.squad_goal_x[HOME] == memory.staging_x
-				and memory.squad_goal_y[HOME] == memory.staging_y
-			):
-				memory.squad_goal_x[HOME] = AiMemory.NONE
-				memory.squad_goal_y[HOME] = AiMemory.NONE
-			return true
-	if not weak:
-		return false
-	var held: bool = _wave_holds_army(memory)
-	var stage: Vector2i = Vector2i(memory.staging_x, memory.staging_y)
-	var ids: PackedInt32Array = _members(memory, true, WAVE)
-	if _order(view, memory, out, ids, stage, AiMemory.Owner.STAGING, _at(stage)):
-		memory.squad_state[WAVE] = AiMemory.SquadState.RETREAT
-		memory.squad_goal_x[WAVE] = stage.x
-		memory.squad_goal_y[WAVE] = stage.y
-		memory.squad_focus[WAVE] = AiMemory.NONE
-		memory.siege_target = AiMemory.NONE
-		retreats += 1
-		if held:
-			memory.release_owner(AiMemory.Owner.ARMY)
-	return true
-
-
-## P180's retreat tests: the wave's value under `retreat_percent` of its launch value, or the
-## seen enemy value near it (`near`; read here when -1) over `retreat_ratio` percent of its own.
-func _beaten(view: PlayerView, memory: AiMemory, near: int) -> bool:
-	if (
-		retreat_percent > 0
-		and _wave_value * 100 < memory.squad_launch_value[WAVE] * retreat_percent
-	):
-		return true
-	if retreat_ratio <= 0:
-		return false
-	var foes: int = near if near >= 0 else _near(view, memory, _wave_at)
-	return foes * 100 > _wave_value * retreat_ratio
 
 
 ## The value of the seen enemy combat units and armed, finished buildings within the defence radius
@@ -882,114 +815,7 @@ static func _at(tile: Vector2i) -> Vector2i:
 	return tile * PlayerView.MILLI_PER_TILE + Vector2i.ONE * PlayerView.TILE_CENTRE
 
 
-## Hard's step-back: an own combat unit under `unit_retreat_hp` percent of its type's hp that has
-## not stepped back yet goes to the staging point with one `MOVE` (no fire on the way) and leaves
-## its squad for the home squad. It is then left out of wave launches and joins only: it still takes
-## the defence, the focus, the return, the shift order and the all-in. The sim has no healing, so it
-## stays withdrawn until it dies. All or nothing: when the order is refused the units are asked
-## again next think. No order from the all-in tick (no retreat then; the all-in takes the unit
-## anyway). Walks the memory's unit list, no pass.
-func _step_back(view: PlayerView, memory: AiMemory, out: Array[Command]) -> void:
-	if unit_retreat_hp == 0:
-		return
-	_low.clear()
-	_kept.clear()
-	for at: int in memory.unit_id.size():
-		var id: int = memory.unit_id[at]
-		var max_hp: int = view.type_max_hp[view.row_type(view.row_of(id))]
-		if max_hp <= 0 or memory.unit_hp[at] * 100 >= max_hp * unit_retreat_hp:
-			continue
-		if _withdrawn(memory, id):
-			_kept.append(id)
-		else:
-			_low.append(id)
-	if not _low.is_empty() and memory.has_staging() and not _all_in_wave(view, memory):
-		var stage: Vector2i = Vector2i(memory.staging_x, memory.staging_y)
-		if _order(view, memory, out, _low, stage, AiMemory.Owner.STAGING, _at(stage)):
-			for id: int in _low:
-				memory.member_squad[memory.member_id.bsearch(id)] = HOME
-			_kept.append_array(_low)
-			_kept.sort()
-			stepbacks += _low.size()
-	var old: PackedInt32Array = memory.withdrawn_id
-	memory.withdrawn_id = _kept
-	_kept = old
-
-
 ## Whether unit `id` stepped back and is still under the percent (the memory's list).
 func _withdrawn(memory: AiMemory, id: int) -> bool:
 	var at: int = memory.withdrawn_id.bsearch(id)
 	return at < memory.withdrawn_id.size() and memory.withdrawn_id[at] == id
-
-
-## Hard's focus fire for `squad`: the weakest seen enemy combat unit (fewest hp, the lowest id on a
-## tie) that a weapon of the group can hit (`weapon_targets` against the layer, P250) within the
-## defence radius of the group's centre, at most `tests_max` tests a run (shared with the threat
-## search). The group gets one `ATTACK` on it when it is a new target (the home
-## squad also when a unit joined since); the target's tile is the squad's goal and the army goal.
-## The key books the target's tile at order time: the sim re-keys each unit's `ATTACK` field toward
-## the moving target, so for a few ticks two cells may be live while the books hold the order-time
-## tile. The tests share the cap with the reads that ran first (see `tests`); a search the cap cut
-## off before any candidate keeps a living target as the candidate (a joiner still gets the order).
-## True while a target is in reach (sent, held or refused: the group's own order waits), false when
-## none is, which also forgets the old target.
-func _focus(view: PlayerView, memory: AiMemory, out: Array[Command], squad: int) -> bool:
-	_capped = false
-	var sum: Vector2i = Vector2i.ZERO
-	var mask: int = 0
-	var members: PackedInt32Array = _members(memory, true, squad)
-	for id: int in members:
-		var row: int = view.row_of(id)
-		sum += view.row_pos(row)
-		mask |= AiEnemyScan.hit_mask(view, view.row_type(row))
-	var best: int = -1
-	if not members.is_empty():
-		@warning_ignore("integer_division")
-		var scan: Vector3i = AiEnemyScan.weakest(
-			view, memory.seen_unit_id, sum / members.size(), defend_radius, mask, tests, tests_max
-		)
-		best = scan.x
-		tests = scan.y
-		_capped = scan.z == 1
-	var kept: int = memory.squad_focus[squad]
-	if best < 0 and _capped and kept != AiMemory.NONE:
-		best = view.row_of(kept)
-	if best < 0:
-		memory.squad_focus[squad] = AiMemory.NONE
-		return false
-	var target: int = view.row_id(best)
-	# `_fresh` holds home joiners only.
-	var pending: bool = squad == HOME and not _fresh.is_empty()
-	if target == memory.squad_focus[squad] and not pending:
-		return true
-	var tile: Vector2i = view.row_pos(best) / PlayerView.MILLI_PER_TILE
-	# Only a member that can hit the target's layer gets the `ATTACK`: a held gun that cannot would
-	# stand idle (P298) for the whole focus.
-	_hitters(view, members, best)
-	if (
-		members.is_empty()
-		or not _order(view, memory, out, members, tile, AiMemory.Owner.ARMY, _at(tile), target)
-	):
-		return true
-	memory.squad_focus[squad] = target
-	memory.squad_goal_x[squad] = tile.x
-	memory.squad_goal_y[squad] = tile.y
-	if squad == HOME:
-		memory.home_shifted = 0
-		_fresh.clear()
-	focuses += 1
-	return true
-
-
-## Keeps in `ids` (in place) the units whose weapon may hit the layer of the type of row `target`.
-func _hitters(view: PlayerView, ids: PackedInt32Array, target: int) -> void:
-	var type: int = view.row_type(target)
-	var layer: int = AiEnemyScan.ALL_LAYERS
-	if type >= 0 and type < view.type_layer_bit.size():
-		layer = view.type_layer_bit[type]
-	var kept: int = 0
-	for id: int in ids:
-		if AiEnemyScan.hit_mask(view, view.row_type(view.row_of(id))) & layer != 0:
-			ids[kept] = id
-			kept += 1
-	ids.resize(kept)
