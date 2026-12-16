@@ -105,9 +105,7 @@ var _anim_own_ms: float = 0.0  ## The local player's loops' clock: slowed while 
 var _anim_reach: float = 0.0  ## The highest `rise` of a building with an `Anim`, world px.
 var _collapse: BuildingCollapse = BuildingCollapse.new()
 var _deploy: DeployView = DeployView.new()  ## The Headquarters rising behind an HQ vehicle (P863).
-var _stage_queue: Array[Entry] = []  ## Stage changes to write, oldest first.
-var _last_seen: Dictionary[int, int] = {}  ## Enemy building id -> its stage when last shown.
-var _player: int = -1  ## The local player the remembered stages belong to.
+var _stages: BuildingStages = BuildingStages.new()  ## The damage stages: queue and memory.
 
 
 ## One building: its row (moved by every merge), the nodes it owns and what its head shows.
@@ -135,7 +133,7 @@ class Entry:
 	var anim_phase: int = 0  ## Ms into the loop at clock 0, by id.
 	var anim_shown: int = 0  ## The frame its region shows.
 	var owner_id: int = 0
-	var c_hp: int = -1  ## `_note_stages`'s last inputs for it (hp, build_left, shown; -1: none to
+	var c_hp: int = -1  ## `BuildingStages.note_ticks` last inputs (hp, build_left, shown; -1: none to
 	var c_build: int = -1  ## trust): a repeat of them needs no new answer.
 	var c_shown: bool = false
 	var body: Sprite2D = null
@@ -218,7 +216,7 @@ func _process(delta: float) -> void:
 			_docks.begin(snap, world_sort, player, now_ms, life, reveal_enemies)
 			docks = _docks
 		_doors.play(world_sort, snap, runner.alpha(), life, docks)
-	if _collapse.running() or not _stage_queue.is_empty():
+	if _collapse.running() or not _stages.queue.is_empty():
 		_write_stages(snap)
 	_deploy.play(
 		snap,
@@ -472,8 +470,7 @@ func _clear() -> void:
 	_heads.clear()
 	_anims.clear()
 	_doors.clear()
-	_stage_queue.clear()
-	_last_seen.clear()
+	_stages.clear()
 	_collapse.clear()  # Before the decals, which hold the shadows it removes.
 	_deploy.clear()
 	_anim_now = -1.0
@@ -504,7 +501,7 @@ func _merge(snap: MatchSnapshot) -> void:
 			_drop(entry, snap)
 	_entry_list.assign(_entries.values())
 	_refresh_shown(snap)
-	_note_stages(snap, false)
+	_stages.note_ticks(snap, _entry_list, _local(), life.building_stage_percent, false)
 
 
 ## The entry of building row `row`: the node in the sort at the footprint centre with its Body (and
@@ -671,7 +668,7 @@ func _drop(entry: Entry, snap: MatchSnapshot) -> void:
 	_heads.erase(entry)
 	_anims.erase(entry)
 	_doors.drop(entry)
-	_stage_queue.erase(entry)
+	_stages.queue.erase(entry)
 	var chosen: int = _selected.find(entry.id)
 	if chosen >= 0:
 		_selected.remove_at(chosen)
@@ -715,7 +712,7 @@ func _refresh_shown(snap: MatchSnapshot) -> void:
 			entry.shown = shown
 			entry.node.visible = shown
 			if shown:
-				_queue_stage(entry, snap)  # Its stage of now.
+				_stages.queue_stage(entry, snap, life.building_stage_percent)  # Its stage of now.
 			if entry.shadow != null:
 				entry.shadow.visible = shown and entry.shadow.region_rect.has_area()
 		if shown and not entry.cleared:  # A building the player sees ends the smoke on its tiles.
@@ -771,7 +768,7 @@ func _on_ticked(_tick: int) -> void:
 		return
 	_rig_life.note_shots(snap, false, _shot_check)
 	_aim_heads(snap)
-	_note_stages(snap)
+	_stages.note_ticks(snap, _entry_list, _local(), life.building_stage_percent)
 
 
 ## Turns the head of every building that shot in this tick to the shot's bearing at once (P896),
@@ -897,67 +894,11 @@ func _play_anims(snap: MatchSnapshot) -> void:
 ## The stage of building `id` when the local player last saw it (`ticked` writes it while an enemy
 ## building is shown), 0 for an id it has no entry for. No sync.
 func remembered_stage(id: int) -> int:
-	_follow_player()
-	return _last_seen.get(id, 0)
+	return _stages.remembered(id, _local(), _entry_list)
 
 
-## A change of the local player forgets what the last one saw.
-func _follow_player() -> void:
-	var player: int = FogLayer.local_player_of(runner)
-	if player != _player:
-		_player = player
-		_last_seen.clear()
-		for entry: Entry in _entry_list:
-			entry.c_hp = -1  # The ghosts are noted again.
-
-
-## Once per tick: every entry's stage of this tick is queued if it moved (a shown one only), and
-## with `note` an enemy building that is shown notes its stage for its ghost. A frame that plays
-## two ticks notes both. The columns are read into locals once.
-func _note_stages(snap: MatchSnapshot, note: bool = true) -> void:
-	_follow_player()
-	var builds: PackedInt32Array = snap.build_left
-	var hps: PackedInt32Array = snap.hp
-	var types: PackedInt32Array = snap.type_index
-	var max_hps: PackedInt32Array = snap.type_max_hp
-	var owners: PackedInt32Array = snap.owner
-	var lines: PackedInt32Array = life.building_stage_percent
-	for entry: Entry in _entry_list:
-		var row: int = entry.row
-		if (
-			note
-			and entry.c_hp == hps[row]
-			and entry.c_build == builds[row]
-			and entry.c_shown == entry.shown
-		):
-			continue  # The same inputs: the same stage, queued and noted (P211).
-		var raw: int = _stage_at(entry, builds[row], hps[row], max_hps[types[row]], lines)
-		entry.c_hp = hps[row] if note else -1
-		entry.c_build = builds[row]
-		entry.c_shown = entry.shown
-		if note and entry.shown and owners[row] != _player:
-			_last_seen[entry.id] = raw
-
-
-## `_stage_at` for one entry, reading the snapshot itself.
-func _queue_stage(entry: Entry, snap: MatchSnapshot) -> int:
-	var row: int = entry.row
-	var max_hp: int = snap.type_max_hp[snap.type_index[row]]
-	return _stage_at(entry, snap.build_left[row], snap.hp[row], max_hp, life.building_stage_percent)
-
-
-## The stage of an entry whose row has `build_left`, `hp` and `max_hp` (0 for a site, whatever its
-## hp), kept as the picture it wants; queued when it is shown and its sprites show another.
-## Returns the raw stage.
-func _stage_at(entry: Entry, build_left: int, hp: int, max_hp: int, lines: PackedInt32Array) -> int:
-	entry.site = build_left != 0
-	var raw: int = 0 if entry.site else BuildingDamage.stage_of(hp, max_hp, lines)
-	if entry.patch != null:
-		entry.stage_want = BuildingDamage.picture(entry.sheet, raw)
-		if entry.shown and not entry.queued and entry.stage_want != entry.stage_shown:
-			entry.queued = true
-			_stage_queue.append(entry)
-	return raw
+func _local() -> int:
+	return FogLayer.local_player_of(runner)
 
 
 ## Writes the collapses' steps first (they are timed), then the queued stage changes, oldest first,
@@ -968,8 +909,8 @@ func _write_stages(snap: MatchSnapshot) -> void:
 	var fell: int = _collapse.advance(LifeClock.ms(snap, runner.alpha()), left)
 	_rig_life.writes += fell
 	left -= fell
-	while not _stage_queue.is_empty():
-		var entry: Entry = _stage_queue[0]
+	while not _stages.queue.is_empty():
+		var entry: Entry = _stages.queue[0]
 		var to: int = entry.stage_want
 		var hide_anim: bool = entry.anim != null and BuildingDamage.anim_hidden_at(entry.sheet, to)
 		var head_part: StringName = BuildingDamage.head_part(entry.sheet, to)
@@ -996,5 +937,5 @@ func _write_stages(snap: MatchSnapshot) -> void:
 				)
 			entry.stage_shown = to
 			_rig_life.writes += writes
-		_stage_queue.remove_at(0)
+		_stages.queue.remove_at(0)
 		entry.queued = false
