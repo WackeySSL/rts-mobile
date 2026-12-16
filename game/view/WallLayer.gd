@@ -88,8 +88,9 @@ var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a ro
 var _drawn: PackedByteArray = PackedByteArray()
 ## A byte per cell, 1 where the faces and rims see a raised neighbour: rock, high, cliff and ramp.
 var _solid: PackedByteArray = PackedByteArray()
-## `_solid` without the low rock: what a cliff's back crest reads (row 241b). Low rock is drawn as
-## flat stone beside a plateau, so a plateau's back edge onto it shows its crest like any other.
+## `_solid` without the low rock: what a cliff's back crest reads (row 241b). Low rock is LOW in
+## the sim, below the plateau, so a back edge onto a rock field shows its crest like any other and
+## the field reads lower (Michael, 2026-12-16: the crest toward rock fields stays).
 var _crest_solid: PackedByteArray = PackedByteArray()
 var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain, by cell.
 var _ids: Array[StringName] = []  ## The snapshot's terrain ids.
