@@ -20,6 +20,7 @@ static func of(world: World, player: int) -> PlayerView:
 	view._ore_most = maxi(world.ore_cell_max, 1)  # As the field art reads it.
 	view.map_rows = world.map_rows
 	view.map_symmetry = world.map_symmetry
+	view.sight_up_tiles = world.sight_up_tiles
 	view._input = PlacementInput.copy_of_world(world)
 	view._terrain_cost = world.terrain_cost.duplicate()
 	_take_tables(view, world)
