@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TimeoutLeaderDef" format=3]
+
+[ext_resource type="Script" path="res://game/core/TimeoutLeaderDef.gd" id="1_leader"]
+
+[resource]
+script = ExtResource("1_leader")
+base_weight = 100
+army_weight = 100
+even_percent = 10

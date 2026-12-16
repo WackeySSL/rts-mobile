@@ -24,6 +24,7 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const StrikeSummary: GDScript = preload("res://tests/smoke/strike_summary.gd")
 const FlowKeysSummary: GDScript = preload("res://tests/smoke/flow_keys_summary.gd")
 const RefinerySummary: GDScript = preload("res://tests/smoke/refinery_summary.gd")
+const LeaderSummary: GDScript = preload("res://tests/smoke/timeout_leader_summary.gd")
 
 const PREFIX: String = "balance-summary: "
 const FACTION_PATH: String = "res://data/factions/%s.tres"
@@ -52,10 +53,9 @@ const TYPE_MAX: int = 400
 const HASH_MIN_PERCENT: int = 95
 ## No AI builds these (P266); the drones left in row 218 PR 1, named by the AI (0 until 218a).
 const PLAYER_ONLY: Array[String] = ["fossil_transport", "renew_transport"]
-## The gate set (section 6): 100 matches of seeds 1001-1100, or with the one rerun 200 of 1001-1200,
-## Normal against Normal on `cross`, every unit type of both rosters (16 with the aircraft, P245;
-## 18 with the carriers, P291; 20 with the minelayers, P292; 22 with the medics, P280; 24 with the
-## HQ vehicles, P859; 28 with the transports and drone squads, P266). Rerun band: exactly 100.
+## The gate set (section 6): 100 matches of seeds 1001-1100 (with the one rerun 200 of 1001-1200),
+## Normal against Normal on `cross`, every unit type of both rosters (28 since P266, with aircraft,
+## carriers, minelayers, medics, HQ vehicles, transports, drone squads). Rerun band: exactly 100.
 const GATE_SEED_FIRST: int = 1001
 const GATE_MATCHES: int = 100
 const GATE_RERUN_MATCHES: int = 200
@@ -63,9 +63,8 @@ const GATE_LEVELS: String = "normal,normal"
 const GATE_SCENARIOS: String = "cross"
 ## Ticks per minute (15 Hz).
 const TICKS_PER_MINUTE: int = 900
-## The fields every shard of one set must share; `levels` is compared as an unordered pair.
-## `map` (P554) is compared too; a report from before it has none and merges with its like. So are
-## `landscape` and `size` (P696), which only a generated-map run has.
+## The fields every shard of one set must share (`levels` as an unordered pair); `map` (P554; an
+## older report has none, merging with its like), `landscape` and `size` (P696, generated maps).
 const MERGE_FIELDS: Array[String] = [
 	"commit", "impl", "ticks_per_match", "scenarios", "levels", "map", "landscape", "size"
 ]
@@ -333,6 +332,7 @@ static func summarize(
 	if not flow_keys.is_empty():
 		summary["flow_keys"] = flow_keys
 	summary["refineries"] = RefinerySummary.build(matches)
+	summary["timeout_leaders"] = LeaderSummary.build(matches, levels[0] != levels[1])  # Row 206.
 	summary["ungated"] = ungated_of(rosters.keys())
 	summary["flags"] = _flags(summary)
 	if gate:
@@ -832,6 +832,7 @@ static func markdown(report: Dictionary) -> String:
 	if summary.has("flow_keys"):
 		FlowKeysSummary.append_lines(summary["flow_keys"], lines)
 	RefinerySummary.append_lines(summary.get("refineries", {}), lines)
+	LeaderSummary.append_lines(summary.get("timeout_leaders", {}), lines)
 	lines.append("### Flags")
 	lines.append("")
 	if summary["flags"].is_empty():

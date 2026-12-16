@@ -69,6 +69,7 @@ const PLAYER_KEYS: Array[String] = [
 	"dusk_fires_radar_chosen",
 	"dusk_fires_radar_coverable",
 	"dusk_fires_radar_known",
+	"end_value",
 	"faction",
 	"free",
 	"harvested",
