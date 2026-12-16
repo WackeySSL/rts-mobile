@@ -184,6 +184,29 @@ and START plays the map its picture shows:
 - Normal and Hard rebuild a lost Headquarters with their own HQ vehicle; Easy does not (ADR 0063,
   Michael's answer 6 A).
 
+### How difficulty is judged
+(Michael, 2026-12-16.) The AI is built to play against people. A result between two AIs says little
+about how hard a level feels to a person on a phone: an AI that only draws against itself may still
+be Hard for a person.
+- **AI-vs-AI runs in CI measure** stability (matches finish, nothing crashes, a seed replays the
+  same), the order Easy < Normal < Hard, and the balance of factions and units. They do **not**
+  measure how hard a level feels to a person.
+- **Human difficulty is set by human playtests on a phone**: Michael first, then testers (ROADMAP
+  row AI-H1). The Phase 5 gate already asks for a median match of 8-10 minutes in human-vs-AI
+  playtests.
+- **The levers** that make a level easier or harder for a person are the level's data in
+  `data/ai/difficulty/easy.tres`, `normal.tres` and `hard.tres` (`AiDifficultyDef`), for example
+  `reaction_ticks` (how long a threat waits before the AI answers it), `commands_per_think_max` (its
+  action rate), `build_order_tier`, the attack waves (`wave_first_tick`, `wave_first_strength`,
+  `wave_growth_percent`, `all_in_tick`), the retreat rules, building repair (`mend_below_percent`)
+  and `rebuild_hq`. How often the AI thinks is `think_period` in its AI definition
+  (`data/ai/opponent_fossil.tres` and `opponent_renew.tres`), the same at every level. No numbers
+  here: the files hold them.
+- **The AI's edge over a touch player** is perfect multitasking: it runs its economy and its army at
+  once and pays nothing for input. Its limits are its think cadence and its sight: it sees only what
+  its units see, as the player does. Playtests decide whether Easy and Normal need more handicaps,
+  such as slower reactions or a lower action rate.
+
 ## Meta progression
 Commander rank from XP (win, loss, difficulty bonus). Unlocks: landscape types, Hard difficulty, cosmetic
 Headquarters skins; all eight team colours are open from the start. Everything can be unlocked
