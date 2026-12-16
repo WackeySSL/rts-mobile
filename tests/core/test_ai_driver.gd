@@ -369,6 +369,11 @@ func test_an_adapting_seat_gets_the_targets_strength_at_its_view_tick() -> void:
 	assert_int(strength.army_value).is_equal(SideStrength.of(world, 1).army_value)
 	assert_object(plain.get(&"journal")[0][1]).is_null()
 	assert_object(AiDriver.strength_for(world, _recorder("x", 2, 5, 0))).is_null()
+	var off: AiController = StrengthAi.new()  # Hard: the cap off, so no read, target or not.
+	off.player_id = 2
+	off.set(&"adapt_target", 1)
+	(off.get(&"adapt") as AiAdapt).army_percent = 0
+	assert_object(AiDriver.strength_for(world, off)).is_null()
 	var first: AiController = StrengthAi.new()
 	first.player_id = 1
 	first.think_period = 5

@@ -631,8 +631,8 @@ func _opponent_controllers() -> Array[AiController]:
 		)
 		var rng: DetRandom = DetRng.create(match_seed, DetRandom.STREAM_AI_BASE + player)
 		var controller: AiController = AiFactory.create(def, level, player, rng)
-		if controller is OpponentAi:
-			(controller as OpponentAi).adapt_target = adapt_target
+		if controller is OpponentAi and level != null and level.adapt_army_percent > 0:
+			(controller as OpponentAi).adapt_target = adapt_target  # Not Hard (ADR 0069, Q5).
 		built.append(controller)
 	return built
 

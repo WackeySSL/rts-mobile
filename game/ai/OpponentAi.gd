@@ -107,9 +107,12 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 	memory.commands_left = commands_per_think_max
 	memory.unit_cap = view.unit_cap
 	# The cap only holds back (ADR 0069): production's army queue and the wave's launch value.
-	adapt.update(strength)
-	production.adapt_cap = adapt.cap
-	army.wave_size.adapt_value = adapt.wave_value
+	if adapt != null:
+		adapt.update(strength)
+		if production != null:
+			production.adapt_cap = adapt.cap
+		if army != null:
+			army.wave_size.adapt_value = adapt.wave_value
 	_take_relief(view)
 	# The first think's slot from its view's tick, each later think the next of the three (ADR 0065,
 	# accepted): a seat may think on a view built a tick before its think. The driver runs a

@@ -22,16 +22,20 @@ func _runner() -> MatchRunner:
 
 
 ## ADR 0069 section 3 (ADAPT2): the computer adapts to the human seat in a Skirmish only; a lesson,
-## a mission and an AI-vs-AI seat give no target. The runner hands the target to its opponents.
+## a mission and an AI-vs-AI seat give no target. The runner hands the target to an opponent whose
+## level has the cap on (Easy, Normal), never to Hard (ADR 0069 Q5, ADAPT3).
 func test_the_adapt_target_is_the_human_seat_in_a_skirmish_only() -> void:
 	var skirmish: MatchSetup = _setup()
 	skirmish.lesson_id = &""
 	var runner: MatchRunner = _runner()
 	assert_int(skirmish.apply(runner)).is_equal(OK)
 	assert_int(runner.adapt_target).is_equal(1)
-	var built: Array[AiController] = runner._opponent_controllers()
-	assert_int(built.size()).is_equal(1)
-	assert_int((built[0] as OpponentAi).adapt_target).is_equal(1)
+	for level: String in [DevRoutes.LEVEL_EASY, DevRoutes.LEVEL_NORMAL, DevRoutes.LEVEL_HARD]:
+		runner.opponent_levels = [load(level) as AiDifficultyDef]
+		var built: Array[AiController] = runner._opponent_controllers()
+		assert_int(built.size()).is_equal(1)
+		var wanted: int = 0 if level == DevRoutes.LEVEL_HARD else 1
+		assert_int((built[0] as OpponentAi).adapt_target).is_equal(wanted)
 	var lesson: MatchSetup = _setup()
 	var mission: MatchSetup = _setup()
 	mission.lesson_id = &""
