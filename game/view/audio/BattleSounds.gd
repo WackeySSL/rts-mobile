@@ -324,6 +324,8 @@ func _play_pending() -> void:
 				float(pitch) / 1000.0
 			)
 		)
+		# A voice the pool holds for a later frame counts as started: its cooldown runs from the
+		# request, as it always has for a voice that a later steal cuts (row 211).
 		if started:
 			_last_ms[cue] = now
 
