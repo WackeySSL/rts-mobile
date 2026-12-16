@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
 ## The refineries' east bays (plan row P807, ADR 0060 section 10 and answer 5): a refinery facing
 ## EAST shows its arm on the +x wall, the `door_e` part (`BuildingDoors.part_for`), baked like the
-## south arm (P805, P803). The east arm is the south arm turned a quarter about the footprint's
-## middle, so its coupling lands on the turned dock cell (`Buildings.turned`).
+## south arm (P805, P803). The Oil Works' east arm is its south arm turned a quarter about the
+## footprint's middle; the Salt Hall's is a fitting of its own (Michael's look check of #1257):
+## a mast standing on the battery rack by the east edge, its boom parked along the racks. Both
+## couplings land on the turned dock cell (`Buildings.turned`).
 
 const OIL: String = "res://assets/art/models/fossil/refinery.tres"
 const OIL_DEF: String = "res://data/units/refinery.tres"
@@ -15,6 +17,8 @@ const ARM_LOW_FROM: float = 0.7
 const MAST_REACH: float = 0.2
 ## Tiles the folded arm may reach past its dock row into each jamb.
 const JAMB: float = 0.06
+## The parts the Salt Hall's east arm adds after the south arm's (the mast's foot on the rack).
+const SALT_MOUNT_PRIMS: int = 1
 
 
 ## P807, the east bays: both refineries carry a `door_e` arm of five frames on the sheet, each
@@ -31,29 +35,61 @@ func test_both_refineries_have_an_east_arm_of_five_frames() -> void:
 			assert_bool(FileAccess.file_exists(path)).override_failure_message(path).is_true()
 
 
-## The east arm is the south arm turned a quarter about the footprint's middle, (x, y) -> (y, -x),
-## as `Buildings.turned` turns the dock tile: frame by frame the same parts in the same materials,
-## each at the turned point (only the mast and its collar start higher, on the east roof), so the
-## lamps, the swing and the hose drop keep their sequence.
-func test_each_east_arm_is_its_south_arm_turned_a_quarter() -> void:
-	for path: String in [OIL, SALT]:
-		var model: ArtModel = load(path) as ArtModel
-		assert_int(model.pose_frames(ArtPrim.DOOR_E)).is_equal(ARM_FRAMES)
-		for frame: int in ARM_FRAMES:
-			var south: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR, frame)
-			var east: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR_E, frame)
-			assert_int(east.size()).override_failure_message(path).is_equal(south.size())
-			for at: int in south.size():
-				var from: Vector3 = south[at].aabb().get_center()
-				var to: Vector3 = east[at].aabb().get_center()
-				var tag: String = "%s f%d: %s" % [path.get_file(), frame, east[at].line]
-				assert_str(String(east[at].material)).is_equal(String(south[at].material))
-				assert_float(to.x).override_failure_message(tag).is_equal_approx(from.y, 1e-3)
-				assert_float(to.y).override_failure_message(tag).is_equal_approx(-from.x, 1e-3)
+## The Oil Works' east arm is its south arm turned a quarter about the footprint's middle,
+## (x, y) -> (y, -x), as `Buildings.turned` turns the dock tile: frame by frame the same parts in
+## the same materials, each at the turned point (only the mast and its collar start higher, on the
+## east roof), so the lamps, the swing and the hose drop keep their sequence.
+func test_the_oil_works_east_arm_is_its_south_arm_turned_a_quarter() -> void:
+	var model: ArtModel = load(OIL) as ArtModel
+	assert_int(model.pose_frames(ArtPrim.DOOR_E)).is_equal(ARM_FRAMES)
+	for frame: int in ARM_FRAMES:
+		var south: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR, frame)
+		var east: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR_E, frame)
+		assert_int(east.size()).is_equal(south.size())
+		for at: int in south.size():
+			var from: Vector3 = south[at].aabb().get_center()
+			var to: Vector3 = east[at].aabb().get_center()
+			var tag: String = "f%d: %s" % [frame, east[at].line]
+			assert_str(String(east[at].material)).is_equal(String(south[at].material))
+			assert_float(to.x).override_failure_message(tag).is_equal_approx(from.y, 1e-3)
+			assert_float(to.y).override_failure_message(tag).is_equal_approx(-from.x, 1e-3)
+
+
+## The Salt Hall's east arm is built for its +x side (Michael rejected the turned copy, whose mast
+## stood in the east pan): the mast stands on a hull part's top, clear of every hull part, and
+## frame by frame it shows the south arm's parts in the same materials and order, so the lamps,
+## the swing and the hose drop keep their sequence.
+func test_the_salt_hall_east_arm_stands_on_the_hull_not_in_it() -> void:
+	var model: ArtModel = load(SALT) as ArtModel
+	var mast: AABB = model.frame_prims(ArtPrim.DOOR_E, 0)[0].aabb()
+	var core: AABB = mast.grow(-1e-3)  # Resting on a face is not standing in it.
+	var foot: Vector3 = Vector3(mast.get_center().x, mast.get_center().y, mast.position.z)
+	var stands_on: String = ""
+	for prim: ArtPrim in model.primitives(&"hull"):
+		var box: AABB = prim.aabb()
+		assert_bool(core.intersects(box)).override_failure_message(prim.line).is_false()
+		var under: bool = (
+			is_equal_approx(box.end.z, foot.z)
+			and Rect2(box.position.x, box.position.y, box.size.x, box.size.y).has_point(
+				Vector2(foot.x, foot.y)
+			)
+		)
+		stands_on = prim.line if under else stands_on
+	assert_str(stands_on).override_failure_message(str(foot)).is_not_empty()
+	for frame: int in ARM_FRAMES:
+		var south: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR, frame)
+		var east: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR_E, frame)
+		assert_int(east.size()).is_equal(south.size() + SALT_MOUNT_PRIMS)
+		for at: int in south.size():
+			var tag: String = "f%d: %s" % [frame, east[at].line]
+			assert_str(String(east[at].material)).override_failure_message(tag).is_equal(
+				String(south[at].material)
+			)
 
 
 ## The connected east arm (frames 3 and 4) ends over the east bay: its coupling lies in the turned
-## dock cell's row and depth, and the folded arm stays inside the footprint in that row.
+## dock cell's row and depth. The Oil Works' folded arm stays inside the footprint in that row;
+## the Salt Hall's lies inside the footprint along its east edge.
 func test_each_east_arm_reaches_the_turned_dock_cell_and_folds_inside() -> void:
 	for pair: Array in [[OIL, OIL_DEF], [SALT, SALT_DEF]]:
 		var def: BuildingDef = load(pair[1]) as BuildingDef
@@ -90,6 +126,19 @@ func test_each_east_arm_reaches_the_turned_dock_cell_and_folds_inside() -> void:
 			)
 		for prim: ArtPrim in model.frame_prims(ArtPrim.DOOR_E, 0):
 			var box: AABB = prim.aabb()
+			if pair[0] == SALT:
+				var half: float = n / 2.0
+				(
+					assert_bool(box.position.x >= -half and box.end.x <= half)
+					. override_failure_message(prim.line)
+					. is_true()
+				)
+				(
+					assert_bool(box.position.y >= -half and box.end.y <= half)
+					. override_failure_message(prim.line)
+					. is_true()
+				)
+				continue
 			(
 				assert_bool(box.position.y >= from_y - JAMB and box.end.y <= from_y + 1.0 + JAMB)
 				. override_failure_message(prim.line)
