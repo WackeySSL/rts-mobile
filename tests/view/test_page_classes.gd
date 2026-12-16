@@ -39,15 +39,17 @@ const LOOKS_ROOT: String = "res://assets/art/terrain/looks"
 ## P647b: the Facet 1x1 head buildings as PNG frames with `head_dmg2`, 2632 before it.
 ## Row 114c: +52 (the Ironward heads' `head_dmg2` frames, keyed per player), 2732 before it.
 ## P803: +7 (the Salt Hall's dock arm), 2784 before it.
-const FLAT_CROSS: int = 2791  ## 2978 before P646b; 2981 before P645b's grounded buildings.
+## 2791 before P807's east arms; 2978 before P646b; 2981 before P645b's grounded buildings.
+const FLAT_CROSS: int = 2796
 ## P644d's PNG 3x3s and P859's Spudder (test_iso_atlas_budget's TODAY_MIRROR_DERRICK).
 ## Row 114c: +86 (the Ironward heads' `head_dmg2` frames), 2671 before it.
-const FLAT_MIRROR_DERRICK: int = 2757  ## 3015 before row 98; 3016 before P646b; 3007 before P646a.
+## 2757 before P807; 3015 before row 98; 3016 before P646b; 3007 before P646a.
+const FLAT_MIRROR_DERRICK: int = 2762
 ## 2855 before row 98; 2784 before P645b (+71); 2740 before P645a's renew_factory.
 ## 2705 before P647a's Facet 2x2 buildings.
 ## 2514 before P647b's Facet 1x1 head buildings.
 ## 2710 before P803's Salt Hall dock arm.
-const FLAT_MIRROR_LUMEN: int = 2712
+const FLAT_MIRROR_LUMEN: int = 2722  ## 2712 before P807's east arm.
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
 const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
@@ -62,9 +64,10 @@ const BAND_CRAGS: int = 464
 ## 2994 before P647b, 3191 before P647a, 3367 before row 98.
 ## Row 114c (the Ironward heads' `head_dmg2` frames): cross 3239 and Derrick mirror 3126 before it.
 ## P803 (the Salt Hall's dock arm): cross 3271 and Lumen mirror 3194 before it.
-const RELIEF_CROSS: int = 3274
-const RELIEF_MIRROR_DERRICK: int = 3210
-const RELIEF_MIRROR_LUMEN: int = 3201
+## P807 (both refineries' east arms): cross 3274, Derrick mirror 3210, Lumen mirror 3201 before it.
+const RELIEF_CROSS: int = 3280
+const RELIEF_MIRROR_DERRICK: int = 3214
+const RELIEF_MIRROR_LUMEN: int = 3209
 ## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
 ## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look); with
 ## P687e's blobs 39 (cross, standard look).
@@ -83,18 +86,19 @@ const MISSION_CROSS: int = 3026
 ## 813 before P647a's Facet 2x2 buildings.
 ## 928 before P647b's Facet 1x1 head buildings; 786 before P687e's blobs.
 ## Row 114c: the Ironward heads' `head_dmg2` frames, 773 before it.
-## P803: the Salt Hall's dock arm, 741 before it.
-const ROOM_RELIEF_CROSS: int = 738
+## P803: the Salt Hall's dock arm, 741 before it. P807's east arms: 738 before them.
+const ROOM_RELIEF_CROSS: int = 732
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
 ## 575 before row 98; 564 before P646b; 627 before P687d.
 ## 895 before P687e; row 114c (the Ironward heads' `head_dmg2` frames): 886 before it.
-const ROOM_RELIEF_MIRROR_DERRICK: int = 802
+## P807's east arm: 802 before it.
+const ROOM_RELIEF_MIRROR_DERRICK: int = 798
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
 ## 821 before P647a; 645 before row 98; 689 before P687d; 845 before P645b.
 ## 1018 before P647b's Facet 1x1 head buildings; 823 before P687e's blobs.
-## 818 before P803's Salt Hall dock arm.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 811
+## 818 before P803's Salt Hall dock arm; 811 before P807's east arm.
+const ROOM_RELIEF_MIRROR_LUMEN: int = 803
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
 ## P687d to P646b held this class to its measured room, under P744's floor (sorted shadows, then the
@@ -103,8 +107,8 @@ const ROOM_RELIEF_MIRROR_LUMEN: int = 811
 ## 733 before P647a; 475 before row 98; 505 before P646b; 587 before P687d.
 ## 828 before P647b's Facet 1x1 head buildings; 704 before P687e's blobs.
 ## Row 114c: the Ironward heads' `head_dmg2` frames, 698 before it; the floor is 532.
-## P803: the Salt Hall's dock arm, 637 before it.
-const ROOM_MISSION_CROSS: int = 633
+## P803: the Salt Hall's dock arm, 637 before it. P807's east arms: 633 before them.
+const ROOM_MISSION_CROSS: int = 628
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.

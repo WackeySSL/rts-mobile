@@ -167,22 +167,36 @@ func test_no_par_no_par_line() -> void:
 	assert_str(mission.star_line(MissionResult.Star.WIN)).is_equal("DONE · Win")
 
 
-## Every line (objective or star) runs right of its glyph: the line starts past the glyph's edge
-## and clips to its own rect, so a running line never slides under the glyph (P670).
-func test_a_running_line_stays_right_of_its_glyph() -> void:
+## Every line stands right of its glyph (P670). An objective's line wraps onto a second line and
+## shows all of it, never cut at either end (NS22's look pass, Michael 2026-12-16), here with long
+## words; a star's line runs and clips to its own rect, so it never slides under the glyph.
+func test_a_long_line_wraps_or_runs_right_of_its_glyph() -> void:
 	_long_words()
 	await _open(true)
 	MatchRig.end(_main, [2])
 	await await_idle_frame()
 	var mission: MissionResult = _screen().find_child("MissionResult", true, false)
-	var rows: Array[Node] = mission.find_child("Objectives", true, false).get_children()
-	rows.append_array(mission.find_children("Star?", "HBoxContainer", true, false))
-	assert_int(rows.size()).is_equal(7)
-	for row: Node in rows:
+	var goals: Array[Node] = mission.find_child("Objectives", true, false).get_children()
+	var stars: Array[Node] = mission.find_children("Star?", "HBoxContainer", true, false)
+	assert_int(goals.size() + stars.size()).is_equal(7)
+	var panel: Rect2 = _screen().panel.get_global_rect()
+	var wrapped: int = 0
+	for row: Node in goals:
 		var glyph: Control = row.get_child(0) as Control
-		var line: TickerLabel = row.get_child(1) as TickerLabel
-		assert_bool(line.clip_contents).is_true()
+		var line: Label = row.get_child(1) as Label
+		assert_int(line.autowrap_mode).is_not_equal(TextServer.AUTOWRAP_OFF)
+		assert_int(line.get_visible_line_count()).is_equal(line.get_line_count())
 		assert_float(line.get_global_rect().position.x).is_greater_equal(
+			glyph.get_global_rect().end.x
+		)
+		assert_bool(panel.grow(TOLERANCE_PX).encloses(line.get_global_rect())).is_true()
+		wrapped += 1 if line.get_line_count() > 1 else 0
+	assert_int(wrapped).is_greater(0)  # The long words do wrap somewhere.
+	for row: Node in stars:
+		var glyph: Control = row.get_child(0) as Control
+		var star_line: TickerLabel = row.get_child(1) as TickerLabel
+		assert_bool(star_line.clip_contents).is_true()
+		assert_float(star_line.get_global_rect().position.x).is_greater_equal(
 			glyph.get_global_rect().end.x
 		)
 
@@ -272,7 +286,7 @@ func _assert_fits(label: String, win: bool) -> void:
 	)
 	var mission: MissionResult = screen.find_child("MissionResult", true, false)
 	for row: Node in mission.find_child("Objectives", true, false).get_children():
-		var line: TickerLabel = row.get_child(1) as TickerLabel
+		var line: Label = row.get_child(1) as Label
 		assert_float(line.size.x).override_failure_message(label).is_greater_equal(
 			panel.size.x * 0.3
 		)

@@ -22,8 +22,8 @@ const TUTORIAL: String = "res://data/scenarios/tutorial_basics.tres"
 ## 2700 before P647a's Facet 2x2 buildings.
 ## 2623 before P647b's Facet 1x1 head buildings (`head_dmg2` frames).
 ## Row 114c: 2724 + 24 (the Ironward heads' `head_dmg2` frames).
-## P803: 2748 + 2 (the Salt Hall's dock arm).
-const CROSS_FRAMES: int = 2750
+## P803: 2748 + 2 (the Salt Hall's dock arm). P807: + 3 (both refineries' east arms).
+const CROSS_FRAMES: int = 2753
 const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
@@ -38,8 +38,8 @@ const MAIN_BAND_ROWS: int = 468  # Re-pinned for B21 (the ramps' back wall piece
 ## 3196 before P647b's Facet 1x1 head buildings; 3287 before P687e's blobs; 3274 before P647a; 3503
 ## before row 98; 3504 before P646b. Row 114c (the Ironward heads' `head_dmg2` frames): 3293
 ## before it.
-## P803 (the Salt Hall's dock arm): 3328 before it.
-const MISSION_PAGE_ROWS: int = 3329
+## P803 (the Salt Hall's dock arm): 3328 before it. P807 (both east arms): 3329 before it.
+const MISSION_PAGE_ROWS: int = 3337
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
