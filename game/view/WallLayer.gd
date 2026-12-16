@@ -52,8 +52,11 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 ## stands on it. A building sorts at its footprint centre plus `Relief.SORT_PAD_PX`, which is
 ## (n - 2) diagonals before its front cell's row for an n x n footprint: 16 px for a 3 x 3, the
 ## largest (`test_relief_ground_sort`). The sink stays under 32, so the plateau's top still covers
-## a low unit beside the back of its rim, as it did. Props and the cliff and ramp pieces keep the
-## row's key: they stand up, and a cliff's crest is what hides the low ground behind it.
+## a low unit beside the back of its rim, as it did. A ramp cell's piece hangs from the same ground
+## node (row 246): the slope is ground a unit walks on, and a unit anywhere on the cell, even at its
+## back corner with no lift, sorts after it (`test_ramp_sort`); with the row's key a unit in the
+## back half of the cell drew under the slope. Props and the cliff pieces keep the row's key: they
+## stand up, and a cliff's crest is what hides the low ground behind it.
 const GROUND_SINK_PX: int = 24
 
 @export var runner: MatchRunner
@@ -574,11 +577,12 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		_rows[d] = _new_row("Row%d" % d, (d + 1) * IsoProjection.HALF_H)
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
 	_first[cell] = _pieces.count()
-	if _drawn[cell] == DRAWN_HIGH:
+	if _drawn[cell] == DRAWN_HIGH or _drawn[cell] == DRAWN_RAMP:
 		if not _grounds.has(d):
 			var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
 			_grounds[d] = _new_row("Ground%d" % d, y)
-		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
+		var lift: int = Relief.LIFT_PX if _drawn[cell] == DRAWN_HIGH else 0
+		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, lift)
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
 	elif _drawn[cell] != DRAWN_PROP:
