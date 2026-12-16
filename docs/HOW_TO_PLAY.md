@@ -239,7 +239,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 ## The computer opponent
 | Id | Action | Result | Teach |
 |---|---|---|---|
-| the-computer-opponent-levels | Play against Easy, Normal or Hard | The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a smaller base and attacks in small groups; Normal sends a scout early, mixes its army and attacks in waves that grow; Hard builds faster and reacts sooner | yes |
+| the-computer-opponent-levels | Play against Easy, Normal or Hard | The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a smaller base and attacks in small groups, with long pauses between attacks, and pulls a beaten group back; Normal sends a scout early, mixes its army and attacks in waves that grow; Hard builds faster and reacts sooner | yes |
 | the-computer-opponent-defend | Attack the computer's base | It calls its army home to defend | |
 | the-computer-opponent-repair | Damage the computer's buildings | Normal and Hard repair their damaged buildings (the Headquarters free); Easy never | |
 | the-computer-opponent-wave | Beat back a wave | On Normal and Hard, a group that has lost too much pulls back home and comes again with the next wave; Hard also pulls single damaged units back and fires at your weakest unit first | |

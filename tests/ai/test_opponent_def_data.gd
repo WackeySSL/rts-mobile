@@ -67,6 +67,9 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 }
 ## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: Hard's escort).
 const _HARD_ONLY: Array[String] = ["air_escort"]
+## Row 242 (AI-H1, Michael 2026-12-16): Normal's file moved off these script defaults, which keep
+## the values the frozen `perf_ai` files play with (pinned below).
+const _NORMAL_TUNED: Dictionary[String, int] = {"wave_jitter_ticks": 300, "all_in_tick": 8100}
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
 ]
@@ -101,8 +104,9 @@ const _LEVEL_FIELDS: Array[String] = [
 	"income_percent",
 ]
 const _LEVELS: Dictionary[String, Array] = {
+	# Row 242 (Michael, E2-E4): jitter 450 -> 2700, all-in 12600 -> 0, retreat 0/0 -> 50/150.
 	"easy":
-	[0, 90, 1, 1, 1, 1, 0, 0, 6300, 2000, 10, 450, 12600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
+	[0, 90, 1, 1, 1, 1, 0, 0, 6300, 2000, 10, 2700, 0, 50, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
 	"normal":
 	[
 		1,
@@ -116,8 +120,8 @@ const _LEVELS: Dictionary[String, Array] = {
 		4050,
 		4000,
 		25,
-		300,
-		8100,  # AI1: the all-in 3 min earlier (was 10800).
+		1350,  # Row 242 (Michael, N3): 0-90 s after each wave (was 300).
+		13500,  # Row 242 (N1): the all-in at 15:00 (was 8100; AI1 had 10800).
 		25,
 		350,
 		0,
@@ -187,7 +191,11 @@ func test_easy_never_uses_the_strike_and_no_level_gets_a_money_bonus() -> void:
 func test_the_script_defaults_of_a_level_are_normals_file() -> void:
 	var skip: Array[String] = []
 	skip.assign(_OFF_BY_DEFAULT.keys())
-	_assert_defaults_equal(AiDifficultyDef.new(), Rig.level_of("normal"), skip)
+	skip.append_array(_NORMAL_TUNED.keys())
+	var fresh: AiDifficultyDef = AiDifficultyDef.new()
+	_assert_defaults_equal(fresh, Rig.level_of("normal"), skip)
+	for field: String in _NORMAL_TUNED:
+		assert_int(fresh.get(field)).is_equal(_NORMAL_TUNED[field])
 
 
 func test_the_off_by_default_fields_default_off_and_normals_file_turns_them_on() -> void:
