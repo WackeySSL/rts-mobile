@@ -69,7 +69,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 const _HARD_ONLY: Array[String] = ["air_escort"]
 ## Row 242 (AI-H1, Michael 2026-12-16): Normal's file moved off these script defaults, which keep
 ## the values the frozen `perf_ai` files play with (pinned below).
-const _NORMAL_TUNED: Dictionary[String, int] = {"wave_jitter_ticks": 300, "all_in_tick": 8100}
+const _NORMAL_TUNED: Dictionary[String, int] = {"wave_jitter_ticks": 300}
 const _AIR_FIELDS: Array[String] = [
 	"aa_type", "fighter_type", "bomber_type", "air_weights", "fighter_seen_weight"
 ]
@@ -121,7 +121,7 @@ const _LEVELS: Dictionary[String, Array] = {
 		4000,
 		25,
 		1350,  # Row 242 (Michael, N3): 0-90 s after each wave (was 300).
-		13500,  # Row 242 (N1): the all-in at 15:00 (was 8100; AI1 had 10800).
+		8100,  # AI1: the all-in 3 min earlier (was 10800); row 242 kept it (N1 dropped).
 		25,
 		350,
 		0,

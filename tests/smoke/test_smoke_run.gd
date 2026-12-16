@@ -762,7 +762,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Normal and Hard rules never fire here and Kestrel Flats has no plateau. The siege finish (M1d:
 	# only the stuck members, no target and short of `stall_progress_tiles` since the previous
 	# check) moves none either.
-	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 349]]]
+	# Row 242 (AI-H1, N3: Normal waits 0-90 s after a wave, wave_jitter_ticks 300 -> 1350) moved
+	# Normal seed 1 from [0, 0, 349] to [0, 0, 409]; the Hard seeds are unchanged.
+	var cases: Array = [[1, hard, [8, 7, 737]], [2, hard, [4, 4, 521]], [1, NORMAL, [0, 0, 409]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

@@ -186,8 +186,8 @@ and START plays the map its picture shows:
 - Easy and Normal hold back to the player's level in a Skirmish (ADR 0069, Michael's answers of
   2026-12-16): the computer queues no more army once its army would pass a share of the player's
   strength (Easy 70 %, Normal 85 %, peak of the last minute, with a floor: Easy 1000, Normal 2000,
-  row 242), so it never plays above its level and better play always pays. Hard does not hold back. The player is not told. Missions
-  and lessons do not adapt.
+  row 242), so it never plays above its level and better play always pays. Hard does not hold
+  back. The player is not told. Missions and lessons do not adapt.
 - Room to build up (row 242, Michael 2026-12-16: "the attacks are too big and too frequent"):
   after each wave Easy waits up to 3 minutes and Normal up to 90 seconds before the next; an Easy
   wave goes home once it has lost half its strength or is outnumbered, and Easy never makes an

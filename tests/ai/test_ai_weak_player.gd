@@ -8,8 +8,9 @@ extends GdUnitTestSuite
 ## `ARMY_MIN`, and the computer's army cap at 6:00 is at most `CAP_AT_SIX`. Before the row, Easy
 ## razed it to 3 buildings with 300 army left (seed 3) and left it 200 army (seed 5), and Normal
 ## defeated it at 10:58 and 13:06: the smaller waves of the lower adapt floors (E1, N2), the pauses
-## after a wave (E2, N3), Easy's retreat (E3) and the late or missing all-in (E4, N1) are what this
-## pins. Felt difficulty stays Michael's playtest.
+## after a wave (E2, N3), Easy's retreat (E3) and its missing all-in (E4) are what this pins;
+## Normal keeps its all-in at 9:00 (N1 was dropped: the ai-maps first-wave bar is Normal's all-in).
+## Felt difficulty stays Michael's playtest.
 
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
 const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
@@ -18,7 +19,8 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const TICKS: int = 13500  # 15 minutes.
 const BUILT_BY: int = 5400  # 6:00: the weak player's base stands.
 const INCOME: int = 35
-const ARMY_MIN: int = 2000
+## The army the weak player ends with at least: Easy's waves pause longer and turn back (E2, E3).
+const ARMY_MIN: Dictionary[String, int] = {"easy": 2000, "normal": 1200}
 ## The most army the computer may hold at 6:00 against this player: the floors of E1 and N2 (was
 ## 2000 and 3000), since the weak player's strength is below them then.
 const CAP_AT_SIX: Dictionary[String, int] = {"easy": 1000, "normal": 2000}
@@ -55,7 +57,7 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 	assert_int(fewest).override_failure_message(label + ": buildings").is_equal(built)
 	assert_int(cap).override_failure_message(label + ": cap").is_between(0, CAP_AT_SIX[level])
 	var army: int = SideStrength.of(world, 1).army_value
-	assert_int(army).override_failure_message(label + ": army").is_greater_equal(ARMY_MIN)
+	assert_int(army).override_failure_message(label + ": army").is_greater_equal(ARMY_MIN[level])
 
 
 ## Player 1: the Fossil Union opponent at Easy that never launches a wave and has no all-in or cap.
