@@ -175,7 +175,7 @@ func _find_sites(snap: MatchSnapshot, player: int) -> void:
 ## The map's decals on the cells `player` has explored, as an item lies.
 @warning_ignore("integer_division")
 func _find_decals(snap: MatchSnapshot, player: int) -> void:
-	var map: MapDef = runner.scenario.map if runner.scenario != null else null
+	var map: MapDef = runner.played().map if runner.played() != null else null
 	if map == null or snap.map_cols == 0:
 		return
 	for index: int in mini(map.decal_looks.size(), map.decal_cells.size()):
