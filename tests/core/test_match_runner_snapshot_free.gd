@@ -80,6 +80,36 @@ func test_the_free_happens_while_the_main_thread_only_waits() -> void:
 	assert_bool(runner.wait_idle()).is_true()
 
 
+func test_a_restart_with_no_job_run_frees_the_old_match_and_holds_nothing() -> void:
+	var runner: MatchRunner = _runner(MatchRunner.TickMode.WORKER)
+	_publish_by_hand(runner)  # The start snapshot is retired to the job; the second is published.
+	var weak: WeakRef = weakref(runner.snapshot)
+	var older: WeakRef = weakref(runner._job.discard)
+	runner.start()  # No job runs after it: a paused new match.
+	assert_object(runner._job.discard).is_null()
+	assert_object(weak.get_ref()).is_null()  # The old match's last snapshot is freed at once.
+	assert_object(older.get_ref()).is_null()  # And the one the job held.
+
+
+func test_the_publish_that_ends_the_match_retires_nothing_and_a_running_match_never_stacks(
+) -> void:
+	var runner: MatchRunner = _runner(MatchRunner.TickMode.WORKER)
+	for round: int in 4:  # A running match: each publish follows a finished job, discard is clear.
+		runner._process(0.0)
+		assert_bool(runner.wait_idle()).is_true()
+		assert_object(runner._job.discard).is_null()
+		runner._publish_job()
+		assert_bool(runner._job.discard != null).is_true()
+		runner._post_next()
+	assert_bool(runner.wait_idle()).is_true()
+	assert_object(runner._job.discard).is_null()
+	var weak: WeakRef = weakref(runner.snapshot)
+	runner._job.snapshot.match_end_tick = 7  # The finished job's snapshot shows the end.
+	runner._publish_job()
+	assert_object(runner._job.discard).is_null()  # Nothing is handed to a job that never comes.
+	assert_object(weak.get_ref()).is_null()  # The one before the last is freed in the publish.
+
+
 func test_a_sync_runner_drops_the_old_snapshot_at_the_publish_on_the_main_thread() -> void:
 	var runner: MatchRunner = _runner(MatchRunner.TickMode.SYNC)
 	var weak: WeakRef = weakref(runner.snapshot)
