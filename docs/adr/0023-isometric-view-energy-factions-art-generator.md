@@ -1308,4 +1308,7 @@ and the Crew Hall require their faction's refinery (`data/units/barracks.tres`,
 `data/units/renew_barracks.tres`), so the chain starts Headquarters, power, refinery, then the rest.
 The defences, which require the barracks, follow it. The frozen arena defs (ADR 0031) are
 unchanged. `tests/sim/test_tech_chain.gd` pins the start of the chain per faction; the GDD table
-says the same.
+says the same. One mission feels it: in c1m5 ("Black Box") the player starts with a Bunkhouse but
+no Oil Works on a map without oil fields, so a Bunkhouse lost there can be rebuilt only after a
+1 400-credit Oil Works that never earns. The mission is a search and carry with no economy; its
+objectives need no new Bunkhouse.
