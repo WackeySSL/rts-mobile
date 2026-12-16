@@ -78,7 +78,8 @@ const COLUMNS_CALL: String = r"\.[\s\\]*columns\b"
 ## test until a reviewer has read it against the rule and added it here; the poisoned-view oracle
 ## of tests/ai/test_ai_poisoned_view.gd is what proves the rule holds for them.
 const COLUMNS_SITES: Dictionary[String, int] = {
-	"res://game/ai/AiArmy.gd": 2,  # AI1: `_cap_wave` reads its own members' type and hp.
+	"res://game/ai/AiArmy.gd": 1,  # AI1: `_tally` reads its own members' type and hp.
+	"res://game/ai/AiWaveSize.gd": 1,  # AI1 (moved from AiArmy, row 227): `cap`, the same reads.
 	"res://game/ai/AiDockLane.gd": 1,  # Row 134: the own rows' type, to find the own refineries.
 	"res://game/ai/AiEconomy.gd": 1,
 	"res://game/ai/AiRebuild.gd": 1,  # P867: the own rows' type, for the HQ, the vehicle, factory.

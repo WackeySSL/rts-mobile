@@ -25,13 +25,9 @@ var defend_radius: int = 0
 var staging_offset: int = 0
 var tests_max: int = 0
 var reaction_ticks: int = 0
-## The waves, from the level: the first tick, the first strength (credits), the growth per wave and
-## the start jitter (ticks), the all-in tick (0 = never) and the two retreat tests (0 = never).
+## The waves, from the level: the first tick and the start jitter (ticks), the all-in tick (0 =
+## never) and the two retreat tests (0 = never). The strength, growth and cap are `wave_size`'s.
 var wave_first_tick: int = 0
-var wave_first_strength: int = 0
-var wave_growth: int = 0
-## The most value one wave takes (0 = no cap).
-var wave_max_value: int = 0
 var wave_jitter: int = 0
 var all_in_tick: int = 0
 var retreat_percent: int = 0
@@ -65,6 +61,8 @@ var shifts: int = 0
 ## Over the match: units stepped back on their own and focus-fire `ATTACK` orders sent.
 var stepbacks: int = 0
 var focuses: int = 0
+## The wave sizing (`AiWaveSize`: the strength, the cap, the launch value), made in `create`.
+var wave_size: AiWaveSize = AiWaveSize.new()
 ## The wave's assembly and press (AI2a), made in `create`.
 var assembly: AiAssembly = AiAssembly.new()
 var press: AiPress = AiPress.new()
@@ -109,9 +107,6 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.tests_max = maxi(def.target_tests_max, 1)
 	army.reaction_ticks = maxi(level.reaction_ticks, 0)
 	army.wave_first_tick = maxi(level.wave_first_tick, 0)
-	army.wave_first_strength = maxi(level.wave_first_strength, 0)
-	army.wave_growth = maxi(level.wave_growth_percent, 0)
-	army.wave_max_value = maxi(level.wave_max_value, 0)
 	army.wave_jitter = maxi(level.wave_jitter_ticks, 0)
 	army.all_in_tick = maxi(level.all_in_tick, 0)
 	army.retreat_percent = maxi(level.retreat_percent, 0)
@@ -119,6 +114,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.recall_wave_percent = maxi(level.recall_wave_percent, 0)
 	army._unseen.shift_tiles = maxi(def.unseen_hit_shift_tiles, 0)
 	army._stall = AiStall.create(def)
+	army.wave_size = AiWaveSize.create(level)
 	army.assembly = AiAssembly.create(level)
 	army.press = AiPress.create(level)
 	army.siege = AiSiege.create(level, def)
@@ -602,13 +598,12 @@ func _launch(
 	_tally(view, memory)
 	var ids: PackedInt32Array = _members(memory, true, HOME, not all_in)
 	# What marches: the value of the units that go (a withdrawn one goes only in the all-in).
-	var value: int = _home_value if all_in else _ready_value
-	if ids.is_empty() or (not all_in and value < _strength(memory.wave_count)):
+	var value: int = wave_size.launch_value(
+		view, ids, _home_value if all_in else _ready_value, memory.wave_count, all_in
+	)
+	if value < 0:
 		return
-	var capped: bool = false
-	if not all_in and wave_max_value > 0 and value > wave_max_value:
-		value = _cap_wave(view, ids)
-		capped = true
+	var capped: bool = wave_size.capped
 	memory.wave_stage = AiMemory.NONE
 	memory.wave_climbed = AiMemory.NONE
 	var aim: Vector2i = _aim(view, memory, Vector2i(memory.base_x, memory.base_y))
@@ -682,35 +677,6 @@ func _join_wave(
 	memory.home_shifted = 0
 	memory.squad_focus[HOME] = AiMemory.NONE
 	_fresh.clear()
-
-
-## Trims `ids` (in place) to the first units whose summed value stays within `wave_max_value`, at
-## least one; returns their value. The others stay home for the next wave.
-func _cap_wave(view: PlayerView, ids: PackedInt32Array) -> int:
-	# Own units only: `ids` are this army's members.
-	var columns: Array[PackedInt32Array] = view.columns()
-	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
-	var hps: PackedInt32Array = columns[PlayerView.Column.HP]
-	var sum: int = 0
-	var keep: int = 0
-	for id: int in ids:
-		var row: int = view.row_of(id)
-		var value: int = AiIntel.value_at(view, types[row], hps[row]) if row >= 0 else 0
-		if keep > 0 and sum + value > wave_max_value:
-			break
-		sum += value
-		keep += 1
-	ids.resize(keep)
-	return sum
-
-
-## The value a wave needs: the first strength, grown by the growth percent once per wave launched.
-func _strength(launched: int) -> int:
-	var strength: int = wave_first_strength
-	for _wave_no: int in launched:
-		@warning_ignore("integer_division")
-		strength = strength * (100 + wave_growth) / 100
-	return strength
 
 
 ## The wave squad is over (all dead, or home and rejoined): its units join the home squad, as
