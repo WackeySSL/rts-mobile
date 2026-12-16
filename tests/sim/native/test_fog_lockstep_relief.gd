@@ -8,7 +8,8 @@ extends GdUnitTestSuite
 ## FogTallyProbe holds the twin to the rule from World.height alone.
 ## 900 ticks with FOG alone in C++, 900 under random waves with every phase the library has,
 ## 900 on changed rules (every rule int +3 and the cadence moved, so a value written as a C++
-## literal fails), and 900 under random walkers that jump rows across the heights, to the edges
+## literal fails; `sight_up_tiles` is then 3, so it runs the reach up a cliff:
+## `seen_up`), and 900 under random walkers that jump rows across the heights, to the edges
 ## and off the map, and kill and add units. `hidden` counts the cells a viewer was refused: a run
 ## that never reached the rule fails.
 ##
@@ -22,6 +23,8 @@ const TICKS: int = 900
 ## cells, 3,010 flips on, 2,041 off), the random waves (5,233, 1,342,210, 205,477, 3,702, 2,500),
 ## the changed rules (2,488, 647,032, 111,657, 1,902, 1,379) and the walkers (12,820, 2,401,523,
 ## 258,684, 314,827 flips on).
+## Row 241a: the changed rules carry `sight_up_tiles` 3 (data 0 + 3), so that run also takes the
+## reach up a cliff (2,606, 657,068, 80,730 hidden, 2,509, 1,935, and 11,972 `seen_up`).
 ## Row 99 (FlowCache serves every working field an equal share): the plain run measures 1,818
 ## flips on and 1,362 off now, so those two floors are 1,200 and 900.
 const ARENA_FLOORS: Dictionary[StringName, int] = {
@@ -31,7 +34,12 @@ const WAVES_FLOORS: Dictionary[StringName, int] = {
 	&"restamps": 3400, &"covered": 890000, &"hidden": 135000, &"flips_on": 2400, &"flips_off": 1650
 }
 const CHANGED_FLOORS: Dictionary[StringName, int] = {
-	&"restamps": 1650, &"covered": 430000, &"hidden": 74000, &"flips_on": 1250, &"flips_off": 900
+	&"restamps": 1700,
+	&"covered": 430000,
+	&"hidden": 54000,
+	&"flips_on": 1650,
+	&"flips_off": 1250,
+	&"seen_up": 8000
 }
 const WALKERS_FLOORS: Dictionary[StringName, int] = {
 	&"restamps": 8500, &"covered": 1600000, &"hidden": 170000, &"flips_on": 210000
