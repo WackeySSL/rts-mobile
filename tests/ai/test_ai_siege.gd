@@ -152,6 +152,48 @@ func test_enemy_units_over_the_share_call_the_siege_off() -> void:
 	assert_int(_memory.siege_target).is_equal(AiMemory.NONE)
 
 
+## Row 206: a massed front overrides the units-first rule. The same two enemy tanks (2000, over
+## 50 % of the wave's 2200) and the wave's whole 2200 within the radius of its front: at a
+## `siege_value_min` of 2200 the turret is the target, at 2201 the siege stays off.
+func test_a_massed_front_overrides_the_units_first_rule_at_the_value_min() -> void:
+	for value_min: int in [2200, 2201]:
+		before_test()
+		var level: AiDifficultyDef = _sieging()
+		level.siege_value_min = value_min
+		_arm_waves(level)
+		_in_field()
+		var turret: int = AiRig.give(_world, 2, "defence_turret", 24, 20)
+		_enemy("heavy_tank", FIELD.x + 3000, FIELD.y)
+		_enemy("heavy_tank", FIELD.x, FIELD.y + 3000)
+		_see_all()
+		_think(LAUNCH + 15)
+		assert_array(_attacked()).override_failure_message("value_min %d" % value_min).is_equal(
+			PackedInt32Array([turret]) if value_min == 2200 else PackedInt32Array()
+		)
+
+
+## Only the wave's value within the radius of the front counts: with one tank (1000 of the 2200)
+## moved 15 tiles back, a `siege_value_min` of 1300 is not reached and the siege stays off; the
+## share of the whole wave is not what the override reads, and a home-squad tank beside the front
+## is no part of the wave.
+func test_the_override_counts_only_the_value_near_the_front() -> void:
+	var level: AiDifficultyDef = _sieging()
+	level.siege_value_min = 1300
+	_arm_waves(level)
+	var two: PackedInt32Array = _two_tanks()
+	_to_field()
+	var back: int = _row_in_world(two[1])
+	_world.pos_x[back] = FIELD.x - 15000
+	_world.pos_y[back] = FIELD.y - 15000
+	_tank(FIELD.x + 1000, FIELD.y)
+	AiRig.give(_world, 2, "defence_turret", 24, 20)
+	_enemy("heavy_tank", FIELD.x + 3000, FIELD.y)
+	_enemy("heavy_tank", FIELD.x, FIELD.y + 3000)
+	_see_all()
+	_think(LAUNCH + 15)
+	assert_array(_attacked()).is_empty()
+
+
 func test_an_unseen_building_is_no_target() -> void:
 	_in_field()
 	AiRig.give(_world, 2, "defence_turret", 24, 20)
@@ -188,10 +230,14 @@ func test_the_levels_and_the_frozen_copies() -> void:
 		var shipped: AiDifficultyDef = Rig.level_of(level)
 		assert_int(shipped.siege_radius_tiles).is_greater(0)
 		assert_int(shipped.siege_units_percent).is_between(1, 100)
+		assert_int(shipped.siege_value_min).is_greater(0)
 	for frozen: String in Rig.LEVELS:
 		var path: String = "res://data/dev/arena/ai_4b/difficulty/%s.tres" % frozen
 		var copy: AiDifficultyDef = load(path) as AiDifficultyDef
 		assert_int(copy.siege_radius_tiles).is_equal(0)
+		assert_int(copy.siege_value_min).is_equal(0)
+	assert_int(Rig.level_of("easy").siege_value_min).is_equal(0)
+	assert_int(AiDifficultyDef.new().siege_value_min).is_equal(0)
 
 
 func test_the_siege_reads_only_the_view_and_sends_no_command() -> void:

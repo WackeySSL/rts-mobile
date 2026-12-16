@@ -42,6 +42,7 @@ func _plain(level: String) -> AiDifficultyDef:
 	plain.recall_wave_percent = 0
 	plain.siege_radius_tiles = 0
 	plain.siege_finish_ticks = 0  # The close-out finish (M1) has its suite.
+	plain.siege_value_min = 0  # The massed-front override (row 206) has its siege tests.
 	return plain
 
 

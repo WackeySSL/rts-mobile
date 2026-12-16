@@ -133,6 +133,12 @@ extends Resource
 ## front are worth more than `siege_units_percent` of the wave (`AiSiege`). 0 = off.
 @export var siege_radius_tiles: int = 0
 @export var siege_units_percent: int = 0
+## Row 206 (the standoff: an even attrition at the defender's door; 0 by default like the fields
+## below, so Easy and the frozen files play as before): the units-first rule above yields when the
+## wave's own value within `siege_radius_tiles` of its front reaches this, so a massed front turns
+## on the buildings that refill the defence (the siege's attack-move still answers the defenders).
+## 0 = the units-first rule alone.
+@export var siege_value_min: int = 0
 ## Close-out finish (the lead's row after the generated sweep, M1; 0 by default like the fields
 ## above, so the frozen files play as before): while the siege keeps its target and no seen enemy
 ## unit is near the front, the wave's members out of their weapon's range of it get the siege's

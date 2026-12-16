@@ -11,7 +11,9 @@ extends RefCounted
 ## - else none, and the wave's attack-move goes on.
 ## Units first: while the seen enemy combat units within half the defence radius of the front are
 ## worth more than `siege_units_percent` of the wave, there is no building target (the attack-move
-## fights them). Unlike P197, armed buildings never call the siege off: they are its first target.
+## fights them), unless the wave's own value within the radius of the front reaches `value_min`
+## (row 206: a massed front may turn on the buildings). Unlike P197, armed buildings never call the
+## siege off: they are its first target.
 ## `AiArmy` sends the wave one `ATTACK_MOVE` (owner ARMY) to a new target's cell and keeps it while
 ## the pick stays the same (an `ATTACK` would lock the units on the building while the defenders
 ## shoot them); Hard's focus fire on units comes first. Reads the seen lists only (`AiIntel`), no
@@ -36,6 +38,9 @@ extends RefCounted
 ## the seen enemy units near the front must pass to call the siege off (percent; 0: never).
 var radius: int = 0
 var units_percent: int = 0
+## Copied from the level (row 206): the own value within the radius of the front that overrides the
+## units-first rule (0: never).
+var value_min: int = 0
 ## Copied from the level (M1): the ticks between two finishes of one target (0: off).
 var finish_ticks: int = 0
 ## Over the match, for the suites: finish orders sent.
@@ -71,6 +76,7 @@ static func create(level: AiDifficultyDef, def: OpponentDef) -> AiSiege:
 	siege.progress = maxi(def.stall_progress_tiles, 0) * PlayerView.MILLI_PER_TILE
 	siege.radius = maxi(level.siege_radius_tiles, 0) * PlayerView.MILLI_PER_TILE
 	siege.units_percent = maxi(level.siege_units_percent, 0)
+	siege.value_min = maxi(level.siege_value_min, 0)
 	siege.finish_ticks = maxi(level.siege_finish_ticks, 0)
 	return siege
 
@@ -215,7 +221,7 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 		army.tests = foes.y
 		_foes = foes.x
 		_foes_tick = view.tick
-		if foes.x * 100 > value * units_percent:
+		if foes.x * 100 > value * units_percent and not _massed(army, view, memory, at):
 			return -1
 	var armed: int = -1
 	var producer: int = -1
@@ -250,6 +256,29 @@ func pick(army: AiArmy, view: PlayerView, memory: AiMemory, goal: Vector2i, valu
 			producer = row
 			nearest = squared
 	return armed if armed >= 0 else producer
+
+
+## Whether the wave's value within the radius of the front at `at` reaches `value_min` (row 206;
+## false while it is 0). Each member checked is one of the army's tests; the cap ends it short.
+func _massed(army: AiArmy, view: PlayerView, memory: AiMemory, at: Vector2i) -> bool:
+	if value_min <= 0:
+		return false
+	var near: int = 0
+	for index: int in memory.member_id.size():
+		if memory.member_squad[index] != AiArmy.WAVE:
+			continue
+		var row: int = view.row_of(memory.member_id[index])
+		if row < 0:
+			continue
+		if army.tests >= army.tests_max:
+			return false
+		army.tests += 1
+		var gap: Vector2i = view.row_pos(row) - at
+		if gap.x * gap.x + gap.y * gap.y <= radius * radius:
+			near += AiIntel.value_at(view, view.row_type(row), view.row_hp(row))
+			if near >= value_min:
+				return true
+	return false
 
 
 ## The row of the wave's unit nearest `centre` (milli-tiles), -1 for none: a walk over the memory's
