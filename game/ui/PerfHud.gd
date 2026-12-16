@@ -280,6 +280,7 @@ func _notification(what: int) -> void:
 func _process(_delta: float) -> void:
 	_record_pending()  # Ticks of a frame that drew nothing (no post-draw): not kept, not lost.
 	if not _active or _finished:
+		_x.idle()
 		return
 	var now: int = int(clock.call())
 	_interval_usec = now - _last_top_usec if _last_top_usec >= 0 else -1

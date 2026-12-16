@@ -34,10 +34,16 @@ func reset() -> void:
 	_flat.clear()
 
 
+## The run is not recording (finished, or no frame to record): the node stamps stop.
+func idle() -> void:
+	if nodes != null:
+		nodes.stop()
+
+
 ## The probes' totals at the top of a frame.
 func begin_frame() -> void:
 	if nodes != null:
-		nodes.on = true
+		nodes.begin_frame()
 	if _base.size() != probes.size():
 		_base.resize(probes.size())
 	for index: int in probes.size():
@@ -64,7 +70,7 @@ func end_frame(heavy_publish: bool, heavy: bool = false) -> void:
 		if heavy:  # Only the stamps' differences are taken here, after the draw.
 			nodes.collect(heavy_publish)
 		else:
-			nodes.on = false
+			nodes.stop()
 	if not heavy_publish or _base.size() != probes.size():
 		return
 	for index: int in probes.size():

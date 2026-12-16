@@ -10,5 +10,5 @@ var index: int = 0  ## The slot in the probe's stamps: 2 x node for the begin st
 
 
 func _process(_delta: float) -> void:
-	if probe.on:
+	if probe.on:  # Off outside a run's frame; the one bool check.
 		probe.stamps[index] = Time.get_ticks_usec()

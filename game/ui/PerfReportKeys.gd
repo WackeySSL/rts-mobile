@@ -12,6 +12,8 @@ static func process_nodes(probe: ProcessProbe) -> Dictionary:
 	var tick: Dictionary = {}
 	var other: Dictionary = {}
 	for slot: int in probe.labels.size():
+		if not probe.alive(slot):
+			continue
 		tick[probe.labels[slot]] = _p(probe.tick_ms[slot], 95)
 		other[probe.labels[slot]] = _p(probe.other_ms[slot], 95)
 	return {

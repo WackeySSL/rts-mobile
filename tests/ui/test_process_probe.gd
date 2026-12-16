@@ -69,11 +69,11 @@ func test_values_land_in_the_tick_or_the_other_column() -> void:
 	var probe: ProcessProbe = ProcessProbe.new()
 	probe.attach(root)
 	(root.get_child(1) as Worker).spin_usec = 3000  # A spends 3 ms.
-	probe.on = true
+	probe.begin_frame()
 	await await_idle_frame()
 	probe.collect(true)  # A publish frame.
 	(root.get_child(1) as Worker).spin_usec = 0
-	probe.on = true
+	probe.begin_frame()
 	await await_idle_frame()
 	probe.collect(false)
 	assert_float(probe.tick_ms[0][0]).is_greater_equal(3.0)
@@ -88,11 +88,11 @@ func test_nothing_is_written_while_off_and_stamping_does_not_aggregate() -> void
 	var probe: ProcessProbe = ProcessProbe.new()
 	probe.attach(root)
 	await await_idle_frame()  # Off: no stamp.
-	assert_int(probe.stamps[0]).is_equal(0)
-	probe.on = true
+	assert_int(probe.stamps[0]).is_equal(-1)
+	probe.begin_frame()
 	var size: int = probe.stamps.size()
 	await await_idle_frame()
-	assert_int(probe.stamps[0]).is_greater(0)  # Raw stamps only ...
+	assert_int(probe.stamps[0]).is_greater(-1)  # Raw stamps only ...
 	assert_int(probe.tick_ms[0].size() + probe.other_ms[0].size()).is_equal(0)  # ... no columns.
 	assert_int(probe.stamps.size()).is_equal(size)  # Preallocated: no growth in a frame.
 
@@ -136,3 +136,76 @@ func test_the_perf_arena_probes_its_layers_and_leaves_nothing_unprobed() -> void
 	for layer: String in ["UnitLayer", "BuildingLayer", "EffectsLayer", "FogLayer"]:
 		assert_bool(tick.has(layer)).override_failure_message(layer).is_true()
 	assert_int(s["tick_process_unprobed"]).is_equal(0)
+
+
+func test_a_stale_pair_from_a_light_frame_is_not_filed_on_a_later_heavy_frame() -> void:
+	var root: Node = _tree()
+	var probe: ProcessProbe = ProcessProbe.new()
+	probe.attach(root)
+	var worker: Worker = root.get_child(1)
+	worker.spin_usec = 2000
+	probe.begin_frame()
+	await await_idle_frame()  # A light frame: it runs, nothing is filed, the stamps stay.
+	probe.stop()
+	worker.set_process(false)  # Idle on the next, heavy frame.
+	probe.begin_frame()
+	await await_idle_frame()
+	probe.collect(true)
+	assert_float(probe.tick_ms[0][0]).is_less(0.5)
+
+
+func test_a_node_that_is_not_processing_at_attach_gets_a_column_when_it_turns_on() -> void:
+	var root: Node = _tree()
+	var worker: Worker = root.get_child(0)
+	worker.set_process(false)
+	var probe: ProcessProbe = ProcessProbe.new()
+	assert_int(probe.attach(root)).is_equal(2)
+	worker.spin_usec = 2000
+	worker.set_process(true)
+	probe.begin_frame()
+	await await_idle_frame()
+	probe.collect(true)
+	assert_float(probe.tick_ms[0][0]).is_greater_equal(2.0)
+	_order.clear()
+	await await_idle_frame()
+	assert_array(_order).is_equal(["A", "B"])  # The order holds with the toggle.
+
+
+func test_the_runner_and_the_cards_subtree_are_left_out() -> void:
+	var root: Node = auto_free(Node.new())
+	add_child(root)
+	root.add_child(MatchRunner.new())
+	var hud: PerfHud = Rig.hud()
+	var inner: Worker = Worker.new()
+	inner.name = "Inner"
+	inner.log = _order
+	hud.add_child(inner)
+	root.add_child(hud)
+	var probe: ProcessProbe = ProcessProbe.new()
+	assert_int(probe.attach(root)).is_equal(0)
+	assert_int(probe.unprobed()).is_equal(0)
+
+
+func test_a_probed_node_freed_mid_run_leaves_no_stamps_and_no_key() -> void:
+	var root: Node = _tree()
+	var probe: ProcessProbe = ProcessProbe.new()
+	probe.attach(root)
+	root.get_child(1).free()  # A leaves.
+	await await_idle_frame()
+	var kept: int = 0
+	for child: Node in root.get_children():
+		kept += int(child is PerfStamp)
+	assert_int(kept).is_equal(2)  # Only B's pair is left.
+	probe.begin_frame()
+	await await_idle_frame()
+	probe.collect(true)
+	var keys: Dictionary = PerfReportKeys.process_nodes(probe)["tick_process_p95_ms"]
+	assert_array(keys.keys()).is_equal(["B"])
+
+
+func test_the_arena_probes_these_nodes_and_not_the_runner() -> void:
+	_arena = ArenaRig.open(self, _calls)
+	var labels: Array = (_arena.hud.summary()["tick_process_p95_ms"] as Dictionary).keys()
+	print("PROBED NODES: ", labels)
+	assert_bool(labels.has("MatchRunner")).is_false()
+	assert_bool(labels.has("PerfHud")).is_false()

@@ -922,7 +922,8 @@ replaced snapshot is freed on the worker (#1238).
 Row 211, fifth note (Michael, 2026-12-16): report-only per-node `_process` columns in the perf arena:
 `tick_process_p95_ms` and `other_process_p95_ms` (node name to ms, the p95 over the heavy window's
 publish frames and its other frames) and `tick_process_unprobed` (the nodes with a `_process` of
-their own that are not stamped). Why: on a publish frame the work is 14.9 ms against 11.5 on other
+their own that are not stamped; the card, the stamps and the `MatchRunner` are left out, because
+the handlers and the runner have their own columns). Why: on a publish frame the work is 14.9 ms against 11.5 on other
 frames, and the handlers (1.65) and the runner (0.46) explain only part; the rest is main-thread
 `_process` work in the frame after a publish, which the card had no split for. A `PerfStamp` node
 with the node's `process_priority` sits right before and after each such node (no layer code
