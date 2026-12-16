@@ -421,6 +421,10 @@ method", and the other outcomes below did not apply.
 
 The pacing verdicts (§1) do not depend on the calibration.
 
+Note 2026-12-16 (row 216, ADR 0067's rule (d)): in the gate procedure's three runs, a main-thread
+verdict within `marginal_pct` of its limit reads MARGINAL and waits for the median of the last 3
+runs ("run again: k of 3 runs"); see ADR 0067, "Note 2026-12-16".
+
 ### 6. Remedies if pacing fails
 None is adopted now. Each would need its own ADR, and only if the dropped-frame verdict fails:
 - an ADPF performance-hint session (native code);
