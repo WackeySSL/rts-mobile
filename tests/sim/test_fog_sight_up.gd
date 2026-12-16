@@ -184,3 +184,20 @@ func test_stamp_and_unstamp_stay_symmetric_with_the_number(
 	for count: int in world.fog.visible:
 		left += absi(count)
 	assert_int(left).is_equal(0)
+
+
+## Out of `configure`'s contract the stamp still holds the reach in [0, UP_TILES_MAX] (no overflow
+## of its square, the same answer on both paths): any reach past the sight sees the whole disc up
+## there, and a negative one sees nothing up there, as 0 does.
+func test_a_reach_out_of_range_is_held_in_bounds(impl: int, _test_parameters := _both()) -> void:
+	for up: int in [FogGrid.UP_TILES_MAX, FogGrid.UP_TILES_MAX + 1, 9223372036854775807]:
+		var far: World = _world(impl, 0)
+		far.fog.sight_up_tiles = up
+		var seen: PackedInt32Array = _seen_from(far, RIFLE, 2, 8)
+		assert_array(seen).override_failure_message("up %d" % up).is_equal(
+			_expect(far.height, 2, 8, true, 0)
+		)
+	for up: int in [-1, -9223372036854775807 - 1]:
+		var none: World = _world(impl, 0)
+		none.fog.sight_up_tiles = up
+		assert_array(_seen_from(none, RIFLE, 2, 8)).is_equal(_expect(none.height, 2, 8, false, 0))

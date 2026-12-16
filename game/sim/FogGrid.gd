@@ -36,6 +36,11 @@ const UNHASHED: Array[StringName] = [
 	&"sight_up_tiles",
 ]
 
+## The largest `sight_up_tiles` the stamp squares: floor(sqrt(INT64_MAX)), so the square never
+## overflows. A larger reach sees the same: every cell of a disc is far nearer. An arithmetic bound,
+## not a rule; core/fog.h's `UP_TILES_MAX` is its twin.
+const UP_TILES_MAX: int = 3037000499
+
 var cols: int = 0
 var rows: int = 0
 ## cols * rows, the length of one player's block of visible and explored.
@@ -177,7 +182,8 @@ func stamp(player: int, cell: int, mask: int, delta: int) -> void:
 	var overflowed: bool = false
 	var levels: PackedByteArray = height
 	var blind: bool = raised > 0 and mask_flies[mask] == 0 and levels[cell] == MapRelief.LOW
-	var up_squared: int = sight_up_tiles * sight_up_tiles
+	var up: int = clampi(sight_up_tiles, 0, UP_TILES_MAX)  # Its square fits an int (core/fog.cpp).
+	var up_squared: int = up * up
 	for y: int in range(maxi(centre_y - radius, 0), mini(centre_y + radius, rows - 1) + 1):
 		var reach: int = half[spans + y]
 		var row_at: int = y * width

@@ -34,6 +34,10 @@ namespace fog {
 // `dirty_count` and `dirty_full` hold one entry per player; `dirty` holds `player_count` blocks of `dirty_capacity` cells.
 // A mask is `mask_start[mask]` (where its rows start in `mask_half`), `mask_radius[mask]` (rows above and below its centre)
 // and one half-width in tiles per row, from dy = -radius down.
+// The largest `sight_up_tiles` the stamp squares: floor(sqrt(INT64_MAX)), so the square never overflows. A larger reach sees the
+// same (every cell of a disc is far nearer); FogGrid.UP_TILES_MAX is its twin.
+constexpr int64_t UP_TILES_MAX = 3037000499;
+
 struct Grid {
 	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0;
 	// `raised`: how many cells are HIGH or CLIFF (0 = a flat map, the old walk). `height`: the level per cell, `mask_flies`: 1 per

@@ -73,7 +73,9 @@ void stamp(Grid &grid, int64_t player, int64_t cell, int64_t mask, int64_t delta
 	bool overflowed = false;
 	// FogGrid.stamp's `blind`: a walker on a LOW cell does not see the raised cells.
 	const bool blind = grid.raised > 0 && grid.mask_flies.get(mask) == 0 && grid.height.get(cell) == HEIGHT_LOW;
-	const int64_t up_squared = grid.sight_up_tiles * grid.sight_up_tiles;
+	// FogGrid.stamp's `up`: the reach held in [0, UP_TILES_MAX] so its square fits an int64 (an arithmetic bound, not a rule).
+	const int64_t up = grid.sight_up_tiles < 0 ? 0 : (grid.sight_up_tiles > UP_TILES_MAX ? UP_TILES_MAX : grid.sight_up_tiles);
+	const int64_t up_squared = up * up;
 	for (int64_t y = larger(centre_y - radius, 0); y <= last_y; y++) {
 		const int64_t reach = grid.mask_half.get(spans + y);
 		const int64_t row_at = y * width;
