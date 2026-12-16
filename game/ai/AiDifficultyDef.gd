@@ -217,6 +217,11 @@ extends Resource
 @export var adapt_floor: int = 0
 @export var adapt_window_ticks: int = 0
 @export var adapt_wave_percent: int = 0
+## The refinery rescue price (plan row 238, Michael 2026-12-16; 0 by default like the fields above,
+## so the frozen files play as before): 1 = in a Skirmish at this level the human seat, with no
+## refinery, no harvester and fewer credits than a refinery costs, may buy one for the credits it
+## has (`Rescue`; MatchRunner sets `World.rescue_seat`). Easy has 1, Normal and Hard 0.
+@export var refinery_rescue: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first

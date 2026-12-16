@@ -454,6 +454,10 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"exit_max_ticks",
 	&"splash_percent",
 ]
+## The refinery rescue (plan row 238, `Rescue`): the seat, then what it paid and the row id. Fed
+## into the state hash's header, after rng.state(), and the seat into `defs_hash`, only while
+## `rescue_seat` is not 0, so a world without a rescue seat hashes as before the row.
+const RESCUE_SCALARS: Array[StringName] = [&"rescue_seat", &"rescue_paid", &"rescue_id"]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.
 const NON_STATE_MEMBERS: Array[StringName] = [&"kernels"]

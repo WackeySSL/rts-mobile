@@ -13,9 +13,10 @@ extends RefCounted
 ## The state hash (ADR 0007 section 8): SHA-256 over the sections of hash_section_names(), in that
 ## order, each block fed as its tag (the section index), its byte count and its bytes (little
 ## endian); the first 8 digest bytes as a signed int64. It reads only the hashed lists: the header
-## ints and the stream, the map digest, the ROW_ARRAYS columns, the live projectile slots with the
-## used free stack, FogGrid.HASHED (the explored bytes: the visible counts are derived from the
-## hashed rows and not fed, ADR 0016), the PLAYER_ARRAYS and ORE_ARRAYS arrays, the live ghost
+## ints and the stream (then RESCUE_SCALARS while `rescue_seat` is set), the map digest, the
+## ROW_ARRAYS columns, the live projectile slots with the used free stack, FogGrid.HASHED (the
+## explored bytes: the visible counts are derived from the hashed rows and not fed, ADR 0016), the
+## PLAYER_ARRAYS and ORE_ARRAYS arrays, the live ghost
 ## records, the live passenger records, the live mines and their records. The DERIVED_ARRAYS and
 ## the type tables stay out. A hand-built world hashes before prepare() too (empty helpers and
 ## map), to another value than after it.
@@ -62,7 +63,8 @@ static func hash_hex(h: int) -> String:
 
 ## The hash of the type, pad offset, upgrade and weapon tables, their ids (the upgrade ids too), the
 ## faction ids, the rule ints, the SETUP_ARRAYS and the mission's copied defs (MISSION_DEF_ARRAYS,
-## then MISSION_DEF_SCALARS as one block): what a replay needs to see that it runs on other data.
+## then MISSION_DEF_SCALARS as one block), and `rescue_seat` when it is set: what a replay needs to
+## see that it runs on other data.
 ## Call it on a prepared world, because prepare() pads the type tables.
 static func defs_hash(world: World) -> int:
 	var ctx: HashingContext = _start_hash()
@@ -90,6 +92,8 @@ static func defs_hash(world: World) -> int:
 	for scalar_name: StringName in World.MISSION_DEF_SCALARS:
 		mission.append(world.get(scalar_name))
 	_feed(ctx, tag + 5, mission.to_byte_array())
+	if world.rescue_seat != 0:  # Plan row 238: only a world with the rescue seat feeds it.
+		_feed(ctx, tag + 6, PackedInt64Array([world.rescue_seat]).to_byte_array())
 	return ctx.finish().decode_s64(0)
 
 
@@ -114,6 +118,9 @@ static func _feed_section(ctx: HashingContext, world: World, section: int) -> vo
 		for scalar_name: StringName in World.HASHED_SCALARS:
 			header.append(world.get(scalar_name))
 		header.append_array(world.rng.state())
+		if world.rescue_seat != 0:  # Plan row 238: a world without the rescue hashes as before.
+			for scalar_name: StringName in World.RESCUE_SCALARS:
+				header.append(world.get(scalar_name))
 		_feed(ctx, section, header.to_byte_array())
 	elif section == 1:
 		_feed(ctx, section, PackedInt64Array([map_digest(world)]).to_byte_array())

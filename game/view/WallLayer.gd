@@ -231,14 +231,14 @@ func _raises(look: StringName) -> bool:
 ## Whether the match's map has relief (`MapDef.relief`); true without a runner (tests and tools
 ## load every piece, as before).
 func _map_has_relief() -> bool:
-	var scenario: ScenarioDef = runner.scenario if runner != null else null
+	var scenario: ScenarioDef = runner.played() if runner != null else null
 	if scenario == null or scenario.map == null:
 		return true
 	return scenario.map.relief
 
 
 func _look_of_runner() -> StringName:
-	var scenario: ScenarioDef = runner.scenario if runner != null else null
+	var scenario: ScenarioDef = runner.played() if runner != null else null
 	return scenario.map.ground_look if scenario != null and scenario.map != null else &""
 
 
@@ -328,7 +328,7 @@ func _sync(snap: MatchSnapshot) -> void:
 	_version = snap.map_version
 	world_sort.sync()
 	_atlas = world_sort.atlas
-	var map: MapDef = runner.scenario.map if runner.scenario != null else null
+	var map: MapDef = runner.played().map if runner.played() != null else null
 	var raised: PackedByteArray = PackedByteArray()
 	var rock: int = snap.terrain_ids.find(ROCK)
 	var banded: bool = _atlas.wall_band_rows() > 0

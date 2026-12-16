@@ -612,12 +612,18 @@ id = &"economy-unload"
 title = "Tankers unload at the bay"
 body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
 
+[sub_resource type="Resource" id="e242"]
+script = ExtResource("3_ent")
+id = &"economy-rescue-price"
+title = "A refinery when you are short"
+body = "In a Skirmish where every opponent is Easy, you can still get a refinery when money runs out. While you own no refinery and no tanker, have nothing in any build queue and no building going up, and have fewer credits than your side's refinery costs, its card shows the credits you have as its price, and you can build it for that, even for 0. You get its free tanker as usual. Cancelling it gives back what you paid, and selling it pays a share of that. Normal and Hard, missions and lessons charge the full price."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
 group = &"base"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156"), SubResource("e242")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")

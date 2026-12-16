@@ -1,8 +1,9 @@
 extends Node2D
 ## Wires the main scene to its match: the camera clamps its centre into the map's diamond that
-## MapView takes from the runner's World (the scene does not set the size), and starts on the centre
-## of the scenario's camera tile. It also gives UiSounds, the unit lines and the commander the
-## scenario's local player, and a lesson's match gets its coach (`TutorialHost`, P544).
+## MapView takes from the runner's World (the scene does not set the size), and starts on the
+## centre of the played scenario's camera tile: a generated map's own start, not its template's.
+## It also gives UiSounds, the unit lines and the commander the scenario's local player, and a
+## lesson's match gets its coach (`TutorialHost`, P544).
 ## BattleSounds wires itself through its own runner export.
 
 @export var runner: MatchRunner
@@ -22,9 +23,12 @@ var audio: Node = null
 
 func _ready() -> void:
 	var scenario: ScenarioDef = runner.scenario
+	# A generated Skirmish plays a copy of the template whose camera tile is the local start
+	# (GeneratedMatch.scenario_for); the template's tile is a corner of another map.
+	var played: ScenarioDef = runner.played_scenario if runner.played_scenario != null else scenario
 	camera.set_map_rect(map_view.map_diamond_px())
 	camera.centre_on(
-		IsoProjection.cell_centre_px(scenario.camera_start_tile.x, scenario.camera_start_tile.y)
+		IsoProjection.cell_centre_px(played.camera_start_tile.x, played.camera_start_tile.y)
 	)
 	ui_sounds.local_player = scenario.local_player
 	if unit_voices != null:

@@ -404,7 +404,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	array_lists.append_array([World.PAD_ARRAYS, World.UPGRADE_ARRAYS, World.PASSENGER_ARRAYS])
 	array_lists.append_array([World.MINE_ARRAYS, World.MINE_SEEN_ARRAYS])
 	array_lists.append_array([World.MISSION_ARRAYS, World.MISSION_DEF_ARRAYS])
-	var scalar_lists: Array = [World.HASHED_SCALARS, World.UNHASHED_SCALARS]
+	var scalar_lists: Array = [World.HASHED_SCALARS, World.UNHASHED_SCALARS, World.RESCUE_SCALARS]
 	var packed: Array[String] = []
 	var ints: Array[String] = []
 	var not_int32: Array[String] = []
@@ -432,8 +432,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_int(packed.size()).is_equal(229)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
-	# field_stall_tiles.
-	assert_int(ints.size()).is_equal(89)
+	# field_stall_tiles; row 238 the three rescue ints.
+	assert_int(ints.size()).is_equal(92)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so

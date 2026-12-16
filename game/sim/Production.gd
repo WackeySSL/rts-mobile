@@ -131,7 +131,7 @@ static func apply_queue(world: World, command: Command) -> bool:
 		return false
 	var queue: int = player * World.TABS + tab
 	var count: int = world.queue_count[queue]
-	var cost: int = world.type_cost[type]
+	var cost: int = Rescue.price(world, player, type)
 	if (
 		count >= world.queue_slots
 		or world.credits[player] < cost
@@ -142,6 +142,8 @@ static func apply_queue(world: World, command: Command) -> bool:
 	):
 		return false
 	world.credits[player] -= cost
+	if cost < world.type_cost[type]:
+		Rescue.record(world, cost, 0)  # The rescue price (plan row 238); the item waits.
 	world.queue_type[queue * world.queue_slots + count] = type
 	world.queue_count[queue] = count + 1
 	return true
@@ -171,7 +173,7 @@ static func apply_cancel(world: World, command: Command) -> bool:
 	if slot < 0 or slot >= world.queue_count[queue]:
 		return false
 	var type: int = world.queue_type[queue * world.queue_slots + slot]
-	world.credits[player] += world.type_cost[type]
+	world.credits[player] += Rescue.queue_refund(world, player, tab, slot, type)
 	remove_item(world, queue, slot)
 	if slot == 0:
 		var producer: int = producer_row(world, player, tab)
@@ -216,6 +218,7 @@ static func apply_place(world: World, command: Command) -> bool:
 	if id == 0:
 		return false
 	remove_item(world, queue, 0)
+	Rescue.placed(world, player, head, id)
 	world.stat_built[player] += 1
 	ProductionSpawn.spawn_free(world, world.index_of(id))
 	return true
@@ -240,7 +243,7 @@ static func _place_site(world: World, command: Command) -> bool:
 	var producer: int = producer_row(world, player, World.Tab.STRUCTURES)
 	if producer < 0 or world.offline_until[producer] > world.tick + 1:
 		return false
-	var cost: int = world.type_cost[type]
+	var cost: int = Rescue.price(world, player, type)
 	if (
 		not _faction_allows(world, type, producer)
 		or not _owns(world, player, world.type_requires[type])
@@ -259,6 +262,8 @@ static func _place_site(world: World, command: Command) -> bool:
 	var row: int = world.unit_id.size() - 1
 	var done: int = world.type_build_ticks[type] * PROGRESS_PER_TICK
 	world.credits[player] -= cost
+	if cost < world.type_cost[type]:
+		Rescue.record(world, cost, world.unit_id[row])  # The rescue price (plan row 238).
 	world.build_left[row] = done
 	var top: int = world.type_max_hp[type]
 	world.hp[row] = _site_hp(top, world.construct_start_hp_percent, done, 0)
@@ -280,7 +285,7 @@ static func apply_cancel_build(world: World, command: Command) -> bool:
 	var player: int = command.player_id
 	if row < 0 or world.owner[row] != player or world.build_left[row] <= 0:
 		return false
-	var price: int = world.type_cost[world.type_index[row]]
+	var price: int = Rescue.row_price(world, row)  # The type's cost, or what a rescue paid.
 	world.credits[player] += refund(price, world.construct_refund_percent)
 	world.hp[row] = 0
 	world.build_left[row] = CANCELLED
@@ -300,9 +305,9 @@ static func apply_sell(world: World, command: Command) -> bool:
 	var type: int = world.type_index[row]
 	if type >= world.type_foot_w.size() or world.type_foot_w[type] <= 0:
 		return false
-	var price: int = world.type_cost[type]
-	if world.build_left[row] != 0 or world.hp[row] <= 0 or price <= 0:
+	if world.build_left[row] != 0 or world.hp[row] <= 0 or world.type_cost[type] <= 0:
 		return false
+	var price: int = Rescue.row_price(world, row)  # The type's cost, or what a rescue paid.
 	world.credits[player] += sale_refund(
 		price, world.sell_refund_percent, world.hp[row], world.type_max_hp[type]
 	)
