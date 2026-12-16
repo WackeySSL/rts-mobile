@@ -889,3 +889,10 @@ the longest frame split (`frame_max_process_ms`, `frame_max_render_ms`, `frame_m
 `frame_max_handlers_ms`, `frame_max_think_ms`), `ai_think_max_tick` and `ai_wait_max_tick`, and, in
 the perf arena only (every `ticked` handler goes through a `HandlerProbe`), `tick_handler_p95_ms`,
 the p95 of each handler over the publish frames.
+
+Row 211, third note: the publish frames of the heavy window are also split by whether a fog update
+ran in the frame (the layer counted one since the last frame, whatever the number of ticks):
+`work_tick_fog_p95_ms`, `work_tick_fog_p95_norm_ms` and `work_tick_fog_frames`, and the `nofog`
+three for the others. Report-only, one card line, no verdict. The fog patch itself now writes and
+hands on only the tiles whose alpha changed and uploads only when one did, so `FogLayer.update_count()`
+(every update, what the card's fog update reads) is no longer `upload_count()` (the uploads).
