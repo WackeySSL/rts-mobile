@@ -47,5 +47,21 @@ func test_a_handler_connected_later_is_probed_when_the_next_run_begins() -> void
 		assert_bool((connection["callable"] as Callable).get_object() is HandlerProbe).is_true()
 
 
+func test_wraps_sees_a_handler_heard_directly_or_through_its_probe_and_no_other() -> void:
+	var runner: MatchRunner = auto_free(MatchRunner.new())
+	assert_bool(HandlerProbe.wraps(runner.ticked, _late_tick)).is_false()
+	runner.ticked.connect(_late_tick)
+	assert_bool(HandlerProbe.wraps(runner.ticked, _late_tick)).is_true()  # Directly.
+	var probes: Array[HandlerProbe] = HandlerProbe.attach(runner.ticked)
+	assert_bool(runner.ticked.is_connected(_late_tick)).is_false()
+	assert_bool(HandlerProbe.wraps(runner.ticked, _late_tick)).is_true()  # Through its probe.
+	assert_bool(HandlerProbe.wraps(runner.ticked, _other_tick)).is_false()
+	assert_int(probes.size()).is_equal(1)
+
+
 func _late_tick(_tick: int) -> void:
+	pass
+
+
+func _other_tick(_tick: int) -> void:
 	pass

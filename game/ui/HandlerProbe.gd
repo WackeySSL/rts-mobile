@@ -57,6 +57,18 @@ static func attach(signal_from: Signal) -> Array[HandlerProbe]:
 	return probes
 
 
+## True when `handler` hears `signal_from`, connected directly or through a probe (a test of the
+## perf arena's wiring cannot ask `is_connected(handler)` once `attach` has run).
+static func wraps(signal_from: Signal, handler: Callable) -> bool:
+	if signal_from.is_connected(handler):
+		return true
+	for connection: Dictionary in signal_from.get_connections():
+		var probe: HandlerProbe = (connection["callable"] as Callable).get_object() as HandlerProbe
+		if probe != null and probe._target == handler:
+			return true
+	return false
+
+
 ## How many handlers of `signal_from` run without a probe (connected after the last `attach`).
 static func unprobed(signal_from: Signal) -> int:
 	var n: int = 0
