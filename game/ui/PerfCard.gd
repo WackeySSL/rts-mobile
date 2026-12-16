@@ -114,6 +114,18 @@ const CARD_ROWS: Array = [
 		"tick_rest_p95_ms",
 	],
 	[
+		(
+			"publish frames by fog update p95 raw / normalised ms: with %.2f / %.2f (%d), "
+			+ "without %.2f / %.2f (%d)"
+		),
+		"work_tick_fog_p95_ms",
+		"work_tick_fog_p95_norm_ms",
+		"work_tick_fog_frames",
+		"work_tick_nofog_p95_ms",
+		"work_tick_nofog_p95_norm_ms",
+		"work_tick_nofog_frames",
+	],
+	[
 		"runner outside the emit p95 %.2f ms (publish frames)",
 		"tick_runner_p95_ms",
 	],

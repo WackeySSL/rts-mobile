@@ -85,6 +85,7 @@ const DEFAULT_LIFE: LifeSettings = preload("res://data/life_settings.tres")
 @export var life: LifeSettings
 
 var _entries: Dictionary[int, Entry] = {}  ## The building of each unit id.
+var _entry_list: Array[Entry] = []  ## `_entries` in order, made at each merge (P211).
 var _selected: PackedInt32Array = PackedInt32Array()  ## Ids of the selected buildings.
 var _heads: Array[Entry] = []  ## The buildings that have a head, for the frame.
 var _serial: int = -1  ## match_serial the entries were made for.
@@ -134,6 +135,9 @@ class Entry:
 	var anim_phase: int = 0  ## Ms into the loop at clock 0, by id.
 	var anim_shown: int = 0  ## The frame its region shows.
 	var owner_id: int = 0
+	var c_hp: int = -1  ## `_note_stages`'s last inputs for it (hp, build_left, shown; -1: none to
+	var c_build: int = -1  ## trust): a repeat of them needs no new answer.
+	var c_shown: bool = false
 	var body: Sprite2D = null
 	var patch: Sprite2D = null  ## The `Damage` sibling of the body; null for a sheet without one.
 	var body_base: int = -1  ## The atlas bases of the body and of the two patches, resolved once.
@@ -463,6 +467,7 @@ func _clear() -> void:
 		world_sort.remove_child(entry.node)
 		entry.node.queue_free()
 	_entries.clear()
+	_entry_list.clear()
 	_selected.clear()
 	_heads.clear()
 	_anims.clear()
@@ -497,6 +502,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	for entry: Entry in _entries.values():
 		if entry.stamp != _redraws:
 			_drop(entry, snap)
+	_entry_list.assign(_entries.values())
 	_refresh_shown(snap)
 	_note_stages(snap, false)
 
@@ -695,9 +701,11 @@ func _refresh_shown(snap: MatchSnapshot) -> void:
 	var base: int = (player - 1) * fog.cells
 	var cols: int = fog.cols
 	var all: bool = reveal_enemies or not FogLayer.covers(fog, player)
-	for entry: Entry in _entries.values():
+	for entry: Entry in _entry_list:
 		var row: int = entry.row
 		var shown: bool = all or owners[row] == player
+		if shown and entry.shown and entry.cleared:
+			continue  # Nothing it does would change (P211).
 		if not shown:
 			var type: int = types[row]
 			shown = any_cell_seen(
@@ -899,6 +907,8 @@ func _follow_player() -> void:
 	if player != _player:
 		_player = player
 		_last_seen.clear()
+		for entry: Entry in _entry_list:
+			entry.c_hp = -1  # The ghosts are noted again.
 
 
 ## Once per tick: every entry's stage of this tick is queued if it moved (a shown one only), and
@@ -912,12 +922,21 @@ func _note_stages(snap: MatchSnapshot, note: bool = true) -> void:
 	var max_hps: PackedInt32Array = snap.type_max_hp
 	var owners: PackedInt32Array = snap.owner
 	var lines: PackedInt32Array = life.building_stage_percent
-	for id: int in _entries:
-		var entry: Entry = _entries[id]
+	for entry: Entry in _entry_list:
 		var row: int = entry.row
+		if (
+			note
+			and entry.c_hp == hps[row]
+			and entry.c_build == builds[row]
+			and entry.c_shown == entry.shown
+		):
+			continue  # The same inputs: the same stage, queued and noted (P211).
 		var raw: int = _stage_at(entry, builds[row], hps[row], max_hps[types[row]], lines)
+		entry.c_hp = hps[row] if note else -1
+		entry.c_build = builds[row]
+		entry.c_shown = entry.shown
 		if note and entry.shown and owners[row] != _player:
-			_last_seen[id] = raw
+			_last_seen[entry.id] = raw
 
 
 ## `_stage_at` for one entry, reading the snapshot itself.

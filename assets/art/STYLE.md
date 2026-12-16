@@ -678,10 +678,10 @@ trike per soldier (Kite Crew). Type ids, names, `fly_px`, `low_fly_px`, directio
 | `fossil_drone` | Three stocky soldiers in steel-grey kit under team-colour hard hats with a warm lamp, each sitting in an open single-seat autogyro: a team-colour tub and nose fairing, a thick mast under a two-blade rotor with a team-colour hub, a small engine with a pusher propeller, a team-colour tail fin and three small wheels, the three in an open arrowhead. |
 | `renew_drone` | Three lean soldiers in white and graphite suits under team-colour hexagonal helmets with a mint visor, each seated on a small three-wheel powered trike with a pusher propeller, hung under a team-colour fabric delta wing with white edge battens and a mint nose light, the three in an open arrowhead. |
 
-- **Rotors are drawn still.** The generator has no animation for a flyer and no translucent shape, so a rotor or a
-  propeller is a few opaque thin strokes (`rod`, at least 2 art px wide) from its hub: five (Skyhauler), four (Ferrywing)
-  or two (a gyro's rotor, a propeller) blades, a plus for the Skyhauler's tail rotor. An opaque disc would hide the roof. A
-  spinning rotor (a blur or a turning frame) is a separate later task. The Kite Crew's fabric wing is six stepped thin slabs
+- **Rotors.** The main rotors turn in the view (row 209, "Spinning rotors" below). Their blades are the `rotor` part,
+  not the hull; the hull keeps the mast. The small vertical props (the Skyhauler's tail rotor, the Ferrywing's shrouded
+  fan, both crews' pusher propellers) are only 2 to 6 px at phone zoom, so each is a small static translucent blur disc
+  (a flat `disc`) in the hull frame, never blades and a disc together. The Kite Crew's fabric wing is six stepped thin slabs
   with rod battens (a primitive is axis-aligned), and the Skyhauler's ramp is stepped slabs (a wedge slopes only towards
   +x); the steps are the style.
 - **Grounded, and not another game's look.** One main rotor and a tail rotor or a shrouded fan on each helicopter, no
@@ -711,6 +711,55 @@ trike per soldier (Kite Crew). Type ids, names, `fly_px`, `low_fly_px`, directio
 - **Emitters.** A transport has an `exhaust` and a `damage` point and no scar; a squad none.
 - **Gallery.** The Iso page lists the four by themselves (hull over shadow, `fly_px` or `low_fly_px` above it) and the
   Icons page shows the cards.
+
+#### Spinning rotors (row 209, `docs/plans/2026-12-15-spinning-rotors.md`, Michael, 2026-12-16)
+
+The Skyhauler's and the Ferrywing's main rotor and the Hoist Crew's three gyro rotors turn in flight. The sim does not
+know about them: the view turns one frame drawn from straight above (`AirLayer`, `RotorSpin`, `tools/artgen/ArtRotor.gd`).
+
+- **The `rotor` element and the `plan` projection.** A model's main-rotor blades are rods of the `rotor` part. Each hub
+  is a `disc` of that part with axis z: its centre is the hub and its diameter the blade circle. The part is drawn once,
+  in the `plan` projection: the ground plane from straight above, at `TILE_PX` a tile, model x to the right and y down,
+  about the first hub. It is never drawn per direction. The view turns that frame by the blade angle plus 45 degrees
+  under a node scaled (1, 0.5), which is exactly the dimetric 2:1 projection of a horizontal disc, so one frame serves all
+  16 (or 8) hull directions with no stepping. The sheet carries one `rotor` emitter per hub, projected for every
+  direction, and the view puts a frame at each. Every rotor of a model is the same, and `ArtRotor.problems` holds it:
+  the blades sit at their hub's height, and hubs 2 and up have the first hub's blades.
+- **Two frames, no team colour.** f0 is the blades, f1 the blur disc. The rotor frames carry no team colour, so the atlas
+  keeps one slot per faction for them, on page 2 with the hulls, in the hulls' draw call.
+- **Blades.** The material's top tone, a lighter root (to 30 % of the radius) and a darker tip band (the right-face tone,
+  from 82 %), with no gradient, so no highlight turns with them. Each blade is at least 8 px wide at 2x in the plan frame
+  (`ArtRotor.MIN_BLADE_PX`): the (1, 0.5) squash halves a blade that lies along screen x, and 8 keeps it 2 px at zoom 1 at
+  every angle (`test_air_rotors.gd`). A hub cap is a `prism` of the `rotor` part at the hub, drawn over the blade roots in
+  the same frame: the Ferrywing's mint cap lives there, not in the hull, so it turns with the blades and casts no hull
+  shadow.
+- **The blur disc at speed.** f1 is one flat fill at 15 % of the rotor's tint (`ArtRotor.BLUR_OPACITY`), no gradient and
+  no filter, under the blades. Its opacity follows the speed with one `modulate.a` write a frame: speed / full, so 0
+  when the rotor is still and whole at full speed.
+- **Shadow.** One soft static disc per hub in the hull's cast shadow, 0.85 of the blade circle
+  (`ArtRotor.SHADOW_SCALE`) at 0.5 inside the shadow group. No shadow turns.
+- **Speed, all from `data/life_settings.tres`** (rule 5, `LifeSettings.rotor_*`): `rotor_full_rev_s` 2.0 in the air,
+  `rotor_spinup_ms` 1200 and `rotor_spindown_ms` 1400 for the eased change, `rotor_takeoff_ms` 400 from the pad. A
+  rotor never stops while it flies; it stops only once its craft is down on the pad (below). A fall spins it down
+  towards 0. A new rig starts at its target speed (it may come out of the fog already flying, or already down). The
+  angle runs on match time, so a paused match stops it, and `life.reduced` still spins it (a still rotor reads as
+  broken). The strobe limit is half the blade spacing a frame. 2.0 rev/s is 28.8 degrees a frame at 25 fps, under the
+  Skyhauler's 36, and the test pins it at 25 fps.
+- **Landing on the pad** (row 215, `docs/plans/2026-12-16-landing-on-the-pad.md`). A Skyhauler or Ferrywing that is
+  parked sets down on its pad: a high-air craft that did not move this tick, over its own home airfield's footprint
+  once that field is built. Its lift eases (smoothstep) from `fly_px` to its type's `air_land_px` over `air_land_ms`
+  (900), the bob fades with it, and only once it is down does the rotor spin down to 0. `air_land_px` puts the wheels
+  or skids on the pad top: (pad top z - lowest hull z) x 39.19 px a tile, Skyhauler -6 (wheels 0.25, Flight Yard pad
+  0.10) and Ferrywing -4 (skids 0.277, Glide Deck disc 0.17), held to the models by `test_air_landing.gd`. Taking off,
+  the hull climbs from the tick the sim moves it, on an ease-in curve (power `air_takeoff_curve` 1.4) over
+  `air_takeoff_ms` (400), while the rotor spins up beside it over `rotor_takeoff_ms` (400): it never slides on the
+  deck. A type not in `air_land_px` (the jets, the low-air squads) never lands. The tap point, the pick lift and the
+  health bar follow the drawn lift.
+- **A phase per hub.** Each rig starts from an angle of its own (`LifeClock.pick` on its id), and every hub after the
+  first adds its own offset (`LifeClock.pick(id, SALT_ROTOR + k, 360)`), so rotors, the Hoist Crew's three included,
+  never turn in step. The angle is the same for a given unit id and match time on every run.
+- **Gallery.** The Iso page shows each rotor craft in both team colours on grass and sand with its rotors turning at full
+  speed, and the hull alone at 32 px in grey for the silhouette check.
 
 ### The ground carriers (P291)
 

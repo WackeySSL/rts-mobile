@@ -70,6 +70,8 @@ var _all_cells: PackedInt32Array = PackedInt32Array()  ## 0 .. cells - 1, for a 
 var _image: Image = Image.new()
 var _texture: ImageTexture = null
 var _uploads: int = 0
+var _updates: int = 0  ## Updates of the image so far: an upload, or a patch that changed nothing.
+var _changed: PackedInt32Array = PackedInt32Array()  ## The cells a patch changed, made once.
 var _rebuilds: int = 0
 var _update_usec: int = 0
 var _on: bool = false  ## The local player's sweep was ON at the last look.
@@ -125,7 +127,13 @@ static func is_seen(snap: MatchSnapshot, player: int, x: int, y: int) -> bool:
 	return fog.visible[(player - 1) * fog.cells + snap.cell_of(x, y)] > 0
 
 
-## Uploads of the image so far: the first one, every patch and every rebuild.
+## Updates so far: every upload, and every patch that changed no tile (the perf card's fog update
+## is counted by it, a frame with none reads no time).
+func update_count() -> int:
+	return _updates
+
+
+## Uploads of the image so far: the first one, every patch that changed a tile and every rebuild.
 func upload_count() -> int:
 	return _uploads
 
@@ -188,6 +196,7 @@ func _sync() -> void:
 	elif other or snap.tick != previous_tick + 1:
 		_fading = false
 	var began: int = int(usec_clock.call())
+	var changed: int = 1  # A rebuild always uploads.
 	if other or fog.dirty_overflowed(player) or snap.tick != previous_tick + 1:
 		_rebuild(fog, player, shade)
 		_serial = snap.match_serial
@@ -195,12 +204,14 @@ func _sync() -> void:
 		_shade = shade
 		_rebuilds += 1
 	else:
-		_paint(fog, player, shade, fog.dirty_cells(player))
+		changed = _paint(fog, player, shade, fog.dirty_cells(player))
 	_version = version
 	if _fading:
 		_blend()
-	else:
+	elif changed > 0:
 		_upload()
+	else:
+		_updates += 1  # A re-stamp that left every tile as it was: nothing to upload.
 	_update_usec = int(usec_clock.call()) - began
 
 
@@ -220,6 +231,7 @@ func _rebuild(fog: FogGrid, player: int, shade: int) -> void:
 		_cols = fog.cols
 		_rows = fog.rows
 		_all_cells = PackedInt32Array(range(fog.cells))
+		_changed.resize(fog.cells)
 		_bytes.resize(fog.cells * BYTES_PER_TEXEL)  # New bytes are 0; the colour is set below.
 	var red: int = fog_rgb.r8
 	var green: int = fog_rgb.g8
@@ -228,23 +240,37 @@ func _rebuild(fog: FogGrid, player: int, shade: int) -> void:
 		_bytes[at] = red
 		_bytes[at + 1] = green
 		_bytes[at + 2] = blue
-	_paint(fog, player, shade, _all_cells)
+	_paint(fog, player, shade, _all_cells, true)
 
 
 ## Writes the alpha of each cell of `cells` from the player's visible counts and explored bytes.
-func _paint(fog: FogGrid, player: int, shade: int, cells: PackedInt32Array) -> void:
+## A patch (not `all`, a rebuild) writes and hands on only the tiles whose alpha is not the one
+## they have, since the dirty list also holds tiles that flipped and flipped back in the update
+## (a re-stamp's overlap); returns how many it changed (a rebuild: all).
+func _paint(
+	fog: FogGrid, player: int, shade: int, cells: PackedInt32Array, all: bool = false
+) -> int:
 	var base: int = (player - 1) * fog.cells
 	var counts: PackedInt32Array = fog.visible
 	var seen: PackedByteArray = fog.explored
 	var bytes: PackedByteArray = _goal if _fading else _bytes
+	var changed: int = 0
 	for cell: int in cells:
 		var alpha: int = UNEXPLORED_ALPHA
 		if seen[base + cell] != 0:
 			alpha = shade
 		if counts[base + cell] > 0:
 			alpha = VISIBLE_ALPHA
-		bytes[cell * BYTES_PER_TEXEL + ALPHA_BYTE] = alpha
-	painted.emit(cells)
+		var at: int = cell * BYTES_PER_TEXEL + ALPHA_BYTE
+		if all or bytes[at] != alpha:
+			bytes[at] = alpha
+			_changed[changed] = cell
+			changed += 1
+	if all:
+		painted.emit(cells)
+	elif changed > 0:
+		painted.emit(_changed.slice(0, changed))
+	return changed
 
 
 ## Starts a fade from what the image shows now; the goal begins equal and the paints move it.
@@ -296,3 +322,4 @@ func _upload() -> void:
 		_texture = ImageTexture.create_from_image(_image)
 		texture = _texture
 	_uploads += 1
+	_updates += 1

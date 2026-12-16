@@ -26,6 +26,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -263,6 +264,12 @@ GATE: PASS
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
@@ -303,6 +310,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.44 p50 10.00 p95 10.00 p99 30.00 max 30.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -543,6 +551,12 @@ GATE: FAIL
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
@@ -582,6 +596,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -820,6 +835,12 @@ GATE: FAIL
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
@@ -859,6 +880,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -1099,6 +1121,12 @@ GATE: PASS
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
@@ -1138,6 +1166,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -1375,6 +1404,12 @@ GATE: FAIL
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
@@ -1414,6 +1449,7 @@ ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 006
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
 end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
+publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
 job ms mean 10.00 p50 10.00 p95 10.00 p99 10.00 max 10.00 | latency max 0 us
 Sim.step ms p50 8.00 p95 8.00 max 8.00 | flow slice p95 0.00 ms | render CPU p95 1.00 ms
@@ -1652,6 +1688,12 @@ GATE: PASS
   "work_p95_ms": 4.0,
   "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
+  "work_tick_fog_frames": 84,
+  "work_tick_fog_p95_ms": 4.0,
+  "work_tick_fog_p95_norm_ms": 4.0,
+  "work_tick_nofog_frames": 166,
+  "work_tick_nofog_p95_ms": 4.0,
+  "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
   "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
