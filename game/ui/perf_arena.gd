@@ -420,14 +420,14 @@ func drawn_rigs() -> int:
 	return unit_layer.count_in(view) + air_layer.count_in(view)
 
 
-## The fog layer's update time in us when it uploaded since the last call, else -1
+## The fog layer's update time in us when it updated since the last call, else -1
 ## (`PerfHud.fog_source`): the layer keeps its last value between updates, so a frame without an
-## upload must not count it again.
+## update must not count it again.
 func fog_update_usec() -> int:
-	var uploads: int = fog_layer.upload_count()
-	if uploads == _fog_uploads:
+	var updates: int = fog_layer.update_count()
+	if updates == _fog_uploads:
 		return -1
-	_fog_uploads = uploads
+	_fog_uploads = updates
 	return fog_layer.last_update_usec()
 
 
