@@ -1,9 +1,10 @@
 extends GdUnitTestSuite
-## A unit on a ramp draws over the ramp (row 246): a ramp cell's piece hangs from a ground node
-## `WallLayer.GROUND_SINK_PX` before its diagonal, as an interior high cell's ground does, so every
-## point of the cell sorts after it. Before, the piece kept its row's key (the cell's centre), and a
-## unit in the back half of a ramp cell sorted behind the piece of the cell it stood on: the ramp
-## drew over it, and it blinked out once per cell as it walked. The map is
+## A unit on a ramp draws over the ramp (row 246): a ramp cell's piece hangs from a slope node 1 px
+## before the lowest key a unit on the cell can have (its back corner, padded by the lift there),
+## so every point of the cell sorts after it, and a raised span still covers a low unit beside it.
+## Before, the piece kept its row's key (the cell's centre), and a unit in the back half of a ramp
+## cell sorted behind the piece of the cell it stood on: the ramp drew over it, and it blinked out
+## once per cell as it walked. The map is
 ## `data/maps/walls_sandbox.tres` with the standard kit (ramps climbing N, E, S and W, and corners).
 
 const SANDBOX: String = "res://data/maps/walls_sandbox.tres"
@@ -15,6 +16,7 @@ const GRID: int = 50  ## Milli-tiles between the sampled points of a ramp cell.
 ## The lanes across a ramp's width a walk takes, milli-tiles into each column: by both edges and
 ## the middle.
 const LANES: Array[int] = [50, 500, 950]
+const JUT_CELL: int = 6 * COLS + 24  ## North of ramp 0's back low cell (24, 7): a cliff, made low.
 
 var _runner: MatchRunner
 var _sort: WorldSort
@@ -65,10 +67,49 @@ func test_every_point_of_every_ramp_cell_sorts_after_the_cells_piece() -> void:
 		cells += 1
 		var x0: int = cell % COLS * MILLI
 		var y0: int = cell / COLS * MILLI
+		var lowest: float = INF
 		for dy: int in range(0, MILLI, GRID):
 			for dx: int in range(0, MILLI, GRID):
 				_check(x0 + dx, y0 + dy, "grid")
+				lowest = minf(lowest, _unit_key(x0 + dx, y0 + dy))
+		# No lower than it has to be: just before the lowest unit, so it covers all it can.
+		for sprite: Dictionary in _layer.pieces_of(cell):
+			assert_float(_key_of(sprite)).is_greater_equal(lowest - 2.0)
 	assert_int(cells).is_greater(0)
+
+
+## A ramp that juts out of the plateau (`RampKit`) has low ground beside its low span. The sandbox's
+## ramps are all recessed, so ramp 0 (climbing W, low span column 24) gets low ground north of its
+## back cell. A low unit at the centre of a low cell beside a ramp cell's back corner, where a unit
+## stands still, sorts behind the slope wherever that corner is raised. With the slope sunk as the
+## plateau's ground is, it drew over the slope.
+func test_a_ramp_still_covers_a_low_unit_beside_its_back() -> void:
+	_make(JUT_CELL)
+	var checked: int = 0
+	for cell: int in COLS * ROWS:
+		if _layer.drawn_at(cell) != WallLayer.DRAWN_RAMP:
+			continue
+		var col: int = cell % COLS
+		var row: int = cell / COLS
+		if Relief.pad_px(_sort.relief.lift_at(col * MILLI, row * MILLI)) < 2:
+			continue  # Its back corner is at the low ground's level.
+		for step: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1)]:
+			var c: int = col + step.x
+			var r: int = row + step.y
+			if c < 0 or r < 0 or not _is_low(c, r):
+				continue
+			var x: int = c * MILLI + MILLI / 2
+			var y: int = r * MILLI + MILLI / 2
+			for sprite: Dictionary in _layer.pieces_of(cell):
+				checked += 1
+				(
+					assert_float(_unit_key(x, y))
+					. override_failure_message(
+						"a low unit at (%d, %d) draws over ramp cell (%d, %d)" % [x, y, col, row]
+					)
+					. is_less(_key_of(sprite))
+				)
+	assert_int(checked).is_greater(0)
 
 
 func test_a_ramp_still_covers_the_low_ground_two_diagonals_behind_it() -> void:
@@ -158,12 +199,15 @@ func _snapshot() -> MatchSnapshot:
 	return snap
 
 
-func _make() -> void:
+## The sandbox's layers; `low` >= 0 is a cell made low ground first.
+func _make(low: int = -1) -> void:
 	_runner = auto_free(MatchRunner.new())
 	_runner.scenario = ScenarioDef.new()
 	_runner.scenario.map = (load(SANDBOX) as MapDef).duplicate()
 	_runner.scenario.map.relief = true
 	_runner.snapshot = _snapshot()
+	if low >= 0:
+		_runner.snapshot.height[low] = MapRelief.LOW
 	_sort = auto_free(WorldSort.new())
 	_sort.runner = _runner
 	add_child(_sort)

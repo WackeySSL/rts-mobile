@@ -45,8 +45,13 @@ func _process(_delta: float) -> void:
 	var runner: MatchRunner = _main.get_node("MatchRunner") as MatchRunner
 	if _frames < SETTLE_FRAMES:
 		return
-	if _walks.is_empty():
+	if _frames == SETTLE_FRAMES:
 		_plan(runner.snapshot)
+		DirAccess.make_dir_recursive_absolute(_out)
+	if _walks.is_empty():
+		print("ramp_walk: the map has no straight ramp")
+		get_tree().quit()
+		return
 	if _frames % FRAMES_PER_STEP != 0:
 		return
 	if _step >= 0:
@@ -111,4 +116,5 @@ func _save() -> void:
 	var path: String = _out.path_join(
 		"ramp%d-%s-%02d.png" % [_walks[_walk][0], DIRS[_walks[_walk][1]], _step]
 	)
-	crop.save_png(path)
+	if crop.save_png(path) != OK:
+		push_error("ramp_walk: cannot write %s" % path)
