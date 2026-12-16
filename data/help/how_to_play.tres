@@ -855,7 +855,7 @@ body = "Tap a card to queue one. You pay at once, and the picture fills while it
 script = ExtResource("3_ent")
 id = &"build-menu-first-refinery"
 title = "Build your refinery first"
-body = "Your refinery is your only income and costs most of your starting credits, so build it before anything else. Until you have one (or its building site), its card in the Structures tab carries a BUILD FIRST plate. The plate goes when you place the refinery, and comes back if you lose your last one. A card still locked behind a missing building shows no plate."
+body = "Your refinery is your only income and costs most of your starting credits, so build it before anything else. Until you have one (or its building site), its card in the Structures tab carries a BUILD FIRST plate. The plate goes when you place the refinery, and comes back if you lose your last one. While the refinery still needs another building first, the plate is on that building's card, and it moves to the refinery once that building stands."
 
 [sub_resource type="Resource" id="e104"]
 script = ExtResource("3_ent")

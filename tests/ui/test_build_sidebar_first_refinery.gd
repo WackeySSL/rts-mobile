@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The "BUILD FIRST" plate on the refinery's card (row 239): on the faction's refinery until the
-## local player owns one (a site counts), never on another card, never over a part of the card that
+## local player owns one (a site counts), on its requirement's card while that is missing, never on
+## another card, never over a part of the card that
 ## must stay readable (TUT1), in both card sizes at the six phone sizes of ADR 0015.
 
 const MenuRig: GDScript = preload("res://tests/support/menu_rig.gd")
@@ -99,6 +100,32 @@ func test_a_locked_refinery_shows_no_plate() -> void:
 	_publish(world)
 	assert_int(_tile("refinery").state).is_equal(ItemTile.State.LOCKED)
 	assert_bool(_shows("refinery")).is_false()
+
+
+## Option a (the lead, 2026-12-16): while the refinery's card is LOCKED by its requirement, the
+## plate is on that requirement's card, one hop through `type_requires` (the shipped Oil Works and
+## Salt Hall need the power plant); a placed requirement takes it off there, and once it stands the
+## plate moves to the refinery.
+func test_the_plate_follows_the_chain_to_the_refinerys_requirement() -> void:
+	await _open()
+	var world: World = _world(FOSSIL)
+	world.type_requires[Sw.type_of(world, "refinery")] = Sw.type_of(world, "power_plant")
+	Sw.own(world, ["headquarters", "barracks", "vehicle_factory"])
+	_publish(world)
+	assert_int(_tile("refinery").state).is_equal(ItemTile.State.LOCKED)
+	assert_bool(_shows("refinery")).is_false()
+	assert_bool(_shows("power_plant")).is_true()
+	for id: String in ["barracks", "vehicle_factory", "defence_turret"]:
+		assert_bool(_shows(id)).override_failure_message(id).is_false()
+	var plant: int = world.index_of(Sw.own(world, ["power_plant"], 1)[0])
+	world.build_left[plant] = 500  # Placed, still a site: the step is taken, the refinery waits.
+	_publish(world)
+	assert_bool(_shows("power_plant")).is_false()
+	assert_bool(_shows("refinery")).is_false()
+	world.build_left[plant] = 0
+	_publish(world)
+	assert_bool(_shows("power_plant")).is_false()
+	assert_bool(_shows("refinery")).is_true()
 
 
 func test_the_plate_clears_every_readable_part_of_the_card_in_every_state_and_size() -> void:
