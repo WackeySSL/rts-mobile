@@ -46,6 +46,8 @@ const KINDS: Dictionary[String, int] = {
 }
 ## The wire header (core/io/marshalls.cpp, Godot 4.7.2) of an int that needs 64 bits: the type with
 ## bit 16 set. The other kinds a replay holds are their plain type.
+## The optional key of `rescue_seat` (an int), after the KINDS keys.
+const RESCUE_KEY: String = "rescue_seat"
 const WIRE_INT_64: int = TYPE_INT | (1 << 16)
 ## What a stored spec may hold: a seed from 0 to 2^31 - 1, a size and a player count in these spans.
 const MAP_SEED_MAX: int = 0x7FFFFFFF
@@ -64,6 +66,10 @@ var income_percent: PackedInt32Array = PackedInt32Array()
 ## World.bonus_credits of the world that recorded, per player (index 0 neutral); `apply_setup`
 ## puts it back (clamped to the world's cap, so a replay above it plays as another match).
 var bonus_credits: PackedInt32Array = PackedInt32Array()
+## World.rescue_seat of the world that recorded (plan row 238; 0 = none). Optional in the bytes:
+## to_bytes writes the key RESCUE_KEY only when it is not 0, so a replay without the rescue is
+## byte for byte what it was, and an older file loads as 0; `apply_setup` sets it.
+var rescue_seat: int = 0
 ## The spec of the generated map the match was played on, null for a fixed-map scenario (stored as
 ## an empty spec), and that map's symmetry (`World.map_symmetry`, which the state hash leaves out
 ## but which steers the sim): `play` refuses a world whose symmetry is another one.
@@ -107,6 +113,7 @@ func apply_setup(world: World) -> void:
 		WorldLoad.set_income(world, player, income_percent[player])
 	for player: int in range(1, bonus_credits.size()):
 		WorldLoad.set_bonus_credits(world, player, bonus_credits[player])
+	Rescue.set_seat(world, rescue_seat)
 
 
 ## Records the generated map the match was made on: its spec and the symmetry of the world.
@@ -222,6 +229,8 @@ func to_bytes() -> PackedByteArray:
 		"final_tick": final_tick,
 		"final_hash": final_hash,
 	}
+	if rescue_seat != 0:
+		data[RESCUE_KEY] = rescue_seat
 	return var_to_bytes(data)
 
 
@@ -254,6 +263,10 @@ static func from_bytes(bytes: PackedByteArray) -> Replay:
 	replay.defs_hash = data["defs_hash"]
 	replay.income_percent = data["income_percent"]
 	replay.bonus_credits = data["bonus_credits"]
+	if data.has(RESCUE_KEY):
+		if typeof(data[RESCUE_KEY]) != TYPE_INT:
+			return null
+		replay.rescue_seat = data[RESCUE_KEY]
 	if not _read_map(replay, data):
 		return null
 	replay.commands = data["commands"]

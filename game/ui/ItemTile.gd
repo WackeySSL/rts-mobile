@@ -300,6 +300,13 @@ func setup(index: int, queue_tab: int, art: Texture2D, cost: int, label: String)
 	_caption.text = label
 
 
+## The price at the foot, when it is not the cost `setup` gave (the refinery rescue, plan row 238).
+func set_price(price: int) -> void:
+	var shown: String = str(price)
+	if _cost.text != shown:
+		_cost.text = shown
+
+
 ## The picture of the card (the Ready badge of the collapsed menu shows it too).
 func art() -> Texture2D:
 	return _icon.texture
