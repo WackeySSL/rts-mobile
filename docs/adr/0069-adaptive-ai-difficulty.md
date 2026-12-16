@@ -1,0 +1,128 @@
+# ADR 0069: Easy and Normal hold back to the player's level; Hard plays to win
+
+**In short, for Michael:** on Easy and Normal the computer keeps its army at a share of yours
+(Easy about 70 %, Normal about 105 %). It never gets stronger than it is today, so playing better
+always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
+three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
+itself back. Six questions at the end.
+
+Status: **proposed, 2026-12-16.** Written by the architect in row ADAPT0 on branch
+`claude/adaptive-difficulty-plan` (base `main` at de0eda4b1), from Michael's idea of 2026-12-16.
+Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
+
+**Amends, once accepted** (dated notes; no accepted line is rewritten):
+- **ADR 0030 §8** ("Vision: never. Every level reads only `PlayerView`"): one exception, the
+  cap-only strength read of §2 below.
+- **ADR 0020 §1** (`PlayerView`): unchanged; the read is a separate object beside it (§2).
+- **GDD "AI difficulty"** and its subsection "How difficulty is judged" (PR #1242, pending): one
+  line each for the cap and the fairness rule.
+
+## Context
+
+- Michael, 2026-12-16: whether Easy, Normal or Hard feels easy depends on the player. On Easy and
+  Normal the AI should follow the level the player is at. On Hard it should do its best to wipe the
+  opponent out.
+- Levels are data (`AiDifficultyDef`; `data/ai/difficulty/{easy,normal,hard}.tres`, ADR 0030 §6).
+  One code path reads them.
+- GDD "How difficulty is judged" (pending, PR #1242): AI-vs-AI runs measure stability, order and
+  balance, not felt difficulty. Human playtests decide (ROADMAP row AI-H1).
+- Waves are sized in `AiArmy._launch` (`_strength`, `_cap_wave`, `wave_max_value`). From
+  `all_in_tick` every unit joins and the wave cap is off. So a wave cap alone cannot cap the army.
+- `PlayerView` exposes no enemy totals, credits or queues. Easy sends no scout
+  (`scout_interval_ticks = 0`).
+- `AiArmy.gd` has 995 lines and `PlayerView.gd` 1000 (gdlint cap 1000).
+- Missions `c1m6` and `c2m6` load `easy.tres`.
+
+## Decision (proposed)
+
+### 1. In-match cap, never a boost
+- New `AiDifficultyDef` fields, all 0 = off (plan §4): `adapt_army_percent`,
+  `adapt_defence_percent`, `adapt_floor`, `adapt_window_ticks`, `adapt_wave_percent`. Starting
+  values: Easy 70/50/2000/900/80, Normal 105/50/3000/900/80, Hard all 0.
+- Cap = `max(adapt_floor, (player army peak + player defence peak x adapt_defence_percent / 100) x
+  adapt_army_percent / 100)`, peaks over `adapt_window_ticks`. Integers only.
+- **`AiProduction` holds the army:** no QUEUE of a combat type while own army value + queued value
+  + its cost would pass the cap. This also bounds the all-in.
+- **`AiArmy` keeps attacking:** the launch value becomes `min(_strength(n), max(adapt_floor, cap x
+  adapt_wave_percent / 100))`. Never before `wave_first_tick`.
+- The cap only removes actions. The AI never plays above its level as it is today.
+- Hard: no cap. Today's behaviour, no cheats.
+- The frozen copies under `data/dev/arena/` name no new field, so `perf_ai` and the perf goldens
+  hold.
+
+### 2. Fairness: read only to hold back
+- **Rule:** the AI may read the player's strength only to hold itself back, never to gain an
+  advantage. It stands next to the GDD's "No extra vision".
+- **What is read:** `army_value` (combat units, cost scaled by hp), `defence_value` (complete armed
+  buildings, same formula), `harvesters` (for the optional economy pace). Totals only: no row, no
+  cell, no type.
+- **How (variant A, recommended):** a new pure `game/sim/SideStrength.gd`, filled by
+  `game/core/AiDriver` from the World at the same tick as the seat's view, into holders on the
+  controller. `PlayerView` stays "what the player knows".
+- **Guards:** only `OpponentAi` and `AiAdapt` name `SideStrength` in `game/ai` (a project scan
+  test pins it). `AiAdapt` writes only the cap and the launch value into `AiMemory`. A new reader
+  needs a new ADR.
+- **Why fair:** the read can only lower the AI's output. It never targets, scouts or counters. A
+  hidden army raises the cap, but never above what today's AI builds anyway.
+
+### 3. Who is adapted to
+- `MatchRunner` gives each `OpponentAi` an `adapt_target`: the human seat in a Skirmish, 0
+  elsewhere (missions, tutorial lessons, AI-vs-AI smoke and balance runs).
+- It comes from the recorded setup, so no new replay field. Balance runs and row AI1 are
+  unaffected.
+
+### 4. Determinism and cost
+- Read at the view's tick: no clock, no RNG, no float, no Node, no World write. No hash,
+  `STATE_FORMAT` or golden changes.
+- Peak ring and cap: ints in `AiMemory`, sized at create. No new RNG draw.
+- Cost: one pass over the rows per think of an adapting seat (every 5 ticks). Nothing runs when the
+  level or the target is 0.
+
+### 5. Order of work
+- `AiArmy` is split first, with no behaviour change (row ADAPT1, s7's area). Candidate: wave sizing
+  into `game/ai/AiWaveSize.gd`.
+- Economy pace (`adapt_harvester_percent`), UI copy and the between-match notch (phase 2) are
+  separate rows, each after its question is answered.
+
+## Consequences
+
+- Easy and Normal follow a weak player down. A strong player meets today's level.
+- Hard keeps today's code. Its strength stays a tuning question for AI-H1 (and ADR 0030 answer
+  1 C).
+- ADR 0030 §8's vision rule gets one narrow, guarded exception.
+- AI-vs-AI runs do not exercise the cap. Only the scripted-player suites do. Felt difficulty is
+  judged in AI-H1.
+- Risks (plan §7): visible sandbagging, a too-passive Easy, turtling players stalling matches
+  (floor and armed buildings counted), and creep of the fog-free read (scan test).
+
+## Alternatives considered
+
+- **Follow both ways (rubber band):** the AI also rises above its level against a strong player.
+  Rejected: it punishes good play and makes a win feel taken away.
+- **Cap the waves only:** the home army still grows and the all-in sends it all. Rejected as the
+  main lever; kept as the launch value.
+- **Fog-bound read only (variant B):** keeps the vision rule fully. But Easy sends no scout, so it
+  would read almost nothing, and a hidden army would not count. Kept as Question 6's other option.
+- **Strength as a field of `PlayerView`:** blurs "what the player knows", and the file is at the
+  line cap. Rejected.
+- **Between matches only:** simpler in-match code, but cannot react to a player who changes pace
+  within a match. Kept as phase 2.
+- **Income bonus or penalty:** changes the rules, not the play. Rejected; ADR 0030 §8 stays.
+
+## Questions for Michael
+
+1. **Cap only, or follow both ways?** Recommended: **cap only.** The level as it is today is the
+   ceiling, so better play always pays. A strong player picks the next level.
+2. **The shares.** Recommended: **Easy 70 %, Normal 105 %** of your strength, with a floor so the
+   computer still attacks. These are starting values; your AI-H1 games tune them.
+3. **In-match only, or also between matches?** Recommended: **in-match first.** The between-match
+   notch (and "Try Normal") only if AI-H1 on the adaptive build shows the need. It needs save data
+   and a rule for "an easy win".
+4. **Tell the player?** Recommended: **yes.** For example Easy "Holds back to your level.", Normal
+   "Matches your level." A hidden adjustment that a player finds feels like cheating.
+   `docs/HOW_TO_PLAY.md` changes in the same PR.
+5. **Does Hard stay exactly as today?** Recommended: **yes.** No cap and no cheats. Making Hard
+   stronger is data tuning from AI-H1, and ADR 0030's income trigger stays as answered (1 C).
+6. **May the computer read your strength through fog, only to hold back?** Recommended: **A,
+   yes,** with the guards in §2. B (fog-bound only) keeps the vision rule fully, but Easy would be
+   blind (no scout) and a hidden army would not count, so the cap would often be wrong.
