@@ -68,6 +68,15 @@ func test_a_wave_needs_the_lower_of_its_strength_and_the_caps_share() -> void:
 	size.adapt_value = 9000
 	assert_int(size.launch_value(view, ids, 3500, 0, false)).is_equal(-1)
 	assert_int(size.launch_value(view, ids, 100, 0, true)).is_equal(100)
+	# Lens 1 of ADAPT3: units the wave does not take (aircraft, the scout, guards) count in the cap,
+	# so a full capped army launches what is home, though the home squad is under the need.
+	size.adapt_value = 2400
+	size.adapt_total = 2000
+	assert_int(size.launch_value(view, ids, 1500, 0, false)).is_equal(-1)
+	size.adapt_total = 2400
+	assert_int(size.launch_value(view, ids, 1500, 0, false)).is_equal(1500)
+	size.adapt_value = -1  # No cap: the total is not read.
+	assert_int(size.launch_value(view, ids, 1500, 0, false)).is_equal(-1)
 
 
 ## Production queues no army unit past the cap: at a cap of the army it owns, none; with room for
@@ -79,9 +88,11 @@ func test_production_queues_no_army_past_the_cap() -> void:
 	var free: AiProduction = _production("fossil", "normal")
 	var free_sent: Array[Command] = _run(free, _memory("fossil"), world)
 	assert_int(_army_cost(world, free_sent)).is_greater(rifle)
+	assert_int(free.army_built).is_equal(0)  # No cap: not counted.
 	var held: AiProduction = _production("fossil", "normal")
 	held.adapt_cap = army
 	assert_int(_army_cost(world, _run(held, _memory("fossil"), world))).is_equal(0)
+	assert_int(held.army_built).is_equal(army)  # The built army, for the wave's full rule.
 	var room: AiProduction = _production("fossil", "normal")
 	room.adapt_cap = army + rifle
 	var sent: Array[Command] = _run(room, _memory("fossil"), world)
@@ -95,6 +106,19 @@ func test_no_aircraft_past_the_adaptive_cap() -> void:
 	production.adapt_cap = SideStrength.of(world, 1).army_value
 	assert_array(_in_flight(_run(production, _memory("fossil"), world), world)).is_empty()
 	assert_int(production.air_queued).is_equal(0)
+
+
+## The controller hands production's built army to the wave each think, with the cap's values.
+func test_the_controller_hands_the_built_army_to_the_wave() -> void:
+	var world: World = _world(RICH, false)
+	var ai: OpponentAi = Rig.opponent("fossil", "normal", 1)
+	for _think: int in 2:
+		ai.strength = _strength(1000, 0, world.tick)
+		ai.think(PlayerView.of(world, 1), [] as Array[Command])
+	assert_int(ai.production.army_built).is_greater(0)
+	assert_int(ai.army.wave_size.adapt_total).is_equal(ai.production.army_built)
+	assert_int(ai.army.wave_size.adapt_value).is_equal(ai.adapt.wave_value)
+	assert_int(ai.production.adapt_cap).is_equal(3000)
 
 
 func _strength(army: int, defence: int, tick: int) -> SideStrength:

@@ -63,6 +63,9 @@ var role_queued: PackedInt32Array = PackedInt32Array()
 ## unit (a drawn role or an aircraft; `DummyDefence.is_combat`) is queued while the own army value,
 ## what is queued and its cost would pass it. Scouts, medics, mine layers and drones are not held.
 var adapt_cap: int = -1
+## The own built combat units' value at the start of the last run (no queue), for the wave
+## (`AiWaveSize.adapt_total`); 0 with no cap.
+var army_built: int = 0
 
 var _player: int = 0
 var _role_ids: Array[StringName] = []
@@ -167,6 +170,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 	passes = 0
 	spent_credits = 0
 	_resolve(view)
+	army_built = _built_army(view) if adapt_cap >= 0 else 0
 	if view.queue_count.size() < PlayerView.TABS:
 		return
 	_room = mini(_queue_target, view.queue_slots)
@@ -579,6 +583,19 @@ func _under_cap(view: PlayerView, type: int) -> bool:
 	if adapt_cap < 0 or not DummyDefence.is_combat(view, type):
 		return true
 	return _army_value + view.type_cost[type] <= adapt_cap
+
+
+## The value of the own built combat units (cost scaled by hp), every one the cap counts.
+func _built_army(view: PlayerView) -> int:
+	var columns: Array[PackedInt32Array] = view.columns()
+	var types: PackedInt32Array = columns[PlayerView.Column.TYPE]
+	var hps: PackedInt32Array = columns[PlayerView.Column.HP]
+	var value: int = 0
+	for row: int in view.own_rows:
+		var type: int = types[row]
+		if view.type_foot_w[type] <= 0 and DummyDefence.is_combat(view, type):
+			value += AiIntel.value_at(view, type, hps[row])
+	return value
 
 
 ## The cost of the combat units waiting in the unit queues (the head counts whole).

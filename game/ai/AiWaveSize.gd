@@ -15,6 +15,11 @@ var capped: bool = false
 ## The most a wave needs while the adaptive cap holds the army back (ADR 0069, `AiAdapt.wave_value`;
 ## -1: none): a wave launches at the lower of it and `strength`, so a capped army still attacks.
 var adapt_value: int = -1
+## The whole built army as production counts it for the cap (aircraft, the scout and units on guard
+## or repair included; `AiProduction.army_built`). While the cap holds, a wave may also launch once
+## it reaches `adapt_value`, so units the wave does not take cannot keep the home squad under the
+## need for ever (lens 1 of ADAPT3).
+var adapt_total: int = 0
 
 
 static func create(level: AiDifficultyDef) -> AiWaveSize:
@@ -27,8 +32,8 @@ static func create(level: AiDifficultyDef) -> AiWaveSize:
 
 ## The value of the wave about to launch from `ids` (the units that march, worth `value`), or -1
 ## when it may not launch: no unit, or, but in the all-in, `value` under the strength after
-## `launched` waves (or `adapt_value`, when lower). Over the cap (not in the all-in) it trims `ids`
-## in place (`cap`) and sets `capped`.
+## `launched` waves (or `adapt_value`, when lower), unless the capped army is full (`adapt_total`).
+## Over the cap (not in the all-in) it trims `ids` in place (`cap`) and sets `capped`.
 func launch_value(
 	view: PlayerView, ids: PackedInt32Array, value: int, launched: int, all_in: bool
 ) -> int:
@@ -36,7 +41,8 @@ func launch_value(
 	var need: int = strength(launched)
 	if adapt_value >= 0:
 		need = mini(need, adapt_value)
-	if ids.is_empty() or (not all_in and value < need):
+	var full: bool = adapt_value >= 0 and adapt_total >= adapt_value
+	if ids.is_empty() or (not all_in and value < need and not full):
 		return -1
 	if not all_in and max_value > 0 and value > max_value:
 		capped = true

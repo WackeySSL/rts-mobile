@@ -113,6 +113,7 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 			production.adapt_cap = adapt.cap
 		if army != null:
 			army.wave_size.adapt_value = adapt.wave_value
+			army.wave_size.adapt_total = production.army_built if production != null else 0
 	_take_relief(view)
 	# The first think's slot from its view's tick, each later think the next of the three (ADR 0065,
 	# accepted): a seat may think on a view built a tick before its think. The driver runs a
