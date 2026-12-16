@@ -130,3 +130,39 @@ func test_the_discard_free_is_a_report_only_column_of_the_ticks_that_freed_one()
 	assert_float(s["job_discard_max_ms"]).is_equal(10.0)
 	assert_float(s["job_discard_p95_ms"]).is_greater(9.0)
 	assert_float(s["job_p95_ms"]).is_equal(10.0)  # The job's own columns do not include it.
+
+
+func test_a_catch_up_frame_stops_at_the_last_tick_before_any_post_draw() -> void:
+	var runner: MatchRunner = _runner()
+	var hud: PerfHud = _hud(runner)
+	hud.run_ticks = 3
+	hud._process(0.0)
+	runner._process(5.0 * MatchRunner.TICK_USEC / 1_000_000.0)  # A frame that owes five ticks.
+	assert_int(runner.snapshot.tick).is_equal(3)  # The HUD paused the runner on the last one.
+	assert_bool(runner.paused).is_true()
+	assert_bool(hud.visible).is_false()  # The card waits for the record.
+
+
+func test_ticks_of_a_frame_that_never_drew_are_recorded_by_the_next_process() -> void:
+	var runner: MatchRunner = _runner()
+	var hud: PerfHud = _hud(runner)
+	hud._process(0.0)
+	runner.run_ticks(4)  # No post-draw follows.
+	assert_int(hud._pending.size()).is_equal(4)
+	hud._process(0.0)
+	assert_bool(hud._pending.is_empty()).is_true()
+	assert_int(hud.summary()["job_ticks"]).is_equal(4)
+	hud._on_post_draw()  # No second record of the same ticks.
+	assert_int(hud.summary()["job_ticks"]).is_equal(4)
+
+
+func test_a_run_with_no_draw_at_all_still_finishes() -> void:
+	var runner: MatchRunner = _runner()
+	var hud: PerfHud = _hud(runner)
+	hud.run_ticks = 3
+	hud._process(0.0)
+	runner.run_ticks(3)
+	hud._process(0.0)
+	assert_bool(hud.visible).is_true()
+	assert_int(hud.summary()["job_ticks"]).is_equal(3)
+	assert_bool(hud.summary()["finished"]).is_true()

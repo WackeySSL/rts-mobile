@@ -275,6 +275,7 @@ func _notification(what: int) -> void:
 ## sample: a discarded warm-up run, then the sample (ADR 0014 section 3). Both lie before
 ## `_work_start_usec`, so they are not frame work.
 func _process(_delta: float) -> void:
+	_record_pending()  # Ticks of a frame that drew nothing (no post-draw): not kept, not lost.
 	if not _active or _finished:
 		return
 	var now: int = int(clock.call())
@@ -737,6 +738,8 @@ func _on_ticked(_tick_number: int) -> void:
 	worker_mode = runner.worker_active()
 	_pending.append(runner.snapshot)  # Recorded after the draw (see _on_post_draw).
 	_ending = runner.snapshot.tick >= run_ticks  # The run's last tick: nothing after it counts.
+	if _ending:
+		runner.paused = true  # The old stop point: a catch-up frame publishes no tick past it.
 
 
 ## The snapshots published this frame are recorded now, after the draw and outside the work
