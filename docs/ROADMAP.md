@@ -102,14 +102,15 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   in lockstep)
 - [ ] The AI uses every new unit and building through Commands only, with no target it has not seen,
   on Normal and Hard (satellite included); the fairness suite proves it headless
-- [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: 26 unit
-  types, each built in at least 50 of 100 matches; no Normal-Normal match lasts over 15 minutes
-  (moved from Phase 4's gate, Michael, 2026-11-10); Hard beats Normal and Normal beats Easy
+- [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: 28 unit
+  types (26 until P266 added the transports and drone squads), each built in at least 50 of 100
+  matches; no Normal-Normal match lasts over 15 minutes (moved from Phase 4's gate, Michael,
+  2026-11-10); Hard beats Normal and Normal beats Easy
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
-- [ ] Gate: the ADR 0031 gate run on held-out seeds passes with all 26 unit types, and on Michael's
-  phone, upright and sideways, he flies a raid, drops squads over a cliff, repairs, sells, lays and
-  finds mines and holds position
+- [ ] Gate: the ADR 0031 gate run on held-out seeds passes with all 28 unit types (P266), and on
+  Michael's phone, upright and sideways, he flies a raid, drops squads over a cliff, repairs, sells,
+  lays and finds mines and holds position
 
 ## Phase 5: Polish and meta
 - [x] Main menu, map select, settings (sound, haptics, reduced effects (ADR 0027), privacy options placeholder)
