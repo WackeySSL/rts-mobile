@@ -54,6 +54,10 @@ var team_triads: PackedInt32Array = PackedInt32Array()
 var terrain_colours: Dictionary[StringName, Color] = {}
 ## The alpha of the black over a tile seen before and not now: keep it equal to the fog's.
 var explored_alpha: int = 140
+## The tone of a HIGH and a CLIFF cell the player never saw (`ReliefLook`, row 241b): set by
+## `Minimap`; `UNEXPLORED` until then, so a picture without a look is as before.
+var unexplored_high: Color = UNEXPLORED
+var unexplored_cliff: Color = UNEXPLORED
 ## Ticks between two paints when the fog did not move: `Minimap` sets the rules' `fog_period_ticks`.
 ## Below 1 it is 1, so a picture is never painted twice for a tick.
 var period_ticks: int = 3
@@ -72,6 +76,7 @@ var _dim: PackedByteArray = PackedByteArray()  ## The same, under the explored s
 var _team: PackedByteArray = PackedByteArray()  ## RGB per owner slot and tone.
 var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain index per cell.
 var _tone: PackedByteArray = PackedByteArray()  ## Per cell: 0 plain, 1 high, 2 cliff (relief).
+var _hidden: PackedByteArray = PackedByteArray()  ## RGB of an unexplored cell by its tone (0..2).
 var _kinds: int = 0  ## Terrain count: the stride between the tones of `_lit` and `_dim`.
 var _ground: PackedByteArray = PackedByteArray()  ## RGBA of the terrain under the fog, per cell.
 var _bytes: PackedByteArray = PackedByteArray()  ## `_ground` with the rows on it: what is shown.
@@ -179,6 +184,9 @@ func _begin(snap: MatchSnapshot, player: int) -> bool:
 			var colour: Color = TerrainPalette.shade(terrain_colours.get(id, MISSING), level)
 			_add_rgb(_lit, colour, ALPHA_MAX)
 			_add_rgb(_dim, colour, keep)
+	_hidden.clear()
+	for colour: Color in [UNEXPLORED, unexplored_high, unexplored_cliff]:  # Tone 0, 1 and 2.
+		_add_rgb(_hidden, colour, ALPHA_MAX)
 	_tone = PackedByteArray()
 	_tone.resize(_cols * _rows)  # All plain on a map with no height layer.
 	if snap.height.size() == _tone.size():
@@ -220,6 +228,7 @@ func _shade(cells: PackedInt32Array) -> void:
 	var ground: PackedByteArray = _ground
 	var lit: PackedByteArray = _lit
 	var dim: PackedByteArray = _dim
+	var hidden: PackedByteArray = _hidden
 	for cell: int in cells:
 		var at: int = cell * BYTES_PER_TEXEL
 		var kind: int = (tone[cell] * kinds + terrain[cell]) * 3
@@ -232,9 +241,10 @@ func _shade(cells: PackedInt32Array) -> void:
 			ground[at + 1] = dim[kind + 1]
 			ground[at + 2] = dim[kind + 2]
 		else:
-			ground[at] = UNEXPLORED.r8
-			ground[at + 1] = UNEXPLORED.g8
-			ground[at + 2] = UNEXPLORED.b8
+			var shown: int = tone[cell] * 3  # Relief shows through: static map data (row 241b).
+			ground[at] = hidden[shown]
+			ground[at + 1] = hidden[shown + 1]
+			ground[at + 2] = hidden[shown + 2]
 
 
 ## The ground with the memory, the buildings and the units on it, uploaded. The enemy's marks

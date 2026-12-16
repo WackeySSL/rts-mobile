@@ -39,7 +39,7 @@ signal painted(cells: PackedInt32Array)
 
 const UNEXPLORED_ALPHA: int = 255
 const VISIBLE_ALPHA: int = 0
-const BYTES_PER_TEXEL: int = 4  ## RGBA8: the colour bytes are `fog_rgb` and the alpha is the last.
+const BYTES_PER_TEXEL: int = 4  ## RGBA8: the colour bytes are the veil's and the alpha is the last.
 const ALPHA_BYTE: int = 3
 
 @export var runner: MatchRunner
@@ -47,9 +47,13 @@ const ALPHA_BYTE: int = 3
 @export var explored_alpha: int = 140
 ## The colour of the veil, the same for all three states (ADR 0035 section 1, P215): a dark cool
 ## blue-grey, luminance about 33. The one home of the value; `WallLayer` tints a dimmed wall toward
-## it. Written into the colour bytes of every texel at a rebuild; the alpha alone carries the state.
+## it. Written into the colour bytes of every texel at a rebuild (high ground takes `relief_look`'s
+## veil instead, row 241b); the alpha alone carries the state.
 @export var fog_rgb: Color = Color("1B2430")
 @export var life: LifeSettings  ## `reveal_fade_ms`; the data file when unset.
+## The veil's colour over high ground (`ReliefLook`, row 241b); the data file when unset. A map with
+## no height layer keeps `fog_rgb` everywhere.
+@export var relief_look: ReliefLook
 
 ## The microsecond clock that times an update. Tests replace it.
 var usec_clock: Callable = Time.get_ticks_usec
@@ -198,7 +202,7 @@ func _sync() -> void:
 	var began: int = int(usec_clock.call())
 	var changed: int = 1  # A rebuild always uploads.
 	if other or fog.dirty_overflowed(player) or snap.tick != previous_tick + 1:
-		_rebuild(fog, player, shade)
+		_rebuild(fog, player, shade, snap.height)
 		_serial = snap.match_serial
 		_player = player
 		_shade = shade
@@ -225,8 +229,10 @@ func _blank() -> void:
 		_image = Image.new()
 
 
-## Paints every tile of the player's grid. The size of the image follows the fog's.
-func _rebuild(fog: FogGrid, player: int, shade: int) -> void:
+## Paints every tile of the player's grid. The size of the image follows the fog's. The colour
+## bytes are `fog_rgb`, or on a map with a height layer `heights` the look's veil of each HIGH and
+## CLIFF cell, so the plateaus' outline shows through the fog (static map data: it hides nothing).
+func _rebuild(fog: FogGrid, player: int, shade: int, heights: PackedByteArray) -> void:
 	if fog.cols != _cols or fog.rows != _rows:
 		_cols = fog.cols
 		_rows = fog.rows
@@ -240,7 +246,26 @@ func _rebuild(fog: FogGrid, player: int, shade: int) -> void:
 		_bytes[at] = red
 		_bytes[at + 1] = green
 		_bytes[at + 2] = blue
+	if heights.size() == fog.cells:
+		_tint_relief(heights)
 	_paint(fog, player, shade, _all_cells, true)
+
+
+## Writes the look's veil colour into the colour bytes of every HIGH and CLIFF cell of `heights`.
+func _tint_relief(heights: PackedByteArray) -> void:
+	if relief_look == null:
+		relief_look = ReliefLook.load_default()
+	var high: Color = relief_look.fog_high
+	var cliff: Color = relief_look.fog_cliff
+	for cell: int in heights.size():
+		var level: int = heights[cell]
+		if level != MapRelief.HIGH and level != MapRelief.CLIFF:
+			continue
+		var colour: Color = high if level == MapRelief.HIGH else cliff
+		var at: int = cell * BYTES_PER_TEXEL
+		_bytes[at] = colour.r8
+		_bytes[at + 1] = colour.g8
+		_bytes[at + 2] = colour.b8
 
 
 ## Writes the alpha of each cell of `cells` from the player's visible counts and explored bytes.
@@ -288,7 +313,8 @@ func _begin_fade() -> void:
 
 
 ## Writes the image between `_fade_from` and `_goal` for the time that has passed, uploads it, and
-## ends the fade on the goal. The texels' alpha bytes only: the colour bytes stay `fog_rgb`.
+## ends the fade on the goal. The texels' alpha bytes only: the colour bytes stay as the rebuild
+## wrote them.
 func _blend() -> void:
 	var ms: int = maxi(life.reveal_fade_ms, 1)
 	var frame: int = int(frame_clock.call())

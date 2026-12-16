@@ -63,6 +63,8 @@ const GROUND_SINK_PX: int = 24
 ## With `walls_enabled`: a match turns the walls on only when its map has relief (`MapDef.relief`).
 @export var relief_only: bool = false
 @export var kit: TerrainKitDef  ## The standard kit when unset.
+## How a plateau's back crest is boosted (row 241b); the data file when unset.
+@export var relief_look: ReliefLook
 ## look -> the wall pieces (piece key -> image); `load_pieces` when unset. Tests replace it.
 var loader: Callable = Callable()
 ## Whether this match raises its walls, the one answer every reader takes (`UnitLayer`'s
@@ -86,6 +88,9 @@ var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a ro
 var _drawn: PackedByteArray = PackedByteArray()
 ## A byte per cell, 1 where the faces and rims see a raised neighbour: rock, high, cliff and ramp.
 var _solid: PackedByteArray = PackedByteArray()
+## `_solid` without the low rock: what a cliff's back crest reads (row 241b). Low rock is drawn as
+## flat stone beside a plateau, so a plateau's back edge onto it shows its crest like any other.
+var _crest_solid: PackedByteArray = PackedByteArray()
 var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain, by cell.
 var _ids: Array[StringName] = []  ## The snapshot's terrain ids.
 ## The raised mask (`WallCover.cover_bytes`): the walls and the high and cliff cells. It hides
@@ -171,6 +176,8 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 		var relief: TerrainKitDef = relief_kit_for(look)
 		for key: StringName in WallKit.relief_keys(relief):
 			var image: Image = _image_of(relief, key)
+			if image != null and String(key).get_slice("/", 1) == String(WallKit.RIM):
+				image = CrestBoost.apply(image, _relief_look())  # The back crest reads (row 241b).
 			if image != null:
 				pieces[key] = image
 	var props: TerrainKitDef = prop_kit_for(look)
@@ -179,6 +186,13 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 		if image != null:
 			pieces[key] = image
 	return pieces
+
+
+## The look of the back crests (`CrestBoost`): `relief_look`, else the data file.
+func _relief_look() -> ReliefLook:
+	if relief_look == null:
+		relief_look = ReliefLook.load_default()
+	return relief_look
 
 
 ## The kit whose trees and houses `look` draws: its own kit when that has any, else the standard.
@@ -371,6 +385,7 @@ func _sync(snap: MatchSnapshot) -> void:
 	_terrain = snap.terrain
 	_ids = snap.terrain_ids
 	_solid = _solid_bytes(drawn, levels)
+	_crest_solid = _crest_bytes(_solid, drawn, levels)
 	_ridge = PackedByteArray()
 	if _kit != null and _kit.raised_walls and _cols > 0:
 		_ridge = WallKit.ridge_levels(_solid, _cols, _solid.size() / _cols, _symmetry)
@@ -447,6 +462,19 @@ func _solid_bytes(drawn: PackedByteArray, height: PackedByteArray) -> PackedByte
 	return solid
 
 
+## `solid` with each low rock cell of a relief map open (row 241b); `solid` itself on a flat map.
+func _crest_bytes(
+	solid: PackedByteArray, drawn: PackedByteArray, height: PackedByteArray
+) -> PackedByteArray:
+	if height.is_empty():
+		return solid
+	var out: PackedByteArray = solid.duplicate()
+	for cell: int in out.size():
+		if drawn[cell] == DRAWN_ROCK and height[cell] == MapRelief.LOW:
+			out[cell] = 0
+	return out
+
+
 ## Makes the near-wall bytes and gives the silhouettes' material the wall mask: one byte per cell,
 ## 255 for a wall (a 1 x 1 empty mask when there is none, so the shader covers nothing).
 func _publish_cover(map_rows: int) -> void:
@@ -503,6 +531,7 @@ func _clear() -> void:
 	_raised = PackedByteArray()
 	_drawn = PackedByteArray()
 	_solid = PackedByteArray()
+	_crest_solid = PackedByteArray()
 	_writes = 0
 
 
@@ -646,7 +675,9 @@ func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
 	var own: StringName = _ground_id(_ids[_terrain[cell]] if _terrain[cell] < _ids.size() else &"")
 	if kind == DRAWN_CLIFF:
 		var crest: StringName = WallKit.crest_terrain(_relief_kit, own)
-		return WallKit.pieces(_solid, _cols, col, row, _relief_kit, crest)
+		var keys: Array[StringName] = WallKit.pieces(_solid, _cols, col, row, _relief_kit, crest)
+		keys[2] = WallKit.rim_key(WallKit.back_mask(_crest_solid, _cols, col, row), crest)
+		return keys
 	var edges: Array[StringName] = []
 	var diagonals: Array[StringName] = []
 	for step: Vector2i in TerrainKit.EDGE_STEPS:
