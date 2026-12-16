@@ -1254,12 +1254,6 @@ id = &"menus-page-turn"
 title = "Turning the page"
 body = "When a list does not fit the screen, it is cut into pages. At the foot of the screen, a pager reads ‹ n / N ›. Tap › for the next page and ‹ for the one before; n / N shows where you are, and a dimmed arrow means the end of the list. Turn the phone and your page keeps its first item in view. A list that fits shows no pager."
 
-[sub_resource type="Resource" id="e153"]
-script = ExtResource("3_ent")
-id = &"menus-scroll-page"
-title = "Scrolling a page"
-body = "When a menu page is longer than the screen, drag it up or down with one finger. It follows your finger and carries on a little when you let go. A quick tap still presses a button, and a drag that starts on a button scrolls the page without pressing it."
-
 [sub_resource type="Resource" id="e_fs1"]
 script = ExtResource("3_ent")
 id = &"menus-full-screen"
@@ -1271,7 +1265,7 @@ script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e_new_map"), SubResource("e_map_code"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e153"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e_new_map"), SubResource("e_map_code"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")

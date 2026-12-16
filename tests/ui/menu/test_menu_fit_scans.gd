@@ -66,6 +66,12 @@ func test_the_allowed_scroll_holds_at_most_the_licence_text() -> void:
 	assert_array(Cases.ALLOWED_KEYS).is_equal([&"licence_text"])
 
 
+## NS23: every screen row has removed its entries, so the ratchet is pinned empty. A new entry fails
+## here: a menu that scrolls again is fixed, never listed (the licence texts are ALLOWED_SCROLL).
+func test_no_menu_is_left_on_the_scroll_ratchet() -> void:
+	assert_dict(Cases.STILL_SCROLLS).is_empty()
+
+
 # ---- The screen-list scans. ----
 
 
