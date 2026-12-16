@@ -10,17 +10,20 @@
 # A failed or timed-out update does not end the try: the install runs on whatever lists apt has, and
 # the try is judged by the install alone. On 2026-12-16 the runner image's packages.microsoft.com
 # source answered 403 ("no longer signed"), so update exited non-zero on every try although the Ubuntu
-# lists were fresh, and nothing was installed. The update's failure is logged as a warning naming the
-# first error apt printed (its source).
+# lists were fresh, and nothing was installed. That source is now moved aside first
+# (apt-drop-unsigned.sh); the fall-through stays as the second net, and the update's failure is logged
+# as a warning naming the first error apt printed (its source).
 # Usage: bash scripts/ci/apt-install.sh <package>...
 # Env:   APT_TRIES (3), APT_UPDATE_TIMEOUT (120) and APT_INSTALL_TIMEOUT (420) seconds per command,
 #        APT_BACKOFF seconds (10, times the try), SUDO (sudo; empty as root). APT_DEB_CACHE (B39): a dir
 #        of .deb files (CI keeps it with actions/cache) put into APT_ARCHIVES (/var/cache/apt/archives)
 #        before the first try, and refilled from it after an install, so a cache hit downloads nothing.
+#        APT_SOURCES_DIR (/etc/apt/sources.list.d) for apt-drop-unsigned.sh.
 # Exit:  0 installed, 1 every try failed, 2 no package named.
 set -euo pipefail
 
 [ $# -gt 0 ] || { echo "apt-install: name at least one package" >&2; exit 2; }
+bash "$(dirname "${BASH_SOURCE[0]}")/apt-drop-unsigned.sh"
 tries="${APT_TRIES:-3}"
 update_cap="${APT_UPDATE_TIMEOUT:-120}"
 install_cap="${APT_INSTALL_TIMEOUT:-420}"

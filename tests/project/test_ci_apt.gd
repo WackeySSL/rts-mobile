@@ -76,6 +76,38 @@ func test_the_helpers_offline_test_passes_and_ci_runs_it() -> void:
 	assert_bool(ci.contains("run: bash scripts/ci/test-apt-install.sh")).is_true()
 
 
+func test_the_source_drops_offline_test_passes_and_ci_runs_it() -> void:
+	# The packages.microsoft.com 403 of 2026-12-16 (apt-drop-unsigned.sh).
+	var output: Array = []
+	var path: String = ProjectSettings.globalize_path("res://scripts/ci/test-apt-drop-unsigned.sh")
+	var code: int = OS.execute("bash", [path], output, true)
+	assert_int(code).override_failure_message("exited %d: %s" % [code, output]).is_equal(0)
+	var ci: String = FileAccess.get_file_as_string(WORKFLOWS + "ci.yml")
+	assert_bool(ci.contains("run: bash scripts/ci/test-apt-drop-unsigned.sh")).is_true()
+
+
+func test_every_playwright_install_drops_the_unsigned_source_first() -> void:
+	# Playwright's install-deps runs its own apt-get update, outside apt-install.sh.
+	var missing: Array[String] = []
+	var installs: int = 0
+	for file_name: String in _workflows():
+		var lines: PackedStringArray = _lines(file_name)
+		for number: int in lines.size():
+			var code: String = lines[number].split("#")[0]
+			if not (code.contains("playwright") and code.contains(" install")):
+				continue
+			installs += 1
+			var at: int = number
+			var dropped: bool = false
+			while at > 0 and not lines[at].strip_edges().begins_with("- name:"):
+				at -= 1
+				dropped = dropped or lines[at].split("#")[0].contains("apt-drop-unsigned.sh")
+			if not dropped:
+				missing.append("%s:%d" % [file_name, number + 1])
+	assert_int(installs).is_greater(0)
+	assert_array(missing).is_empty()
+
+
 ## The helper's longest run from its defaults: every try's update and install caps, plus the pauses.
 func _worst_case_s() -> int:
 	var text: String = FileAccess.get_file_as_string(HELPER_FILE)

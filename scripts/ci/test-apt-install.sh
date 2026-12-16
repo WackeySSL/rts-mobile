@@ -29,7 +29,9 @@ if [ -s "$STUB_ROOT/fail" ]; then
 fi
 STUB
 chmod +x "$root/bin/apt-get"
+mkdir -p "$root/sources"
 export PATH="$root/bin:$PATH" STUB_ROOT="$root" SUDO="" APT_BACKOFF=0 APT_UPDATE_TIMEOUT=1 APT_INSTALL_TIMEOUT=4
+export APT_SOURCES_DIR="$root/sources"
 fails=0
 
 # run <want exit> <what> [fail lines...] -- <args...>
@@ -102,6 +104,12 @@ check grep -Fxq "apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o A
 check test "$(calls)" = 2
 check test -e "$root/archives/ffmpeg_1.deb"
 check test -e "$root/debs/binutils_1.deb"
+
+echo "deb https://packages.microsoft.com/ubuntu/24.04/prod noble main" >"$root/sources/microsoft-prod.list"
+run 0 "the Microsoft source is moved aside before the update" -- binutils
+what_check="... apt-drop-unsigned ran first"
+check test -e "$root/sources/microsoft-prod.list.disabled"
+check grep -q "apt-drop-unsigned: moved" "$root/out"
 
 run 2 "no package named" --
 

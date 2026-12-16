@@ -140,6 +140,11 @@ jobs:
       - name: Offline test of the apt helper
         run: bash scripts/ci/test-apt-install.sh
 
+      # The runner image's packages.microsoft.com source answered 403 on 2026-12-16; it is moved aside
+      # before any apt-get (apt-install.sh, Playwright's install-deps). Offline, on a temporary directory.
+      - name: Offline test of the apt source drop
+        run: bash scripts/ci/test-apt-drop-unsigned.sh
+
       # The AdMob plugin's Android libraries are fetched by pin (P410): the SHA-256 refusal, the extraction and
       # the iOS marker, offline, against a fixture archive.
       - name: Offline test of the AdMob plugin installer
@@ -280,6 +285,8 @@ jobs:
 
       - name: Install Playwright and Chromium
         run: |
+          # install-deps runs its own apt-get update: the unsigned Microsoft source goes first.
+          bash scripts/ci/apt-drop-unsigned.sh
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@${PLAYWRIGHT_VERSION}"
           if [ "${CACHE_HIT}" = "true" ]; then
             "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install-deps chromium
