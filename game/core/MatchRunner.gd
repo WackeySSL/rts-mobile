@@ -407,7 +407,6 @@ func controller_of(player_id: int) -> AiController:
 	return null
 
 
-## True while a posted job's `done` token is not taken (RUNNING).
 ## The scenario the match plays: `played_scenario` once start() ran, else `scenario`. Every view
 ## that reads the map (its look, relief, size) or the camera start reads this, never `scenario`,
 ## which is only the template of a generated map.
@@ -415,6 +414,7 @@ func played() -> ScenarioDef:
 	return played_scenario if played_scenario != null else scenario
 
 
+## True while a posted job's `done` token is not taken (RUNNING).
 func job_in_flight() -> bool:
 	return _state == HandOff.RUNNING
 
