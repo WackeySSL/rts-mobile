@@ -284,6 +284,7 @@ func _notification(what: int) -> void:
 func _process(_delta: float) -> void:
 	_record_pending()  # Ticks of a frame that drew nothing (no post-draw): not kept, not lost.
 	if not _active or _finished:
+		_x.idle()
 		return
 	var now: int = int(clock.call())
 	_interval_usec = now - _last_top_usec if _last_top_usec >= 0 else -1
@@ -305,6 +306,11 @@ func _process(_delta: float) -> void:
 ## The perf arena puts timing probes on the `ticked` handlers and hands the new ones over (row 211).
 func add_probes(probes: Array[HandlerProbe]) -> void:
 	_x.probes.append_array(probes)
+
+
+## The perf arena's per-node `_process` probe (row 211 PR A), report-only.
+func set_node_probe(probe: ProcessProbe) -> void:
+	_x.nodes = probe
 
 
 ## A new run: every sample cleared, the rates read again, the card hidden and the runner (which the
@@ -417,7 +423,7 @@ func record_frame(
 	_col(&"handlers").append(tick_usec.x / 1000.0)
 	_col(&"runner").append(tick_usec.y / 1000.0)
 	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x, published)
-	_x.end_frame(published and drawn_rigs >= _heavy_rigs())
+	_x.end_frame(published and drawn_rigs >= _heavy_rigs(), drawn_rigs >= _heavy_rigs())
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)

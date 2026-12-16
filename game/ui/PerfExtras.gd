@@ -6,6 +6,8 @@ extends RefCounted
 ## them. No verdict reads anything here.
 
 var probes: Array[HandlerProbe] = []  ## Set by the perf arena; empty elsewhere (no keys then).
+## The per-node `_process` time (row 211 PR A), set by the perf arena; null elsewhere (no keys).
+var nodes: ProcessProbe = null
 var _frame_max_usec: int = -1
 ## The longest frame's process, render, handlers and think, us.
 var _frame_max: PackedInt64Array = PackedInt64Array([0, 0, 0, -1])
@@ -19,6 +21,8 @@ var _flat: PackedFloat64Array = PackedFloat64Array()  ## Per publish frame, a ro
 
 
 func reset() -> void:
+	if nodes != null:
+		nodes.reset()
 	_frame_max_usec = -1
 	_frame_max.fill(0)
 	_frame_max[3] = -1
@@ -30,8 +34,16 @@ func reset() -> void:
 	_flat.clear()
 
 
+## The run is not recording (finished, or no frame to record): the node stamps stop.
+func idle() -> void:
+	if nodes != null:
+		nodes.stop()
+
+
 ## The probes' totals at the top of a frame.
 func begin_frame() -> void:
+	if nodes != null:
+		nodes.begin_frame()
 	if _base.size() != probes.size():
 		_base.resize(probes.size())
 	for index: int in probes.size():
@@ -53,7 +65,12 @@ func note_frame(
 
 ## The end of a recorded frame: on a heavy publish frame (the window the gate judges) each probe's
 ## time in it.
-func end_frame(heavy_publish: bool) -> void:
+func end_frame(heavy_publish: bool, heavy: bool = false) -> void:
+	if nodes != null:
+		if heavy:  # Only the stamps' differences are taken here, after the draw.
+			nodes.collect(heavy_publish)
+		else:
+			nodes.stop()
 	if not heavy_publish or _base.size() != probes.size():
 		return
 	for index: int in probes.size():
@@ -97,4 +114,6 @@ func summary() -> Dictionary:
 			column.sort()
 			by_name[probes[index].label] = PerfStats.percentile(column, 95)
 		out["tick_handler_p95_ms"] = by_name
+	if nodes != null:
+		out.merge(PerfReportKeys.process_nodes(nodes))
 	return out
