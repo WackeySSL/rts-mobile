@@ -45,10 +45,9 @@ static func pacing(
 
 
 ## The work-window keys of `PerfHud.summary()`: the heavy window and the publish, rows, plain, fog,
-## nofog and other frames, raw and normalised against `used_us` (and, report-only, the sample after
-## the draw against `used_end_us`, ADR 0068), the tick's handlers and the fog patch. The peaks are
-## passed in (ADR 0067), so no earlier summary's or run's peak can be read.
-static func window(hud: PerfHud, used_us: float, used_end_us: float) -> Dictionary:
+## nofog and other frames, raw and normalised against `used_us`, the tick's handlers and the fog
+## patch. The peak is passed in (ADR 0067), so no earlier summary's or run's peak can be read.
+static func window(hud: PerfHud, used_us: float) -> Dictionary:
 	var heavy: PackedInt32Array = hud._rows(true, -1)
 	var publish: PackedInt32Array = hud._rows(true, 1)
 	var other: PackedInt32Array = hud._rows(true, 0)
@@ -80,11 +79,6 @@ static func window(hud: PerfHud, used_us: float, used_end_us: float) -> Dictiona
 		"work_other_p95_norm_ms": hud._norm(&"work", &"ref", other, used_us),
 		"fog_update_p95_ms": hud._p(hud._col(&"fog"), 95),
 		"fog_update_p95_norm_ms": hud._norm_fog(used_us),
-		# ADR 0068 (row 216d): the same with the sample after the draw; no verdict reads them yet.
-		"work_p95_norm_end_ms": hud._norm(&"work", &"ref_end", heavy, used_end_us),
-		"work_tick_p95_norm_end_ms": hud._norm(&"work", &"ref_end", publish, used_end_us),
-		"work_other_p95_norm_end_ms": hud._norm(&"work", &"ref_end", other, used_end_us),
-		"fog_update_p95_norm_end_ms": hud._norm_fog(used_end_us, &"fog_ref_end"),
 		"fog_updates": hud._col(&"fog").size(),
 	}
 
