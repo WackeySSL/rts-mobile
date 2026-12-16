@@ -22,6 +22,9 @@ extends Resource
 @export var ui_voices: int = 4
 ## New world voices one tick may start; the rest are dropped.
 @export var voices_per_tick: int = 6
+## New world voices that start their player in one frame (row 211, Michael, 2026-12-16): the rest
+## wait, in order, for the next frames. At least 1. Interface voices and voice lines are not held.
+@export var voices_started_per_frame: int = 2
 ## Off-screen events farther than this from the view are not played (BattleSounds, P502).
 @export var hear_margin_px: float = 128.0
 ## World voice reach and its attenuation exponent (AudioStreamPlayer2D). The distance is measured
