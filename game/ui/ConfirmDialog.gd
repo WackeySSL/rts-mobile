@@ -7,6 +7,8 @@ extends ModalFrame
 ## The card is at most `MAX_DP` wide and never wider than the safe rect's room, and the question and
 ## the detail wrap inside it (plan row NS20b, ADR 0066): "SELLING IT LOSES THE MATCH" is one line
 ## sideways and two on a 360 dp phone upright, so no dialog scrolls at the floor.
+## Its plate is the theme's `ConfirmPanel` (NS22's look pass, Michael 2026-12-16): opaque, so a
+## dialog over the pause menu shows nothing of it, with a wider inner margin than the menus' plate.
 
 signal confirmed
 signal cancelled
@@ -15,6 +17,7 @@ signal back_requested
 
 ## The card's widest, dp (two 136 dp answers and the gap fit well inside it).
 const MAX_DP: float = 440.0
+const PANEL_VARIATION: StringName = &"ConfirmPanel"
 
 @export var question: String = ""
 @export var detail: String = ""
@@ -30,6 +33,7 @@ var _detail: Label
 
 func _ready() -> void:
 	super()
+	panel.theme_type_variation = PANEL_VARIATION
 	_question = add_label(column, question, &"CapsTitle")
 	_detail = add_label(column, detail, &"Label")
 	for label: Label in [_question, _detail]:
