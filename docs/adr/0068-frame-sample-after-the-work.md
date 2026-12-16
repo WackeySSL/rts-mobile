@@ -331,8 +331,8 @@ By Decision 4 this is outcome 3: **(i) is rejected and row 216f is not built.**
   (`docs/plans/2026-12-16-ref-peak.md`, "(d)"). A main-thread verdict (`work_p95_ms`,
   `work_tick_p95_ms`, `fog_update_p95_ms`, all normalised) within `marginal_pct` (5 %) of its
   limit, both edges included, reads MARGINAL instead of PASS or FAIL; the median of the app
-  start's last `marginal_runs` (3) valid runs judges it against the unchanged limit. Both values
-  are new `PerfGateDef` / `perf_gate.tres` fields (rule 5); `marginal_pct` 0 turns the rule off.
+  start's last `marginal_runs` (3) valid runs in the same layer mode judges it against the
+  unchanged limit. Both values are new `PerfGateDef` / `perf_gate.tres` fields (rule 5); `marginal_pct` 0 turns the rule off.
   Each card adds `marginal_pct` and, per verdict, `<name>_marginal`, `<name>_runs` and
   `<name>_median_ms` (−1 until enough runs). The GATE line reads MARGINAL while its only
   blockers are MARGINAL verdicts waiting for their median ("run again: k of 3 runs"), and PASS

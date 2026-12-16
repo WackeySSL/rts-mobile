@@ -165,3 +165,15 @@ func _line(s: Dictionary, prefix: String) -> String:
 		if line.begins_with(prefix):
 			return line
 	return ""
+
+
+func test_another_layer_mode_starts_the_kept_runs_afresh() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	Rig.run(hud)
+	assert_int(hud.summary()["work_p95_ms_runs"]).is_equal(1)
+	hud.layer_mode = "units"  # The arena's Layers button: a new run in another mode.
+	hud.restart()
+	hud.worker_mode = true
+	assert_int(hud.summary()["work_p95_ms_runs"]).is_equal(0)  # Not the "all" run.
+	Rig.run(hud)
+	assert_int(hud.summary()["work_p95_ms_runs"]).is_equal(1)

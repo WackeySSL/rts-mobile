@@ -161,9 +161,11 @@ var _phase_series: Array[PackedFloat64Array] = []
 var _part_series: Array[PackedFloat64Array] = []
 var _runs: int = 0
 ## ADR 0067's rule (d): each PerfCard.MARGINAL_ROWS verdict's values of this app start's valid
-## finished runs, oldest first, and the run last kept; restart() keeps them.
+## finished runs in `_marginal_mode`, oldest first, and the run last kept; restart() keeps them,
+## another layer mode (another load) starts them afresh.
 var _marginal_runs: Dictionary = {}
 var _marginal_kept_run: int = 0
+var _marginal_mode: String = ""
 var _finished: bool = false
 var _active: bool = false
 var _timing: TimingProbe = TimingProbe.new()
@@ -681,8 +683,12 @@ func summary() -> Dictionary:
 
 
 ## Rule (d): a valid finished run's main-thread values join `_marginal_runs`, once per run, each
-## only when the run sampled it.
+## only when the run sampled it. A run in another `layer_mode` first drops the runs kept, so a
+## median never mixes two loads.
 func _keep_marginal_run(s: Dictionary) -> void:
+	if layer_mode != _marginal_mode:
+		_marginal_runs.clear()
+		_marginal_mode = layer_mode
 	if not _finished or s["invalid"] or _marginal_kept_run == _runs:
 		return
 	_marginal_kept_run = _runs

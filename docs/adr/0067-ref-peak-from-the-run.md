@@ -125,6 +125,6 @@ Michael chose (d) on 2026-12-16, after row 216e's cards rejected ADR 0068's end-
 in the PR of branch `perf/216-marginal`: a main-thread verdict (`work_p95_ms`,
 `work_tick_p95_ms`, `fog_update_p95_ms`, normalised) within `marginal_pct` (5 %) of its limit,
 both edges included, reads MARGINAL, and the median of the app start's last `marginal_runs` (3)
-valid runs judges it against the unchanged limit. Both values are `PerfGateDef` /
+valid runs in the same layer mode judges it against the unchanged limit. Both values are `PerfGateDef` /
 `perf_gate.tres` fields. The peak (Decision 1-3) is unchanged, and "(d) is not needed for the
 peak" above still holds: (d) answers the verdict's run-to-run spread, not the peak's.
