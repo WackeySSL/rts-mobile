@@ -734,18 +734,27 @@ know about them: the view turns one frame drawn from straight above (`AirLayer`,
   the same frame: the Ferrywing's mint cap lives there, not in the hull, so it turns with the blades and casts no hull
   shadow.
 - **The blur disc at speed.** f1 is one flat fill at 15 % of the rotor's tint (`ArtRotor.BLUR_OPACITY`), no gradient and
-  no filter, under the blades. Its opacity follows the speed with one `modulate.a` write a frame: 0 at idle, whole at
-  full speed.
+  no filter, under the blades. Its opacity follows the speed with one `modulate.a` write a frame: speed / full, so 0
+  when the rotor is still and whole at full speed.
 - **Shadow.** One soft static disc per hub in the hull's cast shadow, 0.85 of the blade circle
   (`ArtRotor.SHADOW_SCALE`) at 0.5 inside the shadow group. No shadow turns.
 - **Speed, all from `data/life_settings.tres`** (rule 5, `LifeSettings.rotor_*`): `rotor_full_rev_s` 2.0 in the air,
-  `rotor_idle_rev_s` 0.7 when parked, `rotor_spinup_ms` 1200 and `rotor_spindown_ms` 1400 for the eased change between
-  them. A rotor never stops while it flies. A fall spins it down towards 0. A new rig starts at its target speed (it may
-  come out of the fog already flying). Parked means a high-air craft that did not move this tick, over its own home
-  airfield's footprint once that field is built; a low-air squad is never parked. The angle runs on match time, so a
-  paused match stops it, and `life.reduced` still spins it (a still rotor reads as broken). The strobe limit is half the
-  blade spacing a frame. 2.0 rev/s is 28.8 degrees a frame at 25 fps, under the Skyhauler's 36, and the test pins it at
-  25 fps.
+  `rotor_spinup_ms` 1200 and `rotor_spindown_ms` 1400 for the eased change, `rotor_takeoff_ms` 400 from the pad. A
+  rotor never stops while it flies; it stops only once its craft is down on the pad (below). A fall spins it down
+  towards 0. A new rig starts at its target speed (it may come out of the fog already flying, or already down). The
+  angle runs on match time, so a paused match stops it, and `life.reduced` still spins it (a still rotor reads as
+  broken). The strobe limit is half the blade spacing a frame. 2.0 rev/s is 28.8 degrees a frame at 25 fps, under the
+  Skyhauler's 36, and the test pins it at 25 fps.
+- **Landing on the pad** (row 215, `docs/plans/2026-12-16-landing-on-the-pad.md`). A Skyhauler or Ferrywing that is
+  parked sets down on its pad: a high-air craft that did not move this tick, over its own home airfield's footprint
+  once that field is built. Its lift eases (smoothstep) from `fly_px` to its type's `air_land_px` over `air_land_ms`
+  (900), the bob fades with it, and only once it is down does the rotor spin down to 0. `air_land_px` puts the wheels
+  or skids on the pad top: (pad top z - lowest hull z) x 39.19 px a tile, Skyhauler -6 (wheels 0.25, Flight Yard pad
+  0.10) and Ferrywing -4 (skids 0.277, Glide Deck disc 0.17), held to the models by `test_air_landing.gd`. Taking off,
+  the hull climbs from the tick the sim moves it, on an ease-in curve (power `air_takeoff_curve` 1.4) over
+  `air_takeoff_ms` (400), while the rotor spins up beside it over `rotor_takeoff_ms` (400): it never slides on the
+  deck. A type not in `air_land_px` (the jets, the low-air squads) never lands. The tap point, the pick lift and the
+  health bar follow the drawn lift.
 - **A phase per hub.** Each rig starts from an angle of its own (`LifeClock.pick` on its id), and every hub after the
   first adds its own offset (`LifeClock.pick(id, SALT_ROTOR + k, 360)`), so rotors, the Hoist Crew's three included,
   never turn in step. The angle is the same for a given unit id and match time on every run.
