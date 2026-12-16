@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const Rig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
 const RecordingAi: GDScript = preload("res://tests/core/support/recording_ai.gd")
+const StrengthAi: GDScript = preload("res://tests/core/support/strength_ai.gd")
 ## The fields of a journal record.
 const LABEL: int = 0
 const PLAYER: int = 1
@@ -297,6 +298,7 @@ func test_collect_drops_the_slot_at_the_end_and_the_queue_hands_off_only_the_due
 	for tick: int in [3, 4, 6]:
 		batch.queued_controllers.append(controllers[1])
 		batch.queued_views.append(PlayerView.of(world, 2))
+		batch.queued_strengths.append(null)
 		batch.queued_tick.append(tick)
 		batch.queued_usec.append(5)
 	# The stale entry of tick 3 is a driver bug: it is dropped, and says so.
@@ -342,6 +344,51 @@ func test_a_held_part_is_dropped_by_the_end_and_by_clear() -> void:
 	assert_array([batch.held.size(), batch.slot_mask, batch.queued_views.size()]).is_equal(
 		[0, 0, 0]
 	)
+
+
+## ADR 0069 section 2 (ADAPT2): an OpponentAi with an `adapt_target` is handed that player's
+## strength, read at its view's tick, on both paths; one with target 0 and any other controller get
+## none. In the lagged path the second seat of a slot thinks a tick later on the view, and the
+## strength, of the slot's first tick.
+func test_an_adapting_seat_gets_the_targets_strength_at_its_view_tick() -> void:
+	var world: World = Rig.start()
+	var adapting: AiController = StrengthAi.new()
+	adapting.player_id = 2
+	adapting.think_period = 5
+	adapting.set(&"adapt_target", 1)
+	var plain: AiController = StrengthAi.new()
+	plain.player_id = 2
+	plain.think_period = 5
+	var out: Array[Command] = []
+	world.tick = 10
+	AiDriver.think_all(world, [adapting, plain], out)
+	var record: Array = adapting.get(&"journal")[0]
+	var strength: SideStrength = record[1]
+	assert_int(strength.player).is_equal(1)
+	assert_int(strength.tick).is_equal(10)
+	assert_int(strength.army_value).is_equal(SideStrength.of(world, 1).army_value)
+	assert_object(plain.get(&"journal")[0][1]).is_null()
+	assert_object(AiDriver.strength_for(world, _recorder("x", 2, 5, 0))).is_null()
+	var first: AiController = StrengthAi.new()
+	first.player_id = 1
+	first.think_period = 5
+	first.set(&"adapt_target", 2)
+	var second: AiController = StrengthAi.new()
+	second.player_id = 2
+	second.think_period = 5
+	second.think_offset = 4
+	second.set(&"adapt_target", 1)
+	var batch: AiBatch = AiBatch.new()
+	for tick: int in range(0, 3):
+		world.tick = tick
+		AiDriver.lagged_tick(world, [first, second], out, batch)
+	var late: Array = second.get(&"journal")[0]
+	assert_int(late[0]).is_equal(0)
+	assert_int((late[1] as SideStrength).tick).is_equal(0)
+	assert_int((late[1] as SideStrength).player).is_equal(1)
+	assert_int((first.get(&"journal")[0][1] as SideStrength).player).is_equal(2)
+	assert_array(batch.turn_strengths).is_empty()
+	assert_array(batch.queued_strengths).is_empty()
 
 
 ## A recording controller of `player` with `label`, `period` and `offset`, on the case's journal.

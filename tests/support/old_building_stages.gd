@@ -30,7 +30,7 @@ func _refresh_shown(snap: MatchSnapshot) -> void:
 			entry.shown = shown
 			entry.node.visible = shown
 			if shown:
-				_queue_stage(entry, snap)  # Its stage of now.
+				_stages.queue_stage(entry, snap, life.building_stage_percent)  # Its stage of now.
 			if entry.shadow != null:
 				entry.shadow.visible = shown and entry.shadow.region_rect.has_area()
 		if shown and not entry.cleared:  # A building the player sees ends the smoke on its tiles.
@@ -40,7 +40,7 @@ func _refresh_shown(snap: MatchSnapshot) -> void:
 
 
 func _note_stages(snap: MatchSnapshot, note: bool = true) -> void:
-	_follow_player()
+	_stages.follow(FogLayer.local_player_of(runner), _entry_list)
 	var builds: PackedInt32Array = snap.build_left
 	var hps: PackedInt32Array = snap.hp
 	var types: PackedInt32Array = snap.type_index
@@ -50,6 +50,6 @@ func _note_stages(snap: MatchSnapshot, note: bool = true) -> void:
 	for id: int in _entries:
 		var entry: Entry = _entries[id]
 		var row: int = entry.row
-		var raw: int = _stage_at(entry, builds[row], hps[row], max_hps[types[row]], lines)
-		if note and entry.shown and owners[row] != _player:
-			_last_seen[id] = raw
+		var raw: int = _stages.stage_at(entry, builds[row], hps[row], max_hps[types[row]], lines)
+		if note and entry.shown and owners[row] != _stages._player:
+			_stages._last_seen[id] = raw

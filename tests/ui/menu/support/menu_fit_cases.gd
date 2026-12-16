@@ -118,7 +118,7 @@ const EXEMPT: Dictionary[String, String] = {
 
 ## Case id -> the row that makes it fit. A listed case must still overflow; the first one that no
 ## longer does fails its test with "remove <case> from STILL_SCROLLS". Each screen row removes its
-## own entries, and NS23 pins the list empty.
+## own entries, and NS23 pins the list empty (test_menu_fit_scans).
 const STILL_SCROLLS: Dictionary[StringName, StringName] = {}
 
 ## The one named exception (Michael, 2026-12-07, answer 5b): the licence texts may scroll, with a

@@ -732,6 +732,11 @@ enforce it; ADR 0020 section 1 has the same note.
 - **Vision:** never. Every level reads only `PlayerView` (the `game/ai` scan of
   `test_view_reads_snapshot.gd` and `test_sim_purity.gd` stays). The point-mirror guess of §6 is
   map knowledge a player has too, not a sight of the enemy.
+  - *Note, 2026-12-16 (ADR 0069, row ADAPT2):* one narrow exception. An Easy or Normal seat that
+    adapts to the human in a Skirmish is handed `SideStrength`: three totals of that player
+    (army value, armed-building value, harvesters), read fog-free at its view's tick, used only to
+    hold the AI back (ADAPT3), never to target, scout or counter. Only `OpponentAi` and `AiAdapt`
+    may name it in game/ai (`test_view_reads_snapshot.gd`).
 - **Resources:** the AI gets nothing a player cannot (Michael's answer 1 C): Hard starts without a
   bonus. Only if the trigger run of the Acceptance note shows Hard under 600 per-mille against
   Normal does Hard get +20 % income, the one place the AI would then not play by the same rules.

@@ -155,6 +155,9 @@ var opponent_levels: Array[AiDifficultyDef] = []
 ## The player of the first entry of `opponents`; FIRST_OPPONENT is the default. 1 seats entry 0 on
 ## player 1 (a computer player in the human's seat, as a headless AI-vs-AI match does).
 var first_opponent: int = FIRST_OPPONENT
+## The player the computer players adapt to (ADR 0069 section 3; 0 = none): the human seat in a
+## Skirmish, as `MatchSetup.apply` sets it; 0 in missions, lessons and AI-vs-AI runs.
+var adapt_target: int = 0
 ## The credits a match setup adds to the start of player `bonus_seat` (0 = nobody), clamped by the
 ## sim to `RulesDef.bonus_credits_max` (plan P512; MatchSetup.apply writes both).
 var bonus_credits: int = 0
@@ -627,7 +630,10 @@ func _opponent_controllers() -> Array[AiController]:
 			opponent_levels[index] if index < opponent_levels.size() else null
 		)
 		var rng: DetRandom = DetRng.create(match_seed, DetRandom.STREAM_AI_BASE + player)
-		built.append(AiFactory.create(def, level, player, rng))
+		var controller: AiController = AiFactory.create(def, level, player, rng)
+		if controller is OpponentAi:
+			(controller as OpponentAi).adapt_target = adapt_target
+		built.append(controller)
 	return built
 
 

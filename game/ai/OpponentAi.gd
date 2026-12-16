@@ -52,6 +52,11 @@ var def_id: StringName = &""
 var level_id: StringName = &""
 var tier: int = 0
 var commands_per_think_max: int = 0
+## The player this one adapts to (ADR 0069 section 3; 0 = none): the human seat in a Skirmish,
+## set by `MatchRunner`. With it, `AiDriver` hands each think `strength`: that player's totals
+## (`SideStrength`) at the view's tick, read only to hold back (ADR 0069 section 2; ADAPT3).
+var adapt_target: int = 0
+var strength: SideStrength = null
 
 ## A controller for `player_id` on `def` at `level`, which it copies and does not keep. A null level
 ## plays as the script defaults, which are Normal's but for the mend fields (0: it never mends).
