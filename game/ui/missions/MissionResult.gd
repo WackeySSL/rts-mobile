@@ -28,8 +28,9 @@ const TOKENS: StringName = &"HudTokens"
 const GLYPH_DP: float = 24.0
 const STAR_DP: float = 32.0
 const GAP_DP: float = 12.0
-## An objective's line: the body text a size smaller, so the worst mission's wrapped lines still fit
-## the floor (NS22's look pass, Michael 2026-12-16).
+## An objective's line: the drawer's narrow caption face (Roboto Condensed Bold 14) in the body
+## text's colour, so the worst mission's wrapped lines still fit the floor (NS22's look pass,
+## Michael 2026-12-16; the body face wrapped too often).
 const GOAL_VARIATION: StringName = &"ResultGoalLine"
 
 var _lines: VBoxContainer

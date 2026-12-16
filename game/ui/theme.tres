@@ -1713,7 +1713,8 @@ NumberLabel/font_sizes/font_size = 20
 NumberLabel/fonts/font = ExtResource("3_plex_400")
 ; The command bar chip's backdrop (the variation keeps its old name, SelectionPanel).
 ResultGoalLine/base_type = &"Label"
-ResultGoalLine/font_sizes/font_size = 13
+ResultGoalLine/font_sizes/font_size = 14
+ResultGoalLine/fonts/font = ExtResource("4_roboto_700")
 SelectionPanel/base_type = &"PanelContainer"
 SelectionPanel/styles/panel = SubResource("StyleBoxFlat_backdrop")
 ; An enemy building's chip (P115b's look, CommandBar.ENEMY_BAR and FRAME): the health bar is amber,
