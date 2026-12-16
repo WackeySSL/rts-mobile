@@ -1,7 +1,8 @@
 # Plan: AI difficulty that adapts to the player
 
-Status: draft for Michael's approval. No code before his answers to ADR 0069's questions.
-Decision: `docs/adr/0069-adaptive-ai-difficulty.md` (Proposed). Base: `main` at de0eda4b1.
+Status: approved. Michael answered ADR 0069's questions on 2026-12-16: yes to 1, 2, 3, 5 and 6,
+no to 4 (the player is not told, so ADAPT5 is dropped).
+Decision: `docs/adr/0069-adaptive-ai-difficulty.md` (Accepted, Michael, 2026-12-16). Base: `main` at de0eda4b1.
 Rows: ADAPT0 (this docs PR) to ADAPT7.
 
 ## 1. Goal
@@ -40,7 +41,8 @@ So:
 - **Save data:** one `user://save.cfg` (`save_service.gd`, `VERSION` 1). `CareerStats` shows the
   pattern for a new section: own section, own `format` key, no `VERSION` bump.
 - **The picker's level text** is in `game/ui/menu/MapSelectText.gd` (`INFO_EASY` "Slow, small
-  waves.", at most two lines). `docs/HOW_TO_PLAY.md` row `the-computer-opponent-levels`.
+  waves.", at most two lines). `docs/HOW_TO_PLAY.md` row `the-computer-opponent-levels`. Both
+  stay as they are (Question 4: no).
 
 ### Where the brief needed adjusting
 1. A wave-only cap cannot cap the army. The home squad still grows, and the all-in sends every
@@ -159,12 +161,12 @@ This is Question 6 in ADR 0069.
 - "Easy win": a win where the player lost under a set share of the AI's lost value, or a win under
   a set time. The numbers go in data. Michael's call.
 - After N easy wins in a row at Easy's top notch, the result screen may suggest "Try Normal".
-  Player-facing, so it goes in `docs/HOW_TO_PLAY.md` in the same PR.
+  Player-facing, so it goes in `docs/HOW_TO_PLAY.md` in the same PR. It needs a fresh yes from
+  Michael first: Question 4 says the player is not told about the cap.
 
-### 3.9 UI copy (ADAPT5, only if Michael says yes)
-- Example: Easy "Holds back to your level.", Normal "Matches your level.", Hard unchanged.
-- Text in `MapSelectText.gd`; the picker's fit guard checks the two-line limit.
-- Same PR: update `docs/HOW_TO_PLAY.md` row `the-computer-opponent-levels`.
+### 3.9 UI copy (ADAPT5): dropped
+- Michael, 2026-12-16 (Question 4: no): the player is not told. No picker text and no
+  `docs/HOW_TO_PLAY.md` entry for the cap.
 
 ## 4. Data fields (`AiDifficultyDef`)
 
@@ -224,7 +226,7 @@ judges the feel.
 | ADAPT2 | `SideStrength` (game/sim) + `AiDriver` fill + `adapt_target` from `MatchRunner` + scan test | gameplay-dev | ADR yes |
 | ADAPT3 | Data fields, `AiAdapt`, production cap, wave launch value, tests of §5 | ai-dev | 1, 2 |
 | ADAPT4 | Economy pace (optional) | ai-dev | 3 |
-| ADAPT5 | Picker text + `HOW_TO_PLAY.md` (only if Michael says yes) | touch-ux-dev | 3 |
+| ADAPT5 | Dropped (Question 4: no, the player is not told) | - | - |
 | ADAPT6 | Phase 2: save section `adapt`, the notch rules, `MatchSetup` key | gameplay-dev | 3, Michael |
 | ADAPT7 | Phase 2: "Try Normal" line on the result screen + `HOW_TO_PLAY.md` | touch-ux-dev | 6 |
 

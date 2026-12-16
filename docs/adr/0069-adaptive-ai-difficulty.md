@@ -4,9 +4,9 @@
 (Easy about 70 %, Normal about 105 %). It never gets stronger than it is today, so playing better
 always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
 three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
-itself back. Six questions at the end.
+itself back. The player is not told. Michael answered the six questions on 2026-12-16 (end).
 
-Status: **proposed, 2026-12-16.** Written by the architect in row ADAPT0 on branch
+Status: **accepted (Michael, 2026-12-16)**; proposed the same day. Written by the architect in row ADAPT0 on branch
 `claude/adaptive-difficulty-plan` (base `main` at de0eda4b1), from Michael's idea of 2026-12-16.
 Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
 
@@ -82,8 +82,8 @@ Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
 - `AiArmy` is split first, with no behaviour change (row ADAPT1). Row 227 (s13) is already
   splitting it, so ADAPT1 is that split, not a second one; candidate home for wave sizing:
   `game/ai/AiWaveSize.gd`.
-- Economy pace (`adapt_harvester_percent`), UI copy and the between-match notch (phase 2) are
-  separate rows, each after its question is answered.
+- Economy pace (`adapt_harvester_percent`) and the between-match notch (phase 2) are separate
+  rows. No UI copy (Question 4: no).
 
 ## Consequences
 
@@ -112,18 +112,27 @@ Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
 
 ## Questions for Michael
 
+Answered by Michael on 2026-12-16: yes to 1, 2, 3, 5 and 6; no to 4.
+
 1. **Cap only, or follow both ways?** Recommended: **cap only.** The level as it is today is the
    ceiling, so better play always pays. A strong player picks the next level.
+   **Answer: yes, cap only, never a boost.**
 2. **The shares.** Recommended: **Easy 70 %, Normal 105 %** of your strength, with a floor so the
    computer still attacks. These are starting values; your AI-H1 games tune them.
+   **Answer: yes, Easy 70 % and Normal 105 % with the floor, as starting values for AI-H1.**
 3. **In-match only, or also between matches?** Recommended: **in-match first.** The between-match
    notch (and "Try Normal") only if AI-H1 on the adaptive build shows the need. It needs save data
    and a rule for "an easy win".
+   **Answer: yes, in-match first; the between-match notch is phase 2, only if AI-H1 shows the
+   need.**
 4. **Tell the player?** Recommended: **yes.** For example Easy "Holds back to your level.", Normal
    "Matches your level." A hidden adjustment that a player finds feels like cheating.
    `docs/HOW_TO_PLAY.md` changes in the same PR.
+   **Answer: no. The player is not told: no picker text and no HOW_TO_PLAY entry.**
 5. **Does Hard stay exactly as today?** Recommended: **yes.** No cap and no cheats. Making Hard
    stronger is data tuning from AI-H1, and ADR 0030's income trigger stays as answered (1 C).
+   **Answer: yes, Hard stays exactly as today.**
 6. **May the computer read your strength through fog, only to hold back?** Recommended: **A,
    yes,** with the guards in §2. B (fog-bound only) keeps the vision rule fully, but Easy would be
    blind (no scout) and a hidden army would not count, so the cap would often be wrong.
+   **Answer: A, yes. The fog-free read is used only to hold back, with the guards in §2.**
