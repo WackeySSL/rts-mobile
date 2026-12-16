@@ -229,7 +229,7 @@ func test_a_building_that_dies_while_queued_leaves_the_queue_with_no_stale_write
 	_drain(12)
 	# The 39 stage changes, and the dead one's collapse starting (its Anim and Head, written first).
 	assert_int(_layer.life_writes() - start).is_equal(39 * 5 + BuildingCollapse.START_WRITES)
-	assert_int(_layer._stage_queue.size()).is_equal(0)
+	assert_int(_layer._stages.queue.size()).is_equal(0)
 	for id: int in ids.slice(0, 39):
 		assert_bool(_patch(id).visible).is_true()
 
@@ -240,12 +240,12 @@ func test_a_new_match_drops_the_queue() -> void:
 		Dmg.set_hp(_runner, id, 10)
 	_runner.run_ticks(1)
 	_layer._process(0.0)
-	assert_int(_layer._stage_queue.size()).is_greater(0)
+	assert_int(_layer._stages.queue.size()).is_greater(0)
 	_runner.start()  # Another match serial: the 36 that waited belong to the old one.
 	_layer._process(0.0)
 	await await_idle_frame()
 	var writes: int = _layer.life_writes()
-	assert_int(_layer._stage_queue.size()).is_equal(0)
+	assert_int(_layer._stages.queue.size()).is_equal(0)
 	_drain(12)
 	assert_int(_layer.life_writes()).is_equal(writes)
 	assert_int(_layer.building_count()).is_equal(40)  # The new match's own entries, none queued.
