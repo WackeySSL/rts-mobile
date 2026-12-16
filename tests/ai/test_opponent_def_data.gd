@@ -53,6 +53,11 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
 	"exit_guard_producers": 0,  # P1215-2, so the frozen files keep their sites.
 	"exit_guard_pockets": 0,  # Row 210, so the frozen files keep their sites.
+	"adapt_army_percent": 0,  # ADR 0069, so the frozen files never adapt.
+	"adapt_defence_percent": 0,  # ADR 0069, so the frozen files never adapt.
+	"adapt_floor": 0,  # ADR 0069, so the frozen files never adapt.
+	"adapt_window_ticks": 0,  # ADR 0069, so the frozen files never adapt.
+	"adapt_wave_percent": 0,  # ADR 0069, so the frozen files never adapt.
 	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.

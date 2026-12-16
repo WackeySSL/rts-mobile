@@ -104,12 +104,15 @@ static func _is_due(controller: AiController, tick: int) -> bool:
 
 
 ## The strength read of `controller` at `world`'s tick (ADR 0069 section 2): the totals of the
-## player it adapts to (`OpponentAi.adapt_target`), or null for any other controller and for a
-## target of 0. Read from the World with the view, only for an adapting seat.
+## player it adapts to (`OpponentAi.adapt_target`), or null for any other controller, for a
+## target of 0 and for a seat whose cap is off (`AiAdapt.army_percent` 0: Hard). Read from the
+## World with the view, only for an adapting seat.
 static func strength_for(world: World, controller: AiController) -> SideStrength:
 	var opponent: OpponentAi = controller as OpponentAi
 	if opponent == null or opponent.adapt_target <= 0:
 		return null
+	if opponent.adapt == null or opponent.adapt.army_percent <= 0:
+		return null  # Hard, or a level with the cap off: no read (ADR 0069 section 4).
 	return SideStrength.of(world, opponent.adapt_target)
 
 

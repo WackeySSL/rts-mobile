@@ -57,6 +57,8 @@ var commands_per_think_max: int = 0
 ## (`SideStrength`) at the view's tick, read only to hold back (ADR 0069 section 2; ADAPT3).
 var adapt_target: int = 0
 var strength: SideStrength = null
+## The cap made from `strength` each think (ADAPT3); off at Hard and with no target.
+var adapt: AiAdapt = null
 
 ## A controller for `player_id` on `def` at `level`, which it copies and does not keep. A null level
 ## plays as the script defaults, which are Normal's but for the mend fields (0: it never mends).
@@ -85,6 +87,7 @@ static func create(
 	ai.air = AiAir.create(def, chosen, player_id)
 	ai.striker = AiStrikes.create(def, chosen, player_id)
 	ai.miner = AiMines.create(def, chosen)
+	ai.adapt = AiAdapt.create(chosen, ai.think_period)
 	return ai
 
 
@@ -103,6 +106,14 @@ func think(view: PlayerView, out: Array[Command]) -> void:
 	work = 1
 	memory.commands_left = commands_per_think_max
 	memory.unit_cap = view.unit_cap
+	# The cap only holds back (ADR 0069): production's army queue and the wave's launch value.
+	if adapt != null:
+		adapt.update(strength)
+		if production != null:
+			production.adapt_cap = adapt.cap
+		if army != null:
+			army.wave_size.adapt_value = adapt.wave_value
+			army.wave_size.adapt_total = production.army_built if production != null else 0
 	_take_relief(view)
 	# The first think's slot from its view's tick, each later think the next of the three (ADR 0065,
 	# accepted): a seat may think on a view built a tick before its think. The driver runs a

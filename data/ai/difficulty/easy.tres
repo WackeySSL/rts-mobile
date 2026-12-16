@@ -67,6 +67,11 @@ dock_cut_max = 20
 exit_guard = 1
 exit_guard_producers = 1
 exit_guard_pockets = 200
+adapt_army_percent = 70
+adapt_defence_percent = 50
+adapt_floor = 2000
+adapt_window_ticks = 900
+adapt_wave_percent = 80
 ; P251: Easy builds no aircraft (tier 0 has no air weights), so no air army.
 raid_size = 0
 raid_aa_radius_tiles = 0

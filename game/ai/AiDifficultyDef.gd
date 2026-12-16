@@ -205,6 +205,18 @@ extends Resource
 ## Headquarters' ring, where they walked to the enemy base estimate (`AiExitGuard.pockets`; a larger
 ## region counts as open ground). 0 = off.
 @export var exit_guard_pockets: int = 0
+## The adaptive cap (ADR 0069, accepted; plan row ADAPT3; 0 by default like the fields above, so
+## the frozen files play as before): with `adapt_army_percent` above 0, in a Skirmish (the runner's
+## `adapt_target`), the computer queues no army unit once its army value would pass this share of
+## the human's strength: army value plus `adapt_defence_percent` of the armed-building value, the
+## peak of the last `adapt_window_ticks` ticks, never under `adapt_floor`. A wave then needs only
+## `adapt_wave_percent` of that cap (0: the level's own strength rule). It only holds back; Hard
+## has 0. `AiAdapt`.
+@export var adapt_army_percent: int = 0
+@export var adapt_defence_percent: int = 0
+@export var adapt_floor: int = 0
+@export var adapt_window_ticks: int = 0
+@export var adapt_wave_percent: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first
