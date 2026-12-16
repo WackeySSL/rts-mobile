@@ -81,6 +81,9 @@ const DIM_VARIATION: StringName = &"ItemTileDim"
 const BANNER_FOSSIL_VARIATION: StringName = &"ItemBannerFossil"
 const CAPTION_VARIATION: StringName = &"ItemCaption"
 const SASH_VARIATION: StringName = &"ItemSash"
+## The hint on the refinery's card (`set_first`): the Ready banner's accent plate along the foot of
+## the stage, so it keeps clear of the count badge (top right) and the cost, banner and name below.
+const FIRST_VARIATION: StringName = &"ItemBanner"
 const LOCK_ART: Texture2D = preload("res://assets/art/svg/icons/glyph_lock.svg")
 const SHAKE_RAD: float = 0.08
 const SHAKE_S: float = 0.05
@@ -110,6 +113,8 @@ var _lock_fit: DpMinSize = DpMinSize.new()
 var _needs: String = ""  ## The display name of the missing requirement or producer.
 var _cost: Label = Label.new()
 var _badge: Label = Label.new()
+var _first: Label = Label.new()  ## In the stage: `FirstRefinery.WORD`.
+var _first_on: bool = false
 var _offset: Vector2 = Vector2.ZERO  ## The finger's move since the press.
 var _scrolling: bool = false
 var _shake: Tween = null
@@ -261,6 +266,13 @@ func _init() -> void:
 	_badge.theme_type_variation = COST_VARIATION
 	_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_first.text = FirstRefinery.WORD
+	_first.theme_type_variation = FIRST_VARIATION
+	_first.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_first.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Two lines where the card is narrow.
+	_first.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_first.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_first.visible = false
 	_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stripes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_column.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -277,6 +289,7 @@ func _init() -> void:
 	_add(_sash, "Sash", _stage)
 	_add(_lock, "Lock", _stage)
 	_add(_word, "Word", _stage)
+	_add(_first, "First", _stage)
 	_add(_badge, "Badge")
 	show_state(State.AVAILABLE, 0, 0.0)
 
@@ -368,7 +381,20 @@ func show_state(new_state: State, count: int, share: float) -> void:
 		COST_LOW_VARIATION if new_state == State.UNAFFORDABLE else COST_VARIATION
 	)
 	_show_word()
+	_first.visible = _first_shown()
 	_restyle()
+
+
+## The "BUILD FIRST" hint: on while `on`, except on a LOCKED card (it cannot be built yet) and on
+## one with an item queued or filling (the player has chosen it; the count and the fill own the
+## picture then).
+func set_first(on: bool) -> void:
+	_first_on = on
+	_first.visible = _first_shown()
+
+
+func _first_shown() -> bool:
+	return _first_on and state != State.LOCKED and queued == 0 and progress <= 0.0
 
 
 ## The side whose accent the tile wears.
@@ -383,6 +409,7 @@ func set_side(side_fossil: bool) -> void:
 func _restyle() -> void:
 	theme_type_variation = variation_for(state, queued, progress, fossil)
 	_banner.theme_type_variation = BANNER_FOSSIL_VARIATION if fossil else BANNER_VARIATION
+	_first.theme_type_variation = _banner.theme_type_variation
 
 
 ## A short wiggle: a tap on a tile that cannot take an item.

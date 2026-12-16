@@ -851,6 +851,12 @@ id = &"build-menu-queue-item"
 title = "Queue something"
 body = "Tap a card to queue one. You pay at once, and the picture fills while it is built. A number shows how many of it are queued. A dimmed card with a padlock means a building is missing, and the band names it. Stripes mean you cannot queue it now: you cannot pay, or its queue is full. A finished building says Ready where its price was. A tap on a locked or striped card only shakes it."
 
+[sub_resource type="Resource" id="e_first_refinery"]
+script = ExtResource("3_ent")
+id = &"build-menu-first-refinery"
+title = "Build your refinery first"
+body = "Your refinery is your only income and costs most of your starting credits, so build it before anything else. Until you have one (or its building site), its card in the Structures tab carries a BUILD FIRST plate. The plate goes when you place the refinery, and comes back if you lose your last one. A card still locked behind a missing building shows no plate."
+
 [sub_resource type="Resource" id="e104"]
 script = ExtResource("3_ent")
 id = &"build-menu-cancel-item"
@@ -928,7 +934,7 @@ script = ExtResource("2_sec")
 id = &"build-menu"
 title = "Build menu"
 group = &"base"
-entries = Array[ExtResource("3_ent")]([SubResource("e98"), SubResource("e99"), SubResource("e100"), SubResource("e101"), SubResource("e102"), SubResource("e103"), SubResource("e104"), SubResource("e105"), SubResource("e106"), SubResource("e107"), SubResource("e108"), SubResource("e109"), SubResource("e110"), SubResource("e111"), SubResource("e112"), SubResource("e113"), SubResource("e114"), SubResource("e115")])
+entries = Array[ExtResource("3_ent")]([SubResource("e98"), SubResource("e99"), SubResource("e100"), SubResource("e101"), SubResource("e102"), SubResource("e103"), SubResource("e_first_refinery"), SubResource("e104"), SubResource("e105"), SubResource("e106"), SubResource("e107"), SubResource("e108"), SubResource("e109"), SubResource("e110"), SubResource("e111"), SubResource("e112"), SubResource("e113"), SubResource("e114"), SubResource("e115")])
 
 [sub_resource type="Resource" id="e116"]
 script = ExtResource("3_ent")
