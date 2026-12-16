@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Row 215 (`docs/plans/2026-12-16-landing-on-the-pad.md`): a transport parked on its home airfield
-## sets down on the pad and stops its rotor, and lifts off once its rotor is up again. View only:
+## sets down on the pad and stops its rotor, and climbs from the first tick the sim moves it, its
+## rotor spinning up beside the climb. View only:
 ## the tests set the snapshot's `home` and positions by hand, as the sim's `Air` would leave them.
 
 const Buildings: GDScript = preload("res://tests/view/support/building_rig.gd")
@@ -13,7 +14,6 @@ const LANDERS: Dictionary[StringName, String] = {
 const CRAFT_MODELS: String = "res://assets/art/models/%s/%s.tres"
 const PAD_GROUPS: Array[StringName] = [&"padring", &"padring2"]
 const LAND_TOLERANCE_PX: float = 1.0
-const QUARTER_PAD_MILLI: float = 220.0
 const MIN_CLEAR_PX: float = 3.0  ## Clearly off the deck at zoom 1 (twice that at the capture zoom).
 ## World px a tile of height at zoom 1: the generator's `Z_PX` at 2x, halved.
 const Z_PX_1X: float = ArtRender.Z_PX / 2.0
@@ -158,12 +158,13 @@ func test_a_take_off_climbs_at_once_while_the_rotor_spins_up_beside_it() -> void
 
 
 func test_each_craft_is_off_the_deck_before_it_moves_a_quarter_of_a_pad() -> void:
-	# The lead's bar: no slide. A pad is 0.88 tile across (the airfield models' `padring`), so a
-	# quarter is 220 milli; at its data speed (milli a tick, 15 ticks a second) each craft's hull must
-	# stand at least MIN_CLEAR_PX above its landed lift by then.
+	# The lead's bar: no slide. By the time it has moved a quarter of its airfield's pad at its data
+	# speed (milli a tick), each craft's hull must stand MIN_CLEAR_PX above its landed lift.
 	for type_id: StringName in LANDERS:
 		var unit: UnitDef = load("res://data/units/%s.tres" % type_id)
-		var at_ms: float = QUARTER_PAD_MILLI / float(unit.speed) * 1000.0 / 15.0
+		var quarter: float = _pad_milli(load(LANDERS[type_id])) / 4.0
+		assert_float(quarter).is_greater(0.0)
+		var at_ms: float = quarter / float(unit.speed) * 1000.0 / float(Sim.TICK_RATE)
 		var settle: float = RotorSpin.settled(1.0, false, at_ms, LIFE)
 		var fly: float = float(
 			(load(CRAFT_MODELS % [String(type_id).get_slice("_", 0), type_id]) as ArtModel).fly_px
@@ -234,6 +235,26 @@ func test_a_fall_from_the_pad_starts_at_the_landed_lift() -> void:
 	assert_float(rig.hull.position.y).is_equal_approx(-rig.land, 1e-4)
 
 
+func test_a_craft_killed_on_its_pad_falls_where_it_stands() -> void:
+	assert_int(LIFE.air_fall_drift_milli).is_greater(0)
+	_park(_craft)
+	_layer._process(0.0)
+	var rig: AirLayer.Rig = _rig(_craft)
+	_layer._place(_snap, 1000.0, 0.0)
+	assert_float(rig.settle).is_equal(1.0)
+	var flyer: AirLayer.Rig = _rig(_fighter)  # The same death in the air drifts.
+	_layer._place(_snap, 1000.0, 0.0)
+	_die([_craft, _fighter])
+	assert_int(_layer.falling_count()).is_equal(2)
+	assert_vector(rig.drift).is_equal(Vector2.ZERO)
+	assert_float(flyer.drift.length()).is_greater(1.0)
+	for share: float in [0.25, 0.5, 0.9]:
+		_layer._fall(rig.born_ms + LIFE.air_fall_ms * share)
+		assert_vector(rig.position).is_equal(rig.origin)
+		assert_float(rig.hull.position.y).is_equal_approx(-rig.land, 1e-4)  # Still on the deck.
+		assert_float(-flyer.hull.position.y).is_less(flyer.fly)  # The flyer drops.
+
+
 func test_the_tap_point_and_the_health_bar_follow_the_landed_lift() -> void:
 	_layer._process(0.0)
 	var rig: AirLayer.Rig = _rig(_craft)
@@ -278,3 +299,27 @@ func _rig(row: int) -> AirLayer.Rig:
 	var rig: AirLayer.Rig = _layer.rig_of(_snap.unit_id[row])
 	assert_object(rig).is_not_null()
 	return rig
+
+
+## Kills `rows` in the snapshot's events, as `Removal` writes a DIED, and hands the layer the
+## tick.
+func _die(rows: Array) -> void:
+	var events: PackedInt32Array = PackedInt32Array()
+	events.resize(rows.size() * World.EVENT_STRIDE)
+	for k: int in rows.size():
+		var at: int = k * World.EVENT_STRIDE
+		events[at] = World.Event.DIED
+		events[at + 1] = _snap.unit_id[rows[k]]
+		events[at + 2] = _snap.pos_x[rows[k]]
+		events[at + 3] = _snap.pos_y[rows[k]]
+	_snap.events = events
+	_layer._on_ticked(_snap.tick)
+
+
+## A pad's width in milli: the narrowest side of the airfield model's pad rings.
+func _pad_milli(field: ArtModel) -> float:
+	var width: float = INF
+	for prim: ArtPrim in field.frame_prims(&"hull", 0):
+		if prim.group in PAD_GROUPS:
+			width = minf(width, minf(prim.aabb().size.x, prim.aabb().size.y))
+	return width * 1000.0
