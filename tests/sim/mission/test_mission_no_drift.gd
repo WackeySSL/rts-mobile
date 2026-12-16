@@ -78,6 +78,11 @@ const TICKS: int = 600
 ## did not. Before: perf_bases 0f31f9bfa95f10fa, tutorial_basics c767a901218a926d.
 ## Re-pinned for row 145 (coincident tie on the stagger, not the row): only perf_bases moved (the
 ## run: test_relief_flat_maps' tables moved with it), 0fc756fad1057db0 -> 03e1d529870a3393.
+## Re-pinned for row 245 (the halls require the refinery): only tutorial_basics moved, a relabel:
+## the Crew Hall that Basics spawns for player 2 now requires the Salt Hall, so the loader adds the
+## Salt Hall right after it and later types load one place on. Only the `type_index` section moves;
+## every row's type by name, position and hp after the 600 ticks are equal. d3969a4430df05eb ->
+## 709f36653517b0fb.
 ## path -> the first 8 bytes of the SHA-256 of the int64 parts of sections 1 (the map) to "mines",
 ## as 16 hex digits, on the base commit.
 const BEFORE: Dictionary[String, String] = {
@@ -87,7 +92,7 @@ const BEFORE: Dictionary[String, String] = {
 	"res://data/scenarios/skirmish_kestrel_flats.tres": "0fef7c8c24a3955f",
 	"res://data/scenarios/skirmish_curlew_crags.tres": "4dec019311366745",
 	"res://data/scenarios/skirmish_heron_fords.tres": "25bb4e3b5f34e6a2",
-	"res://data/scenarios/tutorial_basics.tres": "d3969a4430df05eb",
+	"res://data/scenarios/tutorial_basics.tres": "709f36653517b0fb",
 }
 
 
