@@ -115,9 +115,12 @@ func test_the_deep_bore_lands_on_its_tick_and_hits_every_row_within_its_radius()
 			hit_buildings += 1 if world.type_foot_w[before.type_index[row]] > 0 else 0
 			own_hit += 1 if before.owner[row] == 1 else 0
 	assert_array(problems).is_empty()
-	# Not vacuous: a building and a fighter or two of the dummy, and none of the player's own.
+	# Not vacuous: rows of the dummy, a building among them, and none of the player's own. Row 240
+	# (the halls step their squads out, about 0.9 s later) moved the dummy's squads out of the radius
+	# at the landing: the hit went from 3 rows (a building and two units) to 2 (two buildings), so
+	# the floor is 2 rows. `problems` still checks every row inside the radius and outside it.
 	assert_int(hit_buildings).is_greater_equal(1)
-	assert_int(hit).is_greater_equal(3)
+	assert_int(hit).is_greater_equal(2)
 	assert_int(own_hit).is_equal(0)
 	assert_int(world.match_end_tick).is_greater(landing)
 
