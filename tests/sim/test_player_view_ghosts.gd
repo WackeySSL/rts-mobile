@@ -72,6 +72,23 @@ func test_the_view_holds_the_players_block_of_every_ghost_array() -> void:
 		assert_int(view.ghost_type[0]).is_equal(Worlds.type_of(world, "headquarters"))
 
 
+## The neutral player 0 keeps no records, even when the World's block 0 holds one (sheet row 234:
+## the builder's `player < 1` guard, which no other case reached).
+func test_the_neutral_player_0_keeps_no_records_even_with_a_block_0() -> void:
+	var world: World = _remembering_world()
+	var cap: int = world.ghost_cap
+	for array_name: StringName in [&"ghost_id", &"ghost_type", &"ghost_owner", &"ghost_cell"]:
+		var column: PackedInt32Array = world.get(array_name)
+		column[0] = column[cap]  # Player 1's record copied into block 0.
+		world.set(array_name, column)
+	world.ghost_count[0] = 1
+	var view: PlayerView = PlayerView.of(world, 0)
+	assert_int(view.ghost_count).is_equal(0)
+	for array_name: StringName in [&"ghost_id", &"ghost_type", &"ghost_owner", &"ghost_cell"]:
+		assert_array(view.get(array_name)).override_failure_message(array_name).is_empty()
+	assert_int(view.ghost_of(world.ghost_id[0])).is_equal(MISSING)
+
+
 func test_a_record_is_the_players_memory_and_not_a_row_it_sees() -> void:
 	var world: World = _remembering_world()
 	var theirs: int = world.unit_id[1]
