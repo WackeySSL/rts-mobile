@@ -165,7 +165,7 @@ func _tend(view: PlayerView, memory: AiMemory, out: Array[Command], site: int) -
 	return true
 
 
-## Whether unit `id` stepped back (`AiArmy._step_back`) and is still under its percent.
+## Whether unit `id` stepped back (`AiUnitControl.step_back`) and is still under its percent.
 func _withdrawn(memory: AiMemory, id: int) -> bool:
 	var at: int = memory.withdrawn_id.bsearch(id)
 	return at < memory.withdrawn_id.size() and memory.withdrawn_id[at] == id
