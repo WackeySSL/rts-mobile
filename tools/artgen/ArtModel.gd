@@ -146,9 +146,12 @@ func parts() -> Array[StringName]:
 	return found
 
 
-## The parts that have frames: the model's own, its pose parts and the cast shadow, last.
+## The parts that have frames: the model's own, its rotor (one frame from above, row 209), its pose
+## parts and the cast shadow, last.
 func frame_parts() -> Array[StringName]:
 	var found: Array[StringName] = parts()
+	if not ArtRotor.hubs(self).is_empty():
+		found.append(ArtPrim.ROTOR)
 	found.append_array(pose_parts())
 	found.append_array(damage_parts())
 	if not ArtDamage.head_moves(self).is_empty():
@@ -192,7 +195,7 @@ func pose_frames(part: StringName) -> int:
 
 ## The frames per direction of a part of `frame_parts`: 1 unless it is a pose part.
 func frames(part: StringName) -> int:
-	return maxi(pose_frames(part), 1)
+	return ArtRotor.FRAMES if part == ArtPrim.ROTOR else maxi(pose_frames(part), 1)
 
 
 ## The valid moves of a pose part in `frame`, in the order of their lines.
@@ -412,6 +415,8 @@ func default_dir() -> int:
 ## The direction indices of a part's frames (0 to 15 as `d00` to `d15`); `[-1]` is the one view of a
 ## building body. A squad has the even ones. The shadow and the pose parts have the hull's.
 func directions(part: StringName) -> Array[int]:
+	if part == ArtPrim.ROTOR:  # Seen from straight above: one frame for every heading.
+		return [-1]
 	if part == BRACE:  # One heading: the deploy heading's direction.
 		return [ArtMove.brace_heading(poses)] if pose_frames(BRACE) > 0 else []
 	var count: int = (
@@ -520,6 +525,7 @@ func _pose_problems() -> PackedStringArray:
 				"%s: walk and idle are a squad's, anim a building's or a vehicle's" % art_id
 			)
 	found.append_array(_brace_problems())
+	found.append_array(ArtRotor.problems(self))
 	for part: StringName in [ArtPrim.ANIM] + ArtPrim.DOORS:
 		if (pose_frames(part) > 0) == primitives(part).is_empty():
 			found.append("%s: %s primitives and a %s pose go together" % [art_id, part, part])

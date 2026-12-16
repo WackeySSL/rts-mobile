@@ -38,6 +38,7 @@ const DISCS: Array[Vector3] = [
 	Vector3(2, 1.0, 0.0), Vector3(1, 0.86, -0.10), Vector3(0, 0.5, -0.32)
 ]
 const DISC_POINTS: int = 16
+const BLUR_POINTS: int = 24  ## The ring of a `disc` (row 209).
 const LIT_EDGE_PX: int = 1  ## A lit face's edge at 2x: half a px at zoom 1, a shade, not a line.
 
 
@@ -87,6 +88,11 @@ static func render(
 			for stroke: Poly in _strokes(prim, turn, faction):
 				stroke.prim = i
 				out.append(stroke)
+			continue
+		if prim.shape == &"disc":
+			var blur: Poly = blur_disc(prim, turn, faction)
+			blur.prim = i
+			out.append(blur)
 			continue
 		var tops: Array[Poly] = []
 		var sides: Array[Poly] = []
@@ -286,6 +292,22 @@ static func _strokes(prim: ArtPrim, turn: Vector2, faction: StringName) -> Array
 		poly.fill = _scorch(prim, ArtPalette.tone(faction, prim.material, ArtPalette.LEFT))
 		out.append(poly)
 	return out
+
+
+## A `disc` (row 209) as one ring of `BLUR_POINTS`: the ellipse inscribed in its box's face across
+## its axis, turned and projected, in the material's top tone at `ArtRotor.BLUR_OPACITY`, no edge.
+static func blur_disc(prim: ArtPrim, turn: Vector2, faction: StringName) -> Poly:
+	var half: Vector3 = prim.size / 2.0
+	var centre: Vector3 = Vector3(prim.centre.x, prim.centre.y, prim.z0 + half.z)
+	var u: Vector3 = Vector3(0.0, half.y, 0.0) if prim.axis == 0 else Vector3(half.x, 0.0, 0.0)
+	var v: Vector3 = Vector3(0.0, half.y, 0.0) if prim.axis == 2 else Vector3(0.0, 0.0, half.z)
+	var poly: Poly = Poly.new()
+	for k: int in BLUR_POINTS:
+		var at: Vector2 = ArtMesh.dir(k * 360.0 / BLUR_POINTS)
+		poly.points.append(project(_turn(prim.place(centre + u * at.x + v * at.y), turn)))
+	poly.fill = ArtPalette.tone(faction, prim.material, ArtPalette.TOP)
+	poly.fill_opacity = ArtRotor.BLUR_OPACITY
+	return poly
 
 
 ## A sphere of diameter `size.x` as three discs, the dark one first and the lit one on top, each a
