@@ -23,21 +23,28 @@ static func set_seat(world: World, player: int) -> void:
 	world.rescue_seat = player
 
 
-## Whether `player` may buy a refinery at the rescue price now: it is the rescue seat and owns no
-## refinery (complete, a site, or a row REMOVE has not taken yet), no harvester and no refinery in
-## its STRUCTURES queue. The credits are not asked here (`price` takes the lower of the two).
+## Whether `player` may buy a refinery at the rescue price now: it is the rescue seat, owns no
+## refinery (complete, a site, or a row REMOVE has not taken yet) and no harvester, and holds no
+## money it could get back: no item in any of its queues (a queued harvester or refinery included)
+## and no site of any type. Else a player could queue something dear, buy the refinery cheap and
+## cancel the item for its whole cost. The credits are not asked here (`price` takes the lower).
 static func open(world: World, player: int) -> bool:
 	if player == 0 or player != world.rescue_seat:
 		return false
 	var types: PackedInt32Array = world.type_index
 	var owners: PackedInt32Array = world.owner
 	for row: int in owners.size():
-		if (
-			owners[row] == player
-			and (_refinery(world, types[row]) or _harvester(world, types[row]))
-		):
+		if owners[row] != player:
+			continue
+		if _refinery(world, types[row]) or _harvester(world, types[row]):
 			return false
-	return _first_queued(world, player) < 0
+		if world.build_left[row] > 0:
+			return false
+	for tab: int in World.TABS:
+		var queue: int = player * World.TABS + tab
+		if queue < world.queue_count.size() and world.queue_count[queue] > 0:
+			return false
+	return true
 
 
 ## What `player` pays for `type` now: the type's cost, or the player's credits when they are fewer

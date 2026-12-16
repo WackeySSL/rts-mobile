@@ -37,6 +37,14 @@ func test_the_rescue_seat_is_the_human_seat_in_a_skirmish_at_a_rescue_level_only
 		var other: MatchRunner = auto_free(MatchRunner.new())
 		assert_int(_setup(level).apply(other)).is_equal(OK)
 		assert_bool(other._rescue_level()).is_false()
+	var mixed: MatchRunner = auto_free(MatchRunner.new())
+	var two: MatchSetup = _setup(DevRoutes.LEVEL_EASY)
+	two.opponents.append(load(DevRoutes.OPPONENT_RENEW) as AiDef)
+	two.opponent_levels.append(load(DevRoutes.LEVEL_HARD) as AiDifficultyDef)
+	assert_int(two.apply(mixed)).is_equal(OK)
+	assert_bool(mixed._rescue_level()).is_false()  # Easy beside Hard: the full price.
+	mixed.opponent_levels = []
+	assert_bool(mixed._rescue_level()).is_false()  # No level at all: no rescue.
 	var lesson: MatchSetup = _setup(DevRoutes.LEVEL_EASY)
 	lesson.lesson_id = &"lesson_1"
 	var mission: MatchSetup = _setup(DevRoutes.LEVEL_EASY)

@@ -163,8 +163,9 @@ var adapt_target: int = 0
 var bonus_credits: int = 0
 var bonus_seat: int = 0
 ## The seat that may get the refinery rescue price (plan row 238; 0 = none): the human seat in a
-## Skirmish, as `MatchSetup.apply` sets it. The sim gets it only when a level of `opponent_levels`
-## has `refinery_rescue` (Easy), so Normal, Hard, missions, lessons and AI-vs-AI runs get none.
+## Skirmish, as `MatchSetup.apply` sets it. The sim gets it only when every level of
+## `opponent_levels` has `refinery_rescue` (Easy), so Normal, Hard, missions, lessons and AI-vs-AI
+## runs get none.
 var rescue_seat: int = 0
 ## Set by the Restorer (plan P515) on a runner it has started and played to the saved tick, off the
 ## tree: `_ready` then does not start a second match over it.
@@ -642,12 +643,15 @@ func _opponent_controllers() -> Array[AiController]:
 	return built
 
 
-## Whether a level of `opponent_levels` turns the refinery rescue on (Easy's `refinery_rescue`).
+## Whether the opponents' levels turn the refinery rescue on: every level given has
+## `refinery_rescue` (Easy), so a match with a Normal or Hard opponent beside an Easy one has none.
 func _rescue_level() -> bool:
+	var any: bool = false
 	for level: AiDifficultyDef in opponent_levels:
-		if level != null and level.refinery_rescue > 0:
-			return true
-	return false
+		if level == null or level.refinery_rescue <= 0:
+			return false
+		any = true
+	return any
 
 
 ## Gives each computer player of an OpponentDef the `income_percent` of its level (a missing or null

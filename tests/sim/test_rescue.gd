@@ -56,6 +56,21 @@ func test_a_harvester_a_refinery_or_a_refinery_site_closes_the_rescue() -> void:
 		assert_int(world.credits[1]).is_equal(RescueRig.CREDITS)
 
 
+## Money the player could get back closes the rescue: an item in any queue (the cheap refinery and
+## a cancel would else turn a dear item back into credits) or a site of any type.
+func test_a_queued_item_or_a_site_of_any_type_closes_the_rescue() -> void:
+	var queued: World = RescueRig.world(1)
+	Rig.step(queued, [Rig.queue(queued, 1, "power_plant")])
+	assert_int(queued.queue_count[Rig.queue_of(1, STRUCTURES)]).is_equal(1)
+	var site: World = RescueRig.world(1)
+	site.add_building(1, Worlds.type_of(site, "power_plant"), 12, 1)
+	site.build_left[site.unit_count() - 1] = 100
+	for world: World in [queued, site]:
+		var credits: int = world.credits[1]
+		assert_bool(_applied(world, RescueRig.queue(world))).is_false()
+		assert_int(world.credits[1]).is_equal(credits)
+
+
 func test_another_player_than_the_seat_pays_the_cost() -> void:
 	var world: World = RescueRig.world(1)
 	world.credits[2] = RescueRig.CREDITS
