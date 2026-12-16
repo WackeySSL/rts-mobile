@@ -663,13 +663,24 @@ static func _player(
 	var player: int = seat["player"]
 	var units: int = 0
 	var buildings: int = 0
+	var base_value: int = 0
+	var army_value: int = 0
 	for row: int in world.unit_count():
 		if world.owner[row] != player:
 			continue
-		if world.type_foot_w[world.type_index[row]] > 0:
+		var type: int = world.type_index[row]
+		var max_hp: int = world.type_max_hp[type]
+		var value: int = (
+			world.type_cost[type] * clampi(world.hp[row], 0, max_hp) / max_hp
+			if max_hp > 0
+			else world.type_cost[type]
+		)
+		if world.type_foot_w[type] > 0:
 			buildings += 1
+			base_value += value
 		else:
 			units += 1
+			army_value += value if world.type_weapon[type] >= 0 else 0
 	var data: Dictionary = {
 		"player": player,
 		"faction": seat["faction"],
@@ -679,6 +690,9 @@ static func _player(
 		"credits": world.credits[player],
 		"units": units,
 		"buildings": buildings,
+		# Row 206 (report only): the buildings' and armed units' value at the end, cost scaled by
+		# hp, for the summary's timeout leader (`timeout_leader_summary.gd`).
+		"end_value": {"base": base_value, "army": army_value},
 		"built": world.stat_built[player],
 		"lost_units": world.stat_lost_units[player],
 		"lost_buildings": world.stat_lost_buildings[player],

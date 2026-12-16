@@ -187,7 +187,10 @@ var _match_build_usec: int = -1  ## The longest of them, -1 when none was left o
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
 var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
-var _pending: Array[MatchSnapshot] = []  ## Published this frame, not yet recorded.
+## Published this frame, not yet recorded. In a SYNC frame of several ticks this keeps the replaced
+## snapshots alive, so their free moves from the publish (inside the window) to the clear after the
+## draw: SYNC and web catch-up frames read a little low. Worker mode is unaffected (#1238).
+var _pending: Array[MatchSnapshot] = []
 var _ending: bool = false  ## The run's last tick is published and waits to be recorded.
 var _x: PerfExtras = PerfExtras.new()  ## Report-only extras (row 211).
 var _runner_base: int = 0  ## `runner.process_usec_total` at the top of the frame.
@@ -268,7 +271,7 @@ func _exit_tree() -> void:
 ## A pause or a lost focus during a run spoils its timing: the run is INVALID (ADR 0011 section 5).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_app_paused = _app_paused or not _finished
+		_app_paused = _app_paused or not (_finished or _ending)
 
 
 ## The top of the frame. While a run is on it times the interval and takes the frame's reference
