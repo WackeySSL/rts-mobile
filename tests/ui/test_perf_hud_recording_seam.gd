@@ -166,3 +166,17 @@ func test_a_run_with_no_draw_at_all_still_finishes() -> void:
 	assert_bool(hud.visible).is_true()
 	assert_int(hud.summary()["job_ticks"]).is_equal(3)
 	assert_bool(hud.summary()["finished"]).is_true()
+
+
+func test_an_app_pause_after_the_last_tick_and_before_its_record_does_not_spoil_the_run() -> void:
+	var runner: MatchRunner = _runner()
+	var hud: PerfHud = _hud(runner)
+	hud.run_ticks = 3
+	hud._process(0.0)
+	runner.run_ticks(3)  # The last tick is published; its record waits for a draw.
+	hud.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	hud._process(0.0)  # The drain finishes the run.
+	var s: Dictionary = hud.summary()
+	assert_bool(s["finished"]).is_true()
+	assert_bool(s["invalid"]).is_false()
+	assert_bool(hud.visible).is_true()

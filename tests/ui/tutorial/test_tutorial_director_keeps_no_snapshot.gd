@@ -81,3 +81,15 @@ func test_the_context_and_the_baseline_hold_no_snapshot_after_a_look() -> void:
 	assert_object(_director._start.snapshot).is_null()
 	_director.advance()
 	assert_object(_director._ctx.snapshot).is_null()
+
+
+func test_a_submitted_command_leaves_no_snapshot_in_the_context() -> void:
+	var snap: MatchSnapshot = Lesson.snapshot(_world)
+	var weak: WeakRef = weakref(snap)
+	_runner.snapshot = snap
+	snap = null
+	_start_waiting()
+	_director._on_submitted(Command.stop(1, PackedInt32Array([1])))
+	assert_object(_director._ctx.snapshot).is_null()
+	_runner.snapshot = Lesson.snapshot(_world)
+	assert_bool(weak.get_ref() == null).is_true()
