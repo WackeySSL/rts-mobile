@@ -136,7 +136,7 @@ func _candidates(root: Node) -> Array[Node]:
 func _stamp(node: Node, index: int) -> PerfStamp:
 	var stamp: PerfStamp = PerfStamp.new()
 	stamp.name = &"PerfStamp%d" % index
-	stamp.probe = self
+	stamp.sink = self
 	stamp.index = index
 	stamp.process_priority = node.process_priority
 	stamp.process_mode = node.process_mode
