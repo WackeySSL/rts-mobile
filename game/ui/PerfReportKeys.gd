@@ -1,6 +1,6 @@
 class_name PerfReportKeys
 extends RefCounted
-## The pacing keys and the job, tick, flow, AI think and wait, phase and part keys of
+## The work-window, pacing, job, tick, flow, AI think and wait, phase and part keys of
 ## `PerfHud.summary()` (split out of it, row 211 PR 4, no change in what they hold): percentiles
 ## over the run's recorded columns. Only `PerfHud` calls it; the keys are merged into the report.
 
@@ -41,6 +41,51 @@ static func pacing(
 		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
 		"heavy_jitter_pct":
 		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy_ms.size()),
+	}
+
+
+## The work-window keys of `PerfHud.summary()`: the heavy window and the publish, rows, plain, fog,
+## nofog and other frames, raw and normalised against `used_us` (and, report-only, the sample after
+## the draw against `used_end_us`, ADR 0068), the tick's handlers and the fog patch. The peaks are
+## passed in (ADR 0067), so no earlier summary's or run's peak can be read.
+static func window(hud: PerfHud, used_us: float, used_end_us: float) -> Dictionary:
+	var heavy: PackedInt32Array = hud._rows(true, -1)
+	var publish: PackedInt32Array = hud._rows(true, 1)
+	var other: PackedInt32Array = hud._rows(true, 0)
+	var rows_only: PackedInt32Array = hud._split(publish, 1)  # P211: merge frames and the rest.
+	var plain_only: PackedInt32Array = hud._split(publish, 0)
+	var fog_only: PackedInt32Array = hud._split(publish, 1, &"fogupd")  # Row 211: fog update or none.
+	var nofog_only: PackedInt32Array = hud._split(publish, 0, &"fogupd")
+	return {
+		"work_p95_ms": hud._p(hud._take(&"work", heavy), 95),
+		"work_p95_norm_ms": hud._norm(&"work", &"ref", heavy, used_us),
+		"work_tick_p95_ms": hud._p(hud._take(&"work", publish), 95),
+		"work_tick_p95_norm_ms": hud._norm(&"work", &"ref", publish, used_us),
+		"work_tick_rows_p95_ms": hud._p(hud._take(&"work", rows_only), 95),
+		"work_tick_rows_p95_norm_ms": hud._norm(&"work", &"ref", rows_only, used_us),
+		"work_tick_rows_frames": rows_only.size(),
+		"work_tick_plain_p95_ms": hud._p(hud._take(&"work", plain_only), 95),
+		"work_tick_plain_p95_norm_ms": hud._norm(&"work", &"ref", plain_only, used_us),
+		"work_tick_plain_frames": plain_only.size(),
+		"work_tick_fog_p95_ms": hud._p(hud._take(&"work", fog_only), 95),
+		"work_tick_fog_p95_norm_ms": hud._norm(&"work", &"ref", fog_only, used_us),
+		"work_tick_fog_frames": fog_only.size(),
+		"work_tick_nofog_p95_ms": hud._p(hud._take(&"work", nofog_only), 95),
+		"work_tick_nofog_p95_norm_ms": hud._norm(&"work", &"ref", nofog_only, used_us),
+		"work_tick_nofog_frames": nofog_only.size(),
+		"tick_handlers_p95_ms": hud._p(hud._take(&"handlers", publish), 95),
+		"tick_rest_p95_ms": hud._p(hud._rest_of(publish), 95),
+		"tick_runner_p95_ms": hud._p(hud._take(&"runner", publish), 95),
+		"work_other_p95_ms": hud._p(hud._take(&"work", other), 95),
+		"work_other_p95_norm_ms": hud._norm(&"work", &"ref", other, used_us),
+		"fog_update_p95_ms": hud._p(hud._col(&"fog"), 95),
+		"fog_update_p95_norm_ms": hud._norm_fog(used_us),
+		# ADR 0068 (row 216d): the same with the sample after the draw; no verdict reads them yet.
+		"work_p95_norm_end_ms": hud._norm(&"work", &"ref_end", heavy, used_end_us),
+		"work_tick_p95_norm_end_ms": hud._norm(&"work", &"ref_end", publish, used_end_us),
+		"work_other_p95_norm_end_ms": hud._norm(&"work", &"ref_end", other, used_end_us),
+		"fog_update_p95_norm_end_ms": hud._norm_fog(used_end_us, &"fog_ref_end"),
+		"fog_updates": hud._col(&"fog").size(),
 	}
 
 

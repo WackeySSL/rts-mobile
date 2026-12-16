@@ -840,8 +840,9 @@ func _shared(what: StringName) -> bool:
 ## deploy aim's `_from`) keep a tick and a match number instead; the perf card holds the ones of the
 ## current frame until its post-draw record. A holder outside that list, such as a test that keeps
 ## `snapshot` in a variable, simply becomes the last reference, and the free happens where it lets
-## go. `_job.previous` is let go in `_release_job` before this runs; the next snapshot shares only the position arrays of this
-## one (`capture`'s `prev_*`), which are freed with that snapshot in its turn. So after this call
+## go. `_job.previous` is let go in `_release_job` before this runs; the next snapshot shares only
+## the position arrays of this one (`capture`'s `prev_*`), which are freed with that snapshot in
+## its turn. So after this call
 ## the job holds the one reference, and the worker's drop is the final release. The job's fields
 ## are written only while the worker is idle (a job is finished and published before this runs),
 ## and the next `work` post orders the write before the worker's read; `run()` clears it first, so

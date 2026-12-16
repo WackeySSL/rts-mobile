@@ -582,11 +582,6 @@ func summary() -> Dictionary:
 	var everything: PackedFloat64Array = _col(&"interval")
 	var heavy: PackedInt32Array = _rows(true, -1)
 	var publish: PackedInt32Array = _rows(true, 1)
-	var other: PackedInt32Array = _rows(true, 0)
-	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
-	var plain_only: PackedInt32Array = _split(publish, 0)
-	var fog_only: PackedInt32Array = _split(publish, 1, &"fogupd")  # Row 211: fog update or none.
-	var nofog_only: PackedInt32Array = _split(publish, 0, &"fogupd")
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
 	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
 	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
@@ -613,35 +608,6 @@ func summary() -> Dictionary:
 		"heavy_publish_frames": publish.size(),
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
-		"work_p95_ms": _p(_take(&"work", heavy), 95),
-		"work_p95_norm_ms": _norm(&"work", &"ref", heavy, used_us),
-		"work_tick_p95_ms": _p(_take(&"work", publish), 95),
-		"work_tick_p95_norm_ms": _norm(&"work", &"ref", publish, used_us),
-		"work_tick_rows_p95_ms": _p(_take(&"work", rows_only), 95),
-		"work_tick_rows_p95_norm_ms": _norm(&"work", &"ref", rows_only, used_us),
-		"work_tick_rows_frames": rows_only.size(),
-		"work_tick_plain_p95_ms": _p(_take(&"work", plain_only), 95),
-		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only, used_us),
-		"work_tick_plain_frames": plain_only.size(),
-		"work_tick_fog_p95_ms": _p(_take(&"work", fog_only), 95),
-		"work_tick_fog_p95_norm_ms": _norm(&"work", &"ref", fog_only, used_us),
-		"work_tick_fog_frames": fog_only.size(),
-		"work_tick_nofog_p95_ms": _p(_take(&"work", nofog_only), 95),
-		"work_tick_nofog_p95_norm_ms": _norm(&"work", &"ref", nofog_only, used_us),
-		"work_tick_nofog_frames": nofog_only.size(),
-		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
-		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
-		"tick_runner_p95_ms": _p(_take(&"runner", publish), 95),
-		"work_other_p95_ms": _p(_take(&"work", other), 95),
-		"work_other_p95_norm_ms": _norm(&"work", &"ref", other, used_us),
-		"fog_update_p95_ms": _p(_col(&"fog"), 95),
-		"fog_update_p95_norm_ms": _norm_fog(used_us),
-		# ADR 0068 (row 216d): the same with the sample after the draw; no verdict reads them yet.
-		"work_p95_norm_end_ms": _norm(&"work", &"ref_end", heavy, used_end_us),
-		"work_tick_p95_norm_end_ms": _norm(&"work", &"ref_end", publish, used_end_us),
-		"work_other_p95_norm_end_ms": _norm(&"work", &"ref_end", other, used_end_us),
-		"fog_update_p95_norm_end_ms": _norm_fog(used_end_us, &"fog_ref_end"),
-		"fog_updates": _col(&"fog").size(),
 		"job_ticks": _col(&"job").size(),
 		# The main thread's whole process time, not the layers' own _process time that ADR 0011
 		# section 5 means: a layer-time seam can narrow it (P50b).
@@ -706,6 +672,7 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
+	out.merge(PerfReportKeys.window(self, used_us, used_end_us))
 	out.merge(PerfReportKeys.pacing(everything, heavy_ms, period, drop, _slot_ms(), gate))
 	out.merge(PerfReportKeys.job(_series, _phase_sum, _phase_ticks))
 	out.merge(_x.summary())
