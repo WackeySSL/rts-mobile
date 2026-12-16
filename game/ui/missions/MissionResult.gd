@@ -13,11 +13,11 @@ extends VBoxContainer
 ## +500 retry"; no par line when the mission has no par). Under them the rescued and delivered
 ## counts when they are above 0. The objectives come from the end snapshot (`show_objectives`),
 ## the stars and counts from the score (`show_score`), which may land a moment later. Words:
-## `ResultText`. An objective's line is a Label right of its glyph that wraps onto a second line
-## when it is longer than the column, never cut at either end (Michael, 2026-12-16, NS22's look
-## pass). A star's line is one `TickerLabel` that runs when it is longer than the column (plan row
-## NS21, ADR 0066, Michael's running line of 2026-12-08); it clips to its own rect, so a running
-## line never passes under the glyph.
+## `ResultText`. An objective's line is a Label (`GOAL_VARIATION`) right of its glyph that wraps
+## onto a second line when it is longer than the column, never cut at either end (Michael,
+## 2026-12-16, NS22's look pass). A star's line is one `TickerLabel` that runs when it is longer
+## than the column (plan row NS21, ADR 0066, Michael's running line of 2026-12-08); it clips to its
+## own rect, so a running line never passes under the glyph.
 
 ## The stars' lines, in `stars_for`'s order: the win, the bonus goals, the par.
 enum Star { WIN, BONUS, PAR }
@@ -28,6 +28,9 @@ const TOKENS: StringName = &"HudTokens"
 const GLYPH_DP: float = 24.0
 const STAR_DP: float = 32.0
 const GAP_DP: float = 12.0
+## An objective's line: the body text a size smaller, so the worst mission's wrapped lines still fit
+## the floor (NS22's look pass, Michael 2026-12-16).
+const GOAL_VARIATION: StringName = &"ResultGoalLine"
 
 var _lines: VBoxContainer
 var _stars_box: VBoxContainer
@@ -117,7 +120,7 @@ func _goal_row(parent: Node, art: Texture2D) -> Label:
 	var row: HBoxContainer = HBoxContainer.new()
 	parent.add_child(row)
 	_glyph(row, art, GLYPH_DP)
-	var label: Label = _label(row, "", &"Label")
+	var label: Label = _label(row, "", GOAL_VARIATION)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
