@@ -20,6 +20,13 @@ class Slot:
 	var seq: int = 0
 	## Started since the last `begin_tick` (world voices only).
 	var fresh: bool = false
+	## What a world player was last given (P211): a write the player already has is left out. NAN and
+	## a NAN point never equal a value, so the first play writes all.
+	var stream: AudioStream = null
+	var at: Vector2 = Vector2(NAN, NAN)
+	var reach: float = NAN
+	var volume: float = NAN
+	var pitch: float = NAN
 
 
 ## Scales the world voices' `max_distance` (the camera zoom check of ADR 0041 section 3).
@@ -91,13 +98,26 @@ func play_world(
 	if _tick_left > 0:
 		_tick_left -= 1
 	var player: AudioStreamPlayer2D = _world[index]
-	player.stop()
-	player.stream = stream
-	player.global_position = position
-	player.max_distance = _settings.max_distance * distance_scale
-	player.volume_db = volume_db
-	player.pitch_scale = pitch_scale
-	_claim(_world_slots[index], cue, priority)
+	var slot: Slot = _world_slots[index]
+	var reach: float = _settings.max_distance * distance_scale
+	if player.playing:
+		player.stop()
+	if slot.stream != stream:
+		slot.stream = stream
+		player.stream = stream
+	if slot.at != position:
+		slot.at = position
+		player.global_position = position
+	if slot.reach != reach:
+		slot.reach = reach
+		player.max_distance = reach
+	if slot.volume != volume_db:
+		slot.volume = volume_db
+		player.volume_db = volume_db
+	if slot.pitch != pitch_scale:
+		slot.pitch = pitch_scale
+		player.pitch_scale = pitch_scale
+	_claim(slot, cue, priority)
 	player.play()
 	return true
 
