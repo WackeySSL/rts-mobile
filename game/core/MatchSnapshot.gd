@@ -599,6 +599,11 @@ var think_usec: int = 0
 ## The time the job blocked on the AI thread's batch in this tick's step 1 (ADR 0038 section 7);
 ## 0 when it was ready, when none was in flight, and always in SYNC.
 var ai_wait_usec: int = 0
+## The time the job spent freeing the snapshot the runner handed it at its start (row 211 PR 4,
+## report-only): outside `job_usec` (the clock starts after it) but inside the latency from post to
+## done, so a rise in late or held ticks can be read against it. -1 when it freed none (SYNC, the
+## first job after a start).
+var discard_usec: int = -1
 var post_usec: int = 0
 var end_usec: int = 0
 

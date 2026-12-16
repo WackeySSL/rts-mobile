@@ -674,8 +674,7 @@ func _join_worker() -> void:
 		_thread.wait_to_finish()
 		_thread = null
 		_live_workers -= 1
-		_release_job()
-		_job.discard = null  # The worker is gone: the last snapshot goes here.
+		_release_job()  # Also lets go of `_job.discard`: the worker is gone, the last snapshot goes here.
 		_state = step.x
 	_join_ai_thread()
 
@@ -834,11 +833,16 @@ func _shared(what: StringName) -> bool:
 
 ## Lets go of the snapshot that `_publish` replaces (row 211). With a worker the job takes the last
 ## reference and the worker drops it at the start of its next job, so its arrays are freed off the
-## main thread. The ownership: a published snapshot is read by the layers through `snapshot` at each
-## call and kept by none (the ones that keep a column copy it, `UnitLayer._ids` and `_owners`
-## are `duplicate()`s, and `WallLayer` keeps the static map arrays only); `_job.previous` is let go
-## in `_release_job` before this runs; the next snapshot shares only the position arrays of this
-## one (`capture`'s `prev_*`), which are freed with that snapshot in its turn. So after this call
+## main thread. The ownership, as far as it is known: the view layers read a published snapshot
+## through `snapshot` at each call and keep none of the object (the ones that keep a column copy it,
+## `UnitLayer._ids` and `_owners` are `duplicate()`s, and `WallLayer` keeps the static map arrays
+## only), and the components that did hold it (the tutorial director's context and last check, the
+## deploy aim's `_from`) keep a tick and a match number instead; the perf card holds the ones of the
+## current frame until its post-draw record. A holder outside that list, such as a test that keeps
+## `snapshot` in a variable, simply becomes the last reference, and the free happens where it lets
+## go. `_job.previous` is let go in `_release_job` before this runs; the next snapshot shares only
+## the position arrays of this one (`capture`'s `prev_*`), which are freed with that snapshot in
+## its turn. So after this call
 ## the job holds the one reference, and the worker's drop is the final release. The job's fields
 ## are written only while the worker is idle (a job is finished and published before this runs),
 ## and the next `work` post orders the write before the worker's read; `run()` clears it first, so

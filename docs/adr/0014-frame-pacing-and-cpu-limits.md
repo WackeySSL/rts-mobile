@@ -896,3 +896,14 @@ ran in the frame (the layer counted one since the last frame, whatever the numbe
 three for the others. Report-only, one card line, no verdict. The fog patch itself now writes and
 hands on only the tiles whose alpha changed and uploads only when one did, so `FogLayer.update_count()`
 (every update, what the card's fog update reads) is no longer `upload_count()` (the uploads).
+
+Row 211, fourth note (Michael, 2026-12-16; sections 3 and 4): the gate no longer counts the card's
+own bookkeeping, because a release build never pays it. The card used to record each published
+tick (`PerfHud.record_snapshot`: the job, step, phase and part columns, the checkpoint hash, the
+end-of-run test) inside the `ticked` handler, so inside the measured work window; about 0.3 ms of a
+publish frame. It now keeps the snapshot and records it right after the draw, before the frame's
+own record, so the data is the same (same columns, values and order) and only its place in the
+frame moved. The work window and the verdicts are otherwise as accepted, the `_end_` keys of ADR
+0068 are untouched. Per section 4, the card says it: the new report key
+`work_excludes_card: true` (an older card lacks it, so a reader knows its work counted the
+recording and does not compare the two blindly); the verdict, the limits and every other key stay.

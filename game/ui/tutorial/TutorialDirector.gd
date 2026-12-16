@@ -73,8 +73,12 @@ var _start: TutorialContext = null
 var _final: TutorialLeadInDef = null
 var _step: int = -1
 var _ctx: TutorialContext = TutorialContext.new()  ## Refilled each frame, never reallocated.
-## The snapshot a tick-driven condition was last checked on: it is checked again on a new one only.
-var _checked: MatchSnapshot = null
+## The tick and match of the snapshot a tick-driven condition was last checked on (-1: none): it is
+## checked again on a new one only. Numbers, not the snapshot: the director must not keep a
+## published snapshot alive past the frame (PR 2: the last reference would free it on the main
+## thread instead of the worker).
+var _checked_tick: int = -1
+var _checked_serial: int = -1
 ## Beats done and the tick each was, not yet told to the scripted opponent (next published tick).
 var _notes: Array[StringName] = []
 var _note_ticks: PackedInt32Array = PackedInt32Array()
@@ -189,12 +193,24 @@ func advance() -> void:
 		if step != _step:
 			_step = step
 			target_changed.emit(active_target())
-		if TutorialConditions.needs_ticks(current.kind):
-			if snap == _checked:
-				return
-			_checked = snap
+		if TutorialConditions.needs_ticks(current.kind) and _seen(snap):
+			_ctx.snapshot = null
+			return
 		if TutorialConditions.check(current, ctx, _start):
 			_complete()
+		_ctx.snapshot = null  # Not kept across frames (see `_checked_tick`).
+
+
+## Whether a tick-driven condition was already checked on `snap` (null: the state after `_show`);
+## otherwise remembers it.
+func _seen(snap: MatchSnapshot) -> bool:
+	var tick: int = snap.tick if snap != null else -1
+	var serial: int = snap.match_serial if snap != null else -1
+	if tick == _checked_tick and serial == _checked_serial:
+		return true
+	_checked_tick = tick
+	_checked_serial = serial
+	return false
 
 
 ## The step of the beat's chain the player is on: a lead-in, or the beat's own anchor as a step.
@@ -258,7 +274,9 @@ func _show() -> void:
 	_start = ctx.baseline()
 	_final = TutorialChain.final_step(current)
 	_step = TutorialChain.active(current, ctx)
-	_checked = null
+	_checked_tick = -1
+	_checked_serial = -1
+	_ctx.snapshot = null
 	if current.pause and runner != null:
 		runner.paused = true
 		_holding = true

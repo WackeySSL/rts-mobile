@@ -175,7 +175,8 @@ func _check_layout(metrics: UiMetrics) -> void:
 	assert_bool(buttons[0].get_global_rect().intersects(buttons[1].get_global_rect())).is_false()
 	var hud: PerfHud = arena.hud
 	assert_bool(hud.visible).is_false()  # Nothing over the map while the run records.
-	arena.runner.run_ticks(RUN_TICKS)  # The tick that reaches run_ticks shows the card.
+	arena.runner.run_ticks(RUN_TICKS)  # The tick that reaches run_ticks ends the run ...
+	hud._on_post_draw()  # ... and the card shows after the draw.
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_bool(hud.visible).is_true()

@@ -172,6 +172,7 @@ func test_the_shipped_base_arena_matches_every_checkpoint_on_the_card() -> void:
 	var heavy_ticks: int = 0
 	for _tick: int in 900:
 		runner.run_ticks(1)
+		hud._on_post_draw()  # The card records after the draw.
 		heavy_ticks += 1 if _rigs_in(runner.snapshot) >= gate.heavy_rigs else 0
 	# The heavy window (600 frames at 4 frames a tick, so 150 ticks): measured 205 ticks (0 to 204,
 	# peak 150 rigs) in review. The map is wholly in view, so every rig counts.

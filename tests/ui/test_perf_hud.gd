@@ -275,11 +275,13 @@ func test_a_runner_run_installs_the_probe_and_records_published_ticks_from_the_s
 	var header: Label = hud.get_node("Column/Header")
 	assert_bool(hud.visible).is_false()  # The card shows at the end of the run, not before.
 	runner.run_ticks(149)
+	hud._on_post_draw()  # The card records its ticks after the draw.
 	assert_bool(hud.visible).is_false()
 	runner.late_ticks = 2  # The runner's counts, copied at the publish.
 	runner.held_ticks = 4
 	runner.latency_usec_max = 900_000
 	runner.run_ticks(1)  # Tick 150: the checkpoint, and the end of the run.
+	hud._on_post_draw()
 	var s: Dictionary = hud.summary()
 	assert_bool(hud.visible).is_true()
 	assert_str(header.text).contains("GATE:")
@@ -303,6 +305,7 @@ func test_a_runner_run_installs_the_probe_and_records_published_ticks_from_the_s
 	assert_int(s["held_ticks"]).is_greater_equal(4)
 	assert_int(s["latency_usec_max"]).is_greater_equal(900_000)
 	runner.run_ticks(5)  # The finished run takes no more.
+	hud._on_post_draw()
 	assert_float(hud.summary()["job_max_ms"]).is_equal(s["job_max_ms"])
 
 
@@ -321,6 +324,7 @@ func test_a_worker_run_is_recorded_as_a_worker_run() -> void:
 	runner._process(1.0 / 15.0)  # The boundary publishes it and posts the next.
 	assert_bool(runner.wait_idle()).is_true()
 	assert_int(runner.snapshot.tick).is_equal(1)
+	hud._on_post_draw()
 	var s: Dictionary = hud.summary()
 	assert_str(s["tick_mode"]).is_equal("WORKER")
 	assert_float(s["job_max_ms"]).is_greater(0.0)

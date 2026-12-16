@@ -10,6 +10,7 @@ const CapturingSnapshot: GDScript = preload("res://tests/core/support/capturing_
 const RecordingAi: GDScript = preload("res://tests/core/support/recording_ai.gd")
 const DummyStart: GDScript = preload("res://tests/core/support/dummy_start.gd")
 const SlowAi: GDScript = preload("res://tests/core/support/slow_ai.gd")
+const SlowFree: GDScript = preload("res://tests/core/support/slow_free_snapshot.gd")
 const ARENA_PATH: String = "res://data/scenarios/perf_arena.tres"
 const SEED: int = 42
 ## How long before run() a late job is posted: far longer than any run, as a worker woken late.
@@ -142,6 +143,23 @@ func test_job_usec_is_the_run_and_not_the_wait_since_the_post() -> void:
 	assert_int(snap.end_usec - snap.post_usec).is_greater_equal(LATE_USEC)
 	assert_int(snap.step_usec).is_greater(0)
 	assert_int(snap.job_usec).is_between(snap.step_usec, after - before)
+
+
+## Row 211 PR 4: the free of the discarded snapshot is timed apart (`discard_usec`): it is outside
+## job_usec, which starts after it, and inside the span from the run's start to its end; a job with
+## nothing to free reports -1.
+func test_the_discard_free_is_timed_apart_from_the_job() -> void:
+	var job: TickJob = _arena_job()
+	job.run()
+	assert_int(job.snapshot.discard_usec).is_equal(-1)  # Nothing was handed over.
+	var next: TickJob = _arena_job()
+	next.discard = SlowFree.new()
+	var before: int = Time.get_ticks_usec()
+	next.run()
+	var snap: MatchSnapshot = next.snapshot
+	assert_object(next.discard).is_null()
+	assert_int(snap.discard_usec).is_greater_equal(SlowFree.FREE_USEC)
+	assert_int(snap.discard_usec + snap.job_usec).is_less_equal(snap.end_usec - before)
 
 
 ## The timings come after the capture, and job_usec counts the capture with the step (ADR 0012

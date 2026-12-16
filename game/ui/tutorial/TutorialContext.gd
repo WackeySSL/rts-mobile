@@ -21,11 +21,11 @@ var strike_aiming: bool = false
 var strike_has_point: bool = false
 
 
-## A copy of the values, for the baseline a beat compares against (the snapshot and the other
-## objects are shared, the camera values are copied).
+## A copy of the values, for the baseline a beat compares against (the other objects are shared,
+## the camera values are copied). Not the snapshot: a baseline reads only the camera, and keeping
+## the published snapshot would hold it for the whole beat.
 func baseline() -> TutorialContext:
 	var copy: TutorialContext = TutorialContext.new()
-	copy.snapshot = snapshot
 	copy.local_player = local_player
 	copy.selection = selection
 	copy.hud = hud

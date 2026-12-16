@@ -187,6 +187,8 @@ var _match_build_usec: int = -1  ## The longest of them, -1 when none was left o
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
 var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
+var _pending: Array[MatchSnapshot] = []  ## Published this frame, not yet recorded.
+var _ending: bool = false  ## The run's last tick is published and waits to be recorded.
 var _x: PerfExtras = PerfExtras.new()  ## Report-only extras (row 211).
 var _runner_base: int = 0  ## `runner.process_usec_total` at the top of the frame.
 var _handlers_base: int = 0  ## `runner.ticked_usec_total` at the top of the frame.
@@ -273,6 +275,7 @@ func _notification(what: int) -> void:
 ## sample: a discarded warm-up run, then the sample (ADR 0014 section 3). Both lie before
 ## `_work_start_usec`, so they are not frame work.
 func _process(_delta: float) -> void:
+	_record_pending()  # Ticks of a frame that drew nothing (no post-draw): not kept, not lost.
 	if not _active or _finished:
 		return
 	var now: int = int(clock.call())
@@ -314,6 +317,8 @@ func restart() -> void:
 	_phase_series.clear()
 	_part_series.clear()
 	_x.reset()
+	_pending.clear()
+	_ending = false
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
 	_last_tick = -1
@@ -428,9 +433,9 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	_last_rows = snap.rows_version
 	if _phase_series.is_empty():
 		for phase: int in SimProbe.Phase.COUNT:
-			_phase_series.append(_col(_phase_cols()[phase]))
+			_phase_series.append(_col(phase_cols()[phase]))
 		for part: int in SimProbe.Part.COUNT:
-			_part_series.append(_col(_part_cols()[part]))
+			_part_series.append(_col(part_cols()[part]))
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
 	_col(&"step").append(snap.step_usec / 1000.0)
@@ -453,6 +458,8 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	if plain and parts.size() == SimProbe.Part.COUNT:  # P893d, report-only.
 		for part: int in SimProbe.Part.COUNT:
 			_part_series[part].append(parts[part] / 1000.0)
+	if snap.discard_usec >= 0:  # Row 211 PR 4, report-only: a tick whose job freed a snapshot.
+		_col(&"discard").append(snap.discard_usec / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
 	_x.note_think(snap.tick, snap.think_usec / 1000.0)
@@ -576,44 +583,21 @@ func summary() -> Dictionary:
 	var everything: PackedFloat64Array = _col(&"interval")
 	var heavy: PackedInt32Array = _rows(true, -1)
 	var publish: PackedInt32Array = _rows(true, 1)
-	var other: PackedInt32Array = _rows(true, 0)
-	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
-	var plain_only: PackedInt32Array = _split(publish, 0)
-	var fog_only: PackedInt32Array = _split(publish, 1, &"fogupd")  # Row 211: fog update or none.
-	var nofog_only: PackedInt32Array = _split(publish, 0, &"fogupd")
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
 	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
 	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
 	var end_us: float = PerfSamples.run_peak(_col(&"ref_end"))  # ADR 0068, report-only.
 	var used_end_us: float = PerfSamples.used_peak(_ref_peak_us, end_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
-	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
-	var mean_ms: float = PerfStats.mean(everything)
-	var heavy_mean_ms: float = PerfStats.mean(heavy_ms)
 	var screen: Vector2i = DisplayServer.screen_get_size()
 	var checkpoints: Array = []
 	for i: int in _checkpoint_ticks.size():
 		checkpoints.append({"tick": _checkpoint_ticks[i], "hash_hex": _checkpoint_hex[i]})
-	var phases: Array = []
-	var phases_plain: Array = []
-	var parts_mean: Array = []
-	var parts_plain: Array = []
-	for part: int in SimProbe.Part.COUNT:
-		parts_mean.append(PerfStats.mean(_col(_part_cols()[part])))
-		parts_plain.append(_p(_col(_part_cols()[part]), 95))
-	for phase: int in SimProbe.Phase.COUNT:
-		phases.append(_phase_sum[phase] / 1000.0 / maxi(_phase_ticks, 1))
-		phases_plain.append(_p(_col(_phase_cols()[phase]), 95))
 	var golden: Dictionary = golden_result()
 	var reasons: PackedStringArray = invalid_reasons()
 	var out: Dictionary = {
 		"runs": _runs,
 		"frames": everything.size(),
-		"fps_avg": 1000.0 / mean_ms if mean_ms > 0.0 else 0.0,
-		"frame_p50_ms": _p(everything, 50),
-		"frame_p95_ms": _p(everything, 95),
-		"frame_p99_ms": _p(everything, 99),
-		"frame_max_ms": _p(everything, 100),
 		# P893d, report-only: the last published tick when the longest frame came (-1: none yet).
 		"frame_max_tick": _frame_max_tick,
 		"fx_warm": FxWarmup.started > 0,  # P893d: the FX shader was compiled before the run.
@@ -621,54 +605,10 @@ func summary() -> Dictionary:
 		# and the longest of their intervals (-1 when none was left out).
 		"skipped_start_frames": _skipped,
 		"match_build_ms": _match_build_usec / 1000.0 if _match_build_usec >= 0 else -1.0,
-		"period_ms": period,
-		"drop_ms": drop,
-		"dropped": PerfSamples.count(everything, drop, 1),
-		"dropped_pct": PerfSamples.pct(PerfSamples.count(everything, drop, 1), everything.size()),
 		"heavy_frames": heavy.size(),
 		"heavy_publish_frames": publish.size(),
-		"heavy_dropped": PerfSamples.count(heavy_ms, drop, 1),
-		"heavy_dropped_pct": PerfSamples.pct(PerfSamples.count(heavy_ms, drop, 1), heavy.size()),
-		"cadence_pct": 100.0 * period / mean_ms if mean_ms > 0.0 else 0.0,
-		"heavy_cadence_pct": 100.0 * period / heavy_mean_ms if heavy_mean_ms > 0.0 else 0.0,
-		"hitches": PerfSamples.count(everything, tick_ms, 0),
-		"heavy_hitches": PerfSamples.count(heavy_ms, tick_ms, 0),
-		"extra_slots": PerfSamples.extra_slots(everything, period, _slot_ms(), gate.drop_slots),
-		"jitter_pct":
-		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
-		"heavy_jitter_pct":
-		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
-		"work_p95_ms": _p(_take(&"work", heavy), 95),
-		"work_p95_norm_ms": _norm(&"work", &"ref", heavy, used_us),
-		"work_tick_p95_ms": _p(_take(&"work", publish), 95),
-		"work_tick_p95_norm_ms": _norm(&"work", &"ref", publish, used_us),
-		"work_tick_rows_p95_ms": _p(_take(&"work", rows_only), 95),
-		"work_tick_rows_p95_norm_ms": _norm(&"work", &"ref", rows_only, used_us),
-		"work_tick_rows_frames": rows_only.size(),
-		"work_tick_plain_p95_ms": _p(_take(&"work", plain_only), 95),
-		"work_tick_plain_p95_norm_ms": _norm(&"work", &"ref", plain_only, used_us),
-		"work_tick_plain_frames": plain_only.size(),
-		"work_tick_fog_p95_ms": _p(_take(&"work", fog_only), 95),
-		"work_tick_fog_p95_norm_ms": _norm(&"work", &"ref", fog_only, used_us),
-		"work_tick_fog_frames": fog_only.size(),
-		"work_tick_nofog_p95_ms": _p(_take(&"work", nofog_only), 95),
-		"work_tick_nofog_p95_norm_ms": _norm(&"work", &"ref", nofog_only, used_us),
-		"work_tick_nofog_frames": nofog_only.size(),
-		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
-		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
-		"tick_runner_p95_ms": _p(_take(&"runner", publish), 95),
-		"work_other_p95_ms": _p(_take(&"work", other), 95),
-		"work_other_p95_norm_ms": _norm(&"work", &"ref", other, used_us),
-		"fog_update_p95_ms": _p(_col(&"fog"), 95),
-		"fog_update_p95_norm_ms": _norm_fog(used_us),
-		# ADR 0068 (row 216d): the same with the sample after the draw; no verdict reads them yet.
-		"work_p95_norm_end_ms": _norm(&"work", &"ref_end", heavy, used_end_us),
-		"work_tick_p95_norm_end_ms": _norm(&"work", &"ref_end", publish, used_end_us),
-		"work_other_p95_norm_end_ms": _norm(&"work", &"ref_end", other, used_end_us),
-		"fog_update_p95_norm_end_ms": _norm_fog(used_end_us, &"fog_ref_end"),
-		"fog_updates": _col(&"fog").size(),
 		"job_ticks": _col(&"job").size(),
 		# The main thread's whole process time, not the layers' own _process time that ADR 0011
 		# section 5 means: a layer-time seam can narrow it (P50b).
@@ -683,6 +623,10 @@ func summary() -> Dictionary:
 		"ref_peak_used_us": used_us,
 		"ref_peak_from": PerfSamples.peak_from(_ref_peak_us, run_us),
 		"norm_method": NORM_METHOD,
+		# Row 211 PR 4 (ADR 0014 section 4 note): the work window holds no recording of the card's
+		# own; a card without this key counted it (about 0.3 ms of a publish frame), so do not
+		# compare the two blindly.
+		"work_excludes_card": true,
 		"ref_peak_p95_us": _ref_peak_p95_us,
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
 		"speed_tick_pct": _speed(_take(&"ref", publish)),
@@ -691,37 +635,9 @@ func summary() -> Dictionary:
 		"speed_main_end_pct": _speed(_take(&"ref_end", heavy)),
 		"speed_tick_end_pct": _speed(_take(&"ref_end", publish)),
 		"speed_fog_end_pct": _speed(_col(&"fog_ref_end")),
-		"tick_p50_ms": _p(_col(&"step"), 50),
-		"tick_p95_ms": _p(_col(&"step"), 95),
-		"tick_max_ms": _p(_col(&"step"), 100),
-		"job_mean_ms": PerfStats.mean(_col(&"job")),
-		"job_p50_ms": _p(_col(&"job"), 50),
-		"job_p95_ms": _p(_col(&"job"), 95),
-		"job_p99_ms": _p(_col(&"job"), 99),
-		"job_max_ms": _p(_col(&"job"), 100),
 		"late_ticks": late_ticks,
 		"held_ticks": held_ticks,
 		"latency_usec_max": latency_usec_max,
-		"flow_slice_p95_ms": _p(_col(&"flow"), 95),
-		# P185, report-only: the computer players' time over the ticks on which one thought.
-		"ai_think_p95_ms": _p(_col(&"think"), 95),
-		"ai_think_max_ms": _p(_col(&"think"), 100),
-		"ai_thinks": _col(&"think").size(),
-		# P303, report-only (ADR 0038 section 7): the job's wait on the AI thread's batch.
-		"ai_wait_p95_ms": _p(_col(&"ai_wait"), 95),
-		"ai_wait_max_ms": _p(_col(&"ai_wait"), 100),
-		"ai_waits": PerfSamples.count_above_zero(_col(&"ai_wait")),
-		"phases_ms": phases,
-		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
-		# the job time beyond Sim.step on both kinds.
-		"phases_p95_noncp_ms": phases_plain,
-		# P893d, report-only: inside ECONOMY its sub-steps, inside INTENTS the line checks
-		# (`SimProbe.PART_NAMES`), mean and p95 over the ticks that are not checkpoint ticks.
-		"parts_noncp_ms": parts_mean,
-		"parts_p95_noncp_ms": parts_plain,
-		"job_p95_noncp_ms": _p(_col(&"job_plain"), 95),
-		"job_minus_step_p95_cp_ms": _p(_col(&"diff_cp"), 95),
-		"job_minus_step_p95_noncp_ms": _p(_col(&"diff_plain"), 95),
 		"tick_mode": WORKER if worker_mode else SYNC,
 		"sim_impl": MatchRunner.SimImpl.keys()[_sim_impl],
 		"native_phases": _native_phases,
@@ -757,6 +673,9 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
+	out.merge(PerfReportKeys.window(self, used_us, used_end_us))
+	out.merge(PerfReportKeys.pacing(everything, heavy_ms, period, drop, _slot_ms(), gate))
+	out.merge(PerfReportKeys.job(_series, _phase_sum, _phase_ticks))
 	out.merge(_x.summary())
 	if not _x.probes.is_empty():
 		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
@@ -810,14 +729,27 @@ func _apply_dp() -> void:
 
 
 func _on_ticked(_tick_number: int) -> void:
-	if _finished:
+	if _finished or _ending:
 		return
 	_published = true
 	late_ticks = runner.late_ticks
 	held_ticks = runner.held_ticks
 	latency_usec_max = runner.latency_usec_max
 	worker_mode = runner.worker_active()
-	record_snapshot(runner.snapshot)
+	_pending.append(runner.snapshot)  # Recorded after the draw (see _on_post_draw).
+	_ending = runner.snapshot.tick >= run_ticks  # The run's last tick: nothing after it counts.
+	if _ending:
+		runner.paused = true  # The old stop point: a catch-up frame publishes no tick past it.
+
+
+## The snapshots published this frame are recorded now, after the draw and outside the work
+## window: a release build has no card, so it never pays for its bookkeeping (row 211 PR 4, ADR 0014
+## section 3 note). The same calls in the same order as when `ticked` did it, so before the skip
+## and the frame's own record.
+func _record_pending() -> void:
+	for snap: MatchSnapshot in _pending:
+		record_snapshot(snap)
+	_pending.clear()
 
 
 ## The frame's `ticked` time (a publish frame's) and the runner's own time outside it, us.
@@ -835,6 +767,7 @@ func _on_pre_draw() -> void:
 ## The frame is drawn: files its samples, with the end sample (ADR 0068: a discarded warm-up run,
 ## then the sample, after the draw, so outside the work window). The four seams run after it.
 func _on_post_draw() -> void:
+	_record_pending()
 	if not _active or _finished or _interval_usec < 0:
 		return
 	if _skip_waiting or _skip_left > 0:  # P893e: the match's view build, outside every interval.
@@ -901,14 +834,14 @@ func _slot_ms() -> float:
 
 ## The column names of the per-tick phases and parts, made once (P211: not a format and an intern
 ## per column in every publish frame's work).
-static func _phase_cols() -> Array[StringName]:
+static func phase_cols() -> Array[StringName]:
 	if _phase_col_names.is_empty():
 		for phase: int in SimProbe.Phase.COUNT:
 			_phase_col_names.append(StringName("phase%d" % phase))
 	return _phase_col_names
 
 
-static func _part_cols() -> Array[StringName]:
+static func part_cols() -> Array[StringName]:
 	if _part_col_names.is_empty():
 		for part: int in SimProbe.Part.COUNT:
 			_part_col_names.append(StringName("part%d" % part))

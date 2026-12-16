@@ -212,6 +212,7 @@ func test_the_runner_counts_freeze_when_the_run_ends() -> void:
 	runner.run_ticks(2)
 	runner.held_ticks = 4
 	runner.run_ticks(1)  # Tick 3 ends the run; its counts are copied at the publish.
+	hud._on_post_draw()
 	var frozen: Array = [runner.late_ticks, runner.held_ticks, runner.latency_usec_max]
 	runner.late_ticks = 9  # Counted after the end: the card must not move.
 	runner.held_ticks = 7

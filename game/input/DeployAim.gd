@@ -20,7 +20,8 @@ extends RefCounted
 var id: int = 0  ## The vehicle the aim deploys, 0 while no aim runs.
 
 var _input: PlacementInput = null  ## `known_input` of the snapshot `_from`.
-var _from: MatchSnapshot = null
+var _from_tick: int = -1  ## The tick and match of the snapshot `_input` is from; -1: none. Numbers,
+var _from_serial: int = -1  ## not the snapshot, so the aim never keeps a published one alive.
 var _ground: PackedByteArray = PackedByteArray()  ## The bare ground of match `_ground_serial`.
 var _ground_serial: int = -1
 
@@ -69,8 +70,9 @@ static func start_tile(snap: MatchSnapshot, at: int, foot: Vector2i) -> Vector2i
 ## gets by what `player` knows, as `PlayerView.deploy_placement` with the command lag.
 func judge(snap: MatchSnapshot, player: int, at: int, origin: Vector2i) -> int:
 	var target: int = snap.type_deploys_to[snap.type_index[at]]
-	if _from != snap:
-		_from = snap
+	if _from_tick != snap.tick or _from_serial != snap.match_serial:
+		_from_tick = snap.tick
+		_from_serial = snap.match_serial
 		if _ground_serial != snap.match_serial or _ground.is_empty():
 			_ground_serial = snap.match_serial
 			_ground = PlacementKnown.bare_ground(snap.placement_input(), snap.terrain_cost)
@@ -89,7 +91,8 @@ static func rolling_out(snap: MatchSnapshot, at: int) -> bool:
 func clear() -> void:
 	id = 0
 	_input = null
-	_from = null
+	_from_tick = -1
+	_from_serial = -1
 
 
 ## What `player` knows of the snapshot's map, as `PlayerView._known_input` builds it from the World

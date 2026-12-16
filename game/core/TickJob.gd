@@ -107,6 +107,8 @@ func wait_ai_done() -> int:
 ## thinks. `think_usec` is the time the batch collected this tick took to think (at least 1), 0 on
 ## a tick that collects no batch (ADR 0038 section 7).
 func run() -> void:
+	var freed_from: int = Time.get_ticks_usec()
+	var freed: bool = discard != null
 	discard = null
 	var started: int = Time.get_ticks_usec()
 	ai_wait_usec = 0
@@ -125,6 +127,8 @@ func run() -> void:
 	out.last_hash = loop.last_hash
 	out.think_usec = batch.collected_usec
 	out.ai_wait_usec = ai_wait_usec
+	# Outside job_usec (the clock above starts after the free), inside the post-to-done latency.
+	out.discard_usec = started - freed_from if freed else -1
 	out.capture(world, previous)
 	var step_probe: StepProbe = probe as StepProbe
 	if step_probe != null:
