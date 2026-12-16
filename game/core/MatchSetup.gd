@@ -95,6 +95,7 @@ func apply(runner: MatchRunner) -> Error:
 	# ADR 0069 section 3: the computer adapts to the human seat in a Skirmish only.
 	var skirmish: bool = not restarts_only() and not _is_ai_seat(runner.bonus_seat)
 	runner.adapt_target = runner.bonus_seat if skirmish else 0
+	runner.rescue_seat = runner.bonus_seat if skirmish else 0  # Easy only (plan row 238).
 	return OK
 
 
