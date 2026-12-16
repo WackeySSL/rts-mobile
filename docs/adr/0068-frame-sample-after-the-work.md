@@ -1,7 +1,8 @@
 # ADR 0068: The frame's reference sample after the work
 
-Status: **Proposed** (2026-12-15). Plan rows 216d-216f below; the lead carries them into the
-row 216 plan.
+Status: **Accepted** (Michael, 2026-12-16: the recommended answer to all four questions; see
+"Michael's answers"). Proposed 2026-12-15. Plan rows 216d-216f below; the lead carries them into
+the row 216 plan.
 
 Amends ADR 0014 §3 (where each frame's reference sample is taken, the `ref_span` bullet) and §4
 (card keys; at the switch, the keys the main-thread verdicts read). It extends ADR 0067 §1 and §3
@@ -270,3 +271,19 @@ gdlint's file cap leaves no room. Row 216d first moves code out, then adds:
    direct comparison with old cards), or drop it? (Recommended: keep it for now.)
 4. Are two processes with a fixed load enough to accept, or do you also want a load-change check
    (C3/C4-style, a second arena, 3 more cards) before 216f? (Recommended: enough.)
+
+## Michael's answers (2026-12-16)
+1. (i), the end-of-frame sample: report-only first (216d), his 6 cards (216e), then the switch
+   (216f).
+2. Yes: the switch may make the main-thread verdicts stricter, with no limit change.
+3. Keep the frame-top sample as a diagnostic for now.
+4. Two processes at a fixed load are enough; no load-change check.
+
+## Row 216d note (2026-12-16)
+Built as Decision 1 and 2 say, with two differences in form, none in what is measured:
+- **No move first.** P211 had already moved `run_peak`, `used_peak` and `peak_from` into
+  `PerfSamples` (with the burst), so `PerfHud.gd` had room (949 lines before, 974 after).
+- **The end sample is a field, not a parameter.** `record_frame()` already has 10 parameters,
+  gdlint's cap. `_on_post_draw` sets `ref_end_usec` before it calls `record_frame()`, which takes
+  the value for the frame and clears it. Every existing call works unchanged and files 0 (no end
+  sample).

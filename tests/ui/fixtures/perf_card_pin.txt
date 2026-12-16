@@ -24,6 +24,7 @@ dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -99,6 +100,7 @@ GATE: PASS
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
@@ -208,6 +210,7 @@ GATE: PASS
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -222,8 +225,11 @@ GATE: PASS
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -253,8 +259,10 @@ GATE: PASS
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -263,6 +271,7 @@ GATE: PASS
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,
@@ -299,6 +308,7 @@ dropped 1 (heavy 1) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -374,6 +384,7 @@ GATE: FAIL
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9149220090462,
@@ -485,6 +496,7 @@ GATE: FAIL
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -499,8 +511,11 @@ GATE: FAIL
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -531,8 +546,10 @@ GATE: FAIL
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -541,6 +558,7 @@ GATE: FAIL
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,
@@ -576,6 +594,7 @@ dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -652,6 +671,7 @@ GATE: FAIL
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
@@ -761,6 +781,7 @@ GATE: FAIL
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -775,8 +796,11 @@ GATE: FAIL
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -806,8 +830,10 @@ GATE: FAIL
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -816,6 +842,7 @@ GATE: FAIL
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,
@@ -851,6 +878,7 @@ dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -926,6 +954,7 @@ GATE: PASS
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
@@ -1038,6 +1067,7 @@ GATE: PASS
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -1052,8 +1082,11 @@ GATE: PASS
   "self_check": "match",
   "sim_impl": "NATIVE",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -1083,8 +1116,10 @@ GATE: PASS
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -1093,6 +1128,7 @@ GATE: PASS
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,
@@ -1128,6 +1164,7 @@ dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -1203,6 +1240,7 @@ GATE: FAIL
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
@@ -1312,6 +1350,7 @@ GATE: FAIL
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -1326,8 +1365,11 @@ GATE: FAIL
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -1357,8 +1399,10 @@ GATE: FAIL
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -1367,6 +1411,7 @@ GATE: FAIL
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,
@@ -1402,6 +1447,7 @@ dropped 0 (heavy 0) | hitches 0 (heavy 0)
 ref peak 25.0 us (p95 25.0) | speed main 100 %, tick 100 %, fog 100 %
 ref peak run p5 25.0 us, used 25.0 us (from the burst; min_burst_run_p5, ADR 0067)
 work p95 raw / normalised ms: heavy 4.00 / 4.00, publish 4.00 / 4.00, other 4.00 / 4.00, fog 0.20 / 0.20
+end sample (ADR 0068, report-only): run p5 0.0 us | speed main 0 %, tick 0 %, fog 0 % | normalised ms heavy 4.00, publish 4.00, other 4.00, fog 0.20
 publish frames p95 raw / normalised ms: row change 0.00 / 0.00 (0), plain 4.00 / 4.00 (250) | handlers 0.00, rest 4.00
 publish frames by fog update p95 raw / normalised ms: with 4.00 / 4.00 (84), without 4.00 / 4.00 (166)
 runner outside the emit p95 0.00 ms (publish frames)
@@ -1478,6 +1524,7 @@ GATE: PASS
   "finished": true,
   "flow_slice_p95_ms": 0.0,
   "fog_update_p95_ms": 0.2,
+  "fog_update_p95_norm_end_ms": 0.2,
   "fog_update_p95_norm_ms": 0.2,
   "fog_updates": 84,
   "fps_avg": 59.9988000240001,
@@ -1587,6 +1634,7 @@ GATE: PASS
   ],
   "ref_peak_from": "burst",
   "ref_peak_p95_us": 25.0,
+  "ref_peak_run_end_us": 0.0,
   "ref_peak_run_us": 25.0,
   "ref_peak_us": 25.0,
   "ref_peak_used_us": 25.0,
@@ -1601,8 +1649,11 @@ GATE: PASS
   "self_check": "not run",
   "sim_impl": "GDSCRIPT",
   "skipped_start_frames": 0,
+  "speed_fog_end_pct": 0.0,
   "speed_fog_pct": 100.0,
+  "speed_main_end_pct": 0.0,
   "speed_main_pct": 100.0,
+  "speed_tick_end_pct": 0.0,
   "speed_tick_pct": 100.0,
   "tick_handlers_p95_ms": 0.0,
   "tick_max_ms": 8.0,
@@ -1632,8 +1683,10 @@ GATE: PASS
   "view_all_p95_ms": 3.0,
   "view_p95_ms": 3.0,
   "work_other_p95_ms": 4.0,
+  "work_other_p95_norm_end_ms": 4.0,
   "work_other_p95_norm_ms": 4.0,
   "work_p95_ms": 4.0,
+  "work_p95_norm_end_ms": 4.0,
   "work_p95_norm_ms": 4.0,
   "work_tick_fog_frames": 84,
   "work_tick_fog_p95_ms": 4.0,
@@ -1642,6 +1695,7 @@ GATE: PASS
   "work_tick_nofog_p95_ms": 4.0,
   "work_tick_nofog_p95_norm_ms": 4.0,
   "work_tick_p95_ms": 4.0,
+  "work_tick_p95_norm_end_ms": 4.0,
   "work_tick_p95_norm_ms": 4.0,
   "work_tick_plain_frames": 250,
   "work_tick_plain_p95_ms": 4.0,

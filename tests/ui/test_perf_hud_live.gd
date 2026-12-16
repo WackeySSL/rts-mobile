@@ -40,8 +40,10 @@ func test_a_frame_that_published_a_tick_is_a_publish_frame_and_the_next_is_not()
 	# Frame 1 only anchors. Frame 2 (top at 17667, sample 17700 to 17725) publishes tick 1 between
 	# the top of the frame and the draw, so it is a publish frame with 8 ms of work. Frame 3 (top
 	# at 34334) publishes nothing and has 2 ms of work. Each frame reads the clock at its top, twice
-	# more for the reference runs from the second frame, and at the draw.
-	_times = [1000, 1100, 17667, 17700, 17725, 25725, 34334, 34360, 34385, 36385]
+	# more for the reference runs from the second frame, at the draw, and from the second frame twice
+	# after it for the end sample (ADR 0068).
+	_times = [1000, 1100, 17667, 17700, 17725, 25725, 25735, 25760]
+	_times.append_array([34334, 34360, 34385, 36385, 36395, 36420])
 	hud._process(0.0)
 	hud._on_pre_draw()
 	hud._on_post_draw()
@@ -63,7 +65,7 @@ func test_a_frame_that_published_a_tick_is_a_publish_frame_and_the_next_is_not()
 
 func test_restart_after_a_finished_run_anchors_the_next_interval_again() -> void:
 	var hud: PerfHud = _live(_arena_runner())
-	_times = [1000, 1100, 17667, 17700, 17725, 21725]
+	_times = [1000, 1100, 17667, 17700, 17725, 21725, 21735, 21760]
 	hud._process(0.0)
 	hud._on_pre_draw()
 	hud._process(0.0)
@@ -80,7 +82,7 @@ func test_restart_after_a_finished_run_anchors_the_next_interval_again() -> void
 	hud._on_post_draw()
 	assert_array(_times).is_empty()
 	assert_int(hud.summary()["frames"]).is_equal(0)
-	_times = [916_667, 916_700, 916_725, 920_725]
+	_times = [916_667, 916_700, 916_725, 920_725, 920_735, 920_760]
 	hud._process(0.0)
 	hud._on_pre_draw()
 	hud._on_post_draw()
@@ -234,8 +236,9 @@ func test_a_frame_files_its_own_reference_sample_and_the_normalisation_uses_it()
 	var hud: PerfHud = _live(_arena_runner())  # The rig's burst peak is 25 us.
 	hud.fog_source = func() -> int: return 250
 	# Frame 2: top at 17667, warm-up to 17700, the sample from 17700 to 17750 (50 us: half the speed
-	# of the burst, unlike the 25 us of every other case), 4 ms of work, drawn at 21750.
-	_times = [1000, 17667, 17700, 17750, 21750]
+	# of the burst, unlike the 25 us of every other case), 4 ms of work, drawn at 21750; the end sample
+	# after the draw from 21760 to 21800 (40 us, ADR 0068).
+	_times = [1000, 17667, 17700, 17750, 21750, 21760, 21800]
 	hud._process(0.0)
 	hud._process(0.0)
 	hud._on_pre_draw()
@@ -246,13 +249,39 @@ func test_a_frame_files_its_own_reference_sample_and_the_normalisation_uses_it()
 	assert_float(s["work_p95_norm_ms"]).is_equal_approx(2.0, 0.0001)  # x 25 / 50.
 	assert_float(s["fog_update_p95_norm_ms"]).is_equal_approx(0.125, 0.0001)
 	assert_float(s["speed_main_pct"]).is_equal_approx(50.0, 0.0001)
+	# The end keys follow the end sample alone: x 25 / 40, against min(burst 25, run end p5 40).
+	assert_float(s["ref_peak_run_end_us"]).is_equal(40.0)
+	assert_float(s["work_p95_norm_end_ms"]).is_equal_approx(2.5, 0.0001)
+	assert_float(s["fog_update_p95_norm_end_ms"]).is_equal_approx(0.15625, 0.0001)
+	assert_float(s["speed_main_end_pct"]).is_equal_approx(62.5, 0.0001)
+	assert_float(s["ref_peak_run_us"]).is_equal(50.0)  # The top keys keep the top sample.
+
+
+## ADR 0068: the end pair (a warm-up run, the clock, the sample, the clock) runs after the draw's
+## clock, so the frame's process time (top sample to draw) does not contain it.
+func test_the_end_sample_runs_after_the_draw_and_stays_out_of_the_work() -> void:
+	var gate: PerfGateDef = PerfGateDef.new()
+	gate.ref_iterations = 7
+	var hud: PerfHud = _live(_arena_runner(), gate)
+	_times = [1000, 17667, 17700, 17725, 21725, 21735, 21760]
+	hud._process(0.0)
+	hud._process(0.0)
+	hud._on_pre_draw()
+	_log.clear()
+	hud._on_post_draw()
+	assert_array(_log).is_equal(["ref 7", "clock", "ref 7", "clock"])
+	assert_array(_times).is_empty()
+	var s: Dictionary = hud.summary()
+	assert_float(s["view_p95_ms"]).is_equal_approx(4.0, 0.0001)  # 17725 to 21725 only.
+	assert_float(s["ref_peak_run_end_us"]).is_equal(25.0)
+	assert_int(hud.ref_end_usec).is_equal(0)  # Taken by the frame it belongs to.
 
 
 func test_the_render_and_draw_call_readings_enter_the_frame_in_their_own_units() -> void:
 	var hud: PerfHud = _live(_arena_runner())
 	hud.render_source = func() -> float: return 2.5  # ms, as the viewport reports it.
 	hud.calls_source = func() -> int: return 55
-	_times = [1000, 17667, 17700, 17725, 21725]  # 4 ms between the sample and the draw.
+	_times = [1000, 17667, 17700, 17725, 21725, 21735, 21760]  # 4 ms from the sample to the draw.
 	hud._process(0.0)
 	hud._process(0.0)
 	hud._on_pre_draw()
