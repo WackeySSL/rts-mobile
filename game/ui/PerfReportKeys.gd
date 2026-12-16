@@ -1,0 +1,100 @@
+class_name PerfReportKeys
+extends RefCounted
+## The pacing keys and the job, tick, flow, AI think and wait, phase and part keys of
+## `PerfHud.summary()` (split out of it, row 211 PR 4, no change in what they hold): percentiles
+## over the run's recorded columns. Only `PerfHud` calls it; the keys are merged into the report.
+
+
+## The frame pacing keys over every frame's intervals `everything` and the heavy window's
+## `heavy_ms` (ms), with the period, the dropped-frame limit and the slot, ms, and the gate.
+static func pacing(
+	everything: PackedFloat64Array,
+	heavy_ms: PackedFloat64Array,
+	period: float,
+	drop: float,
+	slot_ms: float,
+	gate: PerfGateDef
+) -> Dictionary:
+	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
+	var mean_ms: float = PerfStats.mean(everything)
+	var heavy_mean_ms: float = PerfStats.mean(heavy_ms)
+	var dropped: int = PerfSamples.count(everything, drop, 1)
+	var heavy_dropped: int = PerfSamples.count(heavy_ms, drop, 1)
+	return {
+		"fps_avg": 1000.0 / mean_ms if mean_ms > 0.0 else 0.0,
+		"frame_p50_ms": _p(everything, 50),
+		"frame_p95_ms": _p(everything, 95),
+		"frame_p99_ms": _p(everything, 99),
+		"frame_max_ms": _p(everything, 100),
+		"period_ms": period,
+		"drop_ms": drop,
+		"dropped": dropped,
+		"dropped_pct": PerfSamples.pct(dropped, everything.size()),
+		"heavy_dropped": heavy_dropped,
+		"heavy_dropped_pct": PerfSamples.pct(heavy_dropped, heavy_ms.size()),
+		"cadence_pct": 100.0 * period / mean_ms if mean_ms > 0.0 else 0.0,
+		"heavy_cadence_pct": 100.0 * period / heavy_mean_ms if heavy_mean_ms > 0.0 else 0.0,
+		"hitches": PerfSamples.count(everything, tick_ms, 0),
+		"heavy_hitches": PerfSamples.count(heavy_ms, tick_ms, 0),
+		"extra_slots": PerfSamples.extra_slots(everything, period, slot_ms, gate.drop_slots),
+		"jitter_pct":
+		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
+		"heavy_jitter_pct":
+		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy_ms.size()),
+	}
+
+
+## The job keys, from the run's `series` (the card's columns by name), the per-phase sums in us and
+## the ticks they were summed over.
+static func job(series: Dictionary, phase_sum: PackedFloat64Array, phase_ticks: int) -> Dictionary:
+	var phases: Array = []
+	var phases_plain: Array = []
+	var parts_mean: Array = []
+	var parts_plain: Array = []
+	for part: int in SimProbe.Part.COUNT:
+		var column: PackedFloat64Array = _col(series, PerfHud.part_cols()[part])
+		parts_mean.append(PerfStats.mean(column))
+		parts_plain.append(_p(column, 95))
+	for phase: int in SimProbe.Phase.COUNT:
+		phases.append(phase_sum[phase] / 1000.0 / maxi(phase_ticks, 1))
+		phases_plain.append(_p(_col(series, PerfHud.phase_cols()[phase]), 95))
+	return {
+		"tick_p50_ms": _p(_col(series, &"step"), 50),
+		"tick_p95_ms": _p(_col(series, &"step"), 95),
+		"tick_max_ms": _p(_col(series, &"step"), 100),
+		"job_mean_ms": PerfStats.mean(_col(series, &"job")),
+		"job_p50_ms": _p(_col(series, &"job"), 50),
+		"job_p95_ms": _p(_col(series, &"job"), 95),
+		"job_p99_ms": _p(_col(series, &"job"), 99),
+		"job_max_ms": _p(_col(series, &"job"), 100),
+		"flow_slice_p95_ms": _p(_col(series, &"flow"), 95),
+		# P185, report-only: the computer players' time over the ticks on which one thought.
+		"ai_think_p95_ms": _p(_col(series, &"think"), 95),
+		"ai_think_max_ms": _p(_col(series, &"think"), 100),
+		"ai_thinks": _col(series, &"think").size(),
+		# P303, report-only (ADR 0038 section 7): the job's wait on the AI thread's batch.
+		"ai_wait_p95_ms": _p(_col(series, &"ai_wait"), 95),
+		"ai_wait_max_ms": _p(_col(series, &"ai_wait"), 100),
+		"ai_waits": PerfSamples.count_above_zero(_col(series, &"ai_wait")),
+		"phases_ms": phases,
+		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
+		# the job time beyond Sim.step on both kinds.
+		"phases_p95_noncp_ms": phases_plain,
+		# P893d, report-only: inside ECONOMY its sub-steps, inside INTENTS the line checks
+		# (`SimProbe.PART_NAMES`), mean and p95 over the ticks that are not checkpoint ticks.
+		"parts_noncp_ms": parts_mean,
+		"parts_p95_noncp_ms": parts_plain,
+		"job_p95_noncp_ms": _p(_col(series, &"job_plain"), 95),
+		"job_minus_step_p95_cp_ms": _p(_col(series, &"diff_cp"), 95),
+		"job_minus_step_p95_noncp_ms": _p(_col(series, &"diff_plain"), 95),
+	}
+
+
+static func _col(series: Dictionary, name: StringName) -> PackedFloat64Array:
+	return series.get(name, PackedFloat64Array())
+
+
+static func _p(values: PackedFloat64Array, p: int) -> float:
+	var sorted: PackedFloat64Array = values.duplicate()
+	sorted.sort()
+	return PerfStats.percentile(sorted, p)

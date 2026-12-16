@@ -428,9 +428,9 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	_last_rows = snap.rows_version
 	if _phase_series.is_empty():
 		for phase: int in SimProbe.Phase.COUNT:
-			_phase_series.append(_col(_phase_cols()[phase]))
+			_phase_series.append(_col(phase_cols()[phase]))
 		for part: int in SimProbe.Part.COUNT:
-			_part_series.append(_col(_part_cols()[part]))
+			_part_series.append(_col(part_cols()[part]))
 	var job_ms: float = snap.job_usec / 1000.0
 	_col(&"job").append(job_ms)
 	_col(&"step").append(snap.step_usec / 1000.0)
@@ -587,33 +587,15 @@ func summary() -> Dictionary:
 	var end_us: float = PerfSamples.run_peak(_col(&"ref_end"))  # ADR 0068, report-only.
 	var used_end_us: float = PerfSamples.used_peak(_ref_peak_us, end_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
-	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
-	var mean_ms: float = PerfStats.mean(everything)
-	var heavy_mean_ms: float = PerfStats.mean(heavy_ms)
 	var screen: Vector2i = DisplayServer.screen_get_size()
 	var checkpoints: Array = []
 	for i: int in _checkpoint_ticks.size():
 		checkpoints.append({"tick": _checkpoint_ticks[i], "hash_hex": _checkpoint_hex[i]})
-	var phases: Array = []
-	var phases_plain: Array = []
-	var parts_mean: Array = []
-	var parts_plain: Array = []
-	for part: int in SimProbe.Part.COUNT:
-		parts_mean.append(PerfStats.mean(_col(_part_cols()[part])))
-		parts_plain.append(_p(_col(_part_cols()[part]), 95))
-	for phase: int in SimProbe.Phase.COUNT:
-		phases.append(_phase_sum[phase] / 1000.0 / maxi(_phase_ticks, 1))
-		phases_plain.append(_p(_col(_phase_cols()[phase]), 95))
 	var golden: Dictionary = golden_result()
 	var reasons: PackedStringArray = invalid_reasons()
 	var out: Dictionary = {
 		"runs": _runs,
 		"frames": everything.size(),
-		"fps_avg": 1000.0 / mean_ms if mean_ms > 0.0 else 0.0,
-		"frame_p50_ms": _p(everything, 50),
-		"frame_p95_ms": _p(everything, 95),
-		"frame_p99_ms": _p(everything, 99),
-		"frame_max_ms": _p(everything, 100),
 		# P893d, report-only: the last published tick when the longest frame came (-1: none yet).
 		"frame_max_tick": _frame_max_tick,
 		"fx_warm": FxWarmup.started > 0,  # P893d: the FX shader was compiled before the run.
@@ -621,23 +603,8 @@ func summary() -> Dictionary:
 		# and the longest of their intervals (-1 when none was left out).
 		"skipped_start_frames": _skipped,
 		"match_build_ms": _match_build_usec / 1000.0 if _match_build_usec >= 0 else -1.0,
-		"period_ms": period,
-		"drop_ms": drop,
-		"dropped": PerfSamples.count(everything, drop, 1),
-		"dropped_pct": PerfSamples.pct(PerfSamples.count(everything, drop, 1), everything.size()),
 		"heavy_frames": heavy.size(),
 		"heavy_publish_frames": publish.size(),
-		"heavy_dropped": PerfSamples.count(heavy_ms, drop, 1),
-		"heavy_dropped_pct": PerfSamples.pct(PerfSamples.count(heavy_ms, drop, 1), heavy.size()),
-		"cadence_pct": 100.0 * period / mean_ms if mean_ms > 0.0 else 0.0,
-		"heavy_cadence_pct": 100.0 * period / heavy_mean_ms if heavy_mean_ms > 0.0 else 0.0,
-		"hitches": PerfSamples.count(everything, tick_ms, 0),
-		"heavy_hitches": PerfSamples.count(heavy_ms, tick_ms, 0),
-		"extra_slots": PerfSamples.extra_slots(everything, period, _slot_ms(), gate.drop_slots),
-		"jitter_pct":
-		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
-		"heavy_jitter_pct":
-		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
 		"work_p95_ms": _p(_take(&"work", heavy), 95),
@@ -691,37 +658,9 @@ func summary() -> Dictionary:
 		"speed_main_end_pct": _speed(_take(&"ref_end", heavy)),
 		"speed_tick_end_pct": _speed(_take(&"ref_end", publish)),
 		"speed_fog_end_pct": _speed(_col(&"fog_ref_end")),
-		"tick_p50_ms": _p(_col(&"step"), 50),
-		"tick_p95_ms": _p(_col(&"step"), 95),
-		"tick_max_ms": _p(_col(&"step"), 100),
-		"job_mean_ms": PerfStats.mean(_col(&"job")),
-		"job_p50_ms": _p(_col(&"job"), 50),
-		"job_p95_ms": _p(_col(&"job"), 95),
-		"job_p99_ms": _p(_col(&"job"), 99),
-		"job_max_ms": _p(_col(&"job"), 100),
 		"late_ticks": late_ticks,
 		"held_ticks": held_ticks,
 		"latency_usec_max": latency_usec_max,
-		"flow_slice_p95_ms": _p(_col(&"flow"), 95),
-		# P185, report-only: the computer players' time over the ticks on which one thought.
-		"ai_think_p95_ms": _p(_col(&"think"), 95),
-		"ai_think_max_ms": _p(_col(&"think"), 100),
-		"ai_thinks": _col(&"think").size(),
-		# P303, report-only (ADR 0038 section 7): the job's wait on the AI thread's batch.
-		"ai_wait_p95_ms": _p(_col(&"ai_wait"), 95),
-		"ai_wait_max_ms": _p(_col(&"ai_wait"), 100),
-		"ai_waits": PerfSamples.count_above_zero(_col(&"ai_wait")),
-		"phases_ms": phases,
-		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
-		# the job time beyond Sim.step on both kinds.
-		"phases_p95_noncp_ms": phases_plain,
-		# P893d, report-only: inside ECONOMY its sub-steps, inside INTENTS the line checks
-		# (`SimProbe.PART_NAMES`), mean and p95 over the ticks that are not checkpoint ticks.
-		"parts_noncp_ms": parts_mean,
-		"parts_p95_noncp_ms": parts_plain,
-		"job_p95_noncp_ms": _p(_col(&"job_plain"), 95),
-		"job_minus_step_p95_cp_ms": _p(_col(&"diff_cp"), 95),
-		"job_minus_step_p95_noncp_ms": _p(_col(&"diff_plain"), 95),
 		"tick_mode": WORKER if worker_mode else SYNC,
 		"sim_impl": MatchRunner.SimImpl.keys()[_sim_impl],
 		"native_phases": _native_phases,
@@ -757,6 +696,8 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
+	out.merge(PerfReportKeys.pacing(everything, heavy_ms, period, drop, _slot_ms(), gate))
+	out.merge(PerfReportKeys.job(_series, _phase_sum, _phase_ticks))
 	out.merge(_x.summary())
 	if not _x.probes.is_empty():
 		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
@@ -901,14 +842,14 @@ func _slot_ms() -> float:
 
 ## The column names of the per-tick phases and parts, made once (P211: not a format and an intern
 ## per column in every publish frame's work).
-static func _phase_cols() -> Array[StringName]:
+static func phase_cols() -> Array[StringName]:
 	if _phase_col_names.is_empty():
 		for phase: int in SimProbe.Phase.COUNT:
 			_phase_col_names.append(StringName("phase%d" % phase))
 	return _phase_col_names
 
 
-static func _part_cols() -> Array[StringName]:
+static func part_cols() -> Array[StringName]:
 	if _part_col_names.is_empty():
 		for part: int in SimProbe.Part.COUNT:
 			_part_col_names.append(StringName("part%d" % part))
