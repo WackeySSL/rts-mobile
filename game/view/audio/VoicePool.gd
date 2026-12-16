@@ -10,12 +10,15 @@ extends Node
 ## first `begin_tick` there is none). Which sounds may play
 ## at all (mute reasons, volume steps) is `AudioService`'s decision, not the pool's.
 ##
-## At most `voices_started_per_frame` world players start in one frame (row 211, Michael,
-## 2026-12-16): a player's stop, writes and play cost the frame far more than the bookkeeping. The
+## At most `voices_started_per_frame` world players start in one frame for each tick begun in it
+## or in the frame before (at least one tick's worth; row 211, Michael, 2026-12-16): a player's
+## stop, writes and play cost the frame far more than the bookkeeping, and a frame that catches up
+## on several ticks starts that many ticks' share. The
 ## slot of every world voice is still picked when it is asked for, by the rules above, so what
 ## plays, what is stolen and what is dropped are decided as before; only the player calls of a
-## voice over the frame's count wait, oldest first, for `pump` in the next frames. A held slot is
-## busy, so the caps count it; a later voice that steals it takes over its place in the queue
+## voice over the frame's count wait, oldest first, for `pump` in the next frames. A voice that
+## takes a sounding slot stops the old voice at once, as before, and waits in silence. A held slot
+## is busy, so the caps count it; a later voice that steals it takes over its place in the queue
 ## (the held one is cut, as a started one would be). Each held voice holds a slot, so the queue is
 ## never longer than `world_voices`. `end_ticking` starts what waits; a mute or step 0 clears it.
 
@@ -60,6 +63,9 @@ var _seq: int = 0
 var _tick_left: int = -1
 var _frame: int = -1
 var _frame_left: int = 0
+## Ticks begun in this frame and in the one before it (the frame's count of starts).
+var _frame_ticks: int = 0
+var _last_ticks: int = 0
 var _held: int = 0
 
 
@@ -86,11 +92,17 @@ func setup(settings: AudioSettings) -> void:
 		_ui_slots.append(ui_slot)
 
 
-## Starts a new tick's budget of world voices (BattleSounds calls it once per sim tick).
+## Starts a new tick's budget of world voices (BattleSounds calls it once per sim tick). A second
+## tick in a frame adds its share of starts, and the voices that wait take it first.
 func begin_tick() -> void:
 	_tick_left = _settings.voices_per_tick
 	for slot: Slot in _world_slots:
 		slot.fresh = false
+	_roll_frame()
+	var before: int = _frame_cap()
+	_frame_ticks += 1
+	_frame_left += _frame_cap() - before
+	_start_waiting()
 
 
 ## Lifts the per-tick limit; the owner calls it when its tick loop stops. The world voices that
@@ -105,8 +117,7 @@ func end_ticking() -> void:
 ## Starts the waiting world voices, oldest first, while the frame's count allows.
 func pump() -> void:
 	_roll_frame()
-	while _held > 0 and _frame_left > 0:
-		_start_held(_oldest_held())
+	_start_waiting()
 	if _held == 0:
 		set_process(false)
 
@@ -144,7 +155,8 @@ func play_world(
 		_tick_left -= 1
 	var slot: Slot = _world_slots[index]
 	var was_busy: bool = slot.busy
-	if slot.held:
+	var was_held: bool = slot.held
+	if was_held:
 		# Stolen before it started: the new voice takes its place, its stop rule stays.
 		was_busy = slot.was_busy
 		slot.held = false
@@ -155,6 +167,8 @@ func play_world(
 		_claim(slot, cue, priority)
 		_start(index, stream, position, volume_db, pitch_scale, stop)
 		return true
+	if not was_held and must_stop(was_busy, _world[index].playing):
+		_world[index].stop()  # The old voice ends now, as a steal ends it; the new one waits.
 	_claim(slot, cue, priority)
 	slot.held = true
 	slot.was_busy = was_busy
@@ -201,6 +215,12 @@ func _start(
 	_frame_left = maxi(_frame_left - 1, 0)
 
 
+## Starts the waiting voices, oldest first, while the frame's count allows.
+func _start_waiting() -> void:
+	while _held > 0 and _frame_left > 0:
+		_start_held(_oldest_held())
+
+
 ## Starts the waiting voice of slot `index`.
 func _start_held(index: int) -> void:
 	var slot: Slot = _world_slots[index]
@@ -222,12 +242,20 @@ func _oldest_held() -> int:
 	return oldest
 
 
-## A new frame gets its count of starts again.
+## A new frame gets its count of starts again; the ticks of the frame before carry over once.
 func _roll_frame() -> void:
 	var frame: int = int(frame_clock.call())
 	if frame != _frame:
+		_last_ticks = _frame_ticks if frame == _frame + 1 else 0
 		_frame = frame
-		_frame_left = maxi(_settings.voices_started_per_frame, 1)
+		_frame_ticks = 0
+		_frame_left = _frame_cap()
+
+
+## The starts of this frame: the limit for each tick begun in it or in the frame before, at least
+## one tick's worth.
+func _frame_cap() -> int:
+	return maxi(_settings.voices_started_per_frame, 1) * maxi(1, maxi(_frame_ticks, _last_ticks))
 
 
 ## Forgets the waiting world voices (their slots are freed by the caller).

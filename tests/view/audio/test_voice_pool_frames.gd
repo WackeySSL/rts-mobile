@@ -26,9 +26,11 @@ func before_test() -> void:
 	_stream = PlaceholderTone.make(440, 200, 0)
 
 
-func _pool(per_frame: int) -> RecordingPool:
+func _pool(per_frame: int, voices: int = 0) -> RecordingPool:
 	var settings: AudioSettings = _settings.duplicate() as AudioSettings
 	settings.voices_started_per_frame = per_frame
+	if voices > 0:
+		settings.world_voices = voices
 	var pool: RecordingPool = auto_free(RecordingPool.new())
 	add_child(pool)
 	pool.setup(settings)
@@ -286,3 +288,107 @@ func test_interface_voices_are_never_held() -> void:
 	for player: AudioStreamPlayer in pool._ui:
 		assert_bool(player.playing).is_true()
 	assert_int(pool.held_world()).is_equal(2)
+
+
+func _starts_by_frame(pool: RecordingPool, frames: int) -> Array[int]:
+	var counts: Array[int] = []
+	for frame: int in frames:
+		counts.append(_started_in(pool, frame))
+	return counts
+
+
+## A frame that catches up on two ticks starts two ticks' share, and the next frame as many: two
+## ticks of 2N voices each are all playing one frame after their own.
+func test_a_frame_of_two_ticks_of_twice_the_limit_is_all_started_by_the_next_frame() -> void:
+	var per_frame: int = _settings.voices_started_per_frame
+	var pool: RecordingPool = _pool(per_frame)
+	var n: int = 0
+	for _tick: int in 2:
+		pool.begin_tick()
+		for _i: int in 2 * per_frame:
+			assert_bool(_ask(pool, n)).is_true()
+			n += 1
+	assert_int(_started_in(pool, 0)).is_equal(2 * per_frame)
+	_next_frame(pool)
+	assert_int(pool.held_world()).is_equal(0)
+	assert_array(_starts_by_frame(pool, 2)).is_equal([2 * per_frame, 2 * per_frame])
+	var order: Array[int] = []
+	for i: int in n:
+		order.append(i)
+	assert_array(_numbers(pool)).is_equal(order)
+
+
+## Two ticks of a full tick budget (`voices_per_tick`, more than 2N): order kept, two ticks' share
+## in the frame and the next, then N a frame.
+func test_two_ticks_of_a_full_budget_in_one_frame_keep_order_and_drain_by_the_ticks() -> void:
+	var per_frame: int = _settings.voices_started_per_frame
+	var per_tick: int = _settings.voices_per_tick
+	var pool: RecordingPool = _pool(per_frame)
+	for tick: int in 2:
+		pool.begin_tick()
+		for i: int in per_tick:
+			assert_bool(_ask(pool, tick * per_tick + i)).is_true()
+	var frames: int = 1
+	while pool.held_world() > 0:
+		_next_frame(pool)
+		frames += 1
+	var order: Array[int] = []
+	for i: int in 2 * per_tick:
+		order.append(i)
+	assert_array(_numbers(pool)).is_equal(order)
+	var counts: Array[int] = _starts_by_frame(pool, frames)
+	assert_int(counts[0]).is_equal(2 * per_frame)
+	assert_int(counts[1]).is_equal(mini(2 * per_frame, 2 * per_tick - 2 * per_frame))
+	for frame: int in range(2, frames):
+		assert_int(counts[frame]).is_less_equal(per_frame)
+	# 6 a tick and N = 2: 4, 4, 2 and 2.
+	if per_frame == 2 and per_tick == 6:
+		assert_array(counts).is_equal([4, 4, 2, 2])
+
+
+func _sounding(pool: VoicePool, stream: AudioStream) -> int:
+	var count: int = 0
+	for player: AudioStreamPlayer2D in pool._world:
+		if player.playing and player.stream == stream:
+			count += 1
+	return count
+
+
+func test_a_voice_that_takes_a_sounding_slot_and_waits_stops_the_old_voice_at_once() -> void:
+	var pool: RecordingPool = _pool(1, 2)
+	var other: AudioStream = PlaceholderTone.make(660, 200, 0)
+	assert_bool(pool.play_world(_stream, Vector2.ZERO, &"a", 0)).is_true()
+	_next_frame(pool)
+	assert_bool(pool.play_world(_stream, Vector2.ZERO, &"a", 0)).is_true()
+	# The frame's start is spent: B steals the oldest "a" and waits; that "a" is silent now.
+	assert_bool(pool.play_world(other, Vector2.ZERO, &"b", 5)).is_true()
+	assert_int(pool.held_world()).is_equal(1)
+	assert_int(_sounding(pool, _stream)).is_equal(pool.active_of(&"a"))
+	assert_bool(pool._world[0].playing).is_false()
+	_next_frame(pool)
+	assert_object(pool._world[0].stream).is_same(other)
+	assert_bool(pool._world[0].playing).is_true()
+
+
+## A cue at `max_voices` 2 never sounds three times: the slot a held voice stole is silent even
+## when a later steal moves that slot behind a newer voice of the cue in the queue.
+func test_a_cue_never_sounds_past_its_max_voices_while_voices_wait() -> void:
+	var pool: RecordingPool = _pool(1, 3)
+	var other: AudioStream = PlaceholderTone.make(660, 200, 0)
+	pool.play_world(_stream, Vector2.ZERO, &"a", 0, 2)  # Slot 0.
+	_next_frame(pool)
+	pool.play_world(_stream, Vector2.ZERO, &"a", 9, 2)  # Slot 1.
+	_next_frame(pool)
+	pool.play_world(other, Vector2.ZERO, &"c", 0)  # Slot 2; the frame's start is spent.
+	assert_bool(pool.play_world(other, Vector2.ZERO, &"b", 5)).is_true()  # Steals slot 0, waits.
+	pool._world[2].finished.emit()  # "c" ends: slot 2 is free.
+	assert_bool(pool.play_world(_stream, Vector2.ZERO, &"a", 0, 2)).is_true()  # Slot 2, waits.
+	assert_bool(pool.play_world(other, Vector2.ZERO, &"d", 9)).is_true()  # Takes slot 0 again.
+	assert_int(pool.held_world()).is_equal(2)
+	for _frame_after: int in 3:
+		assert_int(_sounding(pool, _stream)).is_less_equal(2)
+		# A waiting voice is counted and silent: never more sound than count.
+		assert_int(_sounding(pool, _stream)).is_less_equal(pool.active_of(&"a"))
+		_next_frame(pool)
+	assert_int(pool.held_world()).is_equal(0)
+	assert_int(_sounding(pool, _stream)).is_equal(2)
