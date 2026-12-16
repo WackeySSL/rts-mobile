@@ -52,3 +52,6 @@ func test_the_finale_level_is_easy_before_row_242() -> void:
 				. is_true()
 			)
 	assert_int(checked).is_greater(50)
+	# The rescue (plan row 238) is Skirmish Easy's; a mission never has a rescue seat, and the
+	# finale level leaves it at its default.
+	assert_array([finale.refinery_rescue, easy.refinery_rescue]).is_equal([0, 1])
