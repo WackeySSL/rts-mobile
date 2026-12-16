@@ -52,8 +52,9 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 ## stands on it. A building sorts at its footprint centre plus `Relief.SORT_PAD_PX`, which is
 ## (n - 2) diagonals before its front cell's row for an n x n footprint: 16 px for a 3 x 3, the
 ## largest (`test_relief_ground_sort`). The sink stays under 32, so the plateau's top still covers
-## a low unit beside the back of its rim, as it did. Props and the cliff and ramp pieces keep the
-## row's key: they stand up, and a cliff's crest is what hides the low ground behind it.
+## a low unit beside the back of its rim, as it did. A ramp cell's piece hangs from a slope node at
+## `_slope_key` (row 246, `test_ramp_sort`). Props and the cliff pieces keep the row's key: they
+## stand up, and a cliff's crest is what hides the low ground behind it.
 const GROUND_SINK_PX: int = 24
 
 @export var runner: MatchRunner
@@ -117,6 +118,8 @@ var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
 ## Diagonal -> the node of its interior high cells' ground, `GROUND_SINK_PX` above the row's (B33).
 var _grounds: Dictionary[int, Node2D] = {}
+## Sort key -> the node of the ramp slopes that sort there (`_slope_key`, row 246).
+var _slopes: Dictionary[int, Node2D] = {}
 var _writes: int = 0
 var _atlas: IsoAtlas
 var _kit: TerrainKitDef = null  ## The kit the walls were built from (its stone rule).
@@ -294,6 +297,24 @@ func ramp_fallbacks() -> int:
 ## `Relief.ramp_index` of the map's ramps: pass it to `Relief.lift_px` and `ramp_at` as `by_cell`.
 func ramp_index() -> PackedInt32Array:
 	return _ramp_index
+
+
+## The sort key of ramp cell (`col`, `row`)'s piece (row 246): 1 px before the lowest key a unit on
+## the cell can have. A unit sorts at its ground y plus `Relief.pad_px` of its lift; across a cell
+## the y grows 16 px a tile either way and the pad falls at most that, so the lowest is at the
+## cell's back corner. So every unit on the slope draws over it, and the slope still covers what
+## stands behind it by as much as it is raised there: a low unit beside a high span, as a cliff
+## does. With the row's key (the cell's centre) a unit in the back half drew under the slope.
+func _slope_key(col: int, row: int) -> int:
+	var lift: int = Relief.lift_px(
+		_height,
+		_cols,
+		_ramps,
+		col * ViewScale.MILLI_PER_TILE,
+		row * ViewScale.MILLI_PER_TILE,
+		_ramp_index
+	)
+	return (col + row) * IsoProjection.HALF_H + Relief.pad_px(lift) - 1
 
 
 ## The prop sprites (trees and houses) made in the last build.
@@ -521,11 +542,12 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
-	for row: Node2D in _rows.values() + _grounds.values():
+	for row: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
 	_rows.clear()
 	_grounds.clear()
+	_slopes.clear()
 	_fallbacks = 0
 	_prop_count = 0
 	_props = PackedByteArray()
@@ -554,7 +576,7 @@ func _is_prop_piece(at: int) -> bool:
 ## The rows and grounds shown or hidden (NONE), and each prop piece hidden (NO_PROPS) or shown again
 ## as its cell's state says.
 func _apply_perf_show() -> void:
-	for node: Node2D in _rows.values() + _grounds.values():
+	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		node.visible = perf_show != PerfShow.NONE
 	for cell: int in _first.size():
 		if _first[cell] < 0:
@@ -611,6 +633,13 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
+	elif _drawn[cell] == DRAWN_RAMP:
+		var at: int = _slope_key(col, row)
+		if not _slopes.has(at):
+			_slopes[at] = _new_row("Slope%d" % at, at)
+		for key: StringName in _cell_keys(cell, col, row):
+			var slope: Node2D = _slopes[at]
+			_add_piece(cell, d, key, IsoProjection.cell_centre_px(col, row) - slope.position, slope)
 	elif _drawn[cell] != DRAWN_PROP:
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, centre)

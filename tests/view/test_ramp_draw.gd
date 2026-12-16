@@ -448,7 +448,10 @@ func test_a_ramp_piece_stands_at_its_ground_centre_at_its_own_size_on_the_one_pa
 		# No lift: the slope's rise is inside the piece.
 		assert_that(at).is_equal(IsoProjection.cell_centre_px(col, row))
 		assert_that(sprite["offset"]).is_equal(-Vector2(WallKit.origin(key, size)))
-		assert_object(sprite["row"]).is_same(_layer.row_node(col + row))
+		# The slope hangs from a slope node before its row (row 246): `test_ramp_sort.gd`.
+		assert_object(sprite["row"]).is_not_same(_layer.row_node(col + row))
+		assert_object(sprite["row"].get_parent()).is_same(_sort)
+		assert_float(sprite["row"].position.y).is_less((col + row + 1) * 16.0)
 		assert_object(sprite["texture"]).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
 		checked += 1
 	assert_int(checked).is_equal(RAMP_CELLS)
