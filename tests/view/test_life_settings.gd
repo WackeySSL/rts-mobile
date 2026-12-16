@@ -262,9 +262,14 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"air_fall_drift_milli",
 		# Row 209: the rotors (pinned in test_air_rotors.gd).
 		"rotor_full_rev_s",
-		"rotor_idle_rev_s",
 		"rotor_spinup_ms",
 		"rotor_spindown_ms",
+		# Row 215: the landing (pinned in test_air_landing.gd).
+		"rotor_takeoff_ms",
+		"air_land_ms",
+		"air_takeoff_ms",
+		"air_lift_rev_share",
+		"air_land_px",
 		"collapse_end_ms",
 		"crater_scale_milli",
 		# P149: the puff block (its values are pinned in test_puff_fx.gd).

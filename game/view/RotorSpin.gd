@@ -6,12 +6,14 @@ extends RefCounted
 ## and turned by the blade angle plus 45 degrees match the dimetric frames exactly, at any angle.
 ## The speed eases to its target on match time (`LifeClock`), so a paused match stops the blades;
 ## each rotor starts at an angle picked from its unit id and hub, so rotors seldom turn in step:
-## - full speed (`rotor_full_rev_s`) in the air, idle (`rotor_idle_rev_s`) when parked on its home
-##   airfield's pad (`parked`), never a full stop while it flies (the hull still hovers there);
+## - full speed (`rotor_full_rev_s`) in the air; a craft that lands (`air_land_px` lists its type)
+##   sets down on its home airfield's pad when `parked` (row 215, `settled`), and only once it is
+##   down does its rotor spin down to 0 (`target`); a craft that does not land keeps full speed;
 ## - a new rig starts at its target speed (a flyer first seen out of the fog or at a load is
-##   already flying); after that the speed eases up per `rotor_spinup_ms` (0 to full) and down per
-##   `rotor_spindown_ms` (full to 0, as full to idle when it parks), and a fall spins down to 0;
-## - the blur disc under the blades follows the speed: 0 at idle, whole at full speed.
+##   already flying, or already down); after that the speed eases up per `rotor_spinup_ms` (0 to
+##   full; per `rotor_takeoff_ms` from the pad) and down per `rotor_spindown_ms`, and a fall spins
+##   down to 0; on a take-off the hull waits for `air_lift_rev_share` of full before it rises;
+## - the blur disc under the blades follows the speed: 0 when still, whole at full speed.
 ## `life.reduced` keeps the spin: it is cheap and a still rotor reads as a broken one.
 
 const SQUASH: Vector2 = Vector2(1.0, 0.5)  ## The dimetric squash of the ground plane.
@@ -22,9 +24,14 @@ const BLUR: int = 1
 
 
 ## The speed (rev/s) after `elapsed_ms` of match time from `speed` towards `target`: up at the
-## spin-up rate, down at the spin-down rate (each the full speed over its time; 0 ms jumps).
-static func eased(speed: float, target: float, elapsed_ms: float, life: LifeSettings) -> float:
-	var ramp_ms: int = life.rotor_spinup_ms if target > speed else life.rotor_spindown_ms
+## spin-up rate (the take-off rate when `from_pad`), down at the spin-down rate (each the full speed
+## over its time; 0 ms jumps).
+static func eased(
+	speed: float, target: float, elapsed_ms: float, life: LifeSettings, from_pad: bool = false
+) -> float:
+	var ramp_ms: int = life.rotor_spindown_ms
+	if target > speed:
+		ramp_ms = life.rotor_takeoff_ms if from_pad else life.rotor_spinup_ms
 	if ramp_ms <= 0:
 		return target
 	var step: float = life.rotor_full_rev_s * elapsed_ms / float(ramp_ms)
@@ -37,20 +44,40 @@ static func turned(angle: float, from_rev_s: float, to_rev_s: float, elapsed_ms:
 	return fposmod(angle + TAU * revs, TAU)
 
 
-## The opacity of the blur disc at `speed`: 0 at idle or below, 1 at full speed.
+## The opacity of the blur disc at `speed`: 0 when still, 1 at full speed.
 static func blur_alpha(speed: float, life: LifeSettings) -> float:
-	var span: float = life.rotor_full_rev_s - life.rotor_idle_rev_s
-	if span <= 0.0:
-		return 1.0 if speed >= life.rotor_full_rev_s else 0.0
-	return clampf((speed - life.rotor_idle_rev_s) / span, 0.0, 1.0)
+	if life.rotor_full_rev_s <= 0.0:
+		return 0.0
+	return clampf(speed / life.rotor_full_rev_s, 0.0, 1.0)
 
 
-## The target speed of row `row`: idle when parked (`parked` with the airfield rows `fields`), full
-## otherwise.
-static func target_of(
-	snap: MatchSnapshot, row: int, fields: PackedInt32Array, life: LifeSettings
+## The target speed of a craft `settle` down (0 in the air, 1 on the pad, `settled`): 0 once it is
+## down on the pad it is parked on, full otherwise (landing, taking off, flying).
+static func target(parked: bool, settle: float, life: LifeSettings) -> float:
+	return 0.0 if parked and settle >= 1.0 else life.rotor_full_rev_s
+
+
+## How far a landing craft is down after `elapsed_ms` of match time from `settle` (0 in the air, 1
+## on the pad): parked, it sets down over `air_land_ms`; not parked, it stays down until its rotor
+## turns `air_lift_rev_share` of full (`speed`), then rises over `air_takeoff_ms` (0 ms jumps).
+static func settled(
+	settle: float, parked: bool, speed: float, elapsed_ms: float, life: LifeSettings
 ) -> float:
-	return life.rotor_idle_rev_s if parked(snap, row, fields) else life.rotor_full_rev_s
+	if parked:
+		return move_toward(settle, 1.0, _share(elapsed_ms, life.air_land_ms))
+	if speed < life.air_lift_rev_share * life.rotor_full_rev_s:
+		return settle
+	return move_toward(settle, 0.0, _share(elapsed_ms, life.air_takeoff_ms))
+
+
+## The lift (px at zoom 1) of a craft `settle` down between its hover `fly` and its pad `land`:
+## eased at both ends, so it leaves the hover and meets the pad gently.
+static func lift_at(fly: float, land: float, settle: float) -> float:
+	return lerpf(fly, land, smoothstep(0.0, 1.0, settle))
+
+
+static func _share(elapsed_ms: float, span_ms: int) -> float:
+	return 1.0 if span_ms <= 0 else elapsed_ms / float(span_ms)
 
 
 ## The rows of `snap` whose type has pads (the airfields, whatever their state), ascending: what

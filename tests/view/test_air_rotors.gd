@@ -55,8 +55,6 @@ func test_the_settings_turn_every_craft_under_its_strobe_limit_at_25_fps() -> vo
 	assert_int(ArtRotor.blade_count(load(MODELS[0]))).is_equal(5)
 	assert_int(ArtRotor.blade_count(load(MODELS[1]))).is_equal(4)
 	assert_int(ArtRotor.blade_count(load(MODELS[2]))).is_equal(2)
-	assert_float(LIFE.rotor_idle_rev_s).is_greater(0.0)  # Never a full stop while it flies.
-	assert_float(LIFE.rotor_idle_rev_s).is_less(LIFE.rotor_full_rev_s)
 
 
 func test_the_view_frames_are_the_generators() -> void:
@@ -66,7 +64,7 @@ func test_the_view_frames_are_the_generators() -> void:
 	assert_str(String(AirLayer.ROTOR)).is_equal(String(ArtRotor.EMITTER))
 
 
-func test_a_new_rotor_spins_up_from_still_and_eases_down_to_idle() -> void:
+func test_a_new_rotor_spins_up_from_still_and_eases_down_to_a_stop() -> void:
 	var life: LifeSettings = LIFE
 	var half_up: float = life.rotor_spinup_ms / 2.0
 	assert_float(RotorSpin.eased(0.0, life.rotor_full_rev_s, half_up, life)).is_equal_approx(
@@ -75,12 +73,10 @@ func test_a_new_rotor_spins_up_from_still_and_eases_down_to_idle() -> void:
 	assert_float(RotorSpin.eased(0.0, life.rotor_full_rev_s, life.rotor_spinup_ms, life)).is_equal(
 		life.rotor_full_rev_s
 	)
-	var down: float = RotorSpin.eased(life.rotor_full_rev_s, life.rotor_idle_rev_s, 100.0, life)
+	var down: float = RotorSpin.eased(life.rotor_full_rev_s, 0.0, 100.0, life)
 	var step: float = life.rotor_full_rev_s * 100.0 / life.rotor_spindown_ms
 	assert_float(down).is_equal_approx(life.rotor_full_rev_s - step, 1e-5)
-	assert_float(RotorSpin.eased(1.0, life.rotor_idle_rev_s, 1e6, life)).is_equal(
-		life.rotor_idle_rev_s
-	)
+	assert_float(RotorSpin.eased(1.0, 0.0, 1e6, life)).is_equal(0.0)
 	assert_float(RotorSpin.eased(1.0, 1.0, 0.0, life)).is_equal(1.0)
 
 
@@ -93,11 +89,10 @@ func test_the_angle_follows_the_mean_speed_and_wraps() -> void:
 	assert_float(RotorSpin.turned(0.0, 2.5, 2.5, 0.0)).is_equal(0.0)  # A paused match: no turn.
 
 
-func test_the_blur_disc_is_clear_at_idle_and_whole_at_full_speed() -> void:
+func test_the_blur_disc_is_clear_when_still_and_whole_at_full_speed() -> void:
 	assert_float(RotorSpin.blur_alpha(0.0, LIFE)).is_equal(0.0)
-	assert_float(RotorSpin.blur_alpha(LIFE.rotor_idle_rev_s, LIFE)).is_equal(0.0)
 	assert_float(RotorSpin.blur_alpha(LIFE.rotor_full_rev_s, LIFE)).is_equal(1.0)
-	var middle: float = (LIFE.rotor_idle_rev_s + LIFE.rotor_full_rev_s) / 2.0
+	var middle: float = LIFE.rotor_full_rev_s / 2.0
 	assert_float(RotorSpin.blur_alpha(middle, LIFE)).is_equal_approx(0.5, 1e-5)
 
 
@@ -140,10 +135,7 @@ func test_a_flyer_is_parked_only_still_and_over_its_built_home_airfield() -> voi
 	snap.type_layer_bit[0] = World.Layer.LOW_AIR
 	assert_bool(RotorSpin.parked(snap, 0, fields)).is_false()  # A drone squad: never seated.
 	snap.type_layer_bit[0] = World.Layer.AIR
-	assert_float(RotorSpin.target_of(snap, 0, fields, LIFE)).is_equal(LIFE.rotor_idle_rev_s)
-	snap.pos_x[0] = 20000
-	snap.prev_pos_x[0] = 20000
-	assert_float(RotorSpin.target_of(snap, 0, fields, LIFE)).is_equal(LIFE.rotor_full_rev_s)
+	assert_bool(RotorSpin.parked(snap, 0, fields)).is_true()
 
 
 func test_each_rotor_craft_has_a_squashed_rotor_per_hub_on_the_hulls_page() -> void:

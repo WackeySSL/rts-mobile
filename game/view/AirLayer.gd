@@ -24,6 +24,9 @@ extends Node2D
 ## - A flyer whose sheet has a `rotor` part (row 209) turns its blades at every `rotor` emitter
 ##   (`RotorSpin`): one squashed node per hub over the hull, the blur disc and the blades in it,
 ##   regions of the same page in the hulls' call.
+## - A craft whose type `air_land_px` lists (the transports, row 215) sets down on its home
+##   airfield's pad when it is parked there (`RotorSpin.parked`) and stops its rotor once down; it
+##   lifts off once its rotor is up to speed again. The bob fades as it settles.
 ## Rigs are pooled; a frame sets properties only.
 
 const Z_AIR: int = 20
@@ -86,7 +89,14 @@ class Rig:
 	var marker: UnitLayer.Marker = null
 	var views: int = 16  ## The hull's frames in a full turn.
 	var frame: int = NO_FRAME
-	var lift: float = 0.0  ## The height of the hover, world px at zoom 1.
+	var lift: float = 0.0  ## The drawn height of the hull without the bob, world px at zoom 1.
+	var fly: float = 0.0  ## The height of its hover (`lift_of_type`).
+	## Landing (row 215): a type `air_land_px` lists lands on its pad at `land` px; `settle` is 0
+	## in the air and 1 on the pad (-1 until its first frame), eased on match time from `settle_ms`.
+	var lands: bool = false
+	var land: float = 0.0
+	var settle: float = -1.0
+	var settle_ms: float = -1.0
 	var phase_ms: int = 0
 	var heading: float = 0.0
 	var aim: float = 0.0
@@ -191,15 +201,18 @@ func is_shown(id: int) -> bool:
 	return rig != null and rig.visible
 
 
-## How high above its ground point the top of flyer row `row`'s frame stands: the hover and the
-## frame's own height (its sheet's `bar_lift_px`). Where a selected flyer's health bar sits.
+## How high above its ground point the top of flyer row `row`'s frame stands: its drawn lift (the
+## hover, or lower while it lands, row 215) and the frame's own height (its sheet's `bar_lift_px`).
+## Where a selected flyer's health bar sits.
 func bar_lift_px(row: int) -> float:
 	var snap: MatchSnapshot = runner.snapshot if runner != null else null
 	if snap == null or row < 0 or row >= snap.type_index.size():
 		return 0.0
 	var type: int = snap.type_index[row]
 	var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-	return lift_of_type(snap, type) + SpriteLift.bar_lift_px(sheet, snap.type_armour[type])
+	var rig: Rig = _by_id.get(snap.unit_id[row])
+	var lift: float = rig.lift if rig != null else lift_of_type(snap, type)
+	return lift + SpriteLift.bar_lift_px(sheet, snap.type_armour[type])
 
 
 ## The rig of unit `id`, null for none (a flyer that is gone, a falling one, a ground unit).
@@ -294,6 +307,7 @@ func _clear() -> void:
 func _merge(snap: MatchSnapshot) -> void:
 	var old: Dictionary[int, Rig] = _by_id
 	var fresh: Dictionary[int, Rig] = {}
+	_fields = RotorSpin.airfields(snap)  # Before the new rigs: one may start down on its pad.
 	_rows = PackedInt32Array()
 	_rigs = []
 	for row: int in snap.unit_id.size():
@@ -311,7 +325,6 @@ func _merge(snap: MatchSnapshot) -> void:
 	for gone: Rig in old.values():
 		_pool_rig(gone)
 	_by_id = fresh
-	_fields = RotorSpin.airfields(snap)
 
 
 ## A rig for row `row`, dressed and facing east, under this node.
@@ -328,7 +341,12 @@ func _new_rig(snap: MatchSnapshot, row: int) -> Rig:
 	rig.id = snap.unit_id[row]
 	rig.owner_id = snap.owner[row]
 	rig.sheet = sheet if art else null
-	rig.lift = lift_of_type(snap, type)
+	rig.fly = lift_of_type(snap, type)
+	rig.lift = rig.fly
+	rig.lands = life.air_land_px.has(snap.type_ids[type])
+	rig.land = life.air_land_px.get(snap.type_ids[type], rig.fly)
+	rig.settle = -1.0
+	rig.settle_ms = -1.0
 	rig.phase_ms = LifeClock.pick(rig.id, SALT_BOB, life.air_bob_ms)
 	rig.heading = 0.0
 	rig.aim = 0.0
@@ -509,22 +527,40 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 			var turn: float = angle_difference(rig.heading, rig.aim)
 			rig.heading = rig.aim if absf(turn) <= step else rig.heading + signf(turn) * step
 			_turn(rig)
+		var parked: bool = rig.lands and RotorSpin.parked(snap, row, _fields)
+		if rig.lands:
+			_settle(rig, parked, now_ms)
 		var sway: float = (
 			life.air_bob_px * sin(TAU * (now_ms + rig.phase_ms) / life.air_bob_ms) if bob else 0.0
 		)
-		_lift(rig, rig.lift + sway)
+		_lift(rig, rig.lift + sway * (1.0 - maxf(rig.settle, 0.0)))
 		if not rig.hubs.is_empty():
-			_spin(rig, RotorSpin.target_of(snap, row, _fields, life), now_ms)
+			_spin(rig, RotorSpin.target(parked, rig.settle, life), now_ms, rig.settle > 0.0)
 
 
-## Eases the rig's rotor speed towards `target` (rev/s) over the match time since its last turn,
-## turns the blades by it and sets the blur disc's opacity: one rotation and one alpha per hub.
-func _spin(rig: Rig, target: float, now_ms: float) -> void:
+## Sets a landing craft down on its pad or lifts it off (row 215): eases `rig.settle` on match time
+## and puts `rig.lift` between its hover and its pad. A new rig starts where it is: down when
+## parked (its rotor then starts still), in the air otherwise.
+func _settle(rig: Rig, parked: bool, now_ms: float) -> void:
+	if rig.settle < 0.0:
+		rig.settle = 1.0 if parked else 0.0
+	else:
+		var elapsed: float = LifeClock.age_ms(now_ms, rig.settle_ms)
+		var speed: float = rig.spin_rev_s if not rig.hubs.is_empty() else life.rotor_full_rev_s
+		rig.settle = RotorSpin.settled(rig.settle, parked, speed, elapsed, life)
+	rig.settle_ms = now_ms
+	rig.lift = RotorSpin.lift_at(rig.fly, rig.land, rig.settle)
+
+
+## Eases the rig's rotor speed towards `target` (rev/s) over the match time since its last turn
+## (spinning up at the take-off rate `from_pad`), turns the blades by it and sets the blur disc's
+## opacity: one rotation and one alpha per hub.
+func _spin(rig: Rig, target: float, now_ms: float, from_pad: bool = false) -> void:
 	if rig.spin_ms < 0.0:  # A new rig starts at its target: it may already be flying.
 		rig.spin_rev_s = target
 	var elapsed: float = LifeClock.age_ms(now_ms, rig.spin_ms) if rig.spin_ms >= 0.0 else 0.0
 	rig.spin_ms = now_ms
-	var speed: float = RotorSpin.eased(rig.spin_rev_s, target, elapsed, life)
+	var speed: float = RotorSpin.eased(rig.spin_rev_s, target, elapsed, life, from_pad)
 	rig.spin = RotorSpin.turned(rig.spin, rig.spin_rev_s, speed, elapsed)
 	rig.spin_rev_s = speed
 	var alpha: float = RotorSpin.blur_alpha(speed, life)
