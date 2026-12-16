@@ -46,6 +46,8 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"mine_target": 0,
 	"mine_layers": 0,
 	"drones_max": 0,  # Row 218 PR 1, so the frozen files keep their drone-free waves.
+	"air_max": 0,  # Row 218a, so the frozen files keep the pads as the only air cap.
+	"fighters_after_air_seen": 0,  # Row 218a, so the frozen files draw fighters from the start.
 	"ore_stage_aware": 0,  # Row 104, so the frozen files keep the aim they latched.
 	"walk_after_refinery": 0,  # Row 106, so the frozen files keep the ring order.
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.

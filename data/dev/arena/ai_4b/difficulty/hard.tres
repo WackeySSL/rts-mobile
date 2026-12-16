@@ -54,6 +54,8 @@ sweep_hold_ticks = 0
 mine_target = 0
 mine_layers = 0
 drones_max = 0
+air_max = 0
+fighters_after_air_seen = 0
 mine_scout_ahead = 0
 ; AI2d: off, so the frozen files play as before.
 rebuild_army_percent = 0

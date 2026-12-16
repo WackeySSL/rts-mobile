@@ -33,7 +33,9 @@ extends RefCounted
 ##   while the scout waits for credits: the next upgrade in data order that changes a unit the
 ##   player owns (one at a time, while the credits left stay above `research_floor`), and one
 ##   aircraft of the tier's `air_weights` (fighters weighted up by the aircraft seen) while the
-##   airfield has a free pad, from the controller's stream like the unit draw.
+##   airfield has a free pad and under the level's `air_max` (row 218a; with
+##   `fighters_after_air_seen` no fighter before an enemy aircraft is seen), from the controller's
+##   stream like the unit draw.
 ## The counter role is layer-aware (P250): the armour class is tallied per layer, and only a role
 ## whose weapon can hit the layer of the most seen class is a counter (`weapon_targets` against
 ## `type_layer_bit`), so bombers seen do not draw tanks.
@@ -76,6 +78,8 @@ var _fighter_id: StringName = &""
 var _bomber_weight: int = 0
 var _fighter_weight: int = 0
 var _fighter_seen: int = 0
+var _air_max: int = 0
+var _fighters_wait: bool = false
 var _research_floor: int = 0
 
 ## The types as indexes of the view's roster, found on the first run.
@@ -152,6 +156,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	production._bomber_weight = def.air_weight(tier, false)
 	production._fighter_weight = def.air_weight(tier, true)
 	production._fighter_seen = maxi(def.fighter_seen_weight, 0)
+	production._air_max = maxi(level.air_max, 0)
+	production._fighters_wait = level.fighters_after_air_seen > 0
 	production._research_floor = maxi(level.research_floor, 0)
 	return production
 
@@ -428,7 +434,7 @@ func _changes_owned(view: PlayerView, up: int) -> bool:
 func _queue_air(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]) -> void:
 	var tab: int = PlayerView.Tab.FLIGHT
 	var waiting: int = view.queue_count[tab] + _added[tab]
-	if _pads == 0 or waiting >= _room or _aircraft + waiting >= _pads:
+	if _pads == 0 or waiting >= _room or _aircraft + waiting >= _pads or _air_full(waiting):
 		_air_pick = _NONE
 		return
 	if not memory.can_send():
@@ -438,6 +444,8 @@ func _queue_air(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[C
 		var fighter: int = _air_share(
 			view, _fighter, _fighter_seen * memory.seen_air_peak if _fighter_weight > 0 else 0
 		)
+		if _fighters_wait and memory.seen_air_peak == 0:
+			fighter = 0
 		if bomber + fighter == 0:
 			_air_pick = _NONE
 			return
@@ -450,6 +458,18 @@ func _queue_air(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[C
 	else:
 		# Held until it is paid: its price stays out of the ground draw's budget, as the scout's.
 		_budget = maxi(_budget - cost, 0)
+
+
+## True when the level's `air_max` fighters and bombers are alive or `waiting` in the FLIGHT queue
+## (every queued craft counts: the AI queues no other there).
+func _air_full(waiting: int) -> bool:
+	if _air_max <= 0:
+		return false
+	var combat: int = waiting
+	for type: int in [_bomber, _fighter]:
+		if type != _NONE:
+			combat += _owned[type]
+	return combat >= _air_max
 
 
 ## The draw weight of aircraft `type` (MISSING: none) with `extra` added: 0 unless a producer

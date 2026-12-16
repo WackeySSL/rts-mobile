@@ -163,6 +163,14 @@ extends Resource
 ## anti-air (weapons that hit low air and not the ground) is below `aa_max`, the same knob as the
 ## own anti-air cap; they join the squads and the waves like any squad. Easy 0, Normal 2, Hard 4.
 @export var drones_max: int = 0
+## The air army's size (row 218a option 1, Michael 2026-12-16; 0 by default like the fields above,
+## so the frozen files play as before). `air_max`: `AiProduction` keeps at most this many of the
+## def's fighters and bombers alive or queued, below the pads (0 = the pads alone). Normal 2, Hard
+## 3; Easy builds no airfield. `fighters_after_air_seen` 1: no fighter is drawn until an enemy
+## aircraft has been seen (`AiMemory.seen_air_peak`, the AIR layer only: drone squads fly low,
+## no fighter gun hits them, so they do not count); until then every pick is a bomber.
+@export var air_max: int = 0
+@export var fighters_after_air_seen: int = 0
 ## Spend priority (review row AI2d; off by default like the fields above, so Easy, Normal and the
 ## frozen files play as before). `rebuild_army_percent`: while a threat stands at the base,
 ## `AiEconomy` does not want a lost building again that is no producer, refinery or power plant

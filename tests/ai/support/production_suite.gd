@@ -54,6 +54,8 @@ func _level(level: String) -> AiDifficultyDef:
 	made.reaction_ticks = 30
 	made.mine_target = 0  # The layer queue is test_ai_mines' (P295): no layer joins the draws.
 	made.drones_max = 0  # The drone queue is test_ai_drones' (row 218): none joins the draws.
+	made.air_max = 0  # The air cap and the fighter wait are test_ai_air_cap's (row 218a).
+	made.fighters_after_air_seen = 0
 	return made
 
 
