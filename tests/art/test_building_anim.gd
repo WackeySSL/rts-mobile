@@ -386,9 +386,12 @@ func test_the_emitters_are_where_the_plan_says_and_inside_the_picture() -> void:
 		var kinds: Array = model.emitter_list().map(func(e: Array) -> StringName: return e[0])
 		assert_array(kinds).override_failure_message(path).is_equal(want)
 		var sheet: IsoSheetDef = _index.sheet(model.art_id)
-		assert_array(Array(sheet.emitters)).override_failure_message(path).is_equal(
-			want.map(func(k: StringName) -> String: return String(k))
-		)
+		# A rotor craft's sheet adds one `rotor` point per hub after the model's (row 209).
+		var hubs: int = ArtRotor.hubs(model).size()
+		var listed: Array = want.map(func(k: StringName) -> String: return String(k))
+		for k: int in hubs:
+			listed.append(String(ArtRotor.EMITTER))
+		assert_array(Array(sheet.emitters)).override_failure_message(path).is_equal(listed)
 		for index: int in want.size():
 			var point: Vector3 = model.emitter_list()[index][1]
 			if model.category == &"bld":
@@ -408,7 +411,7 @@ func test_the_emitters_are_where_the_plan_says_and_inside_the_picture() -> void:
 			else:
 				# A vehicle's: a point per hull direction; the exhaust is behind the middle of the
 				# unit at d06 (the damage and hang points are pinned in test_damage_overlays).
-				assert_int(sheet.emitter_points.size()).is_equal(16 * want.size())
+				assert_int(sheet.emitter_points.size()).is_equal(16 * (want.size() + hubs))
 				if want[index] == &"exhaust":
 					assert_bool(point.x < 0.0).override_failure_message(path).is_true()
 					assert_bool(point.z > 0.0).override_failure_message(path).is_true()

@@ -206,6 +206,9 @@ var last_runner_tick_usec: int = 0
 ## The time every `ticked.emit` has taken so far, all handlers, in us (P211, the perf card's split:
 ## a frame that publishes several ticks reads the difference over the frame).
 var ticked_usec_total: int = 0
+## The time of every `_process` frame outside its `ticked.emit`, us: the publish, the post and the
+## ticks of a frame (P211, the perf card's `tick_runner_p95_ms`, read as a difference per frame).
+var process_usec_total: int = 0
 ## The diagnostics of ADR 0012 section 1, reset by start(). held_ticks: boundaries the WORKER clock
 ## reached while their job still ran, one per held job. late_ticks: published jobs whose
 ## post-to-done time (end_usec - post_usec) was above TICK_USEC, a slow job rather than a held
@@ -486,6 +489,13 @@ static func hand_off(state: int, event: int) -> Vector2i:
 
 
 func _process(delta: float) -> void:
+	var began: int = Time.get_ticks_usec()
+	var emitted: int = ticked_usec_total
+	_run_frame(delta)
+	process_usec_total += Time.get_ticks_usec() - began - (ticked_usec_total - emitted)
+
+
+func _run_frame(delta: float) -> void:
 	if _world == null or paused or _app_paused:
 		_resumed = true
 		return

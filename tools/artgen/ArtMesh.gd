@@ -25,7 +25,7 @@ static func dir(degrees: float) -> Vector2:
 
 static func faces(prim: ArtPrim) -> Array[Face]:
 	var found: Array[Face] = []
-	if prim.shape in [&"sphere", &"rod"]:
+	if prim.shape in [&"sphere", &"rod", &"disc"]:
 		return found
 	if prim.shape == &"broken":
 		_broken(prim, found)

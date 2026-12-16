@@ -531,6 +531,8 @@ func test_only_squads_and_eight_buildings_have_a_pose_and_every_other_committed_
 		if not model.poses.is_empty():
 			posed.append(String(model.art_id))
 			continue
+		if not ArtRotor.hubs(model).is_empty():
+			continue  # Row 209: its `rotor` part has two frames (test_transport_art pins it).
 		# P143 tags the vehicles with marks and an exhaust (P160: a damage and a hang point and a
 		# scar_milli) and some buildings with emitters (the
 		# sheet says so, below); no model but a posed one has a stride or an `anim_ms`.

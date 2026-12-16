@@ -24,6 +24,10 @@ static func card(model: ArtModel) -> String:
 	var yaw: float = 0.0 if model.category == &"bld" else ArtGen.yaw(dir)
 	# The moving element of a building stands at rest in the card, sorted with the hull.
 	var at_rest: Array[ArtPrim] = model.primitives(&"hull") + model.primitives(ArtPrim.ANIM)
+	# A rotor's blades stand still in the card, sorted with the hull; its blur disc is left out.
+	for prim: ArtPrim in model.primitives(ArtPrim.ROTOR):
+		if prim.shape != &"disc":
+			at_rest.append(prim)
 	var body: Array[ArtRender.Poly] = ArtDetail.render(model, at_rest, yaw)
 	for part: StringName in [&"turret", &"head"]:
 		var parts: Array[ArtRender.Poly] = ArtDetail.render(

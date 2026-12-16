@@ -37,7 +37,8 @@ func test_main_scene_has_battle_sounds_on_its_runner() -> void:
 func test_perf_arena_has_battle_sounds_on_its_runner() -> void:
 	var sounds: BattleSounds = _sounds_of(ARENA_SCENE)
 	assert_object(sounds.runner).is_same(sounds.get_node(^"../MatchRunner"))
-	assert_bool(sounds.runner.ticked.is_connected(sounds._on_ticked)).is_true()
+	# The arena times each `ticked` handler through a HandlerProbe (row 211): heard directly or so.
+	assert_bool(HandlerProbe.wraps(sounds.runner.ticked, sounds._on_ticked)).is_true()
 	assert_bool(sounds.reveal_enemies).is_true()
 
 

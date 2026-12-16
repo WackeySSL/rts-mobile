@@ -99,6 +99,39 @@ func test_dress_gives_a_flyers_hull_page_two_before_any_frame_is_shown() -> void
 	assert_object(sprite.texture).is_same(atlas.texture())
 
 
+func test_rotor_craft_add_their_rotors_to_the_hulls_call() -> void:
+	# Row 209: a Skyhauler, a Ferrywing and a Hoist Crew squad beside a fighter. Their rotors (a
+	# blur disc and the blades a hub) are regions of page 2 at z 20 with no material, so they batch
+	# with the hulls: still one call at z 20 and one at z 2.
+	var spawns: Array[SpawnDef] = [
+		Buildings.spawn(1, "fossil_transport", 8, 8),
+		Buildings.spawn(1, "fossil_drone", 12, 8),
+		Buildings.spawn(2, "renew_transport", 16, 20),
+		Buildings.spawn(1, "fossil_fighter", 20, 8),
+	]
+	var runner: MatchRunner = auto_free(Buildings.runner(Buildings.scenario(spawns)))
+	var layer: AirLayer = auto_free(AirLayer.new())
+	layer.runner = runner
+	layer.reveal_enemies = true
+	add_child(layer)
+	layer.set_process(false)
+	layer._process(0.0)
+	var page_two: Texture2D = layer.world_sort.atlas.texture(IsoAtlas.PAGE_UNSORTED)
+	var rotors: int = 0
+	for child: Node in layer.get_children():
+		var rig: AirLayer.Rig = child as AirLayer.Rig
+		if rig == null:
+			continue
+		for k: int in rig.hubs.size():
+			for sprite: Sprite2D in [rig.blurs[k], rig.blades[k]]:
+				rotors += 1
+				assert_bool(sprite.region_enabled).is_true()
+				assert_object(sprite.texture).is_same(page_two)
+				assert_object(sprite.material).is_null()
+				assert_int(SortedTextures.resolved_z(sprite)).is_equal(AirLayer.Z_AIR)
+	assert_int(rotors).is_equal(2 * (1 + 1 + 3))
+
+
 func _key() -> PackedStringArray:
 	return (load(WorldSort.FACTION_FILE % &"fossil") as FactionDef).key_triad
 

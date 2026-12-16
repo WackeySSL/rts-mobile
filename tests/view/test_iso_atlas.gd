@@ -505,7 +505,8 @@ func _assert_every_frame_has_its_rasterised_size(
 	# and flak tower's `head_dmg2` frames (P647b, row 114): 2 x 16 = 32.
 	# The Ironward defence tower and AA tower's `head_dmg2` frames (row 114c): 2 x 16 = 32.
 	# The transports (P266): 16 hull and 16 shadow frames each = 64, and the drone squads: 8 and 8
-	# each = 32.
+	# each = 32. Their main rotors (row 209): blades and blur, one view, on the Skyhauler, the
+	# Ferrywing and the Hoist Crew = 3 x 2 = 6.
 	assert_int(frames).is_equal(
 		(
 			480
@@ -533,5 +534,6 @@ func _assert_every_frame_has_its_rasterised_size(
 			+ 32
 			+ 64
 			+ 32
+			+ 6
 		)
 	)

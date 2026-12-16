@@ -209,6 +209,7 @@ func _ready() -> void:
 	# first flame (a one-time first-use hitch the player never has). Once per app run.
 	FxWarmup.start(self, MenuPrefs.reduced_effects())
 	hud.rigs_source = drawn_rigs
+	_probe_handlers()
 	hud.fog_source = fog_update_usec
 	hud.camera_source = camera.visible_world_rect
 	hud.before_restart = _before_run
@@ -372,6 +373,7 @@ static func union_of(boxes: Array[Rect2]) -> Rect2:
 func _start_first_run() -> void:
 	_wait_left = 0
 	runner.start()
+	_probe_handlers()
 	frame_camera()
 	_select_own_units()
 	wake_sink.call(true)
@@ -384,7 +386,14 @@ func _on_run_finished() -> void:
 
 
 ## "Run again" (`PerfHud.before_restart`): the scenario's framing, and the screen kept on again.
+## A time for each `ticked` handler (row 211): the ones connected since the last run begin to be
+## timed at the next run, so none runs unprobed in a recorded run.
+func _probe_handlers() -> void:
+	hud.add_probes(HandlerProbe.attach(runner.ticked))
+
+
 func _before_run() -> void:
+	_probe_handlers()
 	frame_camera()
 	wake_sink.call(true)
 
