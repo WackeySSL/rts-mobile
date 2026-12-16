@@ -907,3 +907,14 @@ frame moved. The work window and the verdicts are otherwise as accepted, the `_e
 0068 are untouched. Per section 4, the card says it: the new report key
 `work_excludes_card: true` (an older card lacks it, so a reader knows its work counted the
 recording and does not compare the two blindly); the verdict, the limits and every other key stay.
+
+Row 211, fourth note, additions: the card also reports, report-only, `job_discard_p95_ms`,
+`job_discard_max_ms` and `job_discards`: the time the worker spends at the start of a job freeing
+the snapshot the runner replaced (outside `job_ms`, inside the post-to-done latency, so it explains
+a rise in late or held ticks). The recording is also drained at the top of the next `_process`, so
+a frame that never draws (a minimised window) neither pins its snapshots nor leaves the run
+unfinished; an app pause between the run's last tick and its record does not make the run INVALID.
+Known caveat: in a SYNC frame of more than one tick (a catch-up, up to four) the card keeps the
+replaced snapshots until after the draw, so their free moves out of the work window and SYNC and
+web catch-up frames read a little low. Worker mode, which the Android gate uses, is unaffected: the
+replaced snapshot is freed on the worker (#1238).

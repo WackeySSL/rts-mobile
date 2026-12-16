@@ -333,6 +333,7 @@ func _on_submitted(command: Command) -> void:
 		and TutorialConditions.is_action_for(current.kind, command.type)
 	):
 		_acted = true
+	_ctx.snapshot = null  # `_fill` set it: not kept across frames (see `_checked_tick`).
 
 
 ## Pauses again after the pause menu's Resume took the match's pause away from a held beat.
