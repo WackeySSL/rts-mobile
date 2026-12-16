@@ -100,7 +100,7 @@ func play_world(
 	var player: AudioStreamPlayer2D = _world[index]
 	var slot: Slot = _world_slots[index]
 	var reach: float = _settings.max_distance * distance_scale
-	if player.playing:
+	if must_stop(slot.busy, player.playing):
 		player.stop()
 	if slot.stream != stream:
 		slot.stream = stream
@@ -120,6 +120,14 @@ func play_world(
 	_claim(slot, cue, priority)
 	player.play()
 	return true
+
+
+## Whether a world player must be stopped before its slot plays again. A busy slot always is:
+## its sound may have ended in the audio thread (`playing` false) before `finished` reached the
+## slot, and that late `finished` would free the slot under the new voice. Only a free slot,
+## whose `finished` has run, can skip the stop.
+static func must_stop(busy: bool, playing: bool) -> bool:
+	return busy or playing
 
 
 ## Plays `stream` on the interface bus. Returns whether a voice started.

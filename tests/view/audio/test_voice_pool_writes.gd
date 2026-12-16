@@ -70,3 +70,25 @@ func test_a_voice_that_takes_a_playing_slot_replaces_its_stream() -> void:
 	assert_object(first.stream).is_same(_b)
 	assert_vector(first.global_position).is_equal_approx(Vector2(2, 2), Vector2(0.001, 0.001))
 	assert_int(_pool.active_world()).is_equal(1)
+
+
+func test_a_busy_slot_is_stopped_even_when_its_sound_has_already_ended() -> void:
+	# A sound that ended in the audio thread reads `playing` false before `finished` reaches the
+	# slot; skipping `stop()` there would let that late `finished` free the new voice's slot.
+	assert_bool(VoicePool.must_stop(true, false)).is_true()
+	assert_bool(VoicePool.must_stop(true, true)).is_true()
+	assert_bool(VoicePool.must_stop(false, true)).is_true()
+	assert_bool(VoicePool.must_stop(false, false)).is_false()  # Free: its `finished` has run.
+
+
+func test_a_cue_that_steals_its_own_ended_voice_keeps_one_busy_slot() -> void:
+	assert_bool(_pool.play_world(_a, Vector2(1, 1), &"shot", 1, 1)).is_true()
+	var first: AudioStreamPlayer2D = _player_of(&"shot")
+	first.stop()  # Ended, but the slot has had no `finished`: still busy.
+	assert_bool(first.playing).is_false()
+	assert_int(_pool.active_world()).is_equal(1)
+	assert_bool(_pool.play_world(_a, Vector2(1, 1), &"shot", 1, 1)).is_true()  # The same stream.
+	assert_object(_player_of(&"shot")).is_same(first)
+	assert_bool(first.playing).is_true()
+	assert_int(_pool.active_world()).is_equal(1)
+	assert_bool(_pool._world_slots[_pool._world.find(first)].busy).is_true()
