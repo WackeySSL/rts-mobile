@@ -11,7 +11,9 @@ extends RefCounted
 const WORD: String = "BUILD FIRST"
 
 ## A tutorial lesson leads with its own steps, so the hint is off while one runs (the lead's lens 2,
-## row 239): `TutorialHost` sets it on `begin` and clears it when it leaves the tree. A static, so
+## row 239): `TutorialHost` sets it on `begin` and clears it in `_exit_tree`. Every way a lesson
+## ends leaves the tree: a scene change (the finish screen, Skip, quit to the menu mid-lesson) frees
+## the match scene and the host in it; quitting the app ends the static too. A static, so
 ## `BuildSidebar` (at its line cap) needs no field of its own.
 static var paused: bool = false
 
