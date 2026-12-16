@@ -36,7 +36,9 @@ static func think_all(world: World, controllers: Array[AiController], out: Array
 			return thought
 		last = next
 		var chosen: AiController = controllers[next]
-		chosen.think(PlayerView.of(world, chosen.player_id), out)
+		var view: PlayerView = PlayerView.of(world, chosen.player_id)
+		hand_strength(chosen, strength_for(world, chosen))
+		chosen.think(view, out)
 		thought += 1
 	return thought
 
@@ -101,6 +103,23 @@ static func _is_due(controller: AiController, tick: int) -> bool:
 	return (tick + controller.think_offset) % maxi(controller.think_period, 1) == 0
 
 
+## The strength read of `controller` at `world`'s tick (ADR 0069 section 2): the totals of the
+## player it adapts to (`OpponentAi.adapt_target`), or null for any other controller and for a
+## target of 0. Read from the World with the view, only for an adapting seat.
+static func strength_for(world: World, controller: AiController) -> SideStrength:
+	var opponent: OpponentAi = controller as OpponentAi
+	if opponent == null or opponent.adapt_target <= 0:
+		return null
+	return SideStrength.of(world, opponent.adapt_target)
+
+
+## Gives `controller` its strength read for the coming think (an `OpponentAi` only).
+static func hand_strength(controller: AiController, strength: SideStrength) -> void:
+	var opponent: OpponentAi = controller as OpponentAi
+	if opponent != null:
+		opponent.strength = strength
+
+
 ## The first half of a threaded batch (ADR 0038 section 1, steps 2 and 3, and ADR 0065 section 4):
 ## fills `batch.turn_controllers` and `batch.turn_views` with the controllers due now and their
 ## views, in think order, and returns how many. At a slot's start (no slot open) it builds the view
@@ -112,6 +131,7 @@ static func _is_due(controller: AiController, tick: int) -> bool:
 static func build_views(world: World, controllers: Array[AiController], batch: AiBatch) -> int:
 	batch.turn_controllers.clear()
 	batch.turn_views.clear()
+	batch.turn_strengths.clear()
 	batch.views_usec = 0
 	batch.ahead_usec = 0
 	batch.carried_usec = 0
@@ -143,16 +163,19 @@ static func _start_slot(world: World, controllers: Array[AiController], batch: A
 			var started: int = Time.get_ticks_usec()
 			var view: PlayerView = PlayerView.of(world, controllers[next].player_id)
 			view.lag_ticks = lag
+			var strength: SideStrength = strength_for(world, controllers[next])
 			var took: int = maxi(Time.get_ticks_usec() - started, 1)
 			tick_mask |= 1 << next
 			if ahead == 0:
 				batch.turn_controllers.append(controllers[next])
 				batch.turn_views.append(view)
+				batch.turn_strengths.append(strength)
 				batch.views_usec += took
 				batch.slot_mask |= 1 << next
 			else:
 				batch.queued_controllers.append(controllers[next])
 				batch.queued_views.append(view)
+				batch.queued_strengths.append(strength)
 				batch.queued_tick.append(tick)
 				batch.queued_usec.append(took)
 				batch.ahead_usec += took
@@ -166,6 +189,7 @@ static func _take_queued(tick: int, controllers: Array[AiController], batch: AiB
 			var controller: AiController = batch.queued_controllers[0]
 			batch.turn_controllers.append(controller)
 			batch.turn_views.append(batch.queued_views[0])
+			batch.turn_strengths.append(batch.queued_strengths[0])
 			batch.carried_usec += batch.queued_usec[0]
 			var index: int = controllers.find(controller)
 			if index >= 0:
@@ -183,6 +207,7 @@ static func _take_queued(tick: int, controllers: Array[AiController], batch: AiB
 			)
 		batch.queued_controllers.remove_at(0)
 		batch.queued_views.remove_at(0)
+		batch.queued_strengths.remove_at(0)
 		batch.queued_tick.remove_at(0)
 		batch.queued_usec.remove_at(0)
 
@@ -191,9 +216,11 @@ static func _take_queued(tick: int, controllers: Array[AiController], batch: AiB
 ## then drops the views. Runs on the AI thread, which reads nothing but the batch.
 static func think_turns(batch: AiBatch) -> void:
 	for index: int in batch.turn_views.size():
+		hand_strength(batch.turn_controllers[index], batch.turn_strengths[index])
 		batch.turn_controllers[index].think(batch.turn_views[index], batch.commands)
 	batch.turn_controllers.clear()
 	batch.turn_views.clear()
+	batch.turn_strengths.clear()
 
 
 ## Step 1 of a tick in either mode (ADR 0038 section 1, ADR 0065 section 2): takes the pending

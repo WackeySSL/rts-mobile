@@ -74,6 +74,11 @@ const VIEW_PRIVATE: String = r"\bview\.[\s\\]*_\w"
 ## A call of `columns()`, which hands out every row of the World, hidden ones too: the AI indexes it
 ## only at rows it may see. The call sites are listed in `COLUMNS_SITES`.
 const COLUMNS_CALL: String = r"\.[\s\\]*columns\b"
+## The cap-only strength read (ADR 0069 section 2, plan row ADAPT2): the only game/ai scripts that
+## may name `SideStrength`, the one that holds it and the one that reads it to hold back. A new
+## reader needs a new ADR.
+const STRENGTH_NAME: String = r"\bSideStrength\b"
+const STRENGTH_READERS: Array[String] = ["res://game/ai/OpponentAi.gd", "res://game/ai/AiAdapt.gd"]
 ## The scripts of game/ai that call `columns()` and how often (plan row P198). A new call fails the
 ## test until a reviewer has read it against the rule and added it here; the poisoned-view oracle
 ## of tests/ai/test_ai_poisoned_view.gd is what proves the rule holds for them.
@@ -258,6 +263,26 @@ func test_no_ai_script_reads_the_runner_or_names_world() -> void:
 		if not hits.is_empty():
 			found.append("%s (ADR 0020 section 3):\n%s" % [rule["advice"], "\n".join(hits)])
 	assert_array(found).override_failure_message("\n".join(found)).is_empty()
+
+
+## Only the scripts of STRENGTH_READERS name `SideStrength` in game/ai, and the pattern flags a
+## use of it.
+func test_only_the_listed_ai_scripts_name_the_strength_read() -> void:
+	var found: Array[String] = []
+	for hit: String in _scan_dir(AI_DIR, STRENGTH_NAME):
+		var place: String = hit.get_slice(": ", 0)
+		var path: String = place.substr(0, place.rfind(":"))
+		if not STRENGTH_READERS.has(path):
+			found.append(hit)
+	(
+		assert_array(found)
+		. override_failure_message(
+			"SideStrength is a cap-only read (ADR 0069 section 2):\n%s" % "\n".join(found)
+		)
+		. is_empty()
+	)
+	assert_int(_hits("var s: SideStrength = null", STRENGTH_NAME).size()).is_equal(1)
+	assert_int(_hits("var s: SideStrengths = null", STRENGTH_NAME).size()).is_equal(0)
 
 
 func test_no_member_variable_of_the_view_input_or_ui_is_typed_world() -> void:
