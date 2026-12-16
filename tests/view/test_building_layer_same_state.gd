@@ -69,12 +69,14 @@ func _same() -> void:
 		assert_bool(a.queued).override_failure_message(note + " queued").is_equal(b.queued)
 	var left: Array[int] = []
 	var right: Array[int] = []
-	for entry: BuildingLayer.Entry in _new._stage_queue:
+	for entry: BuildingLayer.Entry in _new._stages.queue:
 		left.append(entry.id)
-	for entry: BuildingLayer.Entry in _old._stage_queue:
+	for entry: BuildingLayer.Entry in _old._stages.queue:
 		right.append(entry.id)
 	assert_array(left).override_failure_message("stage queue").is_equal(right)
-	assert_dict(_new._last_seen).override_failure_message("last seen").is_equal(_old._last_seen)
+	assert_dict(_new._stages._last_seen).override_failure_message("last seen").is_equal(
+		_old._stages._last_seen
+	)
 
 
 func _row_of_id(id: int) -> int:

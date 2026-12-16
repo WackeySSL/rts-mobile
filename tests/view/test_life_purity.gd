@@ -32,6 +32,7 @@ const LIFE_FILES: Array[String] = [
 	"res://game/view/VehicleDamage.gd",
 	"res://game/view/EffectsLayer.gd",  # P752: the combat effects on match time.
 	"res://game/view/BuildingDoors.gd",  # P797: the doors on match time.
+	"res://game/view/BuildingStages.gd",  # The damage stages, moved from BuildingLayer.
 	"res://game/view/TurretSight.gd",  # The SHOT kick test, moved from UnitLayer.
 ]
 ## The life functions of the layers, by file.
@@ -57,13 +58,9 @@ const LIFE_FUNCTIONS: Dictionary[String, Array] = {
 		"_sweep_heads",
 		"_dress_anim",
 		"_play_anims",
-		"_note_stages",
-		"_queue_stage",
-		"_stage_at",
 		"_write_stages",
 		"_dress_patch",
 		"remembered_stage",
-		"_follow_player",
 		"row_of",
 		"_drop",
 		"_refresh_shown",

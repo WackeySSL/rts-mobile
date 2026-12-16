@@ -501,7 +501,7 @@ func _merge(snap: MatchSnapshot) -> void:
 			_drop(entry, snap)
 	_entry_list.assign(_entries.values())
 	_refresh_shown(snap)
-	_stages.note_ticks(snap, _entry_list, _local(), life.building_stage_percent, false)
+	_note_stages(snap, false)
 
 
 ## The entry of building row `row`: the node in the sort at the footprint centre with its Body (and
@@ -768,7 +768,7 @@ func _on_ticked(_tick: int) -> void:
 		return
 	_rig_life.note_shots(snap, false, _shot_check)
 	_aim_heads(snap)
-	_stages.note_ticks(snap, _entry_list, _local(), life.building_stage_percent)
+	_note_stages(snap)
 
 
 ## Turns the head of every building that shot in this tick to the shot's bearing at once (P896),
@@ -899,6 +899,11 @@ func remembered_stage(id: int) -> int:
 
 func _local() -> int:
 	return FogLayer.local_player_of(runner)
+
+
+## Once per tick (and on a merge, `note` false): the stages of the tick (`BuildingStages`).
+func _note_stages(snap: MatchSnapshot, note: bool = true) -> void:
+	_stages.note_ticks(snap, _entry_list, _local(), life.building_stage_percent, note)
 
 
 ## Writes the collapses' steps first (they are timed), then the queued stage changes, oldest first,
