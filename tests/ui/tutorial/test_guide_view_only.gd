@@ -114,9 +114,13 @@ const GOLDEN_TICKS: int = 1194
 ## plays the same): only the hash moved, and in `WorldHash.hash_parts` only the "mission" section
 ## (landscape), the ticks and the command words did not. Before: 2585150334032403189 landscape and
 ## -604610621334043641 portrait.
-const GOLDEN_HASH: int = 7754991315208722364
+## Re-pinned for row 245 (the halls require the refinery; Basics plays the same): the enemy's Crew
+## Hall loads the Salt Hall right after it, so later type indices shift and only the hash moved,
+## the ticks and the command words did not. Before: 7754991315208722364 landscape and
+## -7119356987083570906 portrait.
+const GOLDEN_HASH: int = 1877018646721539490
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = -7119356987083570906
+const GOLDEN_HASH_PORTRAIT: int = 8015944767373565595
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

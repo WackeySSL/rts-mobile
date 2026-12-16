@@ -45,7 +45,7 @@ func test_every_requires_chain_stays_in_its_faction_and_reaches_its_headquarters
 			{
 				"power_plant": "headquarters",
 				"refinery": "power_plant",
-				"barracks": "power_plant",
+				"barracks": "refinery",  # Row 245.
 				"vehicle_factory": "refinery",
 				"fossil_radar": "refinery",
 				"defence_turret": "barracks",
@@ -73,7 +73,7 @@ func test_every_requires_chain_stays_in_its_faction_and_reaches_its_headquarters
 			{
 				"renew_power": "renew_hq",
 				"renew_refinery": "renew_power",
-				"renew_barracks": "renew_power",
+				"renew_barracks": "renew_refinery",  # Row 245.
 				"renew_factory": "renew_refinery",
 				"renew_radar": "renew_refinery",
 				"renew_defence": "renew_barracks",

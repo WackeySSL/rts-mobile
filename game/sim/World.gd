@@ -164,6 +164,7 @@ const RUNTIME_ARRAYS: Array[StringName] = WorldShape.RUNTIME_ARRAYS
 const HASHED_SCALARS: Array[StringName] = WorldShape.HASHED_SCALARS
 const RULE_SCALARS: Array[StringName] = WorldShape.RULE_SCALARS
 const UNHASHED_SCALARS: Array[StringName] = WorldShape.UNHASHED_SCALARS
+const RESCUE_SCALARS: Array[StringName] = WorldShape.RESCUE_SCALARS
 const NON_STATE_MEMBERS: Array[StringName] = WorldShape.NON_STATE_MEMBERS
 var tick: int = 0
 ## Map size in milli-tiles.
@@ -560,6 +561,15 @@ var income_percent: PackedInt32Array = PackedInt32Array()
 ## Per player: the credits a match setup added to the start (WorldLoad.set_bonus_credits), 0 by
 ## default. Already inside `credits`; kept so the replay records it.
 var bonus_credits: PackedInt32Array = PackedInt32Array()
+## The refinery rescue price (plan row 238, `Rescue`): the one player who may place a refinery
+## for the credits it has while it owns no refinery and no harvester (0 = nobody; a Skirmish on
+## Easy sets the human seat at load), then what that player paid for the rescued refinery (-1 =
+## none) and its building id (0 = still in the queue). All three are in RESCUE_SCALARS: in the
+## state hash (the seat in `defs_hash` too) only while the seat is set, so a match without one
+## hashes as before.
+var rescue_seat: int = 0
+var rescue_paid: int = -1
+var rescue_id: int = 0
 ## Per player and tab (index `player * TABS + tab`): the items in the queue, the progress of its
 ## head in hundredths of a tick, and the rally point in milli-tiles (-1 = none).
 var queue_count: PackedInt32Array = PackedInt32Array()

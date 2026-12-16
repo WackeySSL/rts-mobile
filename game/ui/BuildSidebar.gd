@@ -538,15 +538,26 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 		state = ItemTile.State.LOCKED
 	elif _at_owned_max(snap, player, type, slots):
 		state = ItemTile.State.FULL  # One you may not own more of: FULL whatever the bank holds.
-	elif _entry(snap.credits, player) < snap.type_cost[type]:
+	elif _entry(snap.credits, player) < price_of(snap, player, type):
 		state = ItemTile.State.UNAFFORDABLE
 	elif count >= slots:
 		state = ItemTile.State.FULL
+	tile.set_price(price_of(snap, player, type))
 	tile.show_state(state, queued, done)
 	var lacks: int = -1
 	if state == ItemTile.State.LOCKED:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
 	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
+
+
+## What `type` costs `player` now: its cost, or the credits while the refinery rescue is open for
+## the player and the type is a refinery (plan row 238; the sim's `Rescue.price`).
+static func price_of(snap: MatchSnapshot, player: int, type: int) -> int:
+	var cost: int = snap.type_cost[type]
+	if player == 0 or snap.rescue_open != player:
+		return cost
+	var refinery: bool = snap.type_dock_x[type] != 0 or snap.type_dock_y[type] != 0
+	return clampi(_entry(snap.credits, player), 0, cost) if refinery else cost
 
 
 ## Whether `player` is at `type_owned_max` of `type` by the sim's own rule (`Deploy.at_owned_max`,

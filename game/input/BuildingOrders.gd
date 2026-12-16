@@ -36,8 +36,10 @@ static func can_mend(snap: MatchSnapshot, row: int) -> bool:
 ## What a sale of the building in `row` pays now.
 static func refund(snap: MatchSnapshot, row: int) -> int:
 	var type: int = snap.type_index[row]
+	var rescued: bool = snap.rescue_paid >= 0 and snap.unit_id[row] == snap.rescue_id
+	var price: int = snap.rescue_paid if rescued else snap.type_cost[type]  # Plan row 238.
 	return Production.sale_refund(
-		snap.type_cost[type], snap.sell_refund_percent, snap.hp[row], snap.type_max_hp[type]
+		price, snap.sell_refund_percent, snap.hp[row], snap.type_max_hp[type]
 	)
 
 

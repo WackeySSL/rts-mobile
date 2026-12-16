@@ -304,6 +304,12 @@ var last_hash: int = 0
 ## once a published snapshot shows the end.
 var match_end_tick: int = 0
 var winner: int = 0
+## The refinery rescue (plan row 238, `Rescue`): the seat while `Rescue.open` holds for it, else 0
+## (the build panel's refinery price, worked out at capture); what the rescued refinery cost and its
+## id (World meanings), which the Sell button's "+N" reads.
+var rescue_open: int = 0
+var rescue_paid: int = -1
+var rescue_id: int = 0
 
 ## Rows, unit_count() entries each, ascending by id (World column meanings).
 var unit_id: PackedInt32Array = PackedInt32Array()
@@ -736,6 +742,9 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_period = world.mission_period
 	mission_player = world.mission_player
 	winner = world.winner
+	rescue_open = world.rescue_seat if Rescue.open(world, world.rescue_seat) else 0
+	rescue_paid = world.rescue_paid
+	rescue_id = world.rescue_id
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
 	unit_cap = world.unit_cap
