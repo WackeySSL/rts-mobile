@@ -5,6 +5,22 @@ extends RefCounted
 ## over the run's recorded columns. Only `PerfHud` calls it; the keys are merged into the report.
 
 
+## The per-node `_process` p95 (ms) on the heavy window's publish frames and on its other frames,
+## by node name, and how many nodes run a `_process` the probe did not stamp (row 211 PR A,
+## report-only; `ProcessProbe`). Built after the draw, when the card is read.
+static func process_nodes(probe: ProcessProbe) -> Dictionary:
+	var tick: Dictionary = {}
+	var other: Dictionary = {}
+	for slot: int in probe.labels.size():
+		tick[probe.labels[slot]] = _p(probe.tick_ms[slot], 95)
+		other[probe.labels[slot]] = _p(probe.other_ms[slot], 95)
+	return {
+		"tick_process_p95_ms": tick,
+		"other_process_p95_ms": other,
+		"tick_process_unprobed": probe.unprobed(),
+	}
+
+
 ## The frame pacing keys over every frame's intervals `everything` and the heavy window's
 ## `heavy_ms` (ms), with the period, the dropped-frame limit and the slot, ms, and the gate.
 static func pacing(

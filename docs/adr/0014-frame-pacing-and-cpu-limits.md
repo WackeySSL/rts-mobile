@@ -918,3 +918,16 @@ Known caveat: in a SYNC frame of more than one tick (a catch-up, up to four) the
 replaced snapshots until after the draw, so their free moves out of the work window and SYNC and
 web catch-up frames read a little low. Worker mode, which the Android gate uses, is unaffected: the
 replaced snapshot is freed on the worker (#1238).
+
+Row 211, fifth note (Michael, 2026-12-16): report-only per-node `_process` columns in the perf arena:
+`tick_process_p95_ms` and `other_process_p95_ms` (node name to ms, the p95 over the heavy window's
+publish frames and its other frames) and `tick_process_unprobed` (the nodes with a `_process` of
+their own that are not stamped). Why: on a publish frame the work is 14.9 ms against 11.5 on other
+frames, and the handlers (1.65) and the runner (0.46) explain only part; the rest is main-thread
+`_process` work in the frame after a publish, which the card had no split for. A `PerfStamp` node
+with the node's `process_priority` sits right before and after each such node (no layer code
+changes, the engine's order is kept); the stamps only write two numbers, and the differences are
+taken after the draw with the card's frame record, so the probe's aggregation is outside the work
+window. The stamps' own two small `_process` calls per node remain inside it, in the perf arena
+only, and a node's time includes the same-priority descendants that run between its stamps. No
+verdict reads the keys.
