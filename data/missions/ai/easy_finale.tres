@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="AiDifficultyDef" format=3]
+
+; The campaign finales' Easy (row 242, the lead and Michael 2026-12-16): the values Easy had
+; before row 242, so c1m6 and c2m6 play as before; row 242 tuned Skirmish Easy only.
+; tests/missions/test_finale_level.gd pins it.
+
+[ext_resource type="Script" path="res://game/ai/AiDifficultyDef.gd" id="1_level"]
+
+[resource]
+script = ExtResource("1_level")
+id = &"easy"
+build_order_tier = 0
+reaction_ticks = 90
+harvesters_per_refinery = 1
+refineries_max = 1
+factories_max = 1
+defences_max = 1
+scout_first_tick = 0
+scout_interval_ticks = 0
+wave_first_tick = 6300
+wave_first_strength = 2000
+wave_growth_percent = 10
+wave_max_value = 5000
+wave_jitter_ticks = 450
+all_in_tick = 12600
+retreat_percent = 0
+retreat_ratio_percent = 0
+unit_retreat_hp_percent = 0
+focus_fire = 0
+counter_percent = 0
+uses_strike = 0
+uses_sweep = 0
+mend_below_percent = 0
+mend_floor = 0
+repair_retreat_percent = 0
+medic_per_squads = 0
+repair_wave_retreat = 0
+; Starting values for the Phase 4b balance run (P250), no source yet.
+aa_per_seen_aircraft = 3
+aa_max = 1
+research_floor = 0
+; Starting values for the Phase 4b balance run (P250b), no source yet.
+tech_army_value_min = 0
+hold_in_waves = 0
+search_hold_ticks = 0
+assembly_tiles = 4
+assembly_reach_tiles = 3
+assembly_percent = 60
+assembly_ticks = 450
+press_trade_percent = 0
+collapse_percent = 0
+collapse_ratio_percent = 0
+assembly_window_percent = 200
+press_sight_margin_milli = 0
+recall_wave_percent = 0
+; AI2b: Easy does not siege.
+siege_radius_tiles = 0
+siege_units_percent = 0
+search_visit_tiles = 6
+sweep_hold_ticks = 2700
+; Starting values for the Phase 4b balance run (P295), no source yet.
+mine_target = 0
+mine_layers = 0
+drones_max = 0
+mine_scout_ahead = 0
+ore_stage_aware = 1
+commands_per_think_max = 3
+income_percent = 100
+walk_after_refinery = 1
+dock_cut_max = 20
+exit_guard = 1
+exit_guard_producers = 1
+exit_guard_pockets = 200
+adapt_army_percent = 70
+adapt_defence_percent = 50
+adapt_floor = 2000
+adapt_window_ticks = 900
+adapt_wave_percent = 80
+; P251: Easy builds no aircraft (tier 0 has no air weights), so no air army.
+raid_size = 0
+raid_aa_radius_tiles = 0
+air_retreat_percent = 0
+air_guard = 0
+air_escort = 0
