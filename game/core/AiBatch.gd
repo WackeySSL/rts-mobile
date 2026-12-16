@@ -20,6 +20,9 @@ var collected_usec: int = 0
 ## a batch in flight.
 var turn_controllers: Array[AiController] = []
 var turn_views: Array[PlayerView] = []
+## The adapting seats' strength reads (ADR 0069), one per view (same index; null for a seat that
+## adapts to nobody), made with the view and handed to the controller on the AI thread.
+var turn_strengths: Array[SideStrength] = []
 var views_usec: int = 0
 ## True from the hand-off to the AI thread until whoever takes its `ai_done` token first (the next
 ## job's collect, or the runner's wait_idle()) marks it done. Only the thread that takes the token
@@ -34,6 +37,7 @@ var slot_mask: int = 0
 var held: Array[Command] = []
 var queued_controllers: Array[AiController] = []
 var queued_views: Array[PlayerView] = []
+var queued_strengths: Array[SideStrength] = []
 var queued_tick: PackedInt32Array = PackedInt32Array()
 var queued_usec: PackedInt32Array = PackedInt32Array()
 ## The build time of the views queued by the last build_views() (a slot start), and the build time
@@ -54,6 +58,7 @@ func clear() -> void:
 	awaiting = false
 	turn_controllers.clear()
 	turn_views.clear()
+	turn_strengths.clear()
 	drop_slot()
 
 
@@ -63,6 +68,7 @@ func drop_slot() -> void:
 	held.clear()
 	queued_controllers.clear()
 	queued_views.clear()
+	queued_strengths.clear()
 	queued_tick.clear()
 	queued_usec.clear()
 	ahead_usec = 0

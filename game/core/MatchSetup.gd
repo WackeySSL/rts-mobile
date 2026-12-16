@@ -92,6 +92,9 @@ func apply(runner: MatchRunner) -> Error:
 	# A lesson never takes the grant, and a seat a computer plays (AI-vs-AI) never gets it.
 	var granted: bool = lesson_id == &"" and not _is_ai_seat(runner.bonus_seat)
 	runner.bonus_credits = bonus_starting_credits if granted else 0
+	# ADR 0069 section 3: the computer adapts to the human seat in a Skirmish only.
+	var skirmish: bool = not restarts_only() and not _is_ai_seat(runner.bonus_seat)
+	runner.adapt_target = runner.bonus_seat if skirmish else 0
 	return OK
 
 
