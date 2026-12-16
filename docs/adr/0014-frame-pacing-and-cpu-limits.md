@@ -882,3 +882,10 @@ p95 raw / normalised ms". Known limit: the normalisation is linear in the one `r
 a run, so two runs of the same phone can differ by about 18 % (26 and 22 us) and move the verdict
 of a gate that sits within 5 % of its limit; a median of several bursts, or a `ref_peak` sampled
 during the match, needs its own ADR.
+
+Row 211, second note: more report-only card keys, none read by a verdict: `tick_runner_p95_ms`
+(the runner's own time outside `ticked.emit` on publish frames, `MatchRunner.process_usec_total`),
+the longest frame split (`frame_max_process_ms`, `frame_max_render_ms`, `frame_max_outside_ms`,
+`frame_max_handlers_ms`, `frame_max_think_ms`), `ai_think_max_tick` and `ai_wait_max_tick`, and, in
+the perf arena only (every `ticked` handler goes through a `HandlerProbe`), `tick_handler_p95_ms`,
+the p95 of each handler over the publish frames.

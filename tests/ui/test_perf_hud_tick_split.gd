@@ -24,16 +24,17 @@ func test_merge_frames_and_plain_frames_have_their_own_p95_and_counts() -> void:
 			25,
 			-1,
 			merged,
-			3000 if merged else 1000
+			Vector2i(3000 if merged else 1000, 500)
 		)
 	for i: int in 100:  # Frames with no tick are not publish frames.
-		hud.record_frame(16667, 2000, 0, 0, 150, false, 25, -1, false, 0)
+		hud.record_frame(16667, 2000, 0, 0, 150, false, 25, -1, false)
 	var s: Dictionary = hud.summary()
 	assert_int(s["work_tick_rows_frames"]).is_equal(20)
 	assert_int(s["work_tick_plain_frames"]).is_equal(180)
 	assert_float(s["work_tick_rows_p95_ms"]).is_equal_approx(12.0, 0.0001)
 	assert_float(s["work_tick_plain_p95_ms"]).is_equal_approx(4.0, 0.0001)
 	assert_float(s["work_tick_rows_p95_norm_ms"]).is_equal_approx(12.0, 0.0001)  # Sample = peak.
+	assert_float(s["tick_runner_p95_ms"]).is_equal_approx(0.5, 0.0001)
 	assert_float(s["tick_handlers_p95_ms"]).is_equal_approx(3.0, 0.0001)
 	assert_float(s["tick_rest_p95_ms"]).is_equal_approx(9.0, 0.0001)
 	assert_float(s["work_tick_p95_ms"]).is_equal_approx(12.0, 0.0001)  # The old column is as it was.

@@ -182,6 +182,8 @@ var _match_build_usec: int = -1  ## The longest of them, -1 when none was left o
 var _alive: int = 0
 var _last_rows: int = -1  ## `rows_version` of the last published tick (P211).
 var _rows_changed: bool = false  ## A tick of this frame moved `rows_version`: a merge frame.
+var _x: PerfExtras = PerfExtras.new()  ## Report-only extras (row 211).
+var _runner_base: int = 0  ## `runner.process_usec_total` at the top of the frame.
 var _handlers_base: int = 0  ## `runner.ticked_usec_total` at the top of the frame.
 var _last_hash: int = 0
 var _checkpoint_ticks: PackedInt32Array = PackedInt32Array()
@@ -274,6 +276,8 @@ func _process(_delta: float) -> void:
 	_published = false
 	_rows_changed = false
 	_handlers_base = runner.ticked_usec_total if runner != null else 0
+	_runner_base = runner.process_usec_total if runner != null else 0
+	_x.begin_frame()
 	if _interval_usec < 0:
 		return
 	ref_step.call(gate.ref_iterations)
@@ -281,6 +285,11 @@ func _process(_delta: float) -> void:
 	ref_step.call(gate.ref_iterations)
 	_work_start_usec = int(clock.call())
 	_ref_usec = _work_start_usec - began
+
+
+## The perf arena puts timing probes on the `ticked` handlers and hands the new ones over (row 211).
+func add_probes(probes: Array[HandlerProbe]) -> void:
+	_x.probes.append_array(probes)
 
 
 ## A new run: every sample cleared, the rates read again, the card hidden and the runner (which the
@@ -297,6 +306,7 @@ func restart() -> void:
 	if runner != null:
 		runner.paused = false
 	_series.clear()
+	_x.reset()
 	_phase_sum.fill(0.0)
 	_phase_ticks = 0
 	_last_tick = -1
@@ -364,7 +374,7 @@ func record_frame(
 	ref_usec: int,
 	fog_usec: int,
 	rows_changed: bool = false,
-	handlers_usec: int = 0
+	tick_usec: Vector2i = Vector2i.ZERO
 ) -> void:
 	if _finished:
 		return
@@ -384,7 +394,10 @@ func record_frame(
 	_col(&"published").append(int(published))
 	_col(&"ref").append(ref_usec)
 	_col(&"rowchg").append(int(rows_changed))
-	_col(&"handlers").append(handlers_usec / 1000.0)
+	_col(&"handlers").append(tick_usec.x / 1000.0)
+	_col(&"runner").append(tick_usec.y / 1000.0)
+	_x.note_frame(interval_usec, process_usec, render_usec, tick_usec.x, published)
+	_x.end_frame(published and drawn_rigs >= _heavy_rigs())
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)
@@ -423,6 +436,8 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 			_col(_part_cols()[part]).append(parts[part] / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
+	_x.note_think(snap.tick, snap.think_usec / 1000.0)
+	_x.note_wait(snap.tick, snap.ai_wait_usec / 1000.0)
 	_col(&"ai_wait").append(snap.ai_wait_usec / 1000.0)  # P303: every tick, 0 when none waited.
 	_alive = snap.unit_count()
 	_last_tick = snap.tick
@@ -461,7 +476,7 @@ func run_preflight(job_in_flight: bool, with_self_check: bool) -> void:
 		var kernels: Object = kernels_source.call()
 		_sim_impl = MatchRunner.resolve_impl(_asked_impl, kernels != null, os_name)
 		var native: bool = _sim_impl == MatchRunner.SimImpl.NATIVE
-		_native_phases = _phase_names(kernels.phases()) if native else []
+		_native_phases = PerfSamples.phase_names(kernels.phases()) if native else []
 		_native_build = str(kernels.build_info()) if native else ""
 		_self_check_result = SELF_CHECK_NOT_RUN
 		if self_check_step.is_valid():
@@ -546,8 +561,8 @@ func summary() -> Dictionary:
 	var rows_only: PackedInt32Array = _split(publish, 1)  # P211: merge frames and the rest.
 	var plain_only: PackedInt32Array = _split(publish, 0)
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
-	var run_us: float = run_peak(_col(&"ref"))
-	var used_us: float = used_peak(_ref_peak_us, run_us)
+	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
+	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
 	var tick_ms: float = MatchRunner.TICK_USEC / 1000.0
 	var mean_ms: float = PerfStats.mean(everything)
@@ -585,19 +600,21 @@ func summary() -> Dictionary:
 		"match_build_ms": _match_build_usec / 1000.0 if _match_build_usec >= 0 else -1.0,
 		"period_ms": period,
 		"drop_ms": drop,
-		"dropped": _count(everything, drop, 1),
-		"dropped_pct": _pct(_count(everything, drop, 1), everything.size()),
+		"dropped": PerfSamples.count(everything, drop, 1),
+		"dropped_pct": PerfSamples.pct(PerfSamples.count(everything, drop, 1), everything.size()),
 		"heavy_frames": heavy.size(),
 		"heavy_publish_frames": publish.size(),
-		"heavy_dropped": _count(heavy_ms, drop, 1),
-		"heavy_dropped_pct": _pct(_count(heavy_ms, drop, 1), heavy.size()),
+		"heavy_dropped": PerfSamples.count(heavy_ms, drop, 1),
+		"heavy_dropped_pct": PerfSamples.pct(PerfSamples.count(heavy_ms, drop, 1), heavy.size()),
 		"cadence_pct": 100.0 * period / mean_ms if mean_ms > 0.0 else 0.0,
 		"heavy_cadence_pct": 100.0 * period / heavy_mean_ms if heavy_mean_ms > 0.0 else 0.0,
-		"hitches": _count(everything, tick_ms, 0),
-		"heavy_hitches": _count(heavy_ms, tick_ms, 0),
-		"extra_slots": _extra_slots(everything, period),
-		"jitter_pct": _pct(_count(everything, gate.jitter_ms, -1), everything.size()),
-		"heavy_jitter_pct": _pct(_count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
+		"hitches": PerfSamples.count(everything, tick_ms, 0),
+		"heavy_hitches": PerfSamples.count(heavy_ms, tick_ms, 0),
+		"extra_slots": PerfSamples.extra_slots(everything, period, _slot_ms(), gate.drop_slots),
+		"jitter_pct":
+		PerfSamples.pct(PerfSamples.count(everything, gate.jitter_ms, -1), everything.size()),
+		"heavy_jitter_pct":
+		PerfSamples.pct(PerfSamples.count(heavy_ms, gate.jitter_ms, -1), heavy.size()),
 		"refresh_hz_start": refresh_hz_start,
 		"refresh_hz_end": refresh_hz_end,
 		"work_p95_ms": _p(_take(&"work", heavy), 95),
@@ -612,6 +629,7 @@ func summary() -> Dictionary:
 		"work_tick_plain_frames": plain_only.size(),
 		"tick_handlers_p95_ms": _p(_take(&"handlers", publish), 95),
 		"tick_rest_p95_ms": _p(_rest_of(publish), 95),
+		"tick_runner_p95_ms": _p(_take(&"runner", publish), 95),
 		"work_other_p95_ms": _p(_take(&"work", other), 95),
 		"work_other_p95_norm_ms": _norm(&"work", &"ref", other, used_us),
 		"fog_update_p95_ms": _p(_col(&"fog"), 95),
@@ -629,7 +647,7 @@ func summary() -> Dictionary:
 		# ADR 0067: the run's own peak, the one the *_norm_ms verdicts use, and where it came from.
 		"ref_peak_run_us": run_us,
 		"ref_peak_used_us": used_us,
-		"ref_peak_from": peak_from(_ref_peak_us, run_us),
+		"ref_peak_from": PerfSamples.peak_from(_ref_peak_us, run_us),
 		"norm_method": NORM_METHOD,
 		"ref_peak_p95_us": _ref_peak_p95_us,
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
@@ -654,7 +672,7 @@ func summary() -> Dictionary:
 		# P303, report-only (ADR 0038 section 7): the job's wait on the AI thread's batch.
 		"ai_wait_p95_ms": _p(_col(&"ai_wait"), 95),
 		"ai_wait_max_ms": _p(_col(&"ai_wait"), 100),
-		"ai_waits": _count_above_zero(_col(&"ai_wait")),
+		"ai_waits": PerfSamples.count_above_zero(_col(&"ai_wait")),
 		"phases_ms": phases,
 		# ADR 0013 section 15 (printed, no verdict): the ticks that are not checkpoint ticks, and
 		# the job time beyond Sim.step on both kinds.
@@ -701,6 +719,9 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
+	out.merge(_x.summary())
+	if not _x.probes.is_empty():
+		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
 	var lines: Array[String] = _card.verdicts(out)
 	out["verdicts"] = lines
 	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.failed)
@@ -761,6 +782,14 @@ func _on_ticked(_tick_number: int) -> void:
 	record_snapshot(runner.snapshot)
 
 
+## The frame's `ticked` time (a publish frame's) and the runner's own time outside it, us.
+func _tick_usec() -> Vector2i:
+	if runner == null:
+		return Vector2i.ZERO
+	var handlers: int = runner.ticked_usec_total - _handlers_base if _published else 0
+	return Vector2i(handlers, runner.process_usec_total - _runner_base)
+
+
 func _on_pre_draw() -> void:
 	_pre_draw_usec = int(clock.call())
 
@@ -786,7 +815,7 @@ func _on_post_draw() -> void:
 		_ref_usec,
 		int(fog_source.call()),
 		_rows_changed,
-		runner.ticked_usec_total - _handlers_base if _published and runner != null else 0
+		_tick_usec()
 	)
 	_interval_usec = -1
 
@@ -818,29 +847,9 @@ func _run_self_check() -> String:
 	return SELF_CHECK_MATCH if same else SELF_CHECK_MISMATCH
 
 
-## The names of the phases whose bit is set in `mask` (a library's phases()), in id order.
-func _phase_names(mask: int) -> Array:
-	var names: Array = []
-	for phase: int in SimProbe.Phase.COUNT:
-		if (mask >> phase) & 1 == 1:
-			names.append(SimProbe.PHASE_NAMES[phase])
-	return names
-
-
-## The back-to-back RefLoop runs of one burst (`ref_burst_ms`), keeping the second half: their
-## times in us. The default of `burst_step`.
+## The default of `burst_step`.
 func _burst() -> PackedFloat64Array:
-	var kept: PackedFloat64Array = PackedFloat64Array()
-	var start: int = int(clock.call())
-	var span: int = gate.ref_burst_ms * 1000
-	var at: int = start
-	while at < start + span:
-		var began: int = at
-		ref_step.call(gate.ref_iterations)
-		at = int(clock.call())
-		if began >= start + (span >> 1):
-			kept.append(at - began)
-	return kept
+	return PerfSamples.burst(clock, ref_step, gate.ref_burst_ms, gate.ref_iterations)
 
 
 func _slot_ms() -> float:
@@ -872,11 +881,16 @@ func _col(name: StringName) -> PackedFloat64Array:
 ## The frames to judge, as rows of the frame columns: those of the heavy window (at least
 ## `heavy_rigs` rigs, `air_heavy_rigs` there) or all, and those that published (1), did not (0) or
 ## either.
+## The rigs a frame needs to be in the heavy window.
+func _heavy_rigs() -> int:
+	return gate.air_heavy_rigs if arena_kind == ARENA_AIR else gate.heavy_rigs
+
+
 func _rows(heavy: bool, published: int) -> PackedInt32Array:
 	var rows: PackedInt32Array = PackedInt32Array()
 	var rigs: PackedFloat64Array = _col(&"rigs")
 	var flags: PackedFloat64Array = _col(&"published")
-	var heavy_rigs: int = gate.air_heavy_rigs if arena_kind == ARENA_AIR else gate.heavy_rigs
+	var heavy_rigs: int = _heavy_rigs()
 	for i: int in rigs.size():
 		if (not heavy or rigs[i] >= heavy_rigs) and (published < 0 or flags[i] == published):
 			rows.append(i)
@@ -928,72 +942,8 @@ func _norm_fog(peak_us: float) -> float:
 	return RefLoop.normalised_p95(_col(&"fog"), _col(&"fog_ref"), peak_us)
 
 
-## ADR 0067, `ref_peak_from`: the run's peak decides when it is measured and lower (or no burst).
-static func peak_from(burst_us: float, run_us: float) -> String:
-	if run_us > 0.0 and (burst_us <= 0.0 or run_us < burst_us):
-		return REF_FROM_RUN
-	return REF_FROM_BURST
-
-
-## ADR 0067: the p5 of a run's frame reference samples (frames without one, 0, left out), 0 for
-## none. A sample is the wall time of a fixed loop, so the run's frames prove the main thread ran
-## at least this fast; p5 leaves single timer outliers out.
-static func run_peak(samples: PackedFloat64Array) -> float:
-	var kept: PackedFloat64Array = PackedFloat64Array()
-	for sample: float in samples:
-		if sample > 0.0:
-			kept.append(sample)
-	if kept.is_empty():
-		return 0.0
-	kept.sort()
-	return PerfStats.percentile(kept, RUN_PEAK_PERCENTILE)
-
-
-## ADR 0067: the peak of the main-thread verdicts, the lower of the burst's and the run's, a 0
-## (none measured) ignored; 0 when neither was.
-static func used_peak(burst_us: float, run_us: float) -> float:
-	if burst_us <= 0.0:
-		return maxf(run_us, 0.0)
-	if run_us <= 0.0:
-		return burst_us
-	return minf(burst_us, run_us)
-
-
 ## 100 x ref_peak / ref_span, the span being the p25 of a class's reference samples: the class
 ## clock factor, a diagnostic. 0 without samples.
 func _speed(refs: PackedFloat64Array) -> float:
 	var span: float = _p(refs, 25)
 	return 100.0 * _ref_peak_us / span if span > 0.0 else 0.0
-
-
-## How many of `values` are above `limit` (`op` 1), at least it (0) or up to it (-1).
-func _count(values: PackedFloat64Array, limit: float, op: int) -> int:
-	var n: int = 0
-	for value: float in values:
-		n += int(value > limit if op > 0 else (value >= limit if op == 0 else value <= limit))
-	return n
-
-
-func _pct(count: int, total: int) -> float:
-	return 100.0 * count / total if total > 0 else 0.0
-
-
-## The intervals by slots beyond P, rounded up from `drop_slots` of a slot (so a dropped frame has
-## one extra slot at least): 0, 1, 2 and 3 or more.
-func _extra_slots(intervals: PackedFloat64Array, period: float) -> Array:
-	var bins: Array = [0, 0, 0, 0]
-	var slot: float = _slot_ms()
-	var slots: float = gate.drop_slots
-	for interval: float in intervals:
-		var extra: int = floori((interval - period) / slot + slots) if slot > 0.0 else 0
-		bins[clampi(extra, 0, 3)] += 1
-	return bins
-
-
-## How many entries of `values` are above 0.
-func _count_above_zero(values: PackedFloat64Array) -> int:
-	var count: int = 0
-	for value: float in values:
-		if value > 0.0:
-			count += 1
-	return count
