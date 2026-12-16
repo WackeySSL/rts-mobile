@@ -348,7 +348,7 @@ func test_a_tick_condition_is_checked_again_only_on_a_new_snapshot() -> void:
 	_director.advance()  # Checks the snapshot: two squads.
 	Rig.add_unit_of(_world, 1, "rifle_squad", 5000, 11000)
 	_director.advance()
-	assert_array(_done).is_empty()  # The published snapshot is the same object.
-	_runner.snapshot = Lesson.snapshot(_world)
+	assert_array(_done).is_empty()  # The published snapshot is the same tick.
+	_play(1)  # A new snapshot, the next tick.
 	_director.advance()
 	assert_array(_done).is_equal([&"train"])
