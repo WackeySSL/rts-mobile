@@ -87,6 +87,20 @@ const CARD_ROWS: Array = [
 	],
 	[
 		(
+			"end sample (ADR 0068, report-only): run p5 %.1f us | speed main %.0f %%, tick %.0f %%, "
+			+ "fog %.0f %% | normalised ms heavy %.2f, publish %.2f, other %.2f, fog %.2f"
+		),
+		"ref_peak_run_end_us",
+		"speed_main_end_pct",
+		"speed_tick_end_pct",
+		"speed_fog_end_pct",
+		"work_p95_norm_end_ms",
+		"work_tick_p95_norm_end_ms",
+		"work_other_p95_norm_end_ms",
+		"fog_update_p95_norm_end_ms",
+	],
+	[
+		(
 			"publish frames p95 raw / normalised ms: row change %.2f / %.2f (%d), plain %.2f / %.2f "
 			+ "(%d) | handlers %.2f, rest %.2f"
 		),
