@@ -235,7 +235,7 @@ func get_music_for_tests() -> MusicDeck:
 	return _music
 
 
-## Lifts the per-tick limit when the tick loop stops, and starts the world voices that wait.
+## Lifts the per-tick limit when the tick loop stops, and drops the world voices that wait.
 func end_ticking() -> void:
 	_pool.end_ticking()
 

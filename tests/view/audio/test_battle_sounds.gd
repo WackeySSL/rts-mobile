@@ -247,12 +247,7 @@ func test_at_most_voices_per_tick_new_voices_start() -> void:
 	assert_int(service.get_pool_for_tests().active_world()).is_equal(3)
 
 
-## Row 211: voices over the frame's start limit wait; the match's end starts them, so none of a
-## finished match starts in a later frame.
-func test_the_match_end_starts_the_voices_that_wait() -> void:
-	_settings.voices_started_per_frame = 1
-	var service: Node = _real_service()
-	var pool: VoicePool = service.get_pool_for_tests()
+func _tick_of_three(pool: VoicePool) -> void:
 	pool.frame_clock = func() -> int: return 5
 	var events: PackedInt32Array = _record(World.Event.SHOT, SEEN, 1, 1)
 	events.append_array(_record(World.Event.MINE_BLAST, SEEN, 2, 1))
@@ -260,13 +255,37 @@ func test_the_match_end_starts_the_voices_that_wait() -> void:
 	_deliver(events)
 	assert_int(pool.active_world()).is_equal(3)
 	assert_int(pool.held_world()).is_equal(2)
-	_runner.match_ended.emit(1)
-	assert_int(pool.held_world()).is_equal(0)
+
+
+func _playing(pool: VoicePool) -> int:
 	var playing: int = 0
 	for player: AudioStreamPlayer2D in pool._world:
 		if player.playing:
 			playing += 1
-	assert_int(playing).is_equal(3)
+	return playing
+
+
+## Row 211: voices over the frame's start limit wait; the match's end drops them and frees their
+## slots, so none of a finished match starts in a later frame.
+func test_the_match_end_drops_the_voices_that_wait() -> void:
+	_settings.voices_started_per_frame = 1
+	var pool: VoicePool = _real_service().get_pool_for_tests()
+	_tick_of_three(pool)
+	_runner.match_ended.emit(1)
+	assert_int(pool.held_world()).is_equal(0)
+	assert_int(pool.active_world()).is_equal(1)
+	assert_int(_playing(pool)).is_equal(1)
+
+
+## Row 211: the next tick starts what still waits, even a tick with no events (in the same frame
+## here, so the frame's limit alone would hold them).
+func test_a_quiet_tick_starts_the_voices_that_still_wait() -> void:
+	_settings.voices_started_per_frame = 1
+	var pool: VoicePool = _real_service().get_pool_for_tests()
+	_tick_of_three(pool)
+	_deliver(PackedInt32Array())
+	assert_int(pool.held_world()).is_equal(0)
+	assert_int(_playing(pool)).is_equal(3)
 
 
 func test_a_tick_makes_no_object() -> void:

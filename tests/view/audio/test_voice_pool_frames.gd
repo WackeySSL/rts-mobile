@@ -218,21 +218,54 @@ func test_nothing_is_dropped_that_the_pools_rules_would_not_have_cut() -> void:
 		assert_str(String(limited._world_slots[i].cue)).is_equal(plain._world_slots[i].cue)
 
 
-func test_end_ticking_starts_what_waits_so_nothing_of_a_finished_match_starts_later() -> void:
-	var pool: RecordingPool = _pool(_settings.voices_started_per_frame)
+## Match end and leaving the match: what waits is dropped, its slots are freed, and nothing of
+## the finished match starts in a later frame (no burst of starts either).
+func test_end_ticking_drops_what_waits_and_frees_its_slots() -> void:
+	var per_frame: int = _settings.voices_started_per_frame
+	var pool: RecordingPool = _pool(per_frame)
 	pool.begin_tick()
 	for n: int in 6:
 		_ask(pool, n)
-	assert_int(pool.held_world()).is_equal(6 - _settings.voices_started_per_frame)
+	assert_int(pool.held_world()).is_equal(6 - per_frame)
 	pool.end_ticking()
 	assert_int(pool.held_world()).is_equal(0)
-	assert_array(_numbers(pool)).is_equal([0, 1, 2, 3, 4, 5])
-	for start: Array in pool.starts:
-		assert_int(int(start[AT_FRAME])).is_equal(0)
-		assert_bool((pool._world[int(start[AT_SLOT])] as AudioStreamPlayer2D).playing).is_true()
+	assert_int(pool.active_world()).is_equal(per_frame)  # Only the ones that started.
+	assert_int(pool.starts.size()).is_equal(per_frame)
+	var playing: int = 0
+	for i: int in pool.world_capacity():
+		var player: AudioStreamPlayer2D = pool._world[i]
+		var slot: VoicePool.Slot = pool._world_slots[i]
+		assert_bool(slot.held).is_false()
+		assert_object(slot.held_stream).is_null()
+		if player.playing:
+			playing += 1
+			assert_bool(slot.busy).is_true()
+		else:
+			assert_bool(slot.busy).is_false()
+	assert_int(playing).is_equal(per_frame)
 	for _frame_after: int in 3:
 		_next_frame(pool)
-	assert_int(pool.starts.size()).is_equal(6)
+	pool.begin_tick()
+	assert_int(pool.starts.size()).is_equal(per_frame)
+
+
+## A dropped voice that had taken a sounding slot leaves that slot silent and free: its old voice
+## was stopped when it was taken.
+func test_end_ticking_after_a_waiting_steal_leaves_the_slot_silent_and_free() -> void:
+	var pool: RecordingPool = _pool(1, 2)
+	var other: AudioStream = PlaceholderTone.make(660, 200, 0)
+	pool.play_world(_stream, Vector2.ZERO, &"a", 0)
+	_next_frame(pool)
+	pool.play_world(_stream, Vector2.ZERO, &"a", 0)
+	assert_bool(pool.play_world(other, Vector2.ZERO, &"b", 5)).is_true()  # Steals slot 0, waits.
+	pool.end_ticking()
+	assert_bool(pool._world[0].playing).is_false()
+	assert_bool(pool._world_slots[0].busy).is_false()
+	assert_int(pool.active_world()).is_equal(1)
+	_next_frame(pool)
+	assert_bool(pool.play_world(_stream, Vector2(7, 0), &"c", 0)).is_true()  # The free slot.
+	assert_vector(pool._world[0].global_position).is_equal(Vector2(7, 0))
+	assert_bool(pool._world[0].playing).is_true()
 
 
 func test_a_mute_or_sfx_step_zero_clears_what_waits() -> void:
@@ -318,8 +351,8 @@ func test_a_frame_of_two_ticks_of_twice_the_limit_is_all_started_by_the_next_fra
 	assert_array(_numbers(pool)).is_equal(order)
 
 
-## Two ticks of a full tick budget (`voices_per_tick`, more than 2N): order kept, two ticks' share
-## in the frame and the next, then N a frame.
+## Two ticks of a full tick budget (`voices_per_tick`, more than 2N) in one frame: order kept, the
+## second tick starts all that the first left waiting, the next frame two ticks' share, then N.
 func test_two_ticks_of_a_full_budget_in_one_frame_keep_order_and_drain_by_the_ticks() -> void:
 	var per_frame: int = _settings.voices_started_per_frame
 	var per_tick: int = _settings.voices_per_tick
@@ -337,13 +370,14 @@ func test_two_ticks_of_a_full_budget_in_one_frame_keep_order_and_drain_by_the_ti
 		order.append(i)
 	assert_array(_numbers(pool)).is_equal(order)
 	var counts: Array[int] = _starts_by_frame(pool, frames)
-	assert_int(counts[0]).is_equal(2 * per_frame)
-	assert_int(counts[1]).is_equal(mini(2 * per_frame, 2 * per_tick - 2 * per_frame))
+	# The second tick starts all of the first (none waits past its tick), then two ticks' share.
+	assert_int(counts[0]).is_equal(per_tick)
+	assert_int(counts[1]).is_equal(mini(2 * per_frame, per_tick))
 	for frame: int in range(2, frames):
 		assert_int(counts[frame]).is_less_equal(per_frame)
-	# 6 a tick and N = 2: 4, 4, 2 and 2.
+	# 6 a tick and N = 2: 6, 4 and 2.
 	if per_frame == 2 and per_tick == 6:
-		assert_array(counts).is_equal([4, 4, 2, 2])
+		assert_array(counts).is_equal([6, 4, 2])
 
 
 func _sounding(pool: VoicePool, stream: AudioStream) -> int:
@@ -392,3 +426,69 @@ func test_a_cue_never_sounds_past_its_max_voices_while_voices_wait() -> void:
 		_next_frame(pool)
 	assert_int(pool.held_world()).is_equal(0)
 	assert_int(_sounding(pool, _stream)).is_equal(2)
+
+
+## A long fight at `frames_per_tick` frames to a tick (60, 30 and 15 fps at the 15 Hz tick): every
+## tick asks for its full budget, one voice of each of `voices_per_tick` cues (each cue replaces
+## its own voice). The pool pumps first in a frame, as its node comes before the runner's.
+## Returns, per request, how many frames it waited; `starts` keeps the order.
+func _fight(pool: RecordingPool, frames_per_tick: int, ticks: int) -> Array[int]:
+	var asked_at: Array[int] = []
+	for tick: int in ticks:
+		for step: int in frames_per_tick:
+			_frame = tick * frames_per_tick + step
+			pool.pump()
+			if step == 0:
+				pool.begin_tick()
+				for cue: int in _settings.voices_per_tick:
+					var n: int = asked_at.size()
+					(
+						assert_bool(
+							pool.play_world(_stream, Vector2(n, 0), StringName("c%d" % cue), 0, 1)
+						)
+						. is_true()
+					)
+					asked_at.append(_frame)
+	_frame += 1
+	pool.pump()
+	pool.begin_tick()
+	var waited: Array[int] = []
+	waited.resize(asked_at.size())
+	for start: Array in pool.starts:
+		var n: int = int((start[AT_POINT] as Vector2).x)
+		waited[n] = int(start[AT_FRAME]) - asked_at[n]
+	assert_int(pool.starts.size()).is_equal(asked_at.size())  # None dropped, none cut.
+	var order: Array[int] = []
+	for n: int in asked_at.size():
+		order.append(n)
+	assert_array(_numbers(pool)).is_equal(order)
+	return waited
+
+
+func test_no_voice_waits_past_one_tick_at_60_30_and_15_fps() -> void:
+	for frames_per_tick: int in [4, 2, 1]:
+		_frame = 0
+		var pool: RecordingPool = _pool(_settings.voices_started_per_frame)
+		var waited: Array[int] = _fight(pool, frames_per_tick, 12)
+		for n: int in waited.size():
+			(
+				assert_int(waited[n])
+				. override_failure_message(
+					"%d frames a tick: request %d waited %d" % [frames_per_tick, n, waited[n]]
+				)
+				. is_less_equal(frames_per_tick)
+			)
+
+
+func test_at_60_fps_a_full_tick_starts_two_a_frame_and_nothing_waits_for_the_next_tick() -> void:
+	var per_frame: int = _settings.voices_started_per_frame
+	var per_tick: int = _settings.voices_per_tick
+	var frames_per_tick: int = 4
+	assert_int(ceili(float(per_tick) / per_frame)).is_less(frames_per_tick)
+	var pool: RecordingPool = _pool(per_frame)
+	_fight(pool, frames_per_tick, 6)
+	for frame: int in 6 * frames_per_tick:
+		var want: int = per_frame if frame % frames_per_tick < per_tick / per_frame else 0
+		assert_int(_started_in(pool, frame)).override_failure_message("frame %d" % frame).is_equal(
+			want
+		)

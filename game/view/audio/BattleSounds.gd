@@ -23,16 +23,16 @@ extends Node
 ## site) plays nothing, flag 2 (boarded) the boarding clunk and flag 3 (sold) the pack-up.
 ## `reveal_enemies` hears everything (the perf arena).
 ##
-## A point farther than `hear_margin_px` (world px) from the view is not played. Events of one
-## cue in a tick make one voice, louder by `stack_db` for each extra one, and the cue is quiet
-## for its `cooldown_ms` after it played; the pool then caps the new voices of a tick
-## (`voices_per_tick`) and starts at most `voices_started_per_frame` of them in a frame, the rest
-## in order in the next frames (row 211). The variant and the pitch come from
+## A point farther than `hear_margin_px` (world px) from the view is not played. Events of one cue
+## in a tick make one voice, louder by `stack_db` for each extra one, and the cue is quiet for its
+## `cooldown_ms` after it played; the pool then caps the new voices of a tick (`voices_per_tick`)
+## and starts at most `voices_started_per_frame` of them in a frame, the rest in order in the next
+## frames and at the latest when the next tick begins (row 211). The variant and the pitch come from
 ## `(event id * 31 + tick)`, no random generator. Nothing is allocated per tick: the per-cue state
 ## is packed arrays made at match start. The streams (file or placeholder tone) are made once per
-## process for a table. A restart (a new `match_serial`) builds the tables again, which also
-## clears the cooldowns, and `match_ended` lifts the pool's tick budget and starts the voices that
-## still wait.
+## process for a table. A restart (a new `match_serial`) builds the tables again, which also clears
+## the cooldowns, and `match_ended` lifts the pool's tick budget and drops the voices that still
+## wait.
 
 
 ## The streams and pitch steps of one table, made once per process (`_built`).
@@ -127,7 +127,8 @@ func _exit_tree() -> void:
 		audio.call(&"end_ticking")
 
 
-## The match is over: the pool's per-tick budget must not stay set.
+## The match is over: the pool's per-tick budget must not stay set, and the voices that wait are
+## dropped.
 func _on_match_ended(_winner: int) -> void:
 	if audio != null:
 		audio.call(&"end_ticking")
@@ -138,6 +139,8 @@ func _on_ticked(tick: int) -> void:
 	var snap: MatchSnapshot = runner.snapshot
 	if snap == null or audio == null:
 		return
+	# Every tick, quiet or not: the pool starts the voices still waiting from the last one (row 211).
+	audio.call(&"begin_tick")
 	var viewer: int = FogLayer.local_player_of(runner)
 	# Before the gates: the memory of the ruptures in the air must see every tick, muted or not.
 	var landed: int = _landings.update(snap, 0 if reveal_enemies else viewer)
@@ -154,7 +157,6 @@ func _on_ticked(tick: int) -> void:
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
 		_read(snap, events, at, viewer)
 	_land_due(snap, landed, viewer)
-	audio.call(&"begin_tick")
 	_play_pending()
 
 
