@@ -137,7 +137,7 @@ func _build_chip() -> void:
 	floor_dp.min_dp = BUTTON_DP
 	_chip.add_child(floor_dp)
 	_chip.pressed.connect(_on_chip)
-	footer.get_child(0).add_child(_chip)
+	footer_row.add_child(_chip)
 	_update_chip()
 
 

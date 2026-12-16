@@ -29,6 +29,7 @@ const GAP_DP: float = 12.0
 const PIN_FRAMES: int = 3  ## The frames a page settles before its length pins the back link.
 const BUTTON_DP: Vector2 = Vector2(0.0, 48.0)
 const FLOOR_DP: float = 360.0  ## The short side of the safe rect at the smallest supported phone.
+const TABLET_DP: float = 600.0  ## From this safe short side a narrow column centres.
 const CUE_DP: float = 48.0
 const CUE_ICON_DP: float = 32.0  ## The chevron, low in the fade, clear of the row text above.
 const CUE_VARIATION: StringName = &"MenuScrollCue"
@@ -63,6 +64,9 @@ var pager_label: Label
 ## The fallback's fade and chevron at the foot of the scroll; shown only by `_update_cue`.
 var scroll_cue: Control
 
+## Between the footer's plate and its row: the right margin that ends the row where the column's
+## rows end (NS22's look pass, Michael 2026-12-16: the right-aligned hint stood closer to the edge).
+var _footer_pad: MarginContainer
 var _frame: MarginContainer
 var _gap: MarginContainer
 var _footer_on: bool = false
@@ -281,7 +285,10 @@ func _build_footer(rows: VBoxContainer) -> void:
 	rows.add_child(footer)
 	footer_row = HBoxContainer.new()
 	footer_row.child_entered_tree.connect(_watch_footer_child)
-	footer.add_child(footer_row)
+	_footer_pad = MarginContainer.new()
+	_footer_pad.name = &"FooterPad"
+	footer.add_child(_footer_pad)
+	_footer_pad.add_child(footer_row)
 	var row: HBoxContainer = footer_row
 	pager = HBoxContainer.new()
 	pager.name = &"Pager"
@@ -617,4 +624,12 @@ func _apply() -> void:
 	var inside: Rect2 = SafeAreaMargin.rect_inside(full, GAP_DP)
 	var bar_px: float = scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	column.custom_minimum_size.x = maxf(minf(inside.size.x, inside.size.y) - bar_px, 0.0)
+	# A tablet-class screen (the safe rect's short side at least `TABLET_DP`, Android's own sw600dp)
+	# centres a column narrower than its room (a width cap or the short side); a phone keeps it at
+	# the left, as before (NS22's look pass, Michael 2026-12-16).
+	var short_dp: float = minf(safe.size.x, safe.size.y) / UiScale.base_px_per_dp()
+	var tablet: bool = short_dp >= TABLET_DP
+	column.size_flags_horizontal = SIZE_SHRINK_CENTER if tablet else SIZE_SHRINK_BEGIN
+	var plate: float = footer.get_theme_stylebox(&"panel").get_margin(SIDE_RIGHT)
+	_footer_pad.add_theme_constant_override("margin_right", maxi(roundi(gap + bar_px - plate), 0))
 	_update_cue()
