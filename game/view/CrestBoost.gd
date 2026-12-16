@@ -4,8 +4,9 @@ extends RefCounted
 ## a north or west edge is a thin light line with a soft shadow above it, on the low ground behind.
 ## `apply` returns a copy whose line is `crest_line_px` thicker (downward, onto the plateau's top)
 ## and whose shadow is a band: each dark texel's alpha times `crest_shadow_gain`, capped at
-## `crest_shadow_max`, carried upward with `crest_shadow_decay` a px. Pure and static, run once a
-## match on the few crest images `WallLayer.load_pieces` loads, never per frame.
+## `crest_shadow_max`, carried upward with `crest_shadow_decay` a px for at most `crest_band_px`
+## and faded out over the canvas's top `crest_band_px` rows. Pure and static, run once a match on
+## the few crest images `WallLayer.load_pieces` loads, never per frame.
 
 ## A texel darker than this (0..255 luma) is the crest's shadow.
 const DARK_LUMA: int = 90
@@ -36,11 +37,20 @@ static func apply(image: Image, look: ReliefLook) -> Image:
 			shadow[i] = alpha / 255.0
 		elif luma >= LINE_LUMA and alpha >= LINE_ALPHA:
 			line[i] = 1
+	var reach: PackedInt32Array = PackedInt32Array()  # Px above the nearest shadow texel below.
+	reach.resize(w * h)
 	for y: int in range(h - 2, -1, -1):  # Upward: each row takes the decayed band below it.
 		for x: int in w:
-			var below: float = shadow[(y + 1) * w + x] * look.crest_shadow_decay
-			if below > shadow[y * w + x]:
-				shadow[y * w + x] = below
+			var at: int = y * w + x
+			var from: int = at + w
+			var below: float = shadow[from] * look.crest_shadow_decay
+			if below > shadow[at] and reach[from] < look.crest_band_px:
+				shadow[at] = below
+				reach[at] = reach[from] + 1
+	var fade_rows: int = maxi(look.crest_band_px, 1)
+	for y: int in mini(fade_rows, h):  # Fade out before the canvas's top edge: no hard cut.
+		for x: int in w:
+			shadow[y * w + x] *= float(y + 1) / float(fade_rows + 1)
 	var bytes: PackedByteArray = src.duplicate()
 	var r: int = look.crest_shadow.r8
 	var g: int = look.crest_shadow.g8

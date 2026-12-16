@@ -31,6 +31,7 @@ func test_the_look_is_data_and_boosts_the_crest() -> void:
 	assert_object(look).is_not_null()
 	assert_float(look.crest_shadow.get_luminance()).is_less(0.2)
 	assert_float(look.crest_shadow_max).is_between(0.0, 1.0)
+	assert_int(look.crest_band_px).is_greater(0)
 	assert_float(look.crest_shadow_gain).is_greater_equal(1.0)
 	assert_int(look.crest_line_px).is_greater(0)
 
@@ -47,13 +48,14 @@ func _crest() -> Image:
 	return image
 
 
-func test_the_crest_line_grows_down_and_its_shadow_grows_up_capped() -> void:
+func test_the_crest_line_grows_down_and_its_shadow_grows_up_capped_in_alpha_and_reach() -> void:
 	var look: ReliefLook = ReliefLook.new()
 	look.crest_shadow = Color8(10, 10, 8)
 	look.crest_shadow_gain = 2.0
 	look.crest_shadow_max = 0.7
 	look.crest_shadow_decay = 0.5
 	look.crest_line_px = 1
+	look.crest_band_px = 1
 	var out: Image = CrestBoost.apply(_crest(), look)
 	assert_vector(Vector2i(out.get_size())).is_equal(Vector2i(4, 8))
 	assert_vector(_rgb(out.get_pixel(1, 5))).is_equal(Vector3i(220, 220, 180))  # Thickened.
@@ -63,6 +65,7 @@ func test_the_crest_line_grows_down_and_its_shadow_grows_up_capped() -> void:
 	assert_vector(_rgb(out.get_pixel(1, 3))).is_equal(Vector3i(10, 10, 8))
 	assert_int(out.get_pixel(1, 2).a8).is_equal(roundi(100 / 255.0 * 0.5 * 2.0 * 255))  # Decayed.
 	assert_int(out.get_pixel(1, 2).a8).is_less(out.get_pixel(1, 3).a8)
+	assert_int(out.get_pixel(1, 1).a8).is_equal(0)  # The band reaches `crest_band_px` only.
 	assert_vector(_rgb(out.get_pixel(1, 4))).is_equal(Vector3i(220, 220, 180))  # The line stays.
 
 
@@ -119,3 +122,20 @@ func test_every_back_edge_of_a_generated_plateau_draws_its_crest() -> void:
 			)
 		assert_int(edges).is_greater(0)
 		after_test()
+
+
+func test_the_band_fades_out_before_the_canvas_top() -> void:
+	var look: ReliefLook = ReliefLook.new()
+	look.crest_shadow_gain = 1.0
+	look.crest_shadow_max = 1.0
+	look.crest_shadow_decay = 1.0
+	look.crest_band_px = 3
+	var image: Image = Image.create(1, 6, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 3, Color8(20, 20, 20, 200))  # A shadow texel 3 rows under the top.
+	var out: Image = CrestBoost.apply(image, look)
+	var alphas: Array[int] = []
+	for y: int in 4:
+		alphas.append(out.get_pixel(0, y).a8)
+	assert_int(alphas[0]).is_less(alphas[1])  # Rising from the top edge, never a hard cut.
+	assert_int(alphas[1]).is_less(alphas[2])
+	assert_int(alphas[0]).is_less_equal(roundi(200 / 4.0) + 1)

@@ -9,3 +9,4 @@ crest_shadow_gain = 2.2
 crest_shadow_max = 0.8
 crest_shadow_decay = 0.88
 crest_line_px = 2
+crest_band_px = 8
