@@ -119,7 +119,9 @@ This is Question 6 in ADR 0069.
   launches before `wave_first_tick`. `wave_max_value` stays as it is.
 - Recommended: both, with these roles. Production alone makes a capped Easy wait until
   `all_in_tick` whenever the cap is under `_strength(n)`.
-- `AiArmy` is at 995 lines. It is split first (ADAPT1, s7's area, the AI close-out lane).
+- `AiArmy` is at 995 lines. It is split first (ADAPT1). Row 227 (s13, 2026-12-16) is already
+  splitting `AiArmy.gd`, so ADAPT1 is that split: no second split of the same file. ADAPT3 builds
+  on wherever row 227 puts wave sizing; if it does not move it, ADAPT1 adds only that move.
   Candidate: move wave sizing (`_strength`, `_cap_wave`, their four fields and the launch value
   test) into a new `game/ai/AiWaveSize.gd`. If that leaves too little room, s7 may also move
   `_tally` and `_refresh_value`.
@@ -218,7 +220,7 @@ judges the feel.
 | Row | What | Who | Depends on |
 | --- | --- | --- | --- |
 | ADAPT0 | This plan and ADR 0069 (docs) | architect | - |
-| ADAPT1 | Split `AiArmy`: `AiWaveSize.gd`. No behaviour change, same hashes. | s7 (ai-dev) | - |
+| ADAPT1 | Split `AiArmy` = row 227 (s13, in progress); add the wave-sizing move only if 227 lacks it. No behaviour change, same hashes. | s13 (ai-dev) | - |
 | ADAPT2 | `SideStrength` (game/sim) + `AiDriver` fill + `adapt_target` from `MatchRunner` + scan test | gameplay-dev | ADR yes |
 | ADAPT3 | Data fields, `AiAdapt`, production cap, wave launch value, tests of §5 | ai-dev | 1, 2 |
 | ADAPT4 | Economy pace (optional) | ai-dev | 3 |

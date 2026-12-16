@@ -79,8 +79,9 @@ Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
   level or the target is 0.
 
 ### 5. Order of work
-- `AiArmy` is split first, with no behaviour change (row ADAPT1, s7's area). Candidate: wave sizing
-  into `game/ai/AiWaveSize.gd`.
+- `AiArmy` is split first, with no behaviour change (row ADAPT1). Row 227 (s13) is already
+  splitting it, so ADAPT1 is that split, not a second one; candidate home for wave sizing:
+  `game/ai/AiWaveSize.gd`.
 - Economy pace (`adapt_harvester_percent`), UI copy and the between-match notch (phase 2) are
   separate rows, each after its question is answered.
 
