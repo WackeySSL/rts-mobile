@@ -48,12 +48,18 @@ const SCREEN_PROFILES: Array[StringName] = [
 const DRAW_BODY: Array[String] = [
 	"_drawn = 0",
 	"_drawn_glyphs = 0",
+	"sink.mark(PhaseMarks.BAR_DRAW)",
+	"var geometry: PackedFloat32Array = _geometry",
+	"var colors: PackedColorArray = _colors",
 	"for index: int in _rects:",
-	"draw_rect(rect_at(index), rect_color(index))",
+	"var at: int = index * 4",
+	"var rect: Rect2 = Rect2(geometry[at], geometry[at + 1], geometry[at + 2], geometry[at + 3])",
+	"draw_rect(rect, colors[index])",
 	"_drawn += 1",
 	"for index: int in _glyphs:",
 	"draw_texture_rect(glyph_texture(index), glyph_rect(index), false, glyph_tint(index))",
 	"_drawn_glyphs += 1",
+	"sink.mark(PhaseMarks.BAR_DRAWN)",
 ]
 
 var _window_size_before: Vector2i
@@ -350,7 +356,10 @@ func test_the_draw_code_paints_nothing_but_filled_rects_and_the_offline_glyphs()
 	# Rect i is painted with rect i's colour: a draw with a fixed index (`rect_color(0)`) would
 	# paint the whole plan in one colour, and the plan's colours cannot be told from the painted
 	# ones without pixels.
-	assert_int(source.count("draw_rect(rect_at(index), rect_color(index))")).is_equal(1)
+	# Since row 211 PR B the loop reads the arrays itself (`rect_at` and `rect_color` are the same
+	# reads, kept for the tests): rect `index` of the geometry with colour `index`.
+	assert_int(source.count("draw_rect(rect, colors[index])")).is_equal(1)
+	assert_int(source.count("var rect: Rect2 = Rect2(geometry[at], geometry[at + 1],")).is_equal(1)
 	# Paint order: a later rect is painted over an earlier one, so the order of the picture is the
 	# order of the plan (test_a_bars_edge_rects_come_before_its_fill_rects_in_the_plan), and
 	# _draw is this loop and nothing else: up over the plan, once. Run backwards it would paint

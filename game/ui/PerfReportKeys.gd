@@ -16,11 +16,21 @@ static func process_nodes(probe: ProcessProbe) -> Dictionary:
 			continue
 		tick[probe.labels[slot]] = _p(probe.tick_ms[slot], 95)
 		other[probe.labels[slot]] = _p(probe.other_ms[slot], 95)
-	return {
+	var out: Dictionary = {
 		"tick_process_p95_ms": tick,
 		"other_process_p95_ms": other,
 		"tick_process_unprobed": probe.unprobed(),
 	}
+	if probe.marks != null:  # Row 211 PR B: the layers' steps and the bars' plan and draw.
+		var tick_phase: Dictionary = {}
+		var other_phase: Dictionary = {}
+		for phase: int in PhaseMarks.PHASES.size():
+			var label: String = PhaseMarks.PHASES[phase][0]
+			tick_phase[label] = _p(probe.marks.tick_ms[phase], 95)
+			other_phase[label] = _p(probe.marks.other_ms[phase], 95)
+		out["tick_phase_p95_ms"] = tick_phase
+		out["other_phase_p95_ms"] = other_phase
+	return out
 
 
 ## The frame pacing keys over every frame's intervals `everything` and the heavy window's

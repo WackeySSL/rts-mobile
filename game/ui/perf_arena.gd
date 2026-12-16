@@ -153,6 +153,7 @@ var _keep_on_before: bool = false
 var _orientation_locked: bool = false  ## The sink was called on entry, so leaving calls it too.
 var _orientation_before: int = DisplayServer.SCREEN_LANDSCAPE
 var _node_probe: ProcessProbe = ProcessProbe.new()  ## Per-node `_process` time (row 211 PR A).
+var _marks: PhaseMarks = PhaseMarks.new()  ## The layers' sub-phase stamps (row 211 PR B).
 var _serial: int = -1  ## match_serial the selection was made for.
 var _fog_uploads: int = 0  ## upload_count() at the last fog_update_usec().
 
@@ -392,6 +393,9 @@ func _on_run_finished() -> void:
 func _probe_handlers() -> void:
 	hud.add_probes(HandlerProbe.attach(runner.ticked))
 	hud.set_node_probe(_node_probe)
+	_node_probe.marks = _marks
+	unit_layer.sink = _marks
+	bar_layer.sink = _marks
 	_node_probe.attach(self)
 
 

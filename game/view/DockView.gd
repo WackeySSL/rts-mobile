@@ -56,6 +56,7 @@ var _step: float = 0.0  ## The weight one frame may move by.
 var _rows: PackedInt32Array = PackedInt32Array()  ## The tick's list, `_row_count` long.
 var _row_count: int = 0
 var _rows_tick: int = -1  ## The tick the list was made for; -1 after `_follow`.
+var _lingers: bool = false  ## A listed row is no tanker type (blending out): list again next tick.
 
 
 ## Brings the bays and the rows up to `snap` and decides, for each tanker row, whether it is docked
@@ -81,13 +82,17 @@ func begin(
 	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
 	var harvest: PackedInt32Array = snap.type_harvest
 	var types: PackedInt32Array = snap.type_index
-	if snap.tick != _rows_tick:
+	# The list holds the tanker types' rows, which change only with the rows (`_follow` clears
+	# `_rows_tick`), plus a row that still blends out; so it is made again only for those (row 211).
+	if _rows_tick < 0 or (_lingers and snap.tick != _rows_tick):
 		_list_rows(harvest, types, snap.tick)
+	_lingers = false
 	var bays: bool = not _bay_id.is_empty()
 	_bay_busy.fill(0)
 	for at: int in _row_count:
 		var row: int = _rows[at]
 		var bay: int = NO_BAY
+		_lingers = _lingers or harvest[types[row]] <= 0  # Not a tanker type: it may leave the list.
 		if harvest[types[row]] > 0 and bays:
 			bay = _bay_of(snap, row, player)
 			if bay != NO_BAY:
