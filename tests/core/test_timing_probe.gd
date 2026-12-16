@@ -34,6 +34,10 @@ const GATE: Dictionary = {
 	"refresh_tolerance_pct": 1.0,
 	"ref_iterations": 1000,
 	"ref_burst_ms": 400,
+	# ADR 0067 rule (d), row 216 (Michael, 2026-12-16): MARGINAL within 5 % of a limit, judged by the
+	# median of the last 3 valid runs in one layer mode.
+	"marginal_pct": 5.0,
+	"marginal_runs": 3,
 }
 
 

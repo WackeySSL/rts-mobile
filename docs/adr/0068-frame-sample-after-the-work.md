@@ -1,13 +1,15 @@
 # ADR 0068: The frame's reference sample after the work
 
-Status: **Accepted** (Michael, 2026-12-16: the recommended answer to all four questions; see
-"Michael's answers"). Proposed 2026-12-15. Plan rows 216d-216f below; the lead carries them into
-the row 216 plan.
+Status: **Accepted, then closed by row 216e** (Michael, 2026-12-16). He answered the four
+questions (the recommended answer where there was one; question 2 had none; see "Michael's
+answers"). His cards then failed the accept rule for the end keys, so (i) is rejected, row 216f is
+not built and the end keys are removed; Michael chose ADR 0067's reading rule (d) instead (see
+"Row 216e result"). Proposed 2026-12-15. Plan rows 216d-216f below.
 
 Amends ADR 0014 §3 (where each frame's reference sample is taken, the `ref_span` bullet) and §4
 (card keys; at the switch, the keys the main-thread verdicts read). It extends ADR 0067 §1 and §3
-to the new samples. ADR 0014's and ADR 0067's texts stay as accepted; dated notes point here once
-this is accepted.
+to the new samples. ADR 0014's and ADR 0067's texts stay as accepted; dated notes were to point
+here at the switch (216f), which row 216e cancelled.
 
 ## In short
 The main-thread CPU verdicts scale each frame's work by a reference sample taken at the top of the
@@ -17,9 +19,10 @@ per-process state that the frame's work does not share:
 - the raw work is the same within about ±3 %;
 - the normalised `work_tick_p95` spreads about ±10 % and splits 3 FAIL / 3 PASS by process.
 
-Proposed: take a second sample, the same warm-up and timed run, at the end of the frame's work (the
+Decided: take a second sample, the same warm-up and timed run, at the end of the frame's work (the
 top of `_on_post_draw`). First it is report-only, next to today's keys. Six fresh cards decide.
 If they pass a fixed accept rule, the verdicts switch to it. No limit changes, no new data value.
+Outcome (row 216e): they did not pass it, so there is no switch (see "Row 216e result").
 
 ## Context
 - **The verdict.** ADR 0014 §3, per-frame method (calibration 2026-10-13): per main-thread class,
@@ -150,8 +153,9 @@ Process 2 only (cards 4 / 5 / 6), raw / norm ms: plain publish frames 14.86 / 5.
 - **ADR 0067's reading rule (d), MARGINAL near the limit.** It hides the split near the limit and
   does not remove it. It stays in reserve.
 
-## Decision (proposed)
-Take (i), in three rows, with no verdict change before the cards.
+## Decision
+Take (i), in three rows, with no verdict change before the cards (accepted 2026-12-16; closed by
+row 216e's outcome 3, see "Row 216e result").
 
 1. **Row 216d, report-only.** Each recorded frame also gets an end sample (column `ref_end`, and
    `fog_ref_end` for fog frames), taken as in (i). `record_frame()` gains a last parameter
@@ -165,7 +169,10 @@ Take (i), in three rows, with no verdict change before the cards.
    - `speed_main_end_pct`, `speed_tick_end_pct`, `speed_fog_end_pct`: 100 × `ref_peak_us` / the
      p25 of the class's end samples, as `speed_*_pct`.
 
-   Every existing key keeps its value for the same frames. `norm_method` stays
+   Every existing key keeps its value for the same frames (the tests prove it for fed frames). On
+   a phone the end pair (about 0.12 ms) lies in the next frame's top-to-top interval, so the
+   interval keys (`frame_p95/p99/max_ms`, `dropped`, `heavy_dropped`, the cadence, the hitches,
+   `extra_slots`) can still move; (i)'s frame-time cost and A4 accept that. `norm_method` stays
    `"min_burst_run_p5"`.
 3. **Row 216e, the cards.** Their accept rule is fixed here, with no data value, like ADR 0067's p5:
    - **A1:** `ref_peak_us` within ±5 % of its 6-card mean on every card. Otherwise the cards are
@@ -282,8 +289,57 @@ gdlint's file cap leaves no room. Row 216d first moves code out, then adds:
 ## Row 216d note (2026-12-16)
 Built as Decision 1 and 2 say, with two differences in form, none in what is measured:
 - **No move first.** P211 had already moved `run_peak`, `used_peak` and `peak_from` into
-  `PerfSamples` (with the burst), so `PerfHud.gd` had room (949 lines before, 974 after).
+  `PerfSamples` (with the burst), so `PerfHud.gd` had room (971 lines on main before, 996 on
+  the PR's head).
 - **The end sample is a field, not a parameter.** `record_frame()` already has 10 parameters,
   gdlint's cap. `_on_post_draw` sets `ref_end_usec` before it calls `record_frame()`, which takes
   the value for the frame and clears it. Every existing call works unchanged and files 0 (no end
   sample).
+
+## Row 216e result (2026-12-16)
+Michael's six cards: Pixel 9a, ai_4b arena, layer mode all, release build from main e9d12a203;
+cards 1-3 are runs 1-3 of one app start, cards 4-6 runs 1-3 after an app restart. Kept verbatim,
+not for merge, on branch `claude/dreamy-keller-70kz1e` (60682146e),
+`perf-cards/2026-12-16-216e/`. Spread is per card against the 6-card mean; the gap is between the
+two process means, as % of the 6-card mean.
+
+| Rule | Measured | Verdict |
+| --- | --- | --- |
+| A1: `ref_peak_us` within ±5 % | 21 µs on all six (0 %) | holds |
+| A2: the three `*_norm_end_ms` within ±5 % | `work_other` −10.5 to +11.4 %; `work` −6.4 to +5.0 %; `work_tick` −4.2 to +5.1 % | fails |
+| A3: `work_tick` end gap ≤ raw gap + 2 points | 3.3 % against 1.2 + 2 = 3.2 % | fails, narrowly |
+| A4: pacing verdicts | dropped, cadence and hitches pass on all six (`heavy_dropped_pct` at most 0.24 %) | holds |
+
+- **The end sample is bimodal per run, not per process.** `ref_peak_run_end_us` is 42-43 µs on
+  cards 1, 4 and 5 and 31-33 µs on cards 2, 3 and 6. `work_other_p95_norm_end_ms` and
+  `speed_main_end_pct` follow it (r = −0.98). The moment right after the draw meets a CPU state
+  that changes from run to run, so it is noisier than the frame's top, not steadier.
+- **Its level is higher.** `work_tick_p95_norm_end_ms` / `work_tick_p95_norm_ms` is 1.16-1.34
+  (median 7.37 against 5.87 ms) and `work_p95` 1.05-1.14. The switch would have moved the tick
+  verdict to 7.1-7.7 ms against 5.6, by a factor that does not hold still.
+- **Today's method did not split this time.** `ref_peak_us` 21 and `speed_main_pct` 39.6 on all
+  six; the process gap of `work_tick_p95_norm_ms` is 0.3 %. Spread: `work_tick` −3.2 to +6.3 %
+  (only card 6 past ±5 %), `work` −4.5 to +5.4 %, `work_other` −2.1 to +2.5 %.
+- **Its verdicts.** `work_tick_p95_ms` fails on all six (5.76-6.32 ms against 5.6) with either
+  sample: a finding for row 211's view work, not for the method. `work_p95_ms` straddles its
+  limit (5.16-5.70 ms against 5.6: 2 FAIL, 4 PASS), which is where a reading rule helps.
+
+By Decision 4 this is outcome 3: **(i) is rejected and row 216f is not built.**
+
+### Michael's choice (2026-12-16): ADR 0067's (d)
+- **Taken: (d), MARGINAL near the limit,** as ADR 0067's plan defines it
+  (`docs/plans/2026-12-16-ref-peak.md`, "(d)"). A main-thread verdict (`work_p95_ms`,
+  `work_tick_p95_ms`, `fog_update_p95_ms`, all normalised) within `marginal_pct` (5 %) of its
+  limit, both edges included, reads MARGINAL instead of PASS or FAIL; the median of the app
+  start's last `marginal_runs` (3) valid runs in the same layer mode judges it against the
+  unchanged limit. Both values are new `PerfGateDef` / `perf_gate.tres` fields (rule 5); `marginal_pct` 0 turns the rule off.
+  Each card adds `marginal_pct` and, per verdict, `<name>_marginal`, `<name>_runs` and
+  `<name>_median_ms` (−1 until enough runs). The GATE line reads MARGINAL while its only
+  blockers are MARGINAL verdicts waiting for their median ("run again: k of 3 runs"), and PASS
+  or FAIL once the median has judged them. No limit moves.
+- **Not taken: (iii).** Its spread on these cards is raw's ±3 % only because they hold the load
+  fixed; they cannot show what this ADR fears of it, raw moving with load (C3 and C4), and its
+  calibration would set the verdict.
+- **The `_end_` keys are removed** (row 216, with this result): the end pair, the `ref_end` and
+  `fog_ref_end` columns, `ref_end_usec` and the eight keys. Their numbers stay on record in the
+  six cards above.

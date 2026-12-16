@@ -343,13 +343,12 @@ func test_the_live_path_times_a_frame_from_the_second_frame_after_restart() -> v
 	assert_int(hud.process_priority).is_equal(-1000)  # The top of the frame.
 	hud.restart()
 	# Frame 1 only sets the anchor and takes no sample; frame 2 is the first interval: the top at
-	# 17667, the warm-up and the sample (17700 to 17725), the work from 17725 to the draw at 21725,
-	# then the end sample's warm-up and run (21735 to 21760, ADR 0068).
-	_times = [1000, 17667, 17700, 17725, 21725, 21735, 21760]
+	# 17667, the warm-up and the sample (17700 to 17725), the work from 17725 to the draw at 21725.
+	_times = [1000, 17667, 17700, 17725, 21725]
 	hud._process(0.0)
 	hud._on_post_draw()
 	assert_int(hud.summary()["frames"]).is_equal(0)
-	assert_array(_times).has_size(6)
+	assert_array(_times).has_size(4)
 	hud._process(0.0)
 	hud._on_pre_draw()
 	hud._on_post_draw()
@@ -357,8 +356,7 @@ func test_the_live_path_times_a_frame_from_the_second_frame_after_restart() -> v
 	# The reference sample is the second of two runs of ref_iterations: the warm-up comes first and
 	# lies before the clock read that starts the sample (and so before the work).
 	var run: String = "ref %d" % hud.gate.ref_iterations
-	var top: Array[String] = ["clock", "clock", run, "clock", run, "clock"]
-	assert_array(_log).is_equal(top + ["clock", run, "clock", run, "clock"])
+	assert_array(_log).is_equal(["clock", "clock", run, "clock", run, "clock", "clock"])
 	var s: Dictionary = hud.summary()
 	assert_int(s["frames"]).is_equal(1)
 	assert_float(s["frame_p50_ms"]).is_equal_approx(16.667, 0.0001)

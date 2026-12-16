@@ -12,6 +12,7 @@ extends RefCounted
 
 const PASS: String = "PASS"
 const FAIL: String = "FAIL"
+const MARGINAL: String = "MARGINAL"
 
 ## The verdict rows that compare one summary key with one PerfGateDef field: the row's name, the
 ## key judged, the field, the unit printed, and whether the key must be at least the field (else at
@@ -87,20 +88,6 @@ const CARD_ROWS: Array = [
 	],
 	[
 		(
-			"end sample (ADR 0068, report-only): run p5 %.1f us | speed main %.0f %%, tick %.0f %%, "
-			+ "fog %.0f %% | normalised ms heavy %.2f, publish %.2f, other %.2f, fog %.2f"
-		),
-		"ref_peak_run_end_us",
-		"speed_main_end_pct",
-		"speed_tick_end_pct",
-		"speed_fog_end_pct",
-		"work_p95_norm_end_ms",
-		"work_tick_p95_norm_end_ms",
-		"work_other_p95_norm_end_ms",
-		"fog_update_p95_norm_end_ms",
-	],
-	[
-		(
 			"publish frames p95 raw / normalised ms: row change %.2f / %.2f (%d), plain %.2f / %.2f "
 			+ "(%d) | handlers %.2f, rest %.2f"
 		),
@@ -171,6 +158,13 @@ const CARD_ROWS: Array = [
 const NEEDS: Dictionary = {
 	"work_tick_p95_ms": "heavy_publish_frames", "sim_p95_ms": "job_ticks", "job_p99_ms": "job_ticks"
 }
+## ADR 0067's reading rule (d) (Michael, 2026-12-16, row 216): the main-thread verdicts it reads,
+## each with its normalised summary key and the key that counts its samples (none: no run value).
+const MARGINAL_ROWS: Array = [
+	["work_p95_ms", "work_p95_norm_ms", "heavy_frames"],
+	["work_tick_p95_ms", "work_tick_p95_norm_ms", "heavy_publish_frames"],
+	["fog_update_p95_ms", "fog_update_p95_norm_ms", "fog_updates"],
+]
 
 var hud: PerfHud
 
@@ -236,8 +230,20 @@ func card_lines() -> PackedStringArray:
 	lines.append(_frame_max_line(s))
 	if s.has("tick_handler_p95_ms"):
 		lines.append(_handlers_line(s["tick_handler_p95_ms"], s["tick_handlers_unprobed"]))
-	lines.append("GATE: %s" % (PASS if s["gate_pass"] else FAIL))
+	lines.append("GATE: %s" % _gate_word(s))
 	return lines
+
+
+## PASS; MARGINAL when the run is over and valid and its only blockers are MARGINAL verdicts that
+## still wait for their median ("run again"); otherwise FAIL.
+func _gate_word(s: Dictionary) -> String:
+	if s["gate_pass"]:
+		return PASS
+	var lines: Array = s["verdicts"]
+	var other: bool = lines.any(func(line: String) -> bool: return blocks(line) and not waits(line))
+	if s["finished"] and not s["invalid"] and lines.any(waits) and not other:
+		return MARGINAL
+	return FAIL
 
 
 ## Where the longest frame's time went (row 211, report only): the work window's process and render
@@ -307,6 +313,9 @@ func verdicts(s: Dictionary) -> Array[String]:
 		var needs: String = NEEDS.get(row[0], "")
 		if needs != "" and s[needs] == 0:
 			rows.append(_check(row[0], false, "no %s" % needs))
+		elif s.get(row[0] + "_marginal", false):
+			var detail: String = "%.2f %s, limit %.2f" % [s[row[1]], row[3], hud.gate.get(row[2])]
+			rows.append(_marginal(row[0], hud.gate.get(row[2]), detail, s))
 		else:
 			rows.append(_judge(row[0], s[row[1]], hud.gate.get(row[2]), row[3], row[4]))
 	if s["tick_mode"] == PerfHud.WORKER:
@@ -317,7 +326,10 @@ func verdicts(s: Dictionary) -> Array[String]:
 	var fog_ok: bool = s["fog_updates"] > 0 and fog <= hud.gate.fog_update_p95_ms
 	var fog_text: String = "%.2f ms normalised, %d updates, limit %.2f"
 	fog_text = fog_text % [fog, s["fog_updates"], hud.gate.fog_update_p95_ms]
-	rows.append(_check("fog_update_p95_ms", fog_ok, fog_text))
+	if s.get("fog_update_p95_ms_marginal", false):
+		rows.append(_marginal("fog_update_p95_ms", hud.gate.fog_update_p95_ms, fog_text, s))
+	else:
+		rows.append(_check("fog_update_p95_ms", fog_ok, fog_text))
 	rows.append(
 		_check("build", not (hud.gate.release_only and hud.debug_build), "%s template" % _build())
 	)
@@ -357,6 +369,42 @@ func _golden_row() -> String:
 	return _check("golden_hashes", golden["match"], detail)
 
 
+## The keys of rule (d) over a summary `s` and `runs` (each MARGINAL_ROWS verdict's values of the
+## app start's valid finished runs, oldest first): `marginal_pct`; per verdict `<name>_marginal`,
+## whether `s`'s value lies within `marginal_pct` percent of the limit (both edges included; no
+## samples, or a pct of 0, never); `<name>_runs`, the runs kept; `<name>_median_ms`, the median of
+## the last `marginal_runs` of them (nearest rank: the lower middle of an even count), -1 while
+## fewer are kept.
+func marginal_keys(s: Dictionary, runs: Dictionary) -> Dictionary:
+	var gate: PerfGateDef = hud.gate
+	var out: Dictionary = {"marginal_pct": gate.marginal_pct}
+	for row: Array in MARGINAL_ROWS:
+		var limit: float = gate.get(row[0])
+		var band: float = limit * gate.marginal_pct / 100.0
+		var near: bool = band > 0.0 and absf(float(s[row[1]]) - limit) <= band
+		out[row[0] + "_marginal"] = near and s[row[2]] > 0
+		var kept: PackedFloat64Array = runs.get(row[0], PackedFloat64Array())
+		var last: PackedFloat64Array = kept.slice(kept.size() - gate.marginal_runs)
+		last.sort()
+		var enough: bool = gate.marginal_runs > 0 and kept.size() >= gate.marginal_runs
+		out[row[0] + "_runs"] = kept.size()
+		out[row[0] + "_median_ms"] = PerfStats.percentile(last, 50) if enough else -1.0
+	return out
+
+
+## A MARGINAL verdict line: the run's value (`detail`), the band, and the median of the last runs
+## against `limit` (`: PASS)` or `: FAIL)`), or how many runs it still waits for (`... runs)`).
+func _marginal(name: String, limit: float, detail: String, s: Dictionary) -> String:
+	var median: float = s[name + "_median_ms"]
+	var tail: String = "run again: %d of %d runs" % [s[name + "_runs"], hud.gate.marginal_runs]
+	if median >= 0.0:
+		tail = (
+			"median of the last %d runs %.2f: %s"
+			% [hud.gate.marginal_runs, median, PASS if median <= limit else FAIL]
+		)
+	return "%s: %s (%s, within %.1f %%; %s)" % [name, MARGINAL, detail, hud.gate.marginal_pct, tail]
+
+
 func _check(name: String, ok: bool, detail: String) -> String:
 	return "%s: %s (%s)" % [name, PASS if ok else FAIL, detail]
 
@@ -369,6 +417,17 @@ func _judge(name: String, value: float, limit: float, unit: String, lower: bool 
 ## Whether `line` is a verdict line that failed (`<name>: FAIL (...)`).
 static func failed(line: String) -> bool:
 	return line.contains(": %s (" % FAIL)
+
+
+## Whether `line` is a MARGINAL verdict line that still waits for its median (`... runs)`).
+static func waits(line: String) -> bool:
+	return line.contains(": %s (" % MARGINAL) and line.ends_with(" runs)")
+
+
+## Whether `line` keeps the gate shut: a FAIL, or a MARGINAL line whose median does not pass (or
+## does not exist yet).
+static func blocks(line: String) -> bool:
+	return failed(line) or (line.contains(": %s (" % MARGINAL) and not line.ends_with(": PASS)"))
 
 
 func _build() -> String:

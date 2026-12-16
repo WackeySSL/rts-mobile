@@ -77,9 +77,8 @@ func test_a_hud_with_no_rig_or_fog_seam_set_judges_no_frame_heavy_and_samples_no
 	hud.start_skip_frames = 0  # P893e's start skip is test_perf_hud_live's; this times one frame.
 	add_child(hud)
 	hud.restart()
-	# Frame 1 anchors; frame 2 (top at 17667, sample 17700 to 17725, drawn at 21725, end sample
-	# 21735 to 21760) is recorded.
-	_times = [1000, 17667, 17700, 17725, 21725, 21735, 21760]
+	# Frame 1 anchors; frame 2 (top at 17667, sample 17700 to 17725, drawn at 21725) is recorded.
+	_times = [1000, 17667, 17700, 17725, 21725]
 	hud._process(0.0)
 	hud._process(0.0)
 	hud._on_pre_draw()

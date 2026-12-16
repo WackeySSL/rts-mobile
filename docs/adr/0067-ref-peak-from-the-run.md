@@ -2,7 +2,8 @@
 
 Status: **Accepted** (Michael, 2026-12-15: option (c) alone, with p5 fixed in the method; the
 reading rule (d) stays in reserve and follows only if row 216b's card spread is above 5 %). Plan row
-216, `docs/plans/2026-12-16-ref-peak.md`.
+216, `docs/plans/2026-12-16-ref-peak.md`. Since 2026-12-16 (d) is in use (Michael; see "Note
+2026-12-16").
 
 Amends ADR 0014 §3 (the reference loop and the per-frame normalisation). ADR 0014's text stays as
 accepted, and a dated note points here once this is accepted.
@@ -115,4 +116,15 @@ cards 1-3; the app was restarted before cards 4-6 (process 2).
   - The frame samples are slower in process 2 (`speed_main_pct` 34.4 against 39.6).
   - So the per-frame factor moves the norm from 4.96 to 6.02 ms.
   - The frame-top sample follows a per-process state that the frame's work does not share. That
-    is ADR 0014 §3's per-frame method, not this ADR's peak, and ADR 0068 (Proposed) takes it up.
+    is ADR 0014 §3's per-frame method, not this ADR's peak, and ADR 0068 took it up (closed by
+    row 216e; see the note below).
+
+## Note 2026-12-16 (row 216: the reading rule (d) is in use)
+Michael chose (d) on 2026-12-16, after row 216e's cards rejected ADR 0068's end-of-frame sample
+(ADR 0068, "Row 216e result" and "Michael's choice"). It is built as the plan's "(d)" defines it,
+in the PR of branch `perf/216-marginal`: a main-thread verdict (`work_p95_ms`,
+`work_tick_p95_ms`, `fog_update_p95_ms`, normalised) within `marginal_pct` (5 %) of its limit,
+both edges included, reads MARGINAL, and the median of the app start's last `marginal_runs` (3)
+valid runs in the same layer mode judges it against the unchanged limit. Both values are `PerfGateDef` /
+`perf_gate.tres` fields. The peak (Decision 1-3) is unchanged, and "(d) is not needed for the
+peak" above still holds: (d) answers the verdict's run-to-run spread, not the peak's.

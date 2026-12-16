@@ -126,8 +126,6 @@ var ref_step: Callable = RefLoop.run
 var refresh_source: Callable = DisplayServer.screen_get_refresh_rate
 var max_fps_source: Callable = Engine.get_max_fps
 var burst_step: Callable = _burst
-## The next recorded frame's end sample (ADR 0068), set by `_on_post_draw` or a test.
-var ref_end_usec: int = 0
 var self_check_step: Callable = _run_self_check
 var kernels_source: Callable = NativeKernels.create
 var os_name: String = OS.get_name()
@@ -162,6 +160,12 @@ var _series: Dictionary[StringName, PackedFloat64Array] = {}
 var _phase_series: Array[PackedFloat64Array] = []
 var _part_series: Array[PackedFloat64Array] = []
 var _runs: int = 0
+## ADR 0067's rule (d): each PerfCard.MARGINAL_ROWS verdict's values of this app start's valid
+## finished runs in `_marginal_mode`, oldest first, and the run last kept; restart() keeps them,
+## another layer mode (another load) starts them afresh.
+var _marginal_runs: Dictionary = {}
+var _marginal_kept_run: int = 0
+var _marginal_mode: String = ""
 var _finished: bool = false
 var _active: bool = false
 var _timing: TimingProbe = TimingProbe.new()
@@ -376,9 +380,7 @@ func run_again() -> void:
 
 ## One frame, microseconds unless noted: the interval since the previous frame, the main thread's
 ## process and render CPU time (frame work is their sum), draw calls, rigs drawn, whether a tick
-## published in it, its reference sample (0 without one) and the fog update (-1 when none ran), and
-## `ref_end_usec`, the end sample after the draw (ADR 0068, report-only; 0 without one), which it
-## takes and clears (a field, not an 11th argument: gdlint's cap of 10). It
+## published in it, its reference sample (0 without one) and the fog update (-1 when none ran). It
 ## also reads `camera_source` and latches a view other than the run's start, and reads
 ## `view_size_source` and latches a portrait one.
 func record_frame(
@@ -393,8 +395,6 @@ func record_frame(
 	rows_changed: bool = false,
 	tick_usec: Vector2i = Vector2i.ZERO
 ) -> void:
-	var ref_end: int = ref_end_usec
-	ref_end_usec = 0
 	if _finished:
 		return
 	if camera_source.is_valid() and camera_source.call() != _camera_start:
@@ -412,7 +412,6 @@ func record_frame(
 	_col(&"rigs").append(drawn_rigs)
 	_col(&"published").append(int(published))
 	_col(&"ref").append(ref_usec)
-	_col(&"ref_end").append(ref_end)
 	_col(&"rowchg").append(int(rows_changed))
 	_col(&"fogupd").append(int(fog_usec >= 0))
 	_col(&"handlers").append(tick_usec.x / 1000.0)
@@ -422,7 +421,6 @@ func record_frame(
 	if fog_usec >= 0:
 		_col(&"fog").append(fog_usec / 1000.0)
 		_col(&"fog_ref").append(ref_usec)
-		_col(&"fog_ref_end").append(ref_end)
 
 
 ## One published tick, from the runner's snapshot: the worker job, Sim.step, the per-phase split
@@ -589,8 +587,6 @@ func summary() -> Dictionary:
 	# ADR 0067: locals passed to every _norm, so no earlier summary's or run's peak can be read.
 	var run_us: float = PerfSamples.run_peak(_col(&"ref"))
 	var used_us: float = PerfSamples.used_peak(_ref_peak_us, run_us)
-	var end_us: float = PerfSamples.run_peak(_col(&"ref_end"))  # ADR 0068, report-only.
-	var used_end_us: float = PerfSamples.used_peak(_ref_peak_us, end_us)
 	var heavy_ms: PackedFloat64Array = _take(&"interval", heavy)
 	var screen: Vector2i = DisplayServer.screen_get_size()
 	var checkpoints: Array = []
@@ -634,10 +630,6 @@ func summary() -> Dictionary:
 		"speed_main_pct": _speed(_take(&"ref", heavy)),
 		"speed_tick_pct": _speed(_take(&"ref", publish)),
 		"speed_fog_pct": _speed(_col(&"fog_ref")),
-		"ref_peak_run_end_us": end_us,
-		"speed_main_end_pct": _speed(_take(&"ref_end", heavy)),
-		"speed_tick_end_pct": _speed(_take(&"ref_end", publish)),
-		"speed_fog_end_pct": _speed(_col(&"fog_ref_end")),
 		"late_ticks": late_ticks,
 		"held_ticks": held_ticks,
 		"latency_usec_max": latency_usec_max,
@@ -676,16 +668,35 @@ func summary() -> Dictionary:
 		"debug": debug_build,
 		"finished": _finished,
 	}
-	out.merge(PerfReportKeys.window(self, used_us, used_end_us))
+	out.merge(PerfReportKeys.window(self, used_us))
 	out.merge(PerfReportKeys.pacing(everything, heavy_ms, period, drop, _slot_ms(), gate))
 	out.merge(PerfReportKeys.job(_series, _phase_sum, _phase_ticks))
 	out.merge(_x.summary())
 	if not _x.probes.is_empty():
 		out["tick_handlers_unprobed"] = HandlerProbe.unprobed(runner.ticked) if runner else 0
+	_keep_marginal_run(out)
+	out.merge(_card.marginal_keys(out, _marginal_runs))
 	var lines: Array[String] = _card.verdicts(out)
 	out["verdicts"] = lines
-	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.failed)
+	out["gate_pass"] = _finished and not out["invalid"] and not lines.any(PerfCard.blocks)
 	return out
+
+
+## Rule (d): a valid finished run's main-thread values join `_marginal_runs`, once per run, each
+## only when the run sampled it. A run in another `layer_mode` first drops the runs kept, so a
+## median never mixes two loads.
+func _keep_marginal_run(s: Dictionary) -> void:
+	if layer_mode != _marginal_mode:
+		_marginal_runs.clear()
+		_marginal_mode = layer_mode
+	if not _finished or s["invalid"] or _marginal_kept_run == _runs:
+		return
+	_marginal_kept_run = _runs
+	for row: Array in PerfCard.MARGINAL_ROWS:
+		if s[row[2]] > 0:
+			var kept: PackedFloat64Array = _marginal_runs.get(row[0], PackedFloat64Array())
+			kept.append(s[row[1]])
+			_marginal_runs[row[0]] = kept
 
 
 ## The card's lines (see PerfCard).
@@ -701,7 +712,7 @@ func _show_card() -> void:
 	for line: String in lines:
 		if line.begins_with("INVALID"):
 			why.append(line)
-		elif PerfCard.failed(line):
+		elif PerfCard.blocks(line):
 			why.append(line.get_slice(":", 0))
 	var verdict: String = lines[lines.size() - 1]
 	_header.text = (
@@ -767,8 +778,7 @@ func _on_pre_draw() -> void:
 	_pre_draw_usec = int(clock.call())
 
 
-## The frame is drawn: files its samples, with the end sample (ADR 0068: a discarded warm-up run,
-## then the sample, after the draw, so outside the work window). The four seams run after it.
+## The frame is drawn: files its samples. The four seams run after the work window.
 func _on_post_draw() -> void:
 	_record_pending()
 	if not _active or _finished or _interval_usec < 0:
@@ -780,10 +790,6 @@ func _on_post_draw() -> void:
 		_match_build_usec = maxi(_match_build_usec, _interval_usec)
 		_interval_usec = -1
 		return
-	ref_step.call(gate.ref_iterations)
-	var began: int = int(clock.call())
-	ref_step.call(gate.ref_iterations)
-	ref_end_usec = int(clock.call()) - began
 	record_frame(
 		_interval_usec,
 		_pre_draw_usec - _work_start_usec,
@@ -919,10 +925,9 @@ func _norm(work: StringName, ref: StringName, rows: PackedInt32Array, peak_us: f
 	return RefLoop.normalised_p95(_take(work, rows), _take(ref, rows), peak_us)
 
 
-## The fog patch the same way, on its own samples (`ref`: the top's or the end's), against
-## `peak_us`.
-func _norm_fog(peak_us: float, ref: StringName = &"fog_ref") -> float:
-	return RefLoop.normalised_p95(_col(&"fog"), _col(ref), peak_us)
+## The fog patch the same way, on its own samples, against `peak_us`.
+func _norm_fog(peak_us: float) -> float:
+	return RefLoop.normalised_p95(_col(&"fog"), _col(&"fog_ref"), peak_us)
 
 
 ## 100 x ref_peak / ref_span, the span being the p25 of a class's reference samples: the class

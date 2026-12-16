@@ -53,11 +53,9 @@ static func pin_golden(gate: PerfGateDef) -> void:
 		gate.golden_hex.append(World.hash_hex(last_hash(tick)))
 
 
-## One frame: FRAME with the entries of `spec` over it; a "ref_end" entry is its end sample
-## (ADR 0068), none without one.
+## One frame: FRAME with the entries of `spec` over it.
 static func frame(hud: PerfHud, spec: Dictionary = {}) -> void:
 	var f: Dictionary = FRAME.merged(spec, true)
-	hud.ref_end_usec = f.get("ref_end", 0)
 	hud.record_frame(
 		f["interval"],
 		f["process"],
