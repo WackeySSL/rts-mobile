@@ -1671,6 +1671,25 @@ corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
 
+; A confirm dialog's plate (NS22's look pass, Michael 2026-12-16): HudPanel's colour and edge,
+; opaque, so a dialog over the pause menu shows nothing of it through its text, and a wider inner
+; margin than the menus' plates.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm_panel"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.0627451, 0.10196078, 0.1254902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [resource]
 ; The body face: Inter Regular (the file's header says where the other faces go).
 default_font = ExtResource("1_inter_400")
@@ -1933,6 +1952,8 @@ GroupKey/styles/hover = SubResource("StyleBoxFlat_group_key")
 GroupKey/styles/hover_pressed = SubResource("StyleBoxFlat_group_key_pressed")
 GroupKey/styles/normal = SubResource("StyleBoxFlat_group_key")
 GroupKey/styles/pressed = SubResource("StyleBoxFlat_group_key_pressed")
+ConfirmPanel/base_type = &"PanelContainer"
+ConfirmPanel/styles/panel = SubResource("StyleBoxFlat_confirm_panel")
 HudPanel/base_type = &"PanelContainer"
 HudPanel/styles/panel = SubResource("StyleBoxFlat_hud_panel")
 ; The accent of each side (ADR 0025 section 13; ADR 0050 section 3): the faction of the local player's
