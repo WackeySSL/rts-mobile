@@ -122,7 +122,7 @@ func test_the_eight_building_files_hold_the_gdd_table_and_the_adr_starting_value
 			Vector2i(2, 2),
 			400,
 			-20,
-			"renew_power",
+			"renew_refinery",
 			INFANTRY,
 			STRUCTURES,
 			150,
@@ -301,12 +301,13 @@ func test_the_weapon_files_of_its_own_hold_their_starting_stats_and_the_rest_are
 
 
 ## The requirement chains of ADR 0023 section 7: the power plant after the Headquarters, the
-## refinery and the barracks after the power plant, the factory and the radar after the refinery,
+## refinery after the power plant, the barracks (row 245, Michael 2026-12-16), the factory and the
+## radar after the refinery,
 ## the defence after the barracks, artillery and the strike after the radar. Every one reaches the
 ## Grid Hub and stays in the faction (test_defs_factions_data runs that over every faction).
 func test_every_requirement_chain_follows_the_adr_and_reaches_the_grid_hub() -> void:
 	assert_array(_chain(_unit("renew_defence"))).is_equal(
-		["renew_defence", "renew_barracks", "renew_power", "renew_hq"]
+		["renew_defence", "renew_barracks", "renew_refinery", "renew_power", "renew_hq"]
 	)
 	assert_array(_chain(_unit("renew_factory"))).is_equal(
 		["renew_factory", "renew_refinery", "renew_power", "renew_hq"]
