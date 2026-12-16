@@ -100,6 +100,16 @@ func test_both_halls_step_out_on_a_wall_the_camera_sees_at_all_four_facings() ->
 			assert_bool(on_front).override_failure_message(label).is_true()
 
 
+## The door depth follows the exit's side, not the facing: with an east depth set, a NORTH hall
+## (out on EAST) takes it and a WEST hall (out on SOUTH) does not.
+func test_the_door_depth_follows_the_exit_side() -> void:
+	var cases: Dictionary[int, int] = {Buildings.Facing.NORTH: 300, Buildings.Facing.WEST: 600}
+	for facing: int in cases:
+		var world: World = _world("barracks", facing)
+		world.type_door_depth_e[world.type_index[0]] = 300
+		assert_int(ProductionSpawn.door_depth(world, 0)).is_equal(cases[facing])
+
+
 func test_a_type_without_the_flag_keeps_its_hidden_wall() -> void:
 	var world: World = _world("barracks", Buildings.Facing.NORTH)
 	world.type_exit_front[world.type_index[0]] = 0  # A type without the flag, as a factory is.
