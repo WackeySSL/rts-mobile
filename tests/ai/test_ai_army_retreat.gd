@@ -234,6 +234,64 @@ func test_after_the_all_in_tick_every_new_unit_joins_the_wave_with_its_own_order
 	assert_array(_out).is_empty()
 
 
+## Row 206: with `all_in_batch_value` the all-in's new units wait at home until their value
+## reaches it, then join the wave in the field as one batch with one order.
+func test_the_all_in_batch_holds_new_units_until_their_value_reaches_it() -> void:
+	var level: AiDifficultyDef = _level()
+	level.all_in_batch_value = 2000
+	_arm_waves(level)
+	_target_at()
+	_settle()
+	_think(ALL_IN)
+	var first: int = _tank()
+	_settle()
+	_think(ALL_IN + 15)
+	# One heavy tank (1000) is under the batch value: no order, it stays in the home squad.
+	assert_array(_of(Command.Type.ATTACK_MOVE)).is_empty()
+	assert_array(_members(AiArmy.HOME)).is_equal(PackedInt32Array([first]))
+	var second: int = _tank(10500, 9500)
+	_settle()
+	_think(ALL_IN + 30)
+	var sent: Array[Command] = _of(Command.Type.ATTACK_MOVE)
+	assert_int(sent.size()).is_equal(1)
+	assert_array(sent[0].unit_ids).is_equal(PackedInt32Array([first, second]))
+	assert_array([sent[0].target_x, sent[0].target_y]).is_equal([32500, 32500])
+	assert_array(_members(AiArmy.HOME)).is_empty()
+
+
+## The value counts hp: two half-dead heavy tanks (500 each) are under a batch of 1001, and at
+## 1000 they go.
+func test_the_all_in_batch_reads_the_value_scaled_by_hit_points() -> void:
+	for batch: int in [1001, 1000]:
+		var level: AiDifficultyDef = _level()
+		level.all_in_batch_value = batch
+		_arm_waves(level)
+		_target_at()
+		_settle()
+		_think(ALL_IN)
+		for x: int in [9500, 10500]:
+			var row: int = _row_in_world(_tank(x, 9500))
+			_world.hp[row] = _world.type_max_hp[_world.type_index[row]] / 2
+		_settle()
+		_think(ALL_IN + 15)
+		(
+			assert_int(_of(Command.Type.ATTACK_MOVE).size())
+			. override_failure_message("batch %d" % batch)
+			. is_equal(0 if batch == 1001 else 1)
+		)
+
+
+## The shipped levels: Normal and Hard batch the all-in, Easy and the frozen files do not.
+func test_the_levels_carry_the_all_in_batch() -> void:
+	assert_int(Rig.level_of("easy").all_in_batch_value).is_equal(0)
+	assert_int(Rig.level_of("normal").all_in_batch_value).is_greater(0)
+	assert_int(Rig.level_of("hard").all_in_batch_value).is_greater(0)
+	for level: String in ["easy", "normal", "hard"]:
+		var path: String = "res://data/dev/arena/ai_4b/difficulty/%s.tres" % level
+		assert_int((load(path) as AiDifficultyDef).all_in_batch_value).is_equal(0)
+	assert_int(AiDifficultyDef.new().all_in_batch_value).is_equal(0)
+
+
 func test_an_all_in_joiner_of_a_shifted_home_squad_leaves_the_flag_clear_and_the_keys_held(
 ) -> void:
 	_target_at()

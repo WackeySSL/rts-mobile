@@ -34,6 +34,11 @@ extends Resource
 @export var wave_jitter_ticks: int = 300
 ## From this tick every combat unit joins the waves (it ends stalemates).
 @export var all_in_tick: int = 8100
+## Row 206 (the standoff; 0 by default like the switches below, so Easy and the frozen files play
+## as before): in the all-in the home squad joins the wave in the field only once its value
+## (credits, scaled by hp) reaches this, so the new units march as a batch from the staging point
+## instead of one by one into the defences. 0 = every think, whatever its value.
+@export var all_in_batch_value: int = 0
 ## A wave pulls back below this percent of its launch value, or when the enemy value near it
 ## passes this percent of its own. 0 = never. Only while the press is off (`press_trade_percent`
 ## 0: Easy and the frozen files). With the press on (Normal, Hard) the two only make a beaten wave

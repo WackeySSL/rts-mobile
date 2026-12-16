@@ -59,6 +59,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"air_guard": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_escort": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"uses_sweep": 0,  # P848, so the frozen files never fire a sweep.
+	"all_in_batch_value": 0,  # Row 206, so the frozen files send each all-in joiner at once.
 }
 ## Off-by-default fields that only Hard's file turns on (ADR 0036 section 14: Hard's escort).
 const _HARD_ONLY: Array[String] = ["air_escort"]

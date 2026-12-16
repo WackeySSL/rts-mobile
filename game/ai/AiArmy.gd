@@ -34,6 +34,7 @@ var wave_growth: int = 0
 var wave_max_value: int = 0
 var wave_jitter: int = 0
 var all_in_tick: int = 0
+var all_in_batch_value: int = 0
 var retreat_percent: int = 0
 var retreat_ratio: int = 0
 ## The share of the wave a recall's threat must outweigh as well as the home squad (percent, AI2a).
@@ -117,6 +118,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, _player_id: int) ->
 	army.wave_max_value = maxi(level.wave_max_value, 0)
 	army.wave_jitter = maxi(level.wave_jitter_ticks, 0)
 	army.all_in_tick = maxi(level.all_in_tick, 0)
+	army.all_in_batch_value = maxi(level.all_in_batch_value, 0)
 	army.retreat_percent = maxi(level.retreat_percent, 0)
 	army.retreat_ratio = maxi(level.retreat_ratio_percent, 0)
 	army.recall_wave_percent = maxi(level.recall_wave_percent, 0)
@@ -528,7 +530,8 @@ func _wave_holds_army(memory: AiMemory) -> bool:
 
 
 ## A wave in the field: pulled back when beaten (never from the all-in tick), else sent to the
-## target when that moved, and from the all-in tick joined by every unit of the home squad.
+## target when that moved, and from the all-in tick joined by the home squad (in batches of
+## `all_in_batch_value`).
 func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: bool) -> void:
 	if not all_in and _pull_back(view, memory, out):
 		return
@@ -563,6 +566,7 @@ func _fight(view: PlayerView, memory: AiMemory, out: Array[Command], all_in: boo
 	var home: PackedInt32Array = _members(memory, true)
 	if (
 		not home.is_empty()
+		and _home_value >= all_in_batch_value  # Row 206: a batch, not a trickle.
 		and _order(view, memory, out, home, goal, AiMemory.Owner.ARMY, _at(goal))
 	):
 		_join_wave(memory, true)
