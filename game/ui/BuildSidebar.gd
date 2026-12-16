@@ -547,7 +547,7 @@ func _show_tile(tile: ItemTile, snap: MatchSnapshot, player: int, slots: int) ->
 	if state == ItemTile.State.LOCKED:
 		lacks = _makers[tile.tab] if _producers[tile.tab] == 0 else requires
 	tile.set_needs(snap.type_names[lacks] if lacks >= 0 else "")
-	tile.set_first(FirstRefinery.shows(snap, _faction, _owned, _complete, type))
+	tile.set_first(FirstRefinery.shows(snap, _faction, _owned, _complete, _hidden, type))
 
 
 ## Whether `player` is at `type_owned_max` of `type` by the sim's own rule (`Deploy.at_owned_max`,

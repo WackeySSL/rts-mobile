@@ -27,6 +27,7 @@ func after() -> void:
 
 
 func after_test() -> void:
+	FirstRefinery.paused = false
 	MenuRig.end()
 	UiScale.clear_override()
 	HudLayout.bottom_zone_dp = 0.0
@@ -126,6 +127,39 @@ func test_the_plate_follows_the_chain_to_the_refinerys_requirement() -> void:
 	_publish(world)
 	assert_bool(_shows("power_plant")).is_false()
 	assert_bool(_shows("refinery")).is_true()
+
+
+## The lead's lens 2 (row 239): a lesson leads with its own steps, so no card carries the plate
+## while one runs (`TutorialHost` pauses the hint on `begin` and clears it when it leaves).
+func test_no_plate_while_a_lesson_runs() -> void:
+	await _open()
+	var world: World = _world(FOSSIL)
+	world.type_requires[Sw.type_of(world, "refinery")] = Sw.type_of(world, "power_plant")
+	Sw.own(world, ["headquarters", "barracks", "vehicle_factory"])
+	FirstRefinery.paused = true
+	_publish(world)
+	for id: String in ["refinery", "power_plant", "barracks"]:
+		assert_bool(_shows(id)).override_failure_message(id).is_false()
+	FirstRefinery.paused = false
+	_publish(world, 1)
+	assert_bool(_shows("power_plant")).is_true()
+
+
+## A mission that closes the refinery to the player (`mission_allowed` 0) shows the plate nowhere,
+## not on the refinery's requirement either; one that starts with a refinery shows none (owned).
+func test_a_mission_with_no_refinery_shows_no_plate() -> void:
+	await _open()
+	var world: World = _world(FOSSIL)
+	var types: int = world.type_tab.size()
+	var refinery: int = Sw.type_of(world, "refinery")
+	world.type_requires[refinery] = Sw.type_of(world, "power_plant")
+	world.mission_allowed.resize(3 * types)
+	world.mission_allowed.fill(1)
+	world.mission_allowed[1 * types + refinery] = 0
+	Sw.own(world, ["headquarters", "barracks", "vehicle_factory"])
+	_publish(world)
+	for id: String in ["power_plant", "barracks", "vehicle_factory"]:
+		assert_bool(_shows(id)).override_failure_message(id).is_false()
 
 
 func test_the_plate_clears_every_readable_part_of_the_card_in_every_state_and_size() -> void:

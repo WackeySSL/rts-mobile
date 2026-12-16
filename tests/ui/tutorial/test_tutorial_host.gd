@@ -38,6 +38,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	FirstRefinery.paused = false
 	get_tree().quit_on_go_back = _quit_on_go_back_before
 	MenuRig.end()
 	CommandQueue.clear()
@@ -82,6 +83,18 @@ func test_a_lesson_match_gets_a_director_and_a_coach_mark_wired_to_the_scene() -
 			director.beat_shown.emit(beat)
 	assert_bool(pill.warn_low).is_true()
 	assert_bool((_main.get_node("HealthBarLayer") as HealthBarLayer).warn_low).is_true()
+
+
+## Row 239: a lesson pauses the drawer's BUILD FIRST hint (its own steps lead) and the host gives it
+## back when it leaves the tree, so the next Skirmish shows it again.
+func test_a_lesson_pauses_the_build_first_hint_until_the_host_leaves() -> void:
+	await _open(&"basics", true)
+	assert_bool(FirstRefinery.paused).is_false()
+	var host: TutorialHost = TutorialHost.attach(_main, _flow)
+	assert_bool(FirstRefinery.paused).is_true()
+	_main.remove_child(host)
+	assert_bool(FirstRefinery.paused).is_false()
+	host.free()
 
 
 func test_skip_returns_to_the_list_and_the_first_basics_finish_to_the_match_step() -> void:

@@ -41,6 +41,7 @@ func begin(id: StringName) -> void:
 		push_warning("TutorialHost: no lesson file for %s" % id)
 		return
 	_lesson_id = id
+	FirstRefinery.paused = true  # The lesson's own steps lead (row 239).
 	director = TutorialDirector.new()
 	director.name = &"TutorialDirector"
 	director.runner = main.get_node("MatchRunner") as MatchRunner
@@ -106,3 +107,7 @@ func _leave(id: StringName) -> void:
 	TutorialStart.note_left(id)  # Only Skip reaches here for an unfinished lesson (done is saved).
 	if flow != null and flow.has_method(&"return_to_menu"):
 		flow.call_deferred(&"return_to_menu", TutorialStart.RETURN_SCREEN)
+
+
+func _exit_tree() -> void:
+	FirstRefinery.paused = false  # The next match (a Skirmish, a mission) shows the hint again.
