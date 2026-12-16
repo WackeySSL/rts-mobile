@@ -52,6 +52,7 @@ const RETIRED: Array[String] = [
 	"later-mission-claim",  ## Moved to Missions as `missions-claim` with Salvage (P731).
 	"later-mission-charges",  ## Moved to Missions as `missions-charges` with Quiet Charge (P732).
 	"later-mission-unseen",  ## Moved to Missions as `missions-unseen` with Quiet Charge (P732).
+	"menus-scroll-page",  ## No menu scrolls since the no-scroll plan (NS23, ADR 0066).
 ]
 
 
