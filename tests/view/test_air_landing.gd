@@ -13,6 +13,8 @@ const LANDERS: Dictionary[StringName, String] = {
 const CRAFT_MODELS: String = "res://assets/art/models/%s/%s.tres"
 const PAD_GROUPS: Array[StringName] = [&"padring", &"padring2"]
 const LAND_TOLERANCE_PX: float = 1.0
+const QUARTER_PAD_MILLI: float = 220.0
+const MIN_CLEAR_PX: float = 3.0  ## Clearly off the deck at zoom 1 (twice that at the capture zoom).
 ## World px a tile of height at zoom 1: the generator's `Z_PX` at 2x, halved.
 const Z_PX_1X: float = ArtRender.Z_PX / 2.0
 
@@ -82,8 +84,8 @@ func test_only_high_air_craft_with_rotors_land() -> void:
 		assert_bool(low.has(type_id)).override_failure_message(String(type_id)).is_false()
 		assert_bool(LANDERS.has(type_id)).override_failure_message(String(type_id)).is_true()
 	assert_bool(LIFE.air_land_ms > 0 and LIFE.air_takeoff_ms > 0).is_true()
-	assert_int(LIFE.rotor_takeoff_ms).is_less(LIFE.rotor_spinup_ms)  # It spins up before it lifts.
-	assert_float(LIFE.air_lift_rev_share).is_between(0.0, 1.0)
+	assert_int(LIFE.rotor_takeoff_ms).is_less(LIFE.rotor_spinup_ms)  # Faster from the pad.
+	assert_float(LIFE.air_takeoff_curve).is_greater(1.0)  # An ease-in.
 
 
 func test_a_parked_craft_sets_down_over_air_land_ms_and_only_then_stops_its_rotor() -> void:
@@ -96,7 +98,9 @@ func test_a_parked_craft_sets_down_over_air_land_ms_and_only_then_stops_its_roto
 	var half: float = LIFE.air_land_ms / 2.0
 	_layer._place(_snap, 1000.0 + half, 0.016)
 	assert_float(rig.settle).is_equal_approx(0.5, 1e-5)
-	assert_float(rig.lift).is_equal_approx(RotorSpin.lift_at(rig.fly, rig.land, 0.5), 1e-4)
+	var share: float = RotorSpin.height(0.5, false, LIFE)
+	assert_float(share).is_equal_approx(0.5, 1e-5)  # Smoothstep's midpoint.
+	assert_float(rig.lift).is_equal_approx(rig.land + (rig.fly - rig.land) * share, 1e-4)
 	assert_float(rig.lift).is_between(rig.land, rig.fly)
 	assert_float(rig.spin_rev_s).is_equal(LIFE.rotor_full_rev_s)  # Full while it comes down.
 	_layer._place(_snap, 1000.0 + LIFE.air_land_ms, 0.016)
@@ -129,30 +133,67 @@ func test_a_new_rig_over_its_pad_starts_down_and_still() -> void:
 	assert_float(rig.spin_rev_s).is_equal(0.0)
 
 
-func test_a_take_off_spins_the_rotor_up_first_then_lifts() -> void:
+func test_a_take_off_climbs_at_once_while_the_rotor_spins_up_beside_it() -> void:
 	_park(_craft)
 	_layer._process(0.0)
 	var rig: AirLayer.Rig = _rig(_craft)
 	_layer._place(_snap, 1000.0, 0.0)
-	_snap.pos_x[_craft] += 50  # It moves off: no longer parked.
-	var step: float = LIFE.rotor_takeoff_ms / 4.0
+	_snap.pos_x[_craft] += 50  # The first tick the sim moves it: no longer parked.
+	var step: float = LIFE.air_takeoff_ms / 4.0
 	_layer._place(_snap, 1000.0 + step, 0.016)
-	assert_float(rig.settle).is_equal(1.0)  # Still down: the rotor is not up yet.
+	assert_float(rig.settle).is_equal_approx(0.75, 1e-5)  # The climb starts at once.
+	var share: float = pow(0.25, LIFE.air_takeoff_curve)
+	assert_float(rig.lift).is_equal_approx(rig.land + (rig.fly - rig.land) * share, 1e-4)
+	assert_float(rig.lift).is_greater(rig.land)
 	var want: float = LIFE.rotor_full_rev_s * step / LIFE.rotor_takeoff_ms
 	assert_float(rig.spin_rev_s).is_equal_approx(want, 1e-5)  # The take-off rate, not spin-up.
-	var now: float = 1000.0 + step
-	while rig.spin_rev_s < LIFE.air_lift_rev_share * LIFE.rotor_full_rev_s:
-		now += step
-		_layer._place(_snap, now, 0.016)
-		assert_float(rig.settle).is_equal(1.0)
-	now += 100.0
-	_layer._place(_snap, now, 0.016)
-	assert_float(rig.settle).is_equal_approx(1.0 - 100.0 / LIFE.air_takeoff_ms, 1e-5)
-	assert_float(rig.lift).is_greater(rig.land)
-	now += LIFE.air_takeoff_ms
-	_layer._place(_snap, now, 0.016)
+	var last: float = rig.lift
+	for k: int in range(2, 5):
+		_layer._place(_snap, 1000.0 + step * k, 0.016)
+		assert_float(rig.lift).is_greater(last)  # Climbing the whole time.
+		last = rig.lift
 	assert_float(rig.settle).is_equal(0.0)
 	assert_float(rig.lift).is_equal(rig.fly)
+	assert_float(rig.spin_rev_s).is_greater(0.8 * LIFE.rotor_full_rev_s)  # Near full at the hover.
+
+
+func test_each_craft_is_off_the_deck_before_it_moves_a_quarter_of_a_pad() -> void:
+	# The lead's bar: no slide. A pad is 0.88 tile across (the airfield models' `padring`), so a
+	# quarter is 220 milli; at its data speed (milli a tick, 15 ticks a second) each craft's hull must
+	# stand at least MIN_CLEAR_PX above its landed lift by then.
+	for type_id: StringName in LANDERS:
+		var unit: UnitDef = load("res://data/units/%s.tres" % type_id)
+		var at_ms: float = QUARTER_PAD_MILLI / float(unit.speed) * 1000.0 / 15.0
+		var settle: float = RotorSpin.settled(1.0, false, at_ms, LIFE)
+		var fly: float = float(
+			(load(CRAFT_MODELS % [String(type_id).get_slice("_", 0), type_id]) as ArtModel).fly_px
+		)
+		var clear: float = (fly - LIFE.air_land_px[type_id]) * RotorSpin.height(settle, true, LIFE)
+		(
+			assert_float(clear)
+			. override_failure_message("%s: %.1f px up at %.0f ms" % [type_id, clear, at_ms])
+			. is_greater_equal(MIN_CLEAR_PX)
+		)
+
+
+func test_a_turn_mid_way_never_makes_the_hull_jump() -> void:
+	_layer._process(0.0)
+	var rig: AirLayer.Rig = _rig(_craft)
+	_layer._place(_snap, 1000.0, 0.0)
+	_park(_craft)
+	_layer._place(_snap, 1000.0 + LIFE.air_land_ms * 0.4, 0.016)
+	var before: float = rig.lift
+	_snap.pos_x[_craft] += 50  # Called away half-way down.
+	_layer._place(_snap, 1000.0 + LIFE.air_land_ms * 0.4, 0.016)
+	assert_float(rig.lift).is_equal_approx(before, 1e-3)
+	assert_bool(rig.rising).is_true()
+	_hold(_craft)  # Parked again at once: back on the landing curve, still no jump.
+	_layer._place(_snap, 1000.0 + LIFE.air_land_ms * 0.4, 0.016)
+	assert_float(rig.lift).is_equal_approx(before, 1e-3)
+	for share: float in [0.0, 0.2, 0.5, 0.9, 1.0]:
+		for rising: bool in [true, false]:
+			var settle: float = RotorSpin.settle_at(share, rising, LIFE)
+			assert_float(RotorSpin.height(settle, rising, LIFE)).is_equal_approx(share, 1e-4)
 
 
 func test_low_air_squads_and_jets_never_land() -> void:

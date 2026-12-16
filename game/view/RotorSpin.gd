@@ -11,8 +11,8 @@ extends RefCounted
 ##   down does its rotor spin down to 0 (`target`); a craft that does not land keeps full speed;
 ## - a new rig starts at its target speed (a flyer first seen out of the fog or at a load is
 ##   already flying, or already down); after that the speed eases up per `rotor_spinup_ms` (0 to
-##   full; per `rotor_takeoff_ms` from the pad) and down per `rotor_spindown_ms`, and a fall spins
-##   down to 0; on a take-off the hull waits for `air_lift_rev_share` of full before it rises;
+##   full; per `rotor_takeoff_ms` from the pad, beside the climb) and down per `rotor_spindown_ms`,
+##   and a fall spins down to 0;
 ## - the blur disc under the blades follows the speed: 0 when still, whole at full speed.
 ## `life.reduced` keeps the spin: it is cheap and a still rotor reads as a broken one.
 
@@ -58,22 +58,31 @@ static func target(parked: bool, settle: float, life: LifeSettings) -> float:
 
 
 ## How far a landing craft is down after `elapsed_ms` of match time from `settle` (0 in the air, 1
-## on the pad): parked, it sets down over `air_land_ms`; not parked, it stays down until its rotor
-## turns `air_lift_rev_share` of full (`speed`), then rises over `air_takeoff_ms` (0 ms jumps).
-static func settled(
-	settle: float, parked: bool, speed: float, elapsed_ms: float, life: LifeSettings
-) -> float:
+## on the pad): parked, it sets down over `air_land_ms`; not parked, it rises over `air_takeoff_ms`
+## from the tick the sim moves it, while its rotor spins up beside it (0 ms jumps).
+static func settled(settle: float, parked: bool, elapsed_ms: float, life: LifeSettings) -> float:
 	if parked:
 		return move_toward(settle, 1.0, _share(elapsed_ms, life.air_land_ms))
-	if speed < life.air_lift_rev_share * life.rotor_full_rev_s:
-		return settle
 	return move_toward(settle, 0.0, _share(elapsed_ms, life.air_takeoff_ms))
 
 
-## The lift (px at zoom 1) of a craft `settle` down between its hover `fly` and its pad `land`:
-## eased at both ends, so it leaves the hover and meets the pad gently.
-static func lift_at(fly: float, land: float, settle: float) -> float:
-	return lerpf(fly, land, smoothstep(0.0, 1.0, settle))
+## The share of its hover a craft `settle` down stands above its pad: 1 in the air, 0 on the pad.
+## Landing (`rising` false) eases at both ends (smoothstep), so it meets the pad gently; rising, it
+## eases in (`air_takeoff_curve`, a power over 1), leaving the deck at once and climbing faster.
+static func height(settle: float, rising: bool, life: LifeSettings) -> float:
+	var t: float = clampf(settle, 0.0, 1.0)
+	if rising:
+		return pow(1.0 - t, maxf(life.air_takeoff_curve, 1.0))
+	return 1.0 - smoothstep(0.0, 1.0, t)
+
+
+## The `settle` at which a craft stands at `share` of its hover on the curve `rising` picks: where
+## a turn from landing to take-off, or back, starts, so the hull never jumps.
+static func settle_at(share: float, rising: bool, life: LifeSettings) -> float:
+	var h: float = clampf(share, 0.0, 1.0)
+	if rising:
+		return 1.0 - pow(h, 1.0 / maxf(life.air_takeoff_curve, 1.0))
+	return 0.5 - sin(asin(1.0 - 2.0 * (1.0 - h)) / 3.0)  # The inverse of smoothstep.
 
 
 static func _share(elapsed_ms: float, span_ms: int) -> float:

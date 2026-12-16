@@ -23,7 +23,7 @@ so a paused match holds it and a replay is the same.
 |---|---|---|
 | Landing (parked, `settle` < 1) | `settle` rises over `air_land_ms`; the lift eases from `fly_px` to the landed height (smoothstep) and the bob fades with it | full |
 | Landed (`settle` 1) | at the landed height, no bob | spins down to 0 at the `rotor_spindown_ms` rate |
-| Take-off (not parked, `settle` > 0) | waits until the rotor reaches `air_lift_rev_share` of full, then `settle` falls over `air_takeoff_ms` | spins up at the `rotor_takeoff_ms` rate (0 to full) |
+| Take-off (not parked, `settle` > 0) | climbs at once, on an ease-in curve over `air_takeoff_ms` | spins up beside it at the `rotor_takeoff_ms` rate (0 to full) |
 | In the air (`settle` 0) | `fly_px` plus the bob, as today | full; `rotor_spinup_ms` and `rotor_spindown_ms` as today |
 
 - **A new rig starts in its state:** parked means landed with the rotor still (a load, a craft
@@ -52,42 +52,42 @@ differently from the draft, which had a default for every type). A test reads bo
 holds each value to within 1 px of the formula. A captured airfield of the other
 faction is rare, and the 3 px difference is accepted.
 
-## The take-off limit (view only)
+## The take-off (view only, the lead's change, 2026-12-16)
 
-The sim moves an aircraft the tick its order arrives; it has no spool-up hold. So the view cannot
-keep a craft on the pad while its rotor spins up: it would slide along the deck.
+The sim moves an aircraft the tick its order arrives; it has no spool-up hold. The draft waited for
+the rotor before the hull rose, so the craft slid along the deck (a first capture showed it), and a
+helicopter skating on the pad reads as a bug. So the climb starts on the tick the sim moves the
+craft, on an ease-in curve over `air_takeoff_ms` (400): the share of its hover is
+`(1 - settle) ^ air_takeoff_curve` (1.4). The rotor spins up beside it, from 0 to full over
+`rotor_takeoff_ms` (400), so it is near full by the time the climb shows. `test_air_landing.gd`
+holds each craft at least 3 px above its pad (at zoom 1) by the time it has moved a quarter of a
+pad at its data speed. A turn mid-way, landing to take-off or back, re-maps `settle` to the same
+height on the other curve, so the hull never jumps.
 
-The numbers keep that slide short:
-- `rotor_takeoff_ms` is 300, so the rotor goes from 0 to full in 0.3 s;
-- `air_lift_rev_share` is 0.4, so the hull starts to rise after about 0.12 s;
-- `air_takeoff_ms` is 400.
-
-At the Skyhauler's 1.6 tiles a second, it moves about 0.2 tile before it lifts and about 0.8 tile
-before it is back at its hover. The Ferrywing, at 2.4 tiles a second, moves about 0.3 and 1.2 tiles.
-The first capture (400, 0.5 and 500) showed the craft leaving the deck while it was still low, so
-the numbers were tightened.
-
-A true hold, where the craft stays on the pad until its rotor is up, would be a sim rule: N ticks
-before an idle-on-pad aircraft moves. That is a separate row, if Michael wants it after seeing the
-clip.
+**Open option: a real "rotor first" hold.** This would be a sim row. An idle aircraft on its pad
+would keep its first N ticks of a move order (a `takeoff_ticks` in its UnitDef), and the view would
+spin up in that window. It costs a sim rule in `Air` and `Movement`, its tests, a replay and
+determinism check, and an AI timing review, and it delays every aircraft order by N ticks. Only if
+Michael asks for it after the clip.
 
 ## Data (`LifeSettings`, `data/life_settings.tres`)
 
 | Field | Value | Meaning |
 |---|---|---|
 | `air_land_ms` | 900 | from the hover to the pad |
-| `air_takeoff_ms` | 400 | from the pad to the hover |
-| `air_lift_rev_share` | 0.4 | the rotor speed share at which the hull starts to rise |
+| `air_takeoff_ms` | 400 | from the pad to the hover, from the tick it moves |
+| `air_takeoff_curve` | 1.4 | the ease-in power of the climb |
 | `air_land_px` | {fossil_transport: -6, renew_transport: -4} | the landed lift, px at zoom 1 |
-| `rotor_takeoff_ms` | 300 | 0 to full on a take-off |
+| `rotor_takeoff_ms` | 400 | 0 to full on a take-off, beside the climb |
 | `rotor_idle_rev_s` | removed | |
 
 ## Tests (`tests/view/test_air_landing.gd`, new)
 
 - A parked craft descends over `air_land_ms` to its `air_land_px`, then its rotor spins down to 0.
 - It does not bob once landed.
-- Taking off, the hull stays down until the rotor reaches the share, then rises over
-  `air_takeoff_ms`.
+- Taking off, the hull climbs from the first moved tick, rising every frame, while the rotor
+  spins up at the take-off rate; each craft is 3 px or more off the deck by a quarter pad.
+- A turn mid-way never makes the hull jump.
 - A LOW_AIR squad never settles.
 - A new rig over its pad starts landed and still; one in the air starts at full.
 - Frozen match time holds `settle`.

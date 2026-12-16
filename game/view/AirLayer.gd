@@ -96,6 +96,7 @@ class Rig:
 	var lands: bool = false
 	var land: float = 0.0
 	var settle: float = -1.0
+	var rising: bool = false  ## Taking off (the ease-in curve), not landing (smoothstep).
 	var settle_ms: float = -1.0
 	var phase_ms: int = 0
 	var heading: float = 0.0
@@ -347,6 +348,7 @@ func _new_rig(snap: MatchSnapshot, row: int) -> Rig:
 	rig.land = life.air_land_px.get(snap.type_ids[type], rig.fly)
 	rig.settle = -1.0
 	rig.settle_ms = -1.0
+	rig.rising = false
 	rig.phase_ms = LifeClock.pick(rig.id, SALT_BOB, life.air_bob_ms)
 	rig.heading = 0.0
 	rig.aim = 0.0
@@ -540,16 +542,21 @@ func _place(snap: MatchSnapshot, now_ms: float, delta: float) -> void:
 
 ## Sets a landing craft down on its pad or lifts it off (row 215): eases `rig.settle` on match time
 ## and puts `rig.lift` between its hover and its pad. A new rig starts where it is: down when
-## parked (its rotor then starts still), in the air otherwise.
+## parked (its rotor then starts still), in the air otherwise. A take-off starts the climb the tick
+## the sim moves the craft, so it never slides along the deck.
 func _settle(rig: Rig, parked: bool, now_ms: float) -> void:
+	var rising: bool = not parked
 	if rig.settle < 0.0:
 		rig.settle = 1.0 if parked else 0.0
 	else:
+		if rising != rig.rising and rig.settle > 0.0 and rig.settle < 1.0:  # Turned mid-way.
+			var share: float = RotorSpin.height(rig.settle, rig.rising, life)
+			rig.settle = RotorSpin.settle_at(share, rising, life)
 		var elapsed: float = LifeClock.age_ms(now_ms, rig.settle_ms)
-		var speed: float = rig.spin_rev_s if not rig.hubs.is_empty() else life.rotor_full_rev_s
-		rig.settle = RotorSpin.settled(rig.settle, parked, speed, elapsed, life)
+		rig.settle = RotorSpin.settled(rig.settle, parked, elapsed, life)
+	rig.rising = rising
 	rig.settle_ms = now_ms
-	rig.lift = RotorSpin.lift_at(rig.fly, rig.land, rig.settle)
+	rig.lift = rig.land + (rig.fly - rig.land) * RotorSpin.height(rig.settle, rising, life)
 
 
 ## Eases the rig's rotor speed towards `target` (rev/s) over the match time since its last turn

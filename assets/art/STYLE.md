@@ -739,7 +739,7 @@ know about them: the view turns one frame drawn from straight above (`AirLayer`,
 - **Shadow.** One soft static disc per hub in the hull's cast shadow, 0.85 of the blade circle
   (`ArtRotor.SHADOW_SCALE`) at 0.5 inside the shadow group. No shadow turns.
 - **Speed, all from `data/life_settings.tres`** (rule 5, `LifeSettings.rotor_*`): `rotor_full_rev_s` 2.0 in the air,
-  `rotor_spinup_ms` 1200 and `rotor_spindown_ms` 1400 for the eased change, `rotor_takeoff_ms` 300 from the pad. A
+  `rotor_spinup_ms` 1200 and `rotor_spindown_ms` 1400 for the eased change, `rotor_takeoff_ms` 400 from the pad. A
   rotor never stops while it flies; it stops only once its craft is down on the pad (below). A fall spins it down
   towards 0. A new rig starts at its target speed (it may come out of the fog already flying, or already down). The
   angle runs on match time, so a paused match stops it, and `life.reduced` still spins it (a still rotor reads as
@@ -751,8 +751,9 @@ know about them: the view turns one frame drawn from straight above (`AirLayer`,
   (900), the bob fades with it, and only once it is down does the rotor spin down to 0. `air_land_px` puts the wheels
   or skids on the pad top: (pad top z - lowest hull z) x 39.19 px a tile, Skyhauler -6 (wheels 0.25, Flight Yard pad
   0.10) and Ferrywing -4 (skids 0.277, Glide Deck disc 0.17), held to the models by `test_air_landing.gd`. Taking off,
-  the rotor spins up first and the hull rises over `air_takeoff_ms` (400) once it turns `air_lift_rev_share` (0.4) of
-  full. A type not in `air_land_px` (the jets, the low-air squads) never lands. The tap point, the pick lift and the
+  the hull climbs from the tick the sim moves it, on an ease-in curve (power `air_takeoff_curve` 1.4) over
+  `air_takeoff_ms` (400), while the rotor spins up beside it over `rotor_takeoff_ms` (400): it never slides on the
+  deck. A type not in `air_land_px` (the jets, the low-air squads) never lands. The tap point, the pick lift and the
   health bar follow the drawn lift.
 - **A phase per hub.** Each rig starts from an angle of its own (`LifeClock.pick` on its id), and every hub after the
   first adds its own offset (`LifeClock.pick(id, SALT_ROTOR + k, 360)`), so rotors, the Hoist Crew's three included,

@@ -268,7 +268,7 @@ func test_the_settings_have_exactly_the_fields_of_the_core_rows() -> void:
 		"rotor_takeoff_ms",
 		"air_land_ms",
 		"air_takeoff_ms",
-		"air_lift_rev_share",
+		"air_takeoff_curve",
 		"air_land_px",
 		"collapse_end_ms",
 		"crater_scale_milli",
