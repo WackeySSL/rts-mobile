@@ -122,6 +122,7 @@ func test_the_shipped_air_arena_matches_every_checkpoint_on_the_card() -> void:
 	hud.restart()
 	for _tick: int in 900:
 		runner.run_ticks(1)
+		hud._on_post_draw()  # The card records after the draw.
 	var s: Dictionary = hud.summary()
 	assert_int(s["golden_checked"]).is_equal(6)
 	assert_int(s["golden_mismatch_tick"]).is_equal(-1)

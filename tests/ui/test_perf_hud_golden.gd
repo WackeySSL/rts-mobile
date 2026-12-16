@@ -143,6 +143,7 @@ func test_the_shipped_gate_holds_the_six_checkpoints_and_the_arena_matches_the_f
 	add_child(hud)
 	hud.restart()
 	runner.run_ticks(150)
+	hud._on_post_draw()  # The card records after the draw.
 	var s: Dictionary = hud.summary()
 	assert_array(s["checkpoints"]).has_size(1)
 	assert_int(s["golden_checked"]).is_equal(1)

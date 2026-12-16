@@ -111,3 +111,22 @@ func test_ticks_after_the_last_one_of_the_run_are_not_recorded() -> void:
 func test_the_report_says_the_window_excludes_the_card() -> void:
 	var hud: PerfHud = _hud(_runner())
 	assert_bool(hud.summary()["work_excludes_card"]).is_true()
+
+
+func test_the_discard_free_is_a_report_only_column_of_the_ticks_that_freed_one() -> void:
+	var hud: PerfHud = auto_free(Rig.hud())
+	add_child(hud)
+	hud.restart()
+	var none: MatchSnapshot = Rig.snapshot(1)  # discard_usec -1: a tick that freed none.
+	hud.record_snapshot(none)
+	assert_int(hud.summary()["job_discards"]).is_equal(0)
+	assert_float(hud.summary()["job_discard_p95_ms"]).is_equal(0.0)
+	for tick: int in range(2, 12):
+		var snap: MatchSnapshot = Rig.snapshot(tick)
+		snap.discard_usec = 1000 * (tick - 1)  # 1 ms to 10 ms.
+		hud.record_snapshot(snap)
+	var s: Dictionary = hud.summary()
+	assert_int(s["job_discards"]).is_equal(10)
+	assert_float(s["job_discard_max_ms"]).is_equal(10.0)
+	assert_float(s["job_discard_p95_ms"]).is_greater(9.0)
+	assert_float(s["job_p95_ms"]).is_equal(10.0)  # The job's own columns do not include it.

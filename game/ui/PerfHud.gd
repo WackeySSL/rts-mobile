@@ -457,6 +457,8 @@ func record_snapshot(snap: MatchSnapshot) -> void:
 	if plain and parts.size() == SimProbe.Part.COUNT:  # P893d, report-only.
 		for part: int in SimProbe.Part.COUNT:
 			_part_series[part].append(parts[part] / 1000.0)
+	if snap.discard_usec >= 0:  # Row 211 PR 4, report-only: a tick whose job freed a snapshot.
+		_col(&"discard").append(snap.discard_usec / 1000.0)
 	if snap.think_usec > 0:  # P185: a tick on which no computer player thought has no think.
 		_col(&"think").append(snap.think_usec / 1000.0)
 	_x.note_think(snap.tick, snap.think_usec / 1000.0)

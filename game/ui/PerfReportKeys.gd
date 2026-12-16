@@ -67,6 +67,11 @@ static func job(series: Dictionary, phase_sum: PackedFloat64Array, phase_ticks: 
 		"job_p95_ms": _p(_col(series, &"job"), 95),
 		"job_p99_ms": _p(_col(series, &"job"), 99),
 		"job_max_ms": _p(_col(series, &"job"), 100),
+		# Row 211 PR 4, report-only: the worker's free of the retired snapshot at the start of its
+		# job, outside `job_ms` but inside the post-to-done latency (so inside late and held ticks).
+		"job_discard_p95_ms": _p(_col(series, &"discard"), 95),
+		"job_discard_max_ms": _p(_col(series, &"discard"), 100),
+		"job_discards": _col(series, &"discard").size(),
 		"flow_slice_p95_ms": _p(_col(series, &"flow"), 95),
 		# P185, report-only: the computer players' time over the ticks on which one thought.
 		"ai_think_p95_ms": _p(_col(series, &"think"), 95),
