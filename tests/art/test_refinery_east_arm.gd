@@ -19,6 +19,13 @@ const MAST_REACH: float = 0.2
 const JAMB: float = 0.06
 ## The parts the Salt Hall's east arm adds after the south arm's (the mast's foot on the rack).
 const SALT_MOUNT_PRIMS: int = 1
+## Tiles the connected arm's coupling may lie from the bay point the tanker parks on
+## (`DockView.bay_of`), seen from above. Measured on #1257: both south arms and the Oil Works' east
+## arm about 0.05-0.06.
+const COUPLING_TO_BAY: float = 0.1
+## The Salt Hall's east arm, measured 0.36: its 0.68 boom swings from the rack top and couples on
+## the tanker's rear top edge, not its middle (Michael's ok on #1257). The bound keeps it there.
+const SALT_EAST_COUPLING_TO_BAY: float = 0.4
 
 
 ## P807, the east bays: both refineries carry a `door_e` arm of five frames on the sheet, each
@@ -99,18 +106,7 @@ func test_each_east_arm_reaches_the_turned_dock_cell_and_folds_inside() -> void:
 		var from_y: float = dock.y - n / 2.0
 		var model: ArtModel = load(pair[0]) as ArtModel
 		for frame: int in [3, 4]:
-			var prims: Array[ArtPrim] = model.frame_prims(ArtPrim.DOOR_E, frame)
-			var mast: Vector3 = prims[0].aabb().get_center()  # The first prim is the mast.
-			var coupling: ArtPrim = null
-			for prim: ArtPrim in prims:
-				var off: Vector3 = prim.aabb().get_center() - mast
-				if (
-					prim.aabb().position.z <= ARM_LOW_FROM
-					or Vector2(off.x, off.y).length() < MAST_REACH
-				):
-					continue
-				if coupling == null or prim.aabb().position.z < coupling.aabb().position.z:
-					coupling = prim
+			var coupling: ArtPrim = _coupling(model.frame_prims(ArtPrim.DOOR_E, frame))
 			assert_object(coupling).override_failure_message(pair[0]).is_not_null()
 			var at: Vector3 = coupling.aabb().get_center()
 			var tag: String = "%s f%d %s" % [pair[0].get_file(), frame, at]
@@ -167,3 +163,49 @@ func test_the_view_picks_the_east_arm_and_the_east_bay_of_both_refineries() -> v
 		var tag: String = "%s bay %s, cell %s" % [pair[0], bay, cell]
 		assert_int(bay.x / 1000).override_failure_message(tag).is_equal(cell.x)
 		assert_int(bay.y / 1000).override_failure_message(tag).is_equal(cell.y)
+
+
+## The connected arm (frames 3 and 4) couples onto the tanker: on both refineries and both walls
+## (`door` facing SOUTH, `door_e` facing EAST) the coupling lies within `COUPLING_TO_BAY` (the Salt
+## Hall's east arm: `SALT_EAST_COUPLING_TO_BAY`) of the point `DockView.bay_of` parks the tanker
+## on, not merely somewhere in the dock cell.
+func test_each_arm_couples_near_the_bay_the_tanker_parks_on() -> void:
+	var index: IsoIndex = load(IsoIndex.PATH) as IsoIndex
+	var walls: Dictionary = {
+		Buildings.Facing.SOUTH: ArtPrim.DOOR, Buildings.Facing.EAST: ArtPrim.DOOR_E
+	}
+	for pair: Array in [[&"refinery", OIL], [&"renew_refinery", SALT]]:
+		var sheet: IsoSheetDef = index.sheet(pair[0])
+		var model: ArtModel = load(pair[1]) as ArtModel
+		for facing: int in walls:
+			var bay: Vector2i = DockView.bay_of(sheet, Vector2i.ZERO, facing)
+			var bay_tiles: Vector2 = Vector2(bay) / 1000.0
+			for frame: int in [3, 4]:
+				var coupling: ArtPrim = _coupling(model.frame_prims(walls[facing], frame))
+				assert_object(coupling).override_failure_message(String(pair[0])).is_not_null()
+				var at: Vector3 = coupling.aabb().get_center()
+				var off: float = Vector2(at.x, at.y).distance_to(bay_tiles)
+				var tag: String = (
+					"%s %s f%d: coupling %s, bay %s, %.2f tiles"
+					% [pair[0], walls[facing], frame, at, bay_tiles, off]
+				)
+				var bound: float = (
+					SALT_EAST_COUPLING_TO_BAY
+					if pair[1] == SALT and facing == Buildings.Facing.EAST
+					else COUPLING_TO_BAY
+				)
+				assert_float(off).override_failure_message(tag).is_less_equal(bound)
+
+
+## The lowest prim hanging from the boom (above the mast's collar, off the mast's axis): the
+## coupling. The first prim of a frame is the mast.
+func _coupling(prims: Array[ArtPrim]) -> ArtPrim:
+	var mast: Vector3 = prims[0].aabb().get_center()
+	var coupling: ArtPrim = null
+	for prim: ArtPrim in prims:
+		var off: Vector3 = prim.aabb().get_center() - mast
+		if prim.aabb().position.z <= ARM_LOW_FROM or Vector2(off.x, off.y).length() < MAST_REACH:
+			continue
+		if coupling == null or prim.aabb().position.z < coupling.aabb().position.z:
+			coupling = prim
+	return coupling
