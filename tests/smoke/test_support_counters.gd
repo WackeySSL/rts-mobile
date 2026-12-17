@@ -53,6 +53,7 @@ func test_the_new_keys_start_empty_and_are_in_the_player_counts() -> void:
 	var counts: Dictionary = counter.player_counts(_world, 1)
 	assert_dict(counts["healed"]).is_empty()
 	assert_dict(counts["mine_kills"]).is_empty()
+	assert_dict(counts["crushes"]).is_empty()
 
 
 func test_a_medics_heals_sum_by_the_repairers_type() -> void:
@@ -81,6 +82,26 @@ func test_a_repairer_that_is_not_a_known_row_is_skipped() -> void:
 	_step(counter, [PackedInt32Array([World.Event.REPAIRED, 99999, 0, 0, 1, 1, 40, 0])])
 	assert_dict(counter.healed[1]).is_empty()
 	assert_dict(counter.healed[2]).is_empty()
+
+
+## A CRUSHED record and the DIED after it in the same step (ADR 0070 section 5): the kill goes to
+## the crusher's player and type, in `kills` and `crushes`, even over a shot in that tick and an
+## older shooter; a DIED with no CRUSHED is no crush.
+func test_a_crush_death_is_credited_to_the_crushers_type() -> void:
+	var counter: SmokeCount = SmokeCount.new(2)
+	_put(LAYER, 1, _world.type_ids.find(&"harvester"), POINT, POINT)
+	counter.start(_world)
+	_step(counter, [_shot(SHOOTER, VICTIM)])
+	_step(counter, [_shot(SHOOTER, VICTIM), _crushed(VICTIM, LAYER), _died(VICTIM, POINT, POINT)])
+	assert_dict(counter.kills[1]).is_equal({"harvester": 1})
+	assert_dict(counter.crushes[1]).is_equal({"harvester": 1})
+	assert_dict(counter.kills_by_layer[1]).is_equal({"ground": 1})
+	assert_dict(counter.lost[2]).is_equal({"rifle_squad": 1})
+	assert_dict(counter.crushes[2]).is_empty()
+	assert_dict(counter.player_counts(_world, 1)["crushes"]).is_equal({"harvester": 1})
+	_step(counter, [_shot(SHOOTER, OTHER), _died(OTHER, FAR, FAR)])
+	assert_dict(counter.kills[1]).is_equal({"harvester": 1, "rifle_squad": 1})
+	assert_dict(counter.crushes[1]).is_equal({"harvester": 1})
 
 
 func test_a_mine_death_is_credited_to_the_layers_type() -> void:
@@ -335,6 +356,22 @@ func _repaired(by: int, target: int, gained: int) -> PackedInt32Array:
 func _blast(owner: int, x: int, y: int) -> PackedInt32Array:
 	var weapon: int = _world.type_mine_weapon[_truck if owner == 1 else _seeder]
 	return PackedInt32Array([World.Event.MINE_BLAST, 1, x, y, weapon, owner, 0, 0])
+
+
+## A CRUSHED record of `victim` by `crusher` (ADR 0070 section 5).
+func _crushed(victim: int, crusher: int) -> PackedInt32Array:
+	return PackedInt32Array(
+		[
+			World.Event.CRUSHED,
+			_world.unit_id[victim],
+			_world.pos_x[victim],
+			_world.pos_y[victim],
+			_world.type_index[victim],
+			_world.owner[victim],
+			_world.unit_id[crusher],
+			_world.owner[crusher]
+		]
+	)
 
 
 func _shot(by: int, target: int) -> PackedInt32Array:

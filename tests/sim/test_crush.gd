@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## INTEGRATE feed the positions); the rule tests call `Crush.run` on a hand-set state.
 
 const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
+const HarvestWorlds: GDScript = preload("res://tests/sim/support/harvest_worlds.gd")
 const COLS: int = 30
 const TANK: int = 0
 const SQUAD: int = 1
@@ -383,3 +384,42 @@ func test_a_crusher_on_the_map_edge_and_an_empty_world_do_not_fail() -> void:
 	var empty: World = _world()
 	_crush(empty)
 	assert_int(empty.stats[World.Stat.CRUSH_CHECKS]).is_equal(0)
+
+
+## Michael's harvesters (ADR 0070 section 2): a harvester on its route steers through `Harvest`'s
+## own order (SEEK picks the cell and walks there), not a hand-set intent or a player MOVE, and
+## still crushes. The shipped harvester and rifle squad on a grass map with one ore cell far east of
+## the harvester (`harvest_worlds.gd`), the crush rules switched on by hand (the data stays dormant
+## in CRUSH1), the crusher's damage one squad's hp: an enemy squad stands on the straight walk, and
+## the harvester runs it over while it SEEKs, with one CRUSHED naming it, then the squad's DIED.
+func test_a_harvester_on_its_route_crushes_an_enemy_squad_in_its_way(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = HarvestWorlds.world(HarvestWorlds.grass(18, 12, [Vector2i(15, 7)]))
+	assert_array(SimImpls.use(world, impl)).is_empty()
+	HarvestWorlds.add_refinery(world, 1, 2, 2)
+	world.ore_amount[0] = 20
+	var harvester: int = HarvestWorlds.type_of(world, "harvester")
+	var rifle: int = HarvestWorlds.type_of(world, "rifle_squad")
+	assert_array([harvester >= 0, rifle >= 0]).is_equal([true, true])
+	world.type_crush_damage[harvester] = world.type_max_hp[rifle]
+	world.type_crushable[rifle] = 1
+	world.crush_scan = 16
+	world.crush_min_step_milli = STEP
+	var driver: int = HarvestWorlds.add_harvester(world, 1, 3500, 7500)  # SEEK, no cell yet.
+	var victim: int = world.unit_id[_add(world, 2, rifle, 9500, 7500)]
+	var named: Array[int] = []
+	var modes: Array[int] = []
+	for _tick: int in 120:
+		_step(world)
+		for record: PackedInt32Array in _records(world, World.Event.CRUSHED):
+			named.append(record[6])
+			assert_int(record[1]).is_equal(victim)
+			var row: int = world.index_of(driver)
+			modes.append(world.harvest_mode[row])
+			assert_int(world.order[row]).is_equal(World.Order.MOVE)
+		if world.index_of(victim) < 0:
+			break
+	assert_array(named).is_equal([driver])
+	assert_array(modes).is_equal([World.HarvestMode.SEEK])
+	assert_int(world.index_of(victim)).is_equal(-1)
