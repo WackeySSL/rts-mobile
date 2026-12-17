@@ -127,7 +127,8 @@ func test_the_file_carries_the_spec_and_the_symmetry_in_its_replay() -> void:
 		)
 		. is_equal([MapGen.VERSION, 31, &"map_2", 48])
 	)
-	assert_int(data.replay.map_symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+	# River Valley turns half since row 247 (MapGen.VERSION 14).
+	assert_int(data.replay.map_symmetry).is_equal(MapRelief.SYM_HALF_TURN)
 	assert_str(data.replay.scenario_path).is_equal(TEMPLATE)
 
 
@@ -170,7 +171,7 @@ func test_a_spec_of_another_generator_version_is_refused() -> void:
 
 func test_a_recorded_symmetry_that_the_map_does_not_have_is_refused() -> void:
 	var data: ResumeData = _data()
-	data.replay.map_symmetry = MapRelief.SYM_HALF_TURN
+	data.replay.map_symmetry = MapRelief.SYM_TRANSPOSE  # River Valley turns half (row 247).
 	var restorer: Restorer = _restorer()
 	assert_int(restorer.begin(data, _scene(SYNC))).is_equal(ERR_FILE_CORRUPT)
 	assert_bool(ResumeWatcher.restoring).is_false()

@@ -22,7 +22,10 @@ const SEEDS_PER_CELL: int = 3
 ## Row 155 (version 13: the pocket options, B's no-worse rule, the skipped second fill, the count
 ## once, a new plateau top joining a ramped top): 764,099 -> 733,548, 455,734 -> 422,487 and
 ## 287,544 -> 268,132. With `raise_cells_max` 40 only the second moves: 422,487 -> 432,521.
-const PINNED_VISITS: Array[int] = [733706, 448808, 268180]
+## Row 247 (version 14): River Valley rolls again until a bridge and a ford are left, and its
+## crossings check reach (charged: the reach pass, the row scans, the apron reads): 448,808 ->
+## 737,420 (more attempts on this seed; the budget is 3,000,000).
+const PINNED_VISITS: Array[int] = [733706, 737420, 268180]
 
 
 func _terrain() -> TerrainSetDef:

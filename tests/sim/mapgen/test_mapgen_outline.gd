@@ -46,7 +46,9 @@ const O4_BLOBS: Dictionary[String, int] = {"water": 50, "raised": 180, "rock": 5
 ## held at 3 of 4.
 ## P697c (the re-rolled sample): water 1 -> 2, raised 43 -> 20, rock 4 -> 10.
 ## Row 155 (pockets raised or flooded at the rim): raised 20 -> 22.
-const O5_BLOBS: Dictionary[String, int] = {"water": 2, "raised": 22, "rock": 10}
+## Row 247 (River Valley turns half; its crossing yard is never raised): raised 22 -> 28, plateau
+## edges that stop square at the yard.
+const O5_BLOBS: Dictionary[String, int] = {"water": 2, "raised": 28, "rock": 10}
 ## The grid's maps that fall back to the flat recipe, counted (P697c): 2 of the 114 since the home
 ## ore field (map_2 sym -1 size 64 seed 5435, map_3 sym 0 size 48 seed 658). Over 360 maps (the
 ## three types at 48, 56 and 64, seeds 1 to 40) the fallbacks went 3 -> 1 with it: the grid's two

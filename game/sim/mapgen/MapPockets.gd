@@ -169,13 +169,13 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 	var plateau: bool = false
 	var scrub: bool = false
 	var wet: bool = false
-	var span: bool = false  # Holds a bridge: only water may cover it.
+	var span: bool = false  # Holds a crossing (bridge or ford): only water may cover it.
 	var inside: Dictionary[int, bool] = {}  # alloc-ok
 	for c: int in low:
 		inside[c] = true
 	for c: int in low:
 		free = free and ctx.cache.keep[c] == 0
-		span = span or r.ground[c] == MapFeatures.BRIDGE
+		span = span or MapFeatures.is_crossing(r, c)
 		for dir: int in 4:
 			var x: int = c % n + _DX8[dir]
 			var y: int = c / n + _DY8[dir]
@@ -218,9 +218,16 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 		return
 	if free and wet and ctx.budget.charge(low.size() * WINDOW_COST) and _flood(r, ctx.preset, low):
 		return
+	# Never rock in a crossing (row 247): a shut-in bridge or ford goes back to its river.
+	var rocked: PackedInt32Array = PackedInt32Array()  # alloc-ok
 	for c: int in low:
-		r.ground[c] = MapFeatures.ROCK
-	_absorb(ctx, low)
+		if MapFeatures.is_crossing(r, c):
+			r.ground[c] = MapFeatures.WATER
+			r.water[c] = 1  # A crossing lies on water already; this keeps the grids in step.
+		else:
+			r.ground[c] = MapFeatures.ROCK
+			rocked.append(c)  # alloc-ok
+	_absorb(ctx, rocked)
 
 
 ## Woods are made on low ground only: a tree on a cell that rose goes.
