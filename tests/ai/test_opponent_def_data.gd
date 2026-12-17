@@ -105,8 +105,9 @@ const _LEVEL_FIELDS: Array[String] = [
 ]
 const _LEVELS: Dictionary[String, Array] = {
 	# Row 242 (Michael, E2-E4): jitter 450 -> 2700, all-in 12600 -> 0, retreat 0/0 -> 50/150.
+	# Row 253 (Michael, P1): the first wave 6300 -> 10800 (12:00).
 	"easy":
-	[0, 90, 1, 1, 1, 1, 0, 0, 6300, 2000, 10, 2700, 0, 50, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
+	[0, 90, 1, 1, 1, 1, 0, 0, 10800, 2000, 10, 2700, 0, 50, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
 	"normal":
 	[
 		1,
