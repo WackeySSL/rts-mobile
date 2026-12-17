@@ -112,6 +112,10 @@ func plan() -> void:
 	_quads = 0
 	if _count == 0:
 		return
+	if layer.runner != null and layer.runner.snapshot != null:
+		_follow_match(layer.runner.snapshot)  # A new match starts empty, before its first tick.
+		if _count == 0:
+			return
 	var now: int = int(layer.clock.call())
 	if now - _born[_slot(_count - 1)] >= SQUASH_MS:
 		_count = 0  # The newest is over, so all are.
@@ -144,9 +148,7 @@ func _on_ticked(_tick: int) -> void:
 	var snap: MatchSnapshot = layer.runner.snapshot
 	if snap == null:
 		return
-	if snap.match_serial != _serial:
-		_serial = snap.match_serial
-		_count = 0
+	_follow_match(snap)
 	var events: PackedInt32Array = snap.events
 	var viewer: int = FogLayer.local_player_of(layer.runner)
 	var now: int = int(LifeClock.tick_ms(snap.tick))
@@ -158,6 +160,13 @@ func _on_ticked(_tick: int) -> void:
 		var own: bool = events[at + 5] == viewer
 		if own or layer.reveal_enemies or FogLayer.is_seen(snap, viewer, x, y):
 			_push(now, x, y)
+
+
+## Empties the ring when `snap` is of another match than the one it holds.
+func _follow_match(snap: MatchSnapshot) -> void:
+	if snap.match_serial != _serial:
+		_serial = snap.match_serial
+		_count = 0
 
 
 ## Takes the next slot, the oldest once the ring is full.

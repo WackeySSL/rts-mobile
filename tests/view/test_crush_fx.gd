@@ -123,6 +123,17 @@ func test_a_crush_fades_and_the_ring_empties() -> void:
 	assert_int(_layer.crush.active_count()).is_equal(0)
 
 
+## A new match on the same runner starts with an empty ring, before its first tick: the last
+## match's crushes do not stay on screen.
+func test_a_new_match_drops_the_last_matchs_crushes() -> void:
+	_deliver(_crushed(SEEN, 7))
+	assert_int(_layer.crush.quad_count()).is_equal(2)
+	_runner.snapshot.match_serial += 1
+	_layer.crush.plan()
+	assert_int(_layer.crush.quad_count()).is_equal(0)
+	assert_int(_layer.crush.active_count()).is_equal(0)
+
+
 ## More crushes in one tick than the ring holds: the oldest are overwritten, no node is added and
 ## the planned quads stay within two a slot.
 func test_the_ring_is_fixed_and_adds_no_node() -> void:
