@@ -18,8 +18,9 @@ const ROWS: int = 38
 const HIGH_CELLS: int = 241
 const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
-## Relief pieces, 80 ramp cells (one piece each) and the woods' 21 trees (P689b).
-const SPRITES: int = 588
+## Relief pieces, 80 ramp cells (one piece each), the woods' 21 trees (P689b) and the crests' 52
+## shadows (row 254: one per back crest, in their own group).
+const SPRITES: int = 640
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 
@@ -75,6 +76,9 @@ func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y(
 			var kind: int = _layer.drawn_at(cell)
 			if kind == WallLayer.DRAWN_RAMP:
 				continue  # A slope node of its own key (row 246): `test_ramp_sort.gd`.
+			if String(sprite["key"]).get_slice("/", 1) == String(WallKit.RIM_SHADE):
+				assert_str(String(sprite["row"].name)).is_equal("CrestShades")  # Row 254.
+				continue
 			if kind != WallLayer.DRAWN_HIGH or _is_prop(sprite):
 				assert_object(sprite["row"]).is_same(row)
 				continue

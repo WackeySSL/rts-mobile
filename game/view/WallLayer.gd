@@ -119,6 +119,7 @@ var _high: PackedByteArray = PackedByteArray()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
+var _shades: Node2D = null  ## The crests' shadows (row 254), made on demand: `_shade_group`.
 ## Diagonal -> the node of its interior high cells' ground, `GROUND_SINK_PX` above the row's (B33).
 var _grounds: Dictionary[int, Node2D] = {}
 ## Sort key -> the node of the ramp slopes that sort there (`_slope_key`, row 246).
@@ -581,7 +582,7 @@ func _is_prop_piece(at: int) -> bool:
 ## The rows and grounds shown or hidden (NONE), and each prop piece hidden (NO_PROPS) or shown again
 ## as its cell's state says.
 func _apply_perf_show() -> void:
-	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values():
+	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values() + [_shade_group()]:
 		node.visible = perf_show != PerfShow.NONE
 	for cell: int in _first.size():
 		if _first[cell] < 0:
@@ -593,6 +594,21 @@ func _apply_perf_show() -> void:
 				_pieces.hide(at)
 			else:
 				_show_piece(at, _state[cell])
+
+
+## The node every crest shadow hangs from (row 254): over the fog (4), under the sorted world, and
+## drawn with nearest filtering. Linear filtering blended each shadow's apex column with the empty
+## half of its canvas, a light 1 px seam at every join of the long shadow. One node, so the shadows
+## draw in one batch.
+func _shade_group() -> Node2D:
+	if _shades == null:
+		_shades = Node2D.new()
+		_shades.name = "CrestShades"
+		_shades.z_as_relative = false
+		_shades.z_index = WorldSort.Z_SORT - 1
+		_shades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		world_sort.add_child(_shades)
+	return _shades
 
 
 ## A sort node of the sorted world at `y`, named `name`.
@@ -648,6 +664,10 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 	elif _drawn[cell] != DRAWN_PROP:
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, centre)
+			if _drawn[cell] == DRAWN_CLIFF and key.get_slice("/", 1) == String(WallKit.RIM):
+				var shade: String = key.replace("/%s/" % WallKit.RIM, "/%s/" % WallKit.RIM_SHADE)
+				var at: Vector2 = IsoProjection.cell_centre_px(col, row)
+				_add_piece(cell, d, StringName(shade), at, _shade_group())
 	if _props.is_empty() or _props[cell] == 0 or _drawn[cell] == DRAWN_RAMP:
 		return  # No props on a ramp's slope.
 	var top: Vector2 = (

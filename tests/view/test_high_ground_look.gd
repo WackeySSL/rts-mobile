@@ -139,6 +139,36 @@ func _check(walls: WallLayer, snap: MatchSnapshot, tint: Color, dim: bool) -> Ve
 	return counts
 
 
+# --- The crest shadows' group (row 254) ---
+
+
+## Every crest's shadow hangs from one node over the fog and under the sorted world, drawn with
+## nearest filtering (no seam at the joins), and every back crest of a cliff cell has its shadow.
+func test_the_crest_shadows_are_one_nearest_filtered_group() -> void:
+	var main: Node = await _match(false)
+	var runner: MatchRunner = main.get_node("MatchRunner")
+	var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+	var group: Node2D = main.find_child("CrestShades", true, false) as Node2D
+	assert_object(group).is_not_null()
+	assert_int(group.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_bool(group.z_as_relative).is_false()
+	assert_int(group.z_index).is_equal(WorldSort.Z_SORT - 1)
+	var rims: int = 0
+	for cell: int in runner.snapshot.height.size():
+		var kinds: Array[String] = []
+		for piece: Dictionary in walls.pieces_of(cell):
+			var kind: String = String(piece["key"]).get_slice("/", 1)
+			kinds.append(kind)
+			var shade: bool = kind == String(WallKit.RIM_SHADE)
+			assert_bool(piece["row"] == group).override_failure_message(piece["key"]).is_equal(
+				shade
+			)
+		if walls.drawn_at(cell) == WallLayer.DRAWN_CLIFF and String(WallKit.RIM) in kinds:
+			rims += 1
+			assert_array(kinds).contains([String(WallKit.RIM_SHADE)])
+	assert_int(rims).is_greater(50)
+
+
 # --- The lip ---
 
 
