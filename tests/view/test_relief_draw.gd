@@ -171,8 +171,11 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
 
 
-## `colour` times the high ground's tint when `sprite` of `cell` is the high surface (row 254).
+## `colour` times the high ground's tint when `sprite` of `cell` is the high surface, and white for
+## a crest's shadow, which lies under the fog (row 254).
 func _tinted(cell: int, sprite: Dictionary, colour: Color) -> Color:
+	if String(sprite["key"]).get_slice("/", 1) == String(WallKit.RIM_SHADE):
+		return Color.WHITE
 	if not WallLayer.is_high_surface(_layer.drawn_at(cell), sprite["key"]):
 		return colour
 	var tint: Color = ReliefLook.load_default().high_tint

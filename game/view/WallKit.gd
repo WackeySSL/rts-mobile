@@ -393,6 +393,8 @@ static func has_relief(kit: TerrainKitDef) -> bool:
 		for mask: String in ["ne", "nw", "n", "inner_n"]:
 			if not kit.has_piece(terrain, RIM, StringName(mask)):
 				return false
+			if not kit.has_piece(terrain, RIM_SHADE, StringName(mask)):  # Row 254.
+				return false
 	return not plateau_terrains(kit).is_empty()
 
 

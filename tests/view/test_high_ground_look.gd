@@ -113,12 +113,16 @@ func _check(walls: WallLayer, snap: MatchSnapshot, tint: Color, dim: bool) -> Ve
 		var plain: Color = Color(0, 0, 0, 0)  # The cell's untinted colour, from a plain piece.
 		for piece: Dictionary in pieces:
 			if piece["visible"] and not WallLayer.is_high_surface(kind, piece["key"]):
-				plain = piece["colour"]
+				if not _is_shade(piece):
+					plain = piece["colour"]
 		for piece: Dictionary in pieces:
 			if not piece["visible"]:
 				continue
 			var colour: Color = piece["colour"]
 			var why: String = "%s at %d, kind %d" % [piece["key"], cell, kind]
+			if _is_shade(piece):  # Under the fog, which dims it: always white (row 254).
+				assert_object(colour).override_failure_message(why).is_equal(white)
+				continue
 			if WallLayer.is_high_surface(kind, piece["key"]):
 				counts.x += 1
 				var base: Color = white if not dim else plain
@@ -139,11 +143,16 @@ func _check(walls: WallLayer, snap: MatchSnapshot, tint: Color, dim: bool) -> Ve
 	return counts
 
 
+func _is_shade(piece: Dictionary) -> bool:
+	return String(piece["key"]).get_slice("/", 1) == String(WallKit.RIM_SHADE)
+
+
 # --- The crest shadows' group (row 254) ---
 
 
-## Every crest's shadow hangs from one node over the fog and under the sorted world, drawn with
-## nearest filtering (no seam at the joins), and every back crest of a cliff cell has its shadow.
+## Every crest's shadow hangs from one node with the decals, under the unit shadows, the rings and
+## the fog, drawn with nearest filtering (no seam at the joins), and every back crest of a cliff
+## cell has its shadow; every look kit with relief carries the shadow pieces.
 func test_the_crest_shadows_are_one_nearest_filtered_group() -> void:
 	var main: Node = await _match(false)
 	var runner: MatchRunner = main.get_node("MatchRunner")
@@ -152,7 +161,13 @@ func test_the_crest_shadows_are_one_nearest_filtered_group() -> void:
 	assert_object(group).is_not_null()
 	assert_int(group.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_NEAREST)
 	assert_bool(group.z_as_relative).is_false()
-	assert_int(group.z_index).is_equal(WorldSort.Z_SORT - 1)
+	assert_int(group.z_index).is_equal(DecalLayer.Z_DECALS)
+	assert_int(group.z_index).is_less(WorldSort.Z_SHADOW)  # Under rings, shadows and the fog.
+	for look: String in ["", "crags", "heron"]:
+		var kit: TerrainKitDef = walls.relief_kit_for(StringName(look))
+		for terrain: StringName in WallKit.plateau_terrains(kit):
+			for mask: String in ["ne", "nw", "n", "inner_n"]:
+				assert_bool(kit.has_piece(terrain, WallKit.RIM_SHADE, StringName(mask))).is_true()
 	var rims: int = 0
 	for cell: int in runner.snapshot.height.size():
 		var kinds: Array[String] = []
@@ -167,6 +182,14 @@ func test_the_crest_shadows_are_one_nearest_filtered_group() -> void:
 			rims += 1
 			assert_array(kinds).contains([String(WallKit.RIM_SHADE)])
 	assert_int(rims).is_greater(50)
+
+
+## A layer with no sorted world (a dev scene, a test) takes a perf mode without making the group.
+func test_a_layer_with_no_sorted_world_takes_a_perf_mode() -> void:
+	var layer: WallLayer = auto_free(WallLayer.new())
+	layer.perf_show = WallLayer.PerfShow.NONE
+	layer.perf_show = WallLayer.PerfShow.ALL
+	assert_object(layer.world_sort).is_null()
 
 
 # --- The lip ---

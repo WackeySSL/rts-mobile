@@ -56,6 +56,8 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 ## `_slope_key` (row 246, `test_ramp_sort`). Props and the cliff pieces keep the row's key: they
 ## stand up, and a cliff's crest is what hides the low ground behind it.
 const GROUND_SINK_PX: int = 24
+const SURFACE: int = 1  ## `_high`: the high ground's surface.
+const SHADE: int = 2  ## `_high`: a crest's shadow.
 
 @export var runner: MatchRunner
 @export var world_sort: WorldSort
@@ -113,8 +115,9 @@ var _near: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 near a wal
 var _state: PackedByteArray = PackedByteArray()  ## The State each wall cell shows.
 var _first: PackedInt32Array = PackedInt32Array()  ## Cell -> its first piece in `_pieces`.
 var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it has.
-## Piece -> 1 when it is the high ground's surface (row 254): a high cell's base and blend, a
-## cliff cell's top. `ReliefLook.high_tint` multiplies its colour.
+## Piece -> `SURFACE` when it is the high ground's surface (row 254: a high cell's base and blend, a
+## cliff cell's top, which `ReliefLook.high_tint` multiplies), `SHADE` for a crest's shadow, which
+## lies under the fog and so is drawn white (the fog dims it as the low ground it falls on).
 var _high: PackedByteArray = PackedByteArray()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
@@ -582,8 +585,10 @@ func _is_prop_piece(at: int) -> bool:
 ## The rows and grounds shown or hidden (NONE), and each prop piece hidden (NO_PROPS) or shown again
 ## as its cell's state says.
 func _apply_perf_show() -> void:
-	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values() + [_shade_group()]:
+	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		node.visible = perf_show != PerfShow.NONE
+	if _shades != null:
+		_shades.visible = perf_show != PerfShow.NONE
 	for cell: int in _first.size():
 		if _first[cell] < 0:
 			continue
@@ -596,16 +601,17 @@ func _apply_perf_show() -> void:
 				_show_piece(at, _state[cell])
 
 
-## The node every crest shadow hangs from (row 254): over the fog (4), under the sorted world, and
-## drawn with nearest filtering. Linear filtering blended each shadow's apex column with the empty
-## half of its canvas, a light 1 px seam at every join of the long shadow. One node, so the shadows
-## draw in one batch.
+## The node every crest shadow hangs from (row 254): with the decals, over the ground and under the
+## unit shadows, the rings, the markers and the fog (which dims and hides it as the ground it falls
+## on), and drawn with nearest filtering. Linear filtering blended each shadow's apex column with
+## the empty half of its canvas, a light 1 px seam at every join of the long shadow. One node, so
+## the shadows draw in one batch.
 func _shade_group() -> Node2D:
 	if _shades == null:
 		_shades = Node2D.new()
 		_shades.name = "CrestShades"
 		_shades.z_as_relative = false
-		_shades.z_index = WorldSort.Z_SORT - 1
+		_shades.z_index = DecalLayer.Z_DECALS
 		_shades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		world_sort.add_child(_shades)
 	return _shades
@@ -701,7 +707,8 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 		holder if holder != null else _rows[d], key, at, -Vector2(WallKit.origin(key, size))
 	)
 	_count[cell] += 1
-	_high.append(int(is_high_surface(_drawn[cell], key)))
+	var shade: bool = key.get_slice("/", 1) == String(WallKit.RIM_SHADE)
+	_high.append(SHADE if shade else (SURFACE if is_high_surface(_drawn[cell], key) else 0))
 	return true
 
 
@@ -795,9 +802,11 @@ func _show_piece(at: int, state: int) -> void:
 	var colour: Color = IsoAtlas.state_colour(
 		state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
 	)
-	if at < _high.size() and _high[at] == 1:  # The high ground reads lighter (row 254).
+	if at < _high.size() and _high[at] == SURFACE:  # The high ground reads lighter (row 254).
 		var tint: Color = _relief_look().high_tint
 		colour = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
+	elif at < _high.size() and _high[at] == SHADE:
+		colour = Color.WHITE
 	_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
 
 
