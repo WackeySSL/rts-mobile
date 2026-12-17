@@ -43,6 +43,8 @@ const CARRY_FIELDS: Array[String] = ["carry_slots", "carry_classes"]
 const GROUND_FIELDS: Array[String] = [
 	"carry_eject_percent", "mine_weapon", "mine_cost", "mine_aware", "detect_milli"
 ]
+## CRUSH1 added tread contact after them (ADR 0070).
+const CRUSH_FIELDS: Array[String] = ["crush_damage", "crushable"]
 const PAD_FIELDS: Array[String] = ["pads", "pad_offsets"]
 const RADAR_FIELDS: Array[String] = ["radar"]  # P574, ADR 0047 section 3.
 ## The HQ vehicle's three exports UnitDef gained in P852 (ADR 0063), last.
@@ -62,7 +64,7 @@ func test_unit_def_gains_exactly_its_production_and_air_fields_and_they_are_stor
 	var plain: Array[String] = _own_fields(Resource.new(), UnitDef.new())
 	assert_bool(plain.has("type_id")).is_true()  # The Phase 2 fields are still there.
 	var tail: Array[String] = (
-		UNIT_FIELDS + AIR_FIELDS + CARRY_FIELDS + GROUND_FIELDS + DEPLOY_FIELDS
+		UNIT_FIELDS + AIR_FIELDS + CARRY_FIELDS + GROUND_FIELDS + CRUSH_FIELDS + DEPLOY_FIELDS
 	)
 	assert_array(plain.slice(plain.size() - tail.size())).is_equal(tail)
 	var types: Dictionary[String, int] = {}
