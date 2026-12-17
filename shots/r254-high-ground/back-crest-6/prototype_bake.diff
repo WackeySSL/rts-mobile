@@ -1,0 +1,50 @@
+diff --git a/game/view/TerrainKitDef.gd b/game/view/TerrainKitDef.gd
+index 75631f8e..5723523c 100644
+--- a/game/view/TerrainKitDef.gd
++++ b/game/view/TerrainKitDef.gd
+@@ -17,7 +17,7 @@ const RIM_MAX: int = 8
+ ## A crest rim (grass, sand, scrub back edge) is cut from the top of the wall canvas to this many
+ ## rows, plus `CREST_HEAD` rows over the canvas for its soft shadow (P688d round 2).
+ const CREST_ROWS: int = 48
+-const CREST_HEAD: int = 8
++const CREST_HEAD: int = 24
+ const DEFAULT_VARIANTS: int = 4  ## Variants of a kind that `variant_counts` does not list.
+ 
+ @export var dir: String = "res://assets/art/terrain"  ## Where the PNGs are.
+diff --git a/tools/prerender/bake_kit.gd b/tools/prerender/bake_kit.gd
+index 9e94c9fe..d086d183 100644
+--- a/tools/prerender/bake_kit.gd
++++ b/tools/prerender/bake_kit.gd
+@@ -47,10 +47,10 @@ const CREST_HEAD: int = KitDef.CREST_HEAD
+ ## edge the left half, so the sheared end of a band never leaves the canvas and neighbouring cells
+ ## join exactly (r1's bands ended along the grid and were cut at the canvas side: a dashed line).
+ ## The `inner_n` piece tapers each half to nothing over `CREST_INNER` of a tile.
+-const CREST_SHADOW_ALPHA: float = 0.58
+-const CREST_SHADOW_REACH: float = 0.21
+-const CREST_SHADOW_POW: float = 1.7
+-const CREST_DROP: float = 0.03
++var CREST_SHADOW_ALPHA: float = OS.get_environment("R254_ALPHA").to_float() if OS.get_environment("R254_ALPHA") != "" else 0.58
++var CREST_SHADOW_REACH: float = OS.get_environment("R254_REACH").to_float() if OS.get_environment("R254_REACH") != "" else 0.21
++var CREST_SHADOW_POW: float = OS.get_environment("R254_POW").to_float() if OS.get_environment("R254_POW") != "" else 1.7
++var CREST_DROP: float = OS.get_environment("R254_DROP").to_float() if OS.get_environment("R254_DROP") != "" else 0.03
+ const CREST_DROP_TONE: float = 0.30
+ const CREST_INNER: float = 0.3
+ ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
+@@ -332,7 +332,7 @@ func _crest_shade(lip: Image, part: StringName, model: DetailModel) -> Image:
+ 			var edge: float = taper if d < CREST_DROP else 0.0
+ 			var alpha: float = edge + shade * (1.0 - edge)
+ 			layer.set_pixel(
+-				x, y, Color(drop.r, drop.g, drop.b, alpha) if edge > 0.0 else Color(0, 0, 0, alpha)
++				x, y, Color(drop.r, drop.g, drop.b, alpha) if edge > 0.0 else Color(_earth(ground).r, _earth(ground).g, _earth(ground).b, alpha)
+ 			)
+ 	layer.blend_rect(lip, Rect2i(Vector2i.ZERO, lip.get_size()), Vector2i.ZERO)
+ 	return layer
+@@ -356,3 +356,8 @@ func _crop_wall(raw: Image, part: StringName) -> Image:
+ 		var cut: int = maxi(box.position.y / scale - 1, 0) * scale
+ 		return raw.get_region(Rect2i(0, cut, width, rows - cut))
+ 	return raw
++
++
++func _earth(ground: Color) -> Color:  # PROTOTYPE row 254: the cast shadow in a dark earth tone.
++	var tone: float = OS.get_environment("R254_EARTH").to_float() if OS.get_environment("R254_EARTH") != "" else 0.0
++	return Color(ground.r * tone, ground.g * tone, ground.b * tone)
