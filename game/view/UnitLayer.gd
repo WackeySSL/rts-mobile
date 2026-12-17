@@ -761,27 +761,29 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				lerpf(prev_y[seen], cur_y[seen], alpha) - lerpf(prev_y[row], cur_y[row], alpha),
 				lerpf(prev_x[seen], cur_x[seen], alpha) - lerpf(prev_x[row], cur_x[row], alpha)
 			)
+		# What a tick's pair gives the hull (the aim it moved to, a squad's step of the walk and its
+		# pose) is taken in every frame, also by a rig whose writes wait: no tick's input is lost.
+		# A unit that stood still last tick keeps its heading. So does one that moved under half a
+		# full step: the step onto its goal is an integer remainder and can point anywhere.
+		var moved_x: int = cur_x[row] - prev_x[row]
+		var moved_y: int = cur_y[row] - prev_y[row]
+		var moved: int = moved_x * moved_x + moved_y * moved_y
+		var speed: int = speeds[types[row]]
+		var walking: bool = moved > 0 and 4 * moved >= speed * speed
+		if walking:
+			_aim[row] = atan2(float(moved_y), float(moved_x))
+		if docking[row] != 0:
+			_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
+		if fold >= 0:
+			_aim[row] = DeployView.heading_rad(life)  # An HQ vehicle turns to set up.
+		var posed: RigLife.Pose = rig.pose
+		if posed.quarter > 0:  # A squad with poses (P142).
+			var hull: Sprite2D = layers[row * PARTS + HULL]
+			if _poses.step(
+				row, posed, rig.idle, hull, moved, walking, shown and view.has_point(at)
+			):
+				rig.touch()
 		if not skip:
-			# A unit that stood still last tick keeps its heading. So does one that moved under half a
-			# full step: the step onto its goal is an integer remainder and can point anywhere.
-			var moved_x: int = cur_x[row] - prev_x[row]
-			var moved_y: int = cur_y[row] - prev_y[row]
-			var moved: int = moved_x * moved_x + moved_y * moved_y
-			var speed: int = speeds[types[row]]
-			var walking: bool = moved > 0 and 4 * moved >= speed * speed
-			if walking:
-				_aim[row] = atan2(float(moved_y), float(moved_x))
-			if docking[row] != 0:
-				_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
-			if fold >= 0:
-				_aim[row] = DeployView.heading_rad(life)  # An HQ vehicle turns to set up.
-			var posed: RigLife.Pose = rig.pose
-			if posed.quarter > 0:  # A squad with poses (P142).
-				var hull: Sprite2D = layers[row * PARTS + HULL]
-				if _poses.step(
-					row, posed, rig.idle, hull, moved, walking, shown and view.has_point(at)
-				):
-					rig.touch()
 			var stands: bool = (  # A vehicle that stood still with no target is idle.
 				moved == 0
 				and targets[row] == 0
