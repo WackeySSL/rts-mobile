@@ -79,11 +79,13 @@ var _dense_resume: int = 0
 var _dense_order: PackedInt32Array = PackedInt32Array()
 var _dense_for: Vector3i = Vector3i(-1, -1, -1)
 ## What `_dense_order` was ranked with: the known costs of the tanker's class and the walk from the
-## known own-kind ore cells over them (empty when none is known); `_dense_reaches` is true when the
-## walk reaches the dock point of at least one tile of the dense set.
+## known own-kind ore cells over them (from the base's anchor footprint while none is known, row
+## 251: `_walk_home`); `_dense_reaches` is true when the walk reaches the dock point of at least one
+## tile of the dense set.
 var _walk_costs: PackedByteArray = PackedByteArray()
 var _walk_ground: PackedInt32Array = PackedInt32Array()
 var _dense_reaches: bool = false
+var _walk_home: bool = false
 ## True while the head searches the dense set because its spiral slot had no walk (`_no_walk`).
 var _dense_now: bool = false
 ## The base's layout, kept once found (`_orient`): the quarter turns (0 to 3, clockwise on the
@@ -479,6 +481,8 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 	var tries: int = mini(_tries_max, count)
 	var walk: bool = _dense_now or (_walk_after_refinery and _refineries_done > 0)
 	var order: PackedInt32Array = _dense_by_walk(view, head) if walk else PackedInt32Array()
+	if _walk_home and not _dense_now:
+		order = PackedInt32Array()  # Row 106 ranks by the walk from ore only, never from home.
 	for step: int in tries:
 		var at: int = (start + step) % count
 		if not order.is_empty():
@@ -500,7 +504,9 @@ func _place_dense(view: PlayerView, head: int, memory: AiMemory, out: Array[Comm
 ## kind, going round the footprint (`AiSiteMath.ring_walk_to`). Order: offsets whose point a walk
 ## reaches first, by walk, then by `_dense`'s own ring order. The offsets are in the base's own
 ## frame, so mirrored seats get mirrored orders. Empty (ring order) for a head that is no
-## refinery, with no harvester type, or with no own-kind ore cell explored.
+## refinery or with no harvester type. With no own-kind ore cell explored the walk starts from the
+## base's anchor footprint instead (row 251, `_walk_home`): a dock its tankers could not reach from
+## home, as on a plateau sealed off by cliffs, could not reach the home field either.
 @warning_ignore("integer_division")
 func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	if not view.is_refinery(head) or _harvester_type == _NONE or _harvester_type < 0:
@@ -513,8 +519,11 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	_dense_order = PackedInt32Array()
 	_walk_ground = PackedInt32Array()
 	_dense_reaches = false
-	if ore.is_empty():
-		return _dense_order
+	_walk_home = ore.is_empty()
+	if _walk_home:
+		ore = _home_cells(view)
+		if ore.is_empty():
+			return _dense_order
 	var move_class: int = view.type_move_class[_harvester_type]
 	_walk_costs = KnownGround.costs_of(view, move_class)
 	_walk_ground = KnownGround.walk_from_cells(
@@ -534,10 +543,10 @@ func _dense_by_walk(view: PlayerView, head: int) -> PackedInt32Array:
 	return _dense_order
 
 
-## True when a refinery `head` on `tile` would have no walk from any known own-kind ore to its dock
-## point (P697i, `_tile_walk` -1) while some tile of the dense set has one; false for any other
-## head, with no such ore known, or when no tile in reach has a walk either (the known ore lies
-## beyond what the base can reach, and leaving the spiral would gain nothing).
+## True when a refinery `head` on `tile` would have no walk from any known own-kind ore (from home
+## while none is known, row 251) to its dock point (P697i, `_tile_walk` -1) while some tile of the
+## dense set has one; false for any other head, or when no tile in reach has a walk either (the
+## known ore lies beyond what the base can reach, and leaving the spiral would gain nothing).
 func _no_walk(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	if _dense_by_walk(view, head).is_empty() or not _dense_reaches:
 		return false
@@ -565,6 +574,21 @@ func _cuts_lane(view: PlayerView, head: int, tile: Vector2i) -> bool:
 	var counts: Vector2i = Vector2i(_buildings, _refineries)
 	var limit: int = _dense.size() / 2
 	return _lane.cuts(view, head, tile, _lane_ore, _harvester_type, counts, limit)
+
+
+## The cells under the base's anchor footprint (its Headquarters, else the first building `_count`
+## found; `_hq_type`'s size, 1x1 while unknown), on the map; empty with no anchor. Row 251's walk
+## starts there while no own-kind ore is known.
+func _home_cells(view: PlayerView) -> PackedInt32Array:
+	var cells: PackedInt32Array = PackedInt32Array()
+	if _anchor.x < 0:
+		return cells
+	var wide: int = view.type_foot_w[_hq_type] if _hq_type >= 0 else 1
+	var tall: int = view.type_foot_h[_hq_type] if _hq_type >= 0 else 1
+	for y: int in range(maxi(_anchor.y, 0), mini(_anchor.y + tall, view.map_rows)):
+		for x: int in range(maxi(_anchor.x, 0), mini(_anchor.x + wide, view.map_cols)):
+			cells.append(y * view.map_cols + x)
+	return cells
 
 
 ## The explored ore cells of the player's own kind; DRY ones are passed over while the level reads
