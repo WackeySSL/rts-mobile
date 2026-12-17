@@ -97,6 +97,53 @@ func test_the_recorded_bands_are_their_own_mirror_or_come_with_it_and_keep_the_g
 	assert_int(centres).is_greater(_maps.size() / 2)
 
 
+func test_the_centre_band_is_tried_first() -> void:
+	for at: int in _maps.size():
+		var bands: PackedInt32Array = _maps[at].crossings
+		var n: int = _maps[at].cols
+		for i: int in range(1, bands.size()):
+			(
+				assert_bool(_own(bands[i], n))
+				. override_failure_message("%s: the centre band came late: %s" % [_tags[at], bands])
+				. is_false()
+			)
+
+
+func test_a_band_whose_bank_no_start_reaches_does_not_fit() -> void:
+	var r: MapGen.Result = _river(12)
+	var reach: PackedInt32Array = PackedInt32Array()
+	reach.resize(144)
+	reach.fill(0)
+	assert_that(MapFeatures._span(r, 3, 3, reach)).is_equal(Vector2i(5, 6))
+	reach[4 * 12 + 4] = -1  # The west bank of the band's middle row.
+	assert_that(MapFeatures._span(r, 3, 3, reach)).is_equal(Vector2i(-1, -1))
+	assert_that(MapFeatures._span(r, 5, 3, reach)).is_equal(Vector2i(5, 6))
+
+
+func test_woods_and_houses_keep_off_a_crossing() -> void:
+	var r: MapGen.Result = _river(20)
+	r.starts = PackedInt32Array([19 * 20, 19])  # Two far corners.
+	for y: int in range(5, 8):  # A crossing and its half-turn mirror.
+		for x: int in range(5, 7):
+			r.ground[y * 20 + x] = MapFeatures.BRIDGE
+			r.ground[(19 - y) * 20 + 19 - x] = MapFeatures.BRIDGE
+	r.crossings = PackedInt32Array([5, 12])
+	var rng: DetRandom = DetRandom.create(3, DetRandom.STREAM_MAPGEN)
+	for _cluster: int in 8:
+		MapFeatures._scatter(r, _preset, rng, 20, 200, 1, MapFeatures.WOODS)
+	var woods: int = 0
+	for cell: int in r.ground.size():
+		if r.ground[cell] != MapFeatures.WOODS:
+			continue
+		woods += 1
+		(
+			assert_bool(MapFeatures.near_crossing(r, cell % 20, cell / 20))
+			. override_failure_message("woods at %d beside a crossing" % cell)
+			. is_false()
+		)
+	assert_int(woods).is_greater(20)
+
+
 func test_no_crossing_ends_as_rock_woods_or_raised() -> void:
 	for at: int in _maps.size():
 		var r: MapGen.Result = _maps[at]
@@ -180,6 +227,29 @@ func _runs(r: MapGen.Result) -> Array[Array]:
 					todo.append(next)
 		out.append(run)
 	return out
+
+
+## Whether `y0` starts the centre band of a map `n` tiles wide: its own half-turn mirror.
+func _own(y0: int, n: int) -> bool:
+	var width: int = _preset.bridge_width
+	width -= (n - width) % 2
+	return y0 * 2 == n - width
+
+
+## An `n` x `n` low grass map with a river two columns wide down columns n/2 - 1 and n/2.
+func _river(n: int) -> MapGen.Result:
+	var r: MapGen.Result = MapGen.Result.new()
+	r.cols = n
+	r.levels.resize(n * n)
+	r.levels.fill(MapRelief.LOW)
+	r.water.resize(n * n)
+	r.ground.resize(n * n)
+	r.ground.fill(MapFeatures.GRASS)
+	for y: int in n:
+		for x: int in [n / 2 - 1, n / 2]:
+			r.water[y * n + x] = 1
+			r.ground[y * n + x] = MapFeatures.WATER
+	return r
 
 
 func _copy(r: MapGen.Result) -> MapGen.Result:
