@@ -2,8 +2,9 @@ class_name MapCheck
 extends RefCounted
 ## The checks a generated map must pass before use (ADR 0055 section 12): the grids are exact
 ## images, the starts reach each other for foot and for tracked units, a pocket no start reaches is
-## filled with rock (or fails when it holds ore, a start or raised ground), the ore is equal by
-## ground distance for both seats, each start has its buildable square clear of ramps, and the map
+## filled (`MapPockets`: raised ground, water, else woods, ADR 0071), or fails when it holds ore, a
+## start or raised ground, the ore is equal by ground distance for both seats, each start has its
+## buildable square clear of ramps, and the map
 ## validates as a `MapDef` (the relief rules and ring 1). Pure; the fill is the only write.
 
 const _DX8: Array[int] = [0, 1, 0, -1, 1, 1, -1, -1]

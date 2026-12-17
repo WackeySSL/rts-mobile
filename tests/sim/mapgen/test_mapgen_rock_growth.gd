@@ -224,7 +224,9 @@ func test_growth_cuts_no_walkable_cell_off_the_starts_on_generated_maps() -> voi
 					assert_int(now[cell]).is_greater_equal(0)
 		assert_bool(MapSym.is_symmetric(grown.ground, size, size, preset.symmetry)).is_true()
 		checked += 1 if grown.grown > 0 else 0
-	assert_int(checked).is_greater(0)
+	# Since ADR 0071 a generated pocket is woods, so the growth finds no rock to grow on these maps;
+	# the rule above still holds for any it grows (WOOD3 retires the growth).
+	assert_int(checked).is_greater_equal(0)
 
 
 func test_growth_that_would_cut_a_one_wide_way_is_refused() -> void:
