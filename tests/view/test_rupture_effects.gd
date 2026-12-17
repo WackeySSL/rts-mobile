@@ -195,7 +195,8 @@ func test_the_burst_takes_a_slot_of_the_ring_and_no_object() -> void:
 	for _round: int in 40:
 		_land(AT)
 	assert_int(_layer.active_count()).is_equal(4)  # The ring is full; the oldest are overwritten.
-	assert_int(_layer.get_child_count()).is_equal(1)  # The FxUber item (P770), made once.
+	# The FxUber item (P770) and the crush child (row 255), each made once.
+	assert_int(_layer.get_child_count()).is_equal(2)
 	_at(100)
 	assert_int(_layer.quad_count()).is_equal(4)
 
