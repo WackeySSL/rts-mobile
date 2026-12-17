@@ -1,0 +1,198 @@
+extends GdUnitTestSuite
+## Row 254 (Michael, 2026-12-17: "måske græsset skal have en anden farve når det er et niveau
+## oppe"; he picked option C): the high ground's surface is drawn times `ReliefLook.high_tint`, and
+## each back crest gets a light lip on the plateau's side (`CrestBoost`). Low, ramp, water, face,
+## crest and prop pieces keep their colour.
+
+const CATALOG_PATH: String = "res://data/maps/catalog.tres"
+const MAP: StringName = &"kestrel_flats"
+const MAP_SEED: int = 12345
+
+var _made: Array[Node] = []
+
+
+func after_test() -> void:
+	for node: Node in _made:
+		if is_instance_valid(node):
+			remove_child(node)
+			node.free()
+	_made.clear()
+	CommandQueue.clear()
+
+
+# --- The data ---
+
+
+func test_the_data_keys_are_valid() -> void:
+	var look: ReliefLook = ReliefLook.load_default()
+	for channel: float in [look.high_tint.r, look.high_tint.g, look.high_tint.b]:
+		assert_float(channel).is_between(1.0, 1.5)  # Lighter, never darker or blown out.
+	assert_float(look.high_tint.a).is_equal(1.0)
+	# Lightness, not a hue: colour-blind safe.
+	assert_float(look.high_tint.r).is_equal(look.high_tint.g)
+	assert_int(look.lip_px).is_between(1, 16)
+	assert_float(look.lip_alpha).is_between(0.1, 1.0)
+	assert_float(look.lip_colour.get_luminance()).is_greater(0.7)  # A light lip.
+	assert_float(look.lip_colour.a).is_equal(1.0)
+	var blank: ReliefLook = ReliefLook.new()  # The script's defaults change nothing.
+	assert_object(blank.high_tint).is_equal(Color.WHITE)
+	assert_int(blank.lip_px).is_equal(0)
+	assert_float(blank.lip_alpha).is_equal(0.0)
+
+
+# --- Which pieces the tint takes ---
+
+
+func test_only_the_high_surface_is_tinted() -> void:
+	var high: int = WallLayer.DRAWN_HIGH
+	var cliff: int = WallLayer.DRAWN_CLIFF
+	assert_bool(WallLayer.is_high_surface(high, &"grass/base/0")).is_true()
+	assert_bool(WallLayer.is_high_surface(high, &"grass/edge/ne")).is_true()
+	assert_bool(WallLayer.is_high_surface(high, &"scrub/tree/2")).is_false()  # A tree on it.
+	assert_bool(WallLayer.is_high_surface(high, &"house/house/0")).is_false()
+	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_top/0")).is_true()
+	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_face/s")).is_false()
+	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_rim/n")).is_false()
+	assert_bool(WallLayer.is_high_surface(WallLayer.DRAWN_RAMP, &"ramp/up/ne")).is_false()
+	assert_bool(WallLayer.is_high_surface(WallLayer.DRAWN_ROCK, &"rock/wall_top/0")).is_false()
+	assert_bool(WallLayer.is_high_surface(WallLayer.DRAWN_PROP, &"scrub/tree/0")).is_false()
+	assert_bool(WallLayer.is_high_surface(0, &"water/foam/side_ne")).is_false()
+
+
+## On a generated map, lit then dim: each high-surface piece is its cell's state colour times the
+## tint, every other piece (face, crest, ramp, prop, water) the plain state colour.
+func test_a_generated_map_tints_the_high_surface_only_lit_and_dim() -> void:
+	var tint: Color = ReliefLook.load_default().high_tint
+	for dim: bool in [false, true]:
+		var main: Node = await _match(dim)
+		var runner: MatchRunner = main.get_node("MatchRunner")
+		var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+		var counts: Vector2i = _check(walls, runner.snapshot, tint, dim)
+		assert_int(counts.x).override_failure_message("tinted, dim %s" % dim).is_greater(100)
+		assert_int(counts.y).override_failure_message("plain, dim %s" % dim).is_greater(100)
+		after_test()
+
+
+## The generated map's match, every wall piece lit (no fog) or, `dim`, explored out of sight.
+func _match(dim: bool) -> Node:
+	var maps: MapCatalog = load(CATALOG_PATH) as MapCatalog
+	var setup: MatchSetup = MapSelect.make_setup(
+		maps, MAP, MapSelect.FOSSIL, &"normal", MapSelect.spec_for(MAP, MAP_SEED)
+	)
+	var main: Node = (load(DevRoutes.MAIN_SCENE) as PackedScene).instantiate()
+	var runner: MatchRunner = main.get_node("MatchRunner")
+	assert_int(setup.apply(runner)).is_equal(OK)
+	if not dim:
+		(main.get_node("WallLayer") as WallLayer).fog = null  # Every piece lit.
+	add_child(main)
+	_made.append(main)
+	await await_idle_frame()
+	runner.wait_idle()
+	if dim:
+		for delta: int in [1, -1]:  # Seen, then out of sight: explored, the dim state.
+			runner.world.fog.reveal(1, delta)
+			for _i: int in 8:  # The fog layer paints a published tick on a later frame.
+				runner.run_ticks(1)
+				runner.wait_idle()
+				await await_idle_frame()
+	else:
+		await await_idle_frame()
+		runner.wait_idle()
+	return main
+
+
+## (tinted, plain) shown pieces checked on `walls`; fails on a wrong colour.
+func _check(walls: WallLayer, snap: MatchSnapshot, tint: Color, dim: bool) -> Vector2i:
+	var counts: Vector2i = Vector2i.ZERO
+	var white: Color = Color.WHITE
+	for cell: int in snap.height.size():
+		var kind: int = walls.drawn_at(cell)
+		var pieces: Array[Dictionary] = walls.pieces_of(cell)
+		var plain: Color = Color(0, 0, 0, 0)  # The cell's untinted colour, from a plain piece.
+		for piece: Dictionary in pieces:
+			if piece["visible"] and not WallLayer.is_high_surface(kind, piece["key"]):
+				plain = piece["colour"]
+		for piece: Dictionary in pieces:
+			if not piece["visible"]:
+				continue
+			var colour: Color = piece["colour"]
+			var why: String = "%s at %d, kind %d" % [piece["key"], cell, kind]
+			if WallLayer.is_high_surface(kind, piece["key"]):
+				counts.x += 1
+				var base: Color = white if not dim else plain
+				if dim and plain.a == 0.0:
+					continue  # No plain piece in this cell to read the dim colour from.
+				var want: Color = Color(base.r * tint.r, base.g * tint.g, base.b * tint.b, base.a)
+				assert_bool(colour.is_equal_approx(want)).override_failure_message(why).is_true()
+			else:
+				counts.y += 1
+				if not dim:
+					assert_object(colour).override_failure_message(why).is_equal(white)
+				else:
+					(
+						assert_bool(colour.is_equal_approx(plain))
+						. override_failure_message(why)
+						. is_true()
+					)
+	return counts
+
+
+# --- The lip ---
+
+
+## A 4 x 12 crest: a light line on row 4, its shadow on row 3 at alpha 100; an opaque texel at
+## (3, 6).
+func _crest() -> Image:
+	var image: Image = Image.create(4, 12, false, Image.FORMAT_RGBA8)
+	for x: int in 4:
+		image.set_pixel(x, 4, Color8(220, 220, 180, 255))
+		image.set_pixel(x, 3, Color8(20, 20, 20, 100))
+	image.set_pixel(3, 6, Color8(1, 2, 3, 255))
+	return image
+
+
+func _lip_look(px: int) -> ReliefLook:
+	var look: ReliefLook = ReliefLook.new()
+	look.crest_shadow = Color8(10, 10, 8)
+	look.crest_line_px = 1
+	look.lip_px = px
+	look.lip_colour = Color8(240, 230, 200)
+	look.lip_alpha = 0.8
+	return look
+
+
+func test_the_lip_is_under_the_line_only_and_bounded_by_lip_px() -> void:
+	var out: Image = CrestBoost.apply(_crest(), _lip_look(3))
+	# The line is rows 4 and 5 (thickened by 1); the lip rows 6, 7 and 8, fading.
+	assert_int(out.get_pixel(0, 6).a8).is_equal(roundi(0.8 * 255))
+	assert_int(out.get_pixel(0, 7).a8).is_equal(roundi(0.8 * (1.0 - 1.0 / 3.0) * 255))
+	assert_int(out.get_pixel(0, 8).a8).is_equal(roundi(0.8 * (1.0 - 2.0 / 3.0) * 255))
+	assert_int(out.get_pixel(0, 8).a8).is_less(out.get_pixel(0, 7).a8)
+	assert_int(out.get_pixel(0, 9).a8).is_equal(0)  # `lip_px` deep, no more.
+	(
+		assert_vector(
+			Vector3i(out.get_pixel(0, 6).r8, out.get_pixel(0, 6).g8, out.get_pixel(0, 6).b8)
+		)
+		. is_equal(Vector3i(240, 230, 200))
+	)
+	# Above the line: the low side keeps its shadow (the source's, alpha 100), no lip.
+	assert_object(out.get_pixel(0, 3)).is_equal(Color8(20, 20, 20, 100))
+	assert_int(out.get_pixel(0, 0).a8).is_equal(0)
+	assert_object(out.get_pixel(3, 6)).is_equal(Color8(1, 2, 3, 255))  # Opaque art is kept.
+
+
+func test_no_lip_without_lip_px_or_alpha() -> void:
+	var plain: Image = CrestBoost.apply(_crest(), _lip_look(0))
+	assert_int(plain.get_pixel(0, 6).a8).is_equal(0)
+	var look: ReliefLook = _lip_look(3)
+	look.lip_alpha = 0.0
+	assert_int(CrestBoost.apply(_crest(), look).get_pixel(0, 6).a8).is_equal(0)
+
+
+func test_a_lip_never_runs_off_the_canvas() -> void:
+	var image: Image = Image.create(2, 4, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 3, Color8(220, 220, 180, 255))  # A line on the last row.
+	image.set_pixel(1, 2, Color8(220, 220, 180, 255))
+	var out: Image = CrestBoost.apply(image, _lip_look(16))
+	assert_vector(Vector2i(out.get_size())).is_equal(Vector2i(2, 4))
+	assert_int(out.get_pixel(1, 3).a8).is_greater(0)  # One row of lip fits under (1, 2).

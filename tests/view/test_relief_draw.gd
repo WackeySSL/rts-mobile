@@ -152,7 +152,7 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(Color.WHITE)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, Color.WHITE))
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [high, cliff]:
@@ -162,10 +162,17 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
+
+
+## `colour` times the high ground's tint when `sprite` of `cell` is the high surface (row 254).
+func _tinted(cell: int, sprite: Dictionary, colour: Color) -> Color:
+	if not WallLayer.is_high_surface(_layer.drawn_at(cell), sprite["key"]):
+		return colour
+	var tint: Color = ReliefLook.load_default().high_tint
+	return Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 
 
 # --- Nothing per frame, and the flat maps as they were ---

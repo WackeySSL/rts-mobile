@@ -113,6 +113,9 @@ var _near: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 near a wal
 var _state: PackedByteArray = PackedByteArray()  ## The State each wall cell shows.
 var _first: PackedInt32Array = PackedInt32Array()  ## Cell -> its first piece in `_pieces`.
 var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it has.
+## Piece -> 1 when it is the high ground's surface (row 254): a high cell's base and blend, a
+## cliff cell's top. `ReliefLook.high_tint` multiplies its colour.
+var _high: PackedByteArray = PackedByteArray()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
@@ -147,6 +150,7 @@ func _ready() -> void:
 ## Canvas items are not nodes: they are freed here, or the engine reports them leaked at exit.
 func _exit_tree() -> void:
 	_pieces.clear()
+	_high.clear()
 
 
 func _process(_delta: float) -> void:
@@ -542,6 +546,7 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
+	_high.clear()
 	for row: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
@@ -676,7 +681,18 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 		holder if holder != null else _rows[d], key, at, -Vector2(WallKit.origin(key, size))
 	)
 	_count[cell] += 1
+	_high.append(int(is_high_surface(_drawn[cell], key)))
 	return true
+
+
+## Whether piece `key` of a cell drawn as `kind` is the high ground's surface (row 254): every
+## piece of a high cell but its props, and a cliff cell's top (not its face or its crest).
+static func is_high_surface(kind: int, key: StringName) -> bool:
+	var piece_kind: String = String(key).get_slice("/", 1)
+	if kind == DRAWN_HIGH:
+		var terrain: String = String(key).get_slice("/", 0)
+		return terrain != String(PropKit.WOODS) and terrain != String(PropKit.HOUSE)
+	return kind == DRAWN_CLIFF and piece_kind == String(WallKit.TOP)
 
 
 ## A ridge look's cell hash for its wall pieces' variants (`TerrainKitDef.raised_walls`): the hash
@@ -756,13 +772,13 @@ func _set_state(cell: int, state: int) -> void:
 
 
 func _show_piece(at: int, state: int) -> void:
-	_pieces.show_region(
-		at,
-		Rect2(_atlas.wall_region(_pieces.key(at))),
-		IsoAtlas.state_colour(
-			state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
-		)
+	var colour: Color = IsoAtlas.state_colour(
+		state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
 	)
+	if at < _high.size() and _high[at] == 1:  # The high ground reads lighter (row 254).
+		var tint: Color = _relief_look().high_tint
+		colour = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
+	_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
 
 
 func _on_painted(cells: PackedInt32Array) -> void:

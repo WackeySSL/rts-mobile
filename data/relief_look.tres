@@ -10,3 +10,7 @@ crest_shadow_max = 0.8
 crest_shadow_decay = 0.88
 crest_line_px = 2
 crest_band_px = 8
+high_tint = Color(1.14, 1.14, 1.04, 1)
+lip_px = 9
+lip_colour = Color(0.925, 0.902, 0.769, 1)
+lip_alpha = 0.8
