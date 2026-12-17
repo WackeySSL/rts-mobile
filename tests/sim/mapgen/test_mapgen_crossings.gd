@@ -144,8 +144,10 @@ func test_the_bridges_lie_outward_the_first_pair_farthest() -> void:
 	for at: int in _maps.size():
 		var bands: PackedInt32Array = _maps[at].crossings
 		var n: int = _maps[at].cols
-		var far: Array[int] = []  # Each recorded pair's distance from the centre, in order.
-		for i: int in range(1, bands.size(), 2):
+		var far: Array[int] = []  # Each bridge pair's distance from the centre, in order.
+		# The ford goes first: one band on the centre (odd count), else a pair (even count).
+		var first_bridge: int = 1 if bands.size() % 2 == 1 else 2
+		for i: int in range(first_bridge, bands.size(), 2):
 			far.append(absi(2 * bands[i] + _preset.bridge_width - n))
 		for i: int in range(1, far.size()):
 			(
