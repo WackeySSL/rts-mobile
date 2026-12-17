@@ -4,23 +4,33 @@ extends Node
 ## row P770): Compatibility compiles a canvas shader at its first draw, which would be the first
 ## flame of a match. `DeployCard` calls `start` when it shows. The node draws one pixel of every
 ## coded mode into a small square viewport that updates once, waits two frames for the draw, and
-## frees itself. It does nothing under the headless display server, with `reduced` on, or on a
-## second call.
+## frees itself. It does nothing under the headless display server or once both parts are warm.
 ## Row 250: Compatibility also compiles the plain canvas shader per kind of geometry at its first
 ## draw: a rect or sprite is a quad, but a line, polyline, polygon or circle is a polygon draw
 ## (and a line of width -1 a primitive). The first tracer of a match (a hitscan shot,
 ## `EffectsLayer`'s antialiased `draw_line`) was the battle view's first polygon draw: a 55-60 ms
 ## frame on a Pixel 9a. So a second item, with no material, draws one of every `Shape` into the
 ## same port; `test_fx_warmup.gd` checks that every draw call in `game/view` maps to a shape.
+## Row 250b: `reduced` skips only the FX shader (reduced effects draw no coded quad), never the
+## plain shapes: tracers still draw, and reduced effects mostly means a low-end phone. Each part is
+## warmed once per app run, so a later call with `reduced` off still warms the FX shader.
 
 ## The geometry kinds the battle view draws with the plain canvas material.
 enum Shape { RECT, LINE, LINE_AA, LINE_THIN, POLYLINE_AA, MULTILINE, POLYGON, CIRCLE }
 
 const FRAMES: int = 2
 
-static var started: int = 0  ## Warm-ups made this app run (0 or 1).
+static var started: int = 0  ## FX shader warm-ups made this app run (0 or 1): the card's fx_warm.
+static var plain_started: int = 0  ## Plain shape warm-ups made this app run (0 or 1).
 
+var _fx: bool = true
+var _plain: bool = true
 var _frames: int = 0
+
+
+func _init(fx: bool = true, plain: bool = true) -> void:
+	_fx = fx
+	_plain = plain
 
 
 ## Starts the warm-up under `host` when it is due; returns whether it did.
@@ -28,10 +38,15 @@ var _frames: int = 0
 static func start(
 	host: Node, reduced: bool, can_draw: bool = DisplayServer.get_name() != "headless"
 ) -> bool:
-	if started > 0 or reduced or not can_draw:
+	if not can_draw:
 		return false
-	started += 1
-	host.add_child(FxWarmup.new())
+	var fx: bool = started == 0 and not reduced
+	var plain: bool = plain_started == 0
+	if not (fx or plain):
+		return false
+	started += int(fx)
+	plain_started += int(plain)
+	host.add_child(FxWarmup.new(fx, plain))
 	return true
 
 
@@ -41,15 +56,17 @@ func _ready() -> void:
 	port.transparent_bg = true
 	port.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(port)
-	var item: Node2D = FxUber.new()
-	item.material = FxUber.make_material()
-	port.add_child(item)
-	item.draw.connect(_paint.bind(item))
-	item.queue_redraw()
-	var plain: Node2D = Node2D.new()  # No material: the plain canvas shader.
-	port.add_child(plain)
-	plain.draw.connect(paint_shapes.bind(plain))
-	plain.queue_redraw()
+	if _fx:
+		var item: Node2D = FxUber.new()
+		item.material = FxUber.make_material()
+		port.add_child(item)
+		item.draw.connect(_paint.bind(item))
+		item.queue_redraw()
+	if _plain:
+		var plain: Node2D = Node2D.new()  # No material: the plain canvas shader.
+		port.add_child(plain)
+		plain.draw.connect(paint_shapes.bind(plain))
+		plain.queue_redraw()
 
 
 func _process(_delta: float) -> void:
