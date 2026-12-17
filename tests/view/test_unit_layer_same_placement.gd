@@ -79,7 +79,8 @@ func _frame(why: String) -> void:
 		waiting += int(waited)
 		var is_squad: bool = (a as UnitRig).pose.quarter > 0
 		if waited:
-			# Nothing of the hull side moved; a row never waits two frames in a row.
+			# The frame and the heading did not move (the aim, a tick's input, is taken at once),
+			# and a row never waits two frames in a row.
 			(
 				assert_int(owed_before.get(_new._ids[row], 0))
 				. override_failure_message("%s: row %d waits twice" % [why, row])
@@ -87,9 +88,9 @@ func _frame(why: String) -> void:
 			)
 			if before.has(_new._ids[row]):
 				(
-					assert_array(_hull_of(_new, row))
+					assert_array(_hull_of(_new, row).slice(0, 2))
 					. override_failure_message("%s: waiting row %d moved" % [why, row])
-					. is_equal(before[_new._ids[row]])
+					. is_equal(before[_new._ids[row]].slice(0, 2))
 				)
 		elif not is_squad and not catches_up:
 			var now: Array = _hull_of(_new, row)
