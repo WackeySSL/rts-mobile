@@ -15,7 +15,10 @@ The questions he still has to answer are in section 9 of the plan,
 **Note, Michael 2026-12-17: "Ja til alle 3"** (plan section 9, questions 2-4, as recommended):
 closed hollows that no unit can walk into become woods too; a transport may set a squad down in
 such a hollow; rock on the tutorials and the fixed maps is a later row, tutorials first. Question 1
-(plain or denser woods) waits on WOOD2's shot.
+(plain or denser woods) waited on WOOD2's shot.
+
+**Note, Michael 2026-12-17, after the pr-1290 preview: "det ser fint ud"** (question 1): plain
+woods, the same trees as every other wood. WOOD4 (denser woods) is dropped.
 
 **Supersedes, once accepted** (each gets a dated note; no accepted line is rewritten):
 - **ADR 0055 §12, "Validation before use"** (line 385: "becomes the blocked terrain around it") and

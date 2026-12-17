@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The natural-outline pass (ADR 0055 amendment P694c, rules O1-O6): the 37 exact edge patterns,
 ## `MapOutline` on crafted grids (rounded corners, broken runs and staircases, the guards, the
-## kept frames), the pocket repair, the corner disc, and on the quality grid every map valid,
+## kept frames), the corner disc, and on the quality grid every map valid,
 ## symmetric, with low ground and plateau tops never split and the outline rules held or counted.
 
 const M: GDScript = preload("res://tests/sim/support/outline_measure.gd")
@@ -375,51 +375,6 @@ func test_a_kept_ramp_frame_and_its_neighbours_stay_byte_equal() -> void:
 	assert_bool(plain.levels == framed.levels).is_false()  # The rest is still shaped.
 
 
-func test_a_pocket_by_water_becomes_water_and_one_that_cannot_stays_rock_and_is_a_miss() -> void:
-	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
-	var size: int = 24
-	var r: MapGen.Result = MapGen.Result.new()
-	r.cols = size
-	r.rows = size
-	r.ground.resize(size * size)
-	r.ground.fill(MapFeatures.GRASS)
-	r.levels.resize(size * size)
-	r.water.resize(size * size)
-	# A lake with a nook at (6, 4): a lone rock cell stands in the nook (an island, no piece).
-	for y: int in range(1, 4):
-		for x: int in range(4, 10):
-			MapSym.set_byte(r.water, size, size, preset.symmetry, x, y, 1)
-			MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, MapFeatures.WATER)
-	for x: int in range(4, 6):
-		MapSym.set_byte(r.water, size, size, preset.symmetry, x, 4, 1)
-		MapSym.set_byte(r.ground, size, size, preset.symmetry, x, 4, MapFeatures.WATER)
-	MapSym.set_byte(r.ground, size, size, preset.symmetry, 6, 4, MapFeatures.ROCK)
-	for y: int in range(8, 11):
-		for x: int in range(4, 7):
-			MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, MapFeatures.ROCK)
-	MapSym.set_byte(r.ground, size, size, preset.symmetry, 12, 9, MapFeatures.ROCK)
-	var budget: MapBudget = MapBudget.make(1000000)
-	MapOutline.repair_pockets(r, preset, budget)
-	assert_int(r.ground[4 * size + 6]).is_equal(MapFeatures.WATER)  # By the water: water.
-	assert_int(r.water[4 * size + 6]).is_equal(1)
-	assert_int(r.ground[9 * size + 5]).is_equal(MapFeatures.ROCK)  # An exact block stays rock.
-	assert_int(r.ground[9 * size + 12]).is_equal(MapFeatures.ROCK)  # A lone tip stays rock...
-	# ...and counts, with its mirror: two cells of the generator's ground edge count.
-	assert_int(MapPockets.count_misses(r, MapBudget.make(1000000))).is_equal(2)
-	# Charge: the grid twice (rock and drawn ground), then per canonical rock cell and sweep (at
-	# most 8) its visit and up to 5 water tries (about 170 visits).
-	assert_int(budget.visits).is_less_equal(2 * size * size + 8 * 12 * 170)
-	# Without an outline in the preset the repair does nothing.
-	var off: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
-	off.outline = null
-	var other: MapBudget = MapBudget.make(1000)
-	MapOutline.repair_pockets(r, off, other)
-	assert_int(other.visits).is_equal(0)
-	assert_int(r.ground[MapSym.partner(4 * size + 6, size, size, preset.symmetry)]).is_equal(
-		MapFeatures.WATER
-	)
-
-
 # -- The corner disc ----------------------------------------------------------------------------
 
 
@@ -484,10 +439,7 @@ func test_the_outline_numbers_are_usable_and_every_field_is_checked() -> void:
 		"square_per_blob_max": 4,
 		"blob_cells": 400,
 		"turn_permille_min": 1000,
-		"grow_sweeps": 8,
-		"grow_cells_max": 4000,
 		"grow_clear": 6,
-		"grow_woods_permille_max": 1000,
 		"pocket_cells_max": 4000,
 		"raise_cells_max": 4000
 	}
@@ -525,34 +477,6 @@ func test_the_pass_charges_at_most_its_bound_on_every_grid_map() -> void:
 		assert_int(charged).is_greater(0)
 		assert_int(charged).is_less_equal(2 * (size * size + (def.passes + 2) * def.cells_max))
 	assert_int(worst).is_greater(0)
-
-
-## The pocket repair's charge: the grid twice, then per canonical rock cell and sweep (at most 8)
-## its visit and up to 5 water tries (about 170 visits).
-func test_the_pocket_repair_charges_at_most_its_bound() -> void:
-	for entry: Array in _grid().slice(0, 54):
-		var preset: MapGenPresetDef = _preset(entry[0], entry[1])
-		var result: MapGen.Result = _grid_result(entry)
-		var size: int = result.cols
-		var rock: int = 0
-		for cell: int in size * size:
-			var kept: bool = result.ground[cell] == MapFeatures.ROCK
-			var other: int = MapSym.partner(cell, size, size, preset.symmetry)
-			rock += 1 if kept and other >= cell else 0
-		var budget: MapBudget = MapBudget.make(10000000)
-		MapOutline.repair_pockets(_copy(result), preset, budget)
-		assert_int(budget.visits).is_less_equal(2 * size * size + 8 * 170 * rock)
-		assert_int(budget.visits).is_greater_equal(size * size)
-
-
-func _copy(result: MapGen.Result) -> MapGen.Result:
-	var out: MapGen.Result = MapGen.Result.new()
-	out.cols = result.cols
-	out.rows = result.rows
-	out.ground = result.ground.duplicate()
-	out.water = result.water.duplicate()
-	out.levels = result.levels.duplicate()
-	return out
 
 
 func test_the_same_spec_twice_gives_the_same_grids_frames_and_misses() -> void:

@@ -96,14 +96,10 @@ func _fill(
 		held[MapSym.partner(at.y * SIZE + at.x, SIZE, SIZE, preset.symmetry)] = 1
 	var top: PackedByteArray = MapRelief.derive(r.levels, SIZE, SIZE)
 	var out: PackedStringArray = PackedStringArray()
-	var foot: PackedInt32Array = PackedInt32Array()  # Foot reach, for a tracked fill.
-	if move == World.MoveClass.TRACKED:
-		var walk: PackedByteArray = MapCheck.walk(r, top, _terrain(), World.MoveClass.FOOT)
-		foot = MapCheck.distance(walk, SIZE, r.starts[0])
 	var budget: MapBudget = MapBudget.make(1000000)
 	var cache: MapPockets.Cache = MapPockets.Cache.new()
 	cache.keep = held
-	MapPockets.fill(r, preset, open, reached, move, top, cache, foot, budget, out)
+	MapPockets.fill(r, preset, open, reached, move, top, cache, budget, out)
 	return out
 
 
@@ -321,38 +317,6 @@ func test_a_plateau_beats_water_and_woods_for_a_pocket_all_three_would_take() ->
 	assert_int(_at(woods.ground, 14, 8)).is_equal(MapFeatures.GRASS)
 
 
-## B's water-clean check (mutation testing): a lone rock cell on the shore whose water would be a
-## one-cell bump outside the 37 patterns stays rock.
-func test_a_shore_rock_whose_water_would_break_the_patterns_stays_rock() -> void:
-	var r: MapGen.Result = _map()
-	_lake(r)
-	_put(r.ground, 12, 6, MapFeatures.ROCK)
-	MapOutline.repair_pockets(r, _preset(), MapBudget.make(1000000))
-	assert_int(_at(r.ground, 12, 6)).is_equal(MapFeatures.ROCK)
-	assert_int(_at(r.water, 12, 6)).is_equal(0)
-	assert_bool(_mirrored(r)).is_true()
-
-
-func test_a_rock_cell_between_water_and_land_is_found_and_turned_to_water() -> void:
-	var preset: MapGenPresetDef = _preset()
-	var r: MapGen.Result = _map()
-	_lake(r)
-	for y: int in range(6, 8):  # A 3 x 2 rock block on the shore: exact, but no rock piece.
-		for x: int in range(12, 15):
-			_put(r.ground, x, y, MapFeatures.ROCK)
-	var grid: PackedByteArray = MapPockets.drawn(r)
-	assert_bool(MapPockets.rock_missing(grid, SIZE, 12, 6)).is_true()
-	assert_bool(MapPockets.rock_missing(grid, SIZE, 13, 6)).is_false()  # Land on its water-free side.
-	var before: int = _missing(r)
-	assert_int(before).is_greater(0)
-	MapOutline.repair_pockets(r, preset, MapBudget.make(1000000))
-	# The two rock cells on the shore (a 2-cell bump, exact) are water now.
-	assert_int(_at(r.ground, 12, 6)).is_equal(MapFeatures.WATER)
-	assert_int(_at(r.ground, 12, 7)).is_equal(MapFeatures.WATER)
-	assert_int(_missing(r)).is_less_equal(before)
-	assert_bool(_mirrored(r)).is_true()
-
-
 ## The rock cells that touch water and land and have no rock piece in the kit.
 func _missing(r: MapGen.Result) -> int:
 	var grid: PackedByteArray = MapPockets.drawn(r)
@@ -382,3 +346,10 @@ func test_the_count_is_both_halves_and_the_kit_counters() -> void:
 			assert_int(result.outline_misses).is_equal(found["ground"])
 			seen += found["ground"]
 	assert_int(seen).is_greater(0)  # These seeds do leave fallbacks, so the equality is not empty.
+
+
+## The walk grids of the check (`MapCheck.walk`) are made for foot and tracked only: wheeled units
+## cost the same as tracked on every terrain, so two grids cover the three classes.
+func test_wheeled_and_tracked_cost_the_same_on_every_terrain_so_two_grids_are_enough() -> void:
+	for def: TerrainDef in _terrain().terrains:
+		assert_int(def.cost[World.MoveClass.WHEELED]).is_equal(def.cost[World.MoveClass.TRACKED])
