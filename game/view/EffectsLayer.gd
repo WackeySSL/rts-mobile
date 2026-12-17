@@ -180,8 +180,9 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 var clock: Callable
 ## The frame's flash quads in shader modes (P888), painted by `_paint_coded`; public for the tests.
 var flashes: FlashPlan = FlashPlan.new()
-## A squad run over (CRUSHED, row 255): its own ring and quads, a child drawn over this layer's.
-var crush: CrushFx = CrushFx.new()
+## A squad run over (CRUSHED, row 255): its own ring and quads, a child drawn over this layer's,
+## made in `_ready` (a layer freed outside the tree leaves no orphan).
+var crush: CrushFx
 
 ## The effects page the quads are drawn from (`FxPage`) and where each of `REGIONS` is on it.
 var _page: FxPage = FxPage.shared()
@@ -244,6 +245,7 @@ func _ready() -> void:
 	_read_dp()
 	if runner != null:
 		runner.ticked.connect(_on_ticked)
+	crush = CrushFx.new()
 	crush.layer = self
 	add_child(crush)
 
