@@ -77,7 +77,12 @@ func test_no_walkable_cell_is_left_unreached_after_the_check() -> void:
 			var open: PackedByteArray = MapCheck.walk(result, top, _terrain(), move)
 			var reached: PackedInt32Array = MapCheck.distance(open, result.cols, result.starts[0])
 			for cell: int in open.size():
-				if open[cell] == 1 and reached[cell] < 0 and result.levels[cell] == MapRelief.LOW:
+				# Woods no start reaches on foot are a settled pocket (ADR 0071), not a miss.
+				var settled: bool = (
+					move == World.MoveClass.FOOT and result.ground[cell] == MapFeatures.WOODS
+				)
+				var low: bool = result.levels[cell] == MapRelief.LOW
+				if open[cell] == 1 and reached[cell] < 0 and low and not settled:
 					failed.append("%s: cell %d unreached (class %d)" % [label, cell, move])
 					break
 		var ground: PackedByteArray = result.ground.duplicate()
@@ -86,3 +91,29 @@ func test_no_walkable_cell_is_left_unreached_after_the_check() -> void:
 		if result.ground != ground:
 			failed.append(label + ": a second run changed the ground")
 	assert_array(failed).is_empty()
+
+
+## ADR 0071's settled pocket: woods a foot unit could walk, that no start reaches, is filled.
+## A woods cell ringed by rock passes the check and stays woods, and a second check changes
+## nothing; without the skip each round would fill it again until the budget ran out.
+func test_a_woods_pocket_no_start_reaches_is_settled_and_the_check_ends() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var spec: MapSpec = MapGen.spec_for(7, preset.id, 48)
+	var rng: DetRandom = DetRandom.create(7, DetRandom.STREAM_MAPGEN)
+	var result: MapGen.Result = MapGen._fallback(spec, preset, rng, _terrain(), _rules())
+	var pocket: int = 10 * 48 + 10
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var symbol: int = MapFeatures.WOODS if dx == 0 and dy == 0 else MapFeatures.ROCK
+			MapSym.set_byte(result.ground, 48, 48, preset.symmetry, 10 + dx, 10 + dy, symbol)
+	var found: PackedStringArray = _check(result, preset)
+	assert_array(Array(found)).is_empty()
+	assert_int(result.ground[pocket]).is_equal(MapFeatures.WOODS)
+	var ground: PackedByteArray = result.ground.duplicate()
+	assert_array(Array(_check(result, preset))).is_empty()
+	assert_array(Array(result.ground)).is_equal(Array(ground))
+
+
+func _check(result: MapGen.Result, preset: MapGenPresetDef) -> PackedStringArray:
+	var budget: MapBudget = MapBudget.make(preset.visit_budget)
+	return MapCheck.run(result, preset, _terrain(), _rules(), budget)

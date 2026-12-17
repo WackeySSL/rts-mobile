@@ -123,12 +123,12 @@ func test_a_pocket_two_cells_from_a_frame_fills_and_the_frame_and_its_ring_stay(
 	_run(r, _preset(), [Vector2i(12, 10)], World.MoveClass.TRACKED)
 	assert_int(_at(r.ground, 12, 10)).is_equal(MapFeatures.WOODS)  # A frame keeps reach 1.
 	assert_array(_around(r, 10, 10)).is_equal(frame)  # The frame and its ring are as they were.
-	# One cell from the frame is inside the ring: rock, not woods.
+	# One cell from the frame is inside the ring: the last resort, woods.
 	var near: MapGen.Result = _map()
 	_put(near.kept, 10, 10, 1)
 	_put(near.ground, 12, 10, MapFeatures.WOODS)
 	_run(near, _preset(), [Vector2i(11, 10)], World.MoveClass.TRACKED)
-	assert_int(_at(near.ground, 11, 10)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(near.ground, 11, 10)).is_equal(MapFeatures.WOODS)
 	# The growth's keep is the same array as before (reach 2 everywhere): the cell is held there.
 	assert_int(MapOutline.keep_clear(r, _preset())[10 * SIZE + 12]).is_equal(1)
 	assert_int(MapOutline.keep_clear(r, _preset(), 1)[10 * SIZE + 12]).is_equal(0)
@@ -161,7 +161,7 @@ func test_a_pocket_that_holds_a_bridge_becomes_water_by_a_lake() -> void:
 	_run(r, _preset(), [Vector2i(12, 6), Vector2i(12, 7)])
 	assert_int(_at(r.ground, 12, 6)).is_equal(MapFeatures.WATER)
 	assert_int(_at(r.ground, 12, 7)).is_equal(MapFeatures.WATER)
-	# By a plateau the pocket is rock, but never its crossing (row 247): the bridge goes back to
+	# By a plateau the pocket is woods, but never its crossing (row 247): the bridge goes back to
 	# its river.
 	var high: MapGen.Result = _map()
 	_plateau(high)
@@ -169,7 +169,7 @@ func test_a_pocket_that_holds_a_bridge_becomes_water_by_a_lake() -> void:
 	_run(high, _preset(), [Vector2i(14, 8), Vector2i(14, 9)])
 	assert_int(_at(high.levels, 14, 8)).is_equal(MapRelief.LOW)
 	assert_int(_at(high.ground, 14, 8)).is_equal(MapFeatures.WATER)  # The bridge cell itself.
-	assert_int(_at(high.ground, 14, 9)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(high.ground, 14, 9)).is_equal(MapFeatures.WOODS)
 
 
 func test_when_the_whole_pocket_cannot_rise_the_cells_beside_the_plateau_do() -> void:
@@ -181,7 +181,8 @@ func test_when_the_whole_pocket_cannot_rise_the_cells_beside_the_plateau_do() ->
 	for y: int in range(8, 11):
 		assert_int(_at(r.levels, 14, y)).is_equal(MapRelief.HIGH)
 	assert_int(_at(r.levels, 15, 9)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 15, 9)).is_equal(MapFeatures.ROCK)  # The inside stays rock.
+	# The inside becomes woods (ADR 0071).
+	assert_int(_at(r.ground, 15, 9)).is_equal(MapFeatures.WOODS)
 	assert_bool(_mirrored(r)).is_true()
 
 
@@ -204,13 +205,13 @@ func test_a_raise_may_make_a_top_that_joins_a_ramped_top_and_the_ramps_stay() ->
 
 func test_a_raise_that_makes_a_top_joined_to_no_ramped_top_is_refused() -> void:
 	# The same raise on a plateau whose tops have no ramp: the new top would join a group that is
-	# already without one (and would be flagged by the relief check), so the pocket is rock.
+	# already without one (and would be flagged by the relief check), so the pocket is woods.
 	var r: MapGen.Result = _map()
 	_plateau(r)
 	_run(r, _preset(), [Vector2i(14, 8), Vector2i(14, 9), Vector2i(14, 10)])
 	assert_int(_at(r.levels, 14, 9)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 14, 9)).is_equal(MapFeatures.ROCK)
-	# A low hole in a 3 x 3 block: raised, its middle is a top with no top to join: rock.
+	assert_int(_at(r.ground, 14, 9)).is_equal(MapFeatures.WOODS)
+	# A low hole in a 3 x 3 block: raised, its middle is a top with no top to join: woods.
 	var block: MapGen.Result = _map()
 	for y: int in range(7, 10):
 		for x: int in range(6, 9):
@@ -218,7 +219,7 @@ func test_a_raise_that_makes_a_top_joined_to_no_ramped_top_is_refused() -> void:
 	_put(block.levels, 7, 8, MapRelief.LOW)
 	_run(block, _preset(), [Vector2i(7, 8)])
 	assert_int(_at(block.levels, 7, 8)).is_equal(MapRelief.LOW)
-	assert_int(_at(block.ground, 7, 8)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(block.ground, 7, 8)).is_equal(MapFeatures.WOODS)
 
 
 func test_a_pocket_over_raise_cells_max_raises_only_its_rim_and_one_at_the_cap_rises_whole(
@@ -239,7 +240,7 @@ func test_a_pocket_over_raise_cells_max_raises_only_its_rim_and_one_at_the_cap_r
 		var inside: int = _at(r.levels, 15, 8)
 		assert_int(inside).is_equal(MapRelief.HIGH if cap == 8 else MapRelief.LOW)
 		assert_int(_at(r.ground, 15, 9)).is_equal(
-			MapFeatures.GRASS if cap == 8 else MapFeatures.ROCK
+			MapFeatures.GRASS if cap == 8 else MapFeatures.WOODS
 		)
 		assert_bool(_mirrored(r)).is_true()
 
@@ -349,10 +350,10 @@ func test_a_tree_on_a_rim_cell_that_rises_goes_when_only_the_rim_rises() -> void
 	assert_int(_at(r.levels, 14, 8)).is_equal(MapRelief.HIGH)
 	assert_int(_at(r.ground, 14, 8)).is_equal(MapFeatures.GRASS)
 	assert_int(_at(r.levels, 15, 8)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 15, 8)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 15, 8)).is_equal(MapFeatures.WOODS)
 
 
-func test_a_house_inside_the_rock_of_a_rim_raise_becomes_rock_too() -> void:
+func test_a_house_inside_the_woods_of_a_rim_raise_stays() -> void:
 	var r: MapGen.Result = _map()
 	_plateau(r)
 	_put(r.levels, 9, 9, MapRelief.RAMP)
@@ -367,8 +368,8 @@ func test_a_house_inside_the_rock_of_a_rim_raise_becomes_rock_too() -> void:
 	_run(r, preset, pocket)
 	assert_int(_at(r.levels, 14, 9)).is_equal(MapRelief.HIGH)  # The rim rose.
 	assert_int(_at(r.levels, 16, 9)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 16, 9)).is_equal(MapFeatures.ROCK)
-	assert_int(_at(r.ground, 15, 9)).is_equal(MapFeatures.ROCK)  # No hole left in the rock.
+	assert_int(_at(r.ground, 16, 9)).is_equal(MapFeatures.WOODS)
+	assert_int(_at(r.ground, 15, 9)).is_equal(MapFeatures.HOUSE)  # Woods may hold a house (ADR 0071).
 	assert_bool(_mirrored(r)).is_true()
 
 
@@ -384,7 +385,7 @@ func test_the_rim_raise_under_the_transpose_symmetry() -> void:
 		assert_int(_at(r.levels, at.x, at.y)).is_equal(MapRelief.HIGH)
 	for at: Vector2i in [Vector2i(15, 8), Vector2i(15, 9), Vector2i(8, 15), Vector2i(9, 15)]:
 		assert_int(_at(r.levels, at.x, at.y)).is_equal(MapRelief.LOW)
-		assert_int(_at(r.ground, at.x, at.y)).is_equal(MapFeatures.ROCK)
+		assert_int(_at(r.ground, at.x, at.y)).is_equal(MapFeatures.WOODS)
 	var mirrored: bool = _mirrored(r)
 	_sym = MapRelief.SYM_HALF_TURN
 	assert_bool(mirrored).is_true()
