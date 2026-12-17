@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3]
 
 [ext_resource type="Script" path="res://game/sim/defs/BuildingDef.gd" id="1_building"]
-[ext_resource type="Resource" path="res://data/units/power_plant.tres" id="2_requires"]
+[ext_resource type="Resource" path="res://data/units/refinery.tres" id="2_requires"]
 
 [resource]
 script = ExtResource("1_building")
@@ -19,3 +19,5 @@ footprint = Vector2i(2, 2)
 power = -20
 produces = 1
 exit = Vector2i(1, 2)
+exit_front_walls = true
+door_depth_milli = 600

@@ -1,0 +1,78 @@
+extends GdUnitTestSuite
+## A new player against Easy and Normal (row 242, AI-H1, Michael 2026-12-16: "the attacks are too
+## big and too frequent; you can't build up an army before it gets smashed"). Player 1 is a scripted
+## weak player: an Easy-level computer at 35 % income (a new player's slower economy) that builds a
+## base and an army at home and never attacks. Player 2 is the shipped Lumen Accord opponent at the
+## level, adapting to player 1 as in a Skirmish (`AiDriver.think_all`), on Kestrel Flats. For 15
+## minutes the weak player loses no building it had at 6:00 and ends with an army of at least
+## `ARMY_MIN`, and the computer's army cap at 6:00 is at most `CAP_AT_SIX`. Before the row, Easy
+## razed it to 3 buildings with 300 army left (seed 3) and left it 200 army (seed 5), and Normal
+## defeated it at 10:58 and 13:06: the smaller waves of the lower adapt floors (E1, N2), the pauses
+## after a wave (E2, N3), Easy's retreat (E3) and its missing all-in (E4) are what this pins;
+## Normal keeps its all-in at 9:00 (N1 was dropped: the ai-maps first-wave bar is Normal's all-in).
+## Felt difficulty stays Michael's playtest.
+
+const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
+const AiRig: GDScript = preload("res://tests/ai/support/ai_rig.gd")
+const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
+
+const TICKS: int = 13500  # 15 minutes.
+const BUILT_BY: int = 5400  # 6:00: the weak player's base stands.
+const INCOME: int = 35
+## The army the weak player ends with at least: Easy's waves pause longer and turn back (E2, E3).
+const ARMY_MIN: Dictionary[String, int] = {"easy": 2000, "normal": 1200}
+## The most army the computer may hold at 6:00 against this player: the floors of E1 and N2 (was
+## 2000 and 3000), since the weak player's strength is below them then.
+const CAP_AT_SIX: Dictionary[String, int] = {"easy": 1000, "normal": 2000}
+
+
+func _cases() -> Array:
+	return [["easy", 3], ["easy", 5], ["normal", 3], ["normal", 5]]
+
+
+func test_a_weak_player_keeps_its_base_and_builds_an_army(
+	level: String, seed: int, _test_parameters := _cases()
+) -> void:
+	var world: World = Smoke.world_of(seed, Smoke.FLATS)
+	WorldLoad.set_income(world, 1, INCOME)
+	var opponent: OpponentAi = Rig.opponent("renew", level, 2, seed)
+	opponent.adapt_target = 1
+	var controllers: Array[AiController] = [_weak_player(seed), opponent]
+	var loop: MatchLoop = AiRig.loop_of(world, seed)
+	var built: int = -1
+	var fewest: int = 1 << 30
+	var cap: int = -1
+	for _step: int in TICKS:
+		var sent: Array[Command] = []
+		AiDriver.think_all(world, controllers, sent)
+		loop.step(world, sent)
+		if world.tick == BUILT_BY:
+			built = _buildings(world, 1)
+			cap = opponent.production.adapt_cap
+		if world.tick >= BUILT_BY:
+			fewest = mini(fewest, _buildings(world, 1))
+	var label: String = "%s seed %d" % [level, seed]
+	assert_int(world.defeated_tick[1]).override_failure_message(label).is_equal(0)
+	assert_int(built).override_failure_message(label).is_greater(0)
+	assert_int(fewest).override_failure_message(label + ": buildings").is_equal(built)
+	assert_int(cap).override_failure_message(label + ": cap").is_between(0, CAP_AT_SIX[level])
+	var army: int = SideStrength.of(world, 1).army_value
+	assert_int(army).override_failure_message(label + ": army").is_greater_equal(ARMY_MIN[level])
+
+
+## Player 1: the Fossil Union opponent at Easy that never launches a wave and has no all-in or cap.
+func _weak_player(seed: int) -> OpponentAi:
+	var level: AiDifficultyDef = Rig.level_of("easy").duplicate() as AiDifficultyDef
+	level.wave_first_tick = TICKS * 100
+	level.all_in_tick = 0
+	level.adapt_army_percent = 0
+	var stream: DetRandom = DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 1)
+	return OpponentAi.create(Rig.def_of("fossil"), level, 1, stream)
+
+
+func _buildings(world: World, player: int) -> int:
+	var count: int = 0
+	for row: int in world.unit_count():
+		if world.owner[row] == player and world.type_foot_w[world.type_index[row]] > 0:
+			count += 1
+	return count

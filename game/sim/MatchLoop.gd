@@ -38,6 +38,7 @@ static func create(
 		world.income_percent.duplicate(),
 		world.bonus_credits.duplicate()
 	)
+	loop.replay.rescue_seat = world.rescue_seat  # Plan row 238; 0 writes nothing.
 	loop._orders = ScenarioOrders.create(scenario)
 	return loop
 

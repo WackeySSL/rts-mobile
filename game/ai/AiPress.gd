@@ -11,10 +11,11 @@ extends RefCounted
 ##   point that the row could not have left that unit's sight since: the unit's sight less
 ##   `sight_margin` (a cell's edge and the fog's refresh period) and less the row's speed times the
 ##   ticks since it was watched; and not when the unit stands low and the point is high ground it
-##   cannot see (ADR 0055 section 4). A row that walked out of sight, or whose watchers moved away
-##   or died, is not counted. Known overcount: a squad that boards a carrier stops being a row and
-##   counts as killed. The estimate can still be wrong at the edges; the review row asks for a sim
-##   counter if the balance run shows the press misfiring.
+##   cannot see: a low unit sees high ground only within `PlayerView.sight_up_tiles` tiles (ADR 0055
+##   section 4 and its amendment of 2026-12-16; the fog's rule). A row that walked out of sight, or
+##   whose watchers moved away or died, is not counted. Known overcount: a squad that boards a
+##   carrier stops being a row and counts as killed. The estimate can still be wrong at the edges;
+##   the review row asks for a sim counter if the balance run shows the press misfiring.
 ## The wave is winning while killed x 100 >= lost x `trade_percent`. With the press on, `AiArmy`
 ## drops P180's retreat tests (winning or not) and pulls the wave home only on a collapse: its
 ## value under `collapse_percent` of the launch value, or the seen enemy value near it over
@@ -153,10 +154,13 @@ static func _travel(view: PlayerView, type: int, ticks: int) -> int:
 
 
 ## Whether an own wave unit stands within its sight, less `margin`, of `spot` (milli-tiles), and
-## can see that spot's height: a unit on low ground does not see high ground (ADR 0055 section 4).
-## A row that may have `moved` since it was watched may have stepped up onto the plateau from a
-## ramp, so then any spot that is not low ground counts as high. Each unit checked is one of the
-## army's tests; the cap ends the check unseen.
+## can see that spot's height: a unit on low ground sees high ground only within
+## `view.sight_up_tiles` tiles of it (ADR 0055 section 4, amended 2026-12-16), taken less `margin`
+## as the sight is: the row may have moved that far inside the plateau, and the fog counts cells
+## where this counts points. A row that may have `moved` since it was watched may have stepped up
+## onto the plateau from a ramp, so then any spot that is not low ground counts as high, and a low
+## unit does not see a spot on a ramp at all (the row may be anywhere up there). Each unit checked
+## is one of the army's tests; the cap ends the check unseen.
 func _seen_spot(
 	army: AiArmy, view: PlayerView, memory: AiMemory, spot: Vector2i, margin: int, moved: bool
 ) -> bool:
@@ -177,7 +181,8 @@ func _seen_spot(
 			continue
 		var pos: Vector2i = view.row_pos(row)
 		if spot_high and not _high(view, memory, pos, false):
-			continue
+			if not _high(view, memory, spot, false) or not _within_up(view, pos, spot, margin):
+				continue
 		var gap: Vector2i = pos - spot
 		if gap.x * gap.x + gap.y * gap.y <= reach * reach:
 			return true
@@ -192,3 +197,13 @@ static func _high(view: PlayerView, memory: AiMemory, pos: Vector2i, any: bool) 
 	if any:
 		return level != MapRelief.LOW
 	return level == MapRelief.HIGH or level == MapRelief.CLIFF
+
+
+## Whether `pos` lies within the reach of a low unit's sight up of `spot` (milli-tiles): the
+## view's `sight_up_tiles` less `margin`, 0 or less for none (the rule off, or no room left).
+static func _within_up(view: PlayerView, pos: Vector2i, spot: Vector2i, margin: int) -> bool:
+	var reach: int = maxi(view.sight_up_tiles, 0) * PlayerView.MILLI_PER_TILE - margin
+	if reach <= 0:
+		return false
+	var gap: Vector2i = pos - spot
+	return gap.x * gap.x + gap.y * gap.y <= reach * reach

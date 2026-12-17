@@ -59,11 +59,16 @@ cancel) is in the sim but not used (Michael, 2026-11-05).
 | Headquarters | Rigworks | Grid Hub | 3x3 | - | +20 | - | Builds structures |
 | Power | Turbine Hall | Wind Park | 2x2 | 300 (Wind Park 250) | +100 (Wind Park +80) | Headquarters | Power |
 | Refinery | Oil Works | Salt Hall | 3x3 | 1 400 | -30 | Power | Drop-off for its side's tankers (oil or brine), includes 1 tanker |
-| Barracks | Bunkhouse | Crew Hall | 2x2 | 400 | -20 | Power | Infantry |
+| Barracks | Bunkhouse | Crew Hall | 2x2 | 400 | -20 | Refinery | Infantry |
 | Vehicle factory | Heavy Yard | Motor Hall | 3x3 | 1 800 | -40 | Refinery | Vehicles |
 | Radar | Signal Mast | Relay Post | 2x2 | 800 | -30 | Refinery | The radar map; unlocks artillery and the superweapon |
 | Defence | Redoubt | Rail Battery | 1x1 | 600 | -20 | Barracks | Redoubt against infantry, Rail Battery against vehicles |
 | Superweapon | Deep Bore | Dusk Array | 3x3 | 2 500 | -60 | Radar | See "Superweapons" |
+
+The start of the chain is Headquarters, then power, then the refinery, then the rest (Michael,
+2026-12-16, row 245): the barracks needs the refinery, not only the power plant, so a new base
+cannot spend its start credits on power and a barracks and be left short of its first refinery
+(2 000 − 300 − 400 = 1 300 < 1 400).
 
 The radar map (the round scope and the full map) works only while you own a finished radar
 building that is not blacked out and you are not on low power (Michael, 2026-11-30; ADR 0062).
@@ -185,9 +190,13 @@ and START plays the map its picture shows:
   Michael's answer 6 A).
 - Easy and Normal hold back to the player's level in a Skirmish (ADR 0069, Michael's answers of
   2026-12-16): the computer queues no more army once its army would pass a share of the player's
-  strength (Easy 70 %, Normal 105 %, peak of the last minute, with a floor), so it never plays above
-  its level and better play always pays. Hard does not hold back. The player is not told. Missions
-  and lessons do not adapt.
+  strength (Easy 70 %, Normal 85 %, peak of the last minute, with a floor: Easy 1000, Normal 2000,
+  row 242), so it never plays above its level and better play always pays. Hard does not hold
+  back. The player is not told. Missions and lessons do not adapt.
+- Room to build up (row 242, Michael 2026-12-16: "the attacks are too big and too frequent"):
+  after each wave Easy waits up to 3 minutes and Normal up to 90 seconds before the next; an Easy
+  wave goes home once it has lost half its strength or is outnumbered, and Easy never makes an
+  all-in push. Skirmish only: the campaign finales keep the earlier Easy (easy_finale).
 - **Read only to hold back** (ADR 0069 §2): to know the player's strength, Easy and Normal read
   three totals of the human (army value, armed buildings, harvesters), fog or not. They use them
   only to lower their own output, never to find, scout or counter the player. That is the one

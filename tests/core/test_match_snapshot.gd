@@ -118,6 +118,7 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 				&"mine_known_cap",
 				&"mine_cap",
 				&"ramp_clearance_tiles",
+				&"sight_up_tiles",
 				&"ramp_width_min",
 				&"ramp_width_max",
 				&"ramp_length_max",

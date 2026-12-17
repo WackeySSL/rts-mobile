@@ -1301,3 +1301,14 @@ Note (2026-11-10, P26bl, the lead): the Linemen's health in §7's roster (80 hp)
 P192a (`data/units/renew_rifle.tres`; Michael said yes in chat on 2026-11-10). With Normal's strike
 step gone (P192b), 70 puts cross Normal-Normal at 500/500 per-mille between the factions. The text
 above stays as accepted; `docs/GDD.md` carries the new number.
+
+## Note (2026-12-16, row 245): the barracks after the refinery
+§7's chain "barracks after power" is changed for both factions (Michael, 2026-12-16): the Bunkhouse
+and the Crew Hall require their faction's refinery (`data/units/barracks.tres`,
+`data/units/renew_barracks.tres`), so the chain starts Headquarters, power, refinery, then the rest.
+The defences, which require the barracks, follow it. The frozen arena defs (ADR 0031) are
+unchanged. `tests/sim/test_tech_chain.gd` pins the start of the chain per faction; the GDD table
+says the same. One mission feels it: in c1m5 ("Black Box") the player starts with a Bunkhouse but
+no Oil Works on a map without oil fields, so a Bunkhouse lost there can be rebuilt only after a
+1 400-credit Oil Works that never earns. The mission is a search and carry with no economy; its
+objectives need no new Bunkhouse.

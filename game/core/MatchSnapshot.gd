@@ -60,6 +60,7 @@ const COPIED: Array[StringName] = [
 	&"type_dock_y",
 	&"type_exit_x",
 	&"type_exit_y",
+	&"type_exit_front",
 	&"type_faction",
 	&"type_harvest_kind",
 	&"type_strike_kind",
@@ -280,6 +281,7 @@ const COPIED_SCALARS: Array[StringName] = [
 	&"mine_known_cap",
 	&"mine_cap",
 	&"ramp_clearance_tiles",
+	&"sight_up_tiles",
 	&"ramp_width_min",
 	&"ramp_width_max",
 	&"ramp_length_max",
@@ -303,6 +305,12 @@ var last_hash: int = 0
 ## once a published snapshot shows the end.
 var match_end_tick: int = 0
 var winner: int = 0
+## The refinery rescue (plan row 238, `Rescue`): the seat while `Rescue.open` holds for it, else 0
+## (the build panel's refinery price, worked out at capture); what the rescued refinery cost and its
+## id (World meanings), which the Sell button's "+N" reads.
+var rescue_open: int = 0
+var rescue_paid: int = -1
+var rescue_id: int = 0
 
 ## Rows, unit_count() entries each, ascending by id (World column meanings).
 var unit_id: PackedInt32Array = PackedInt32Array()
@@ -363,6 +371,7 @@ var type_dock_x: PackedInt32Array = PackedInt32Array()
 var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
+var type_exit_front: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
 var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
@@ -570,6 +579,8 @@ var unit_cap: int = 0  ## The most mobile rows a player may have: the pill's cou
 ## The ramp rule ints (ADR 0055 section 6, RulesDef): the clearance the ghost marks, the widths and
 ## the length a ramp has.
 var ramp_clearance_tiles: int = 0
+## How far a ground unit on low ground sees up (RulesDef.sight_up_tiles, ADR 0055 section 4).
+var sight_up_tiles: int = 0
 var ramp_width_min: int = 0
 var ramp_width_max: int = 0
 var ramp_length_max: int = 0
@@ -669,6 +680,7 @@ func placement_input() -> PlacementInput:
 	input.type_foot_h = type_foot_h
 	input.type_exit_x = type_exit_x
 	input.type_exit_y = type_exit_y
+	input.type_exit_front = type_exit_front
 	input.type_dock_x = type_dock_x
 	input.type_dock_y = type_dock_y
 	input.map_symmetry = map_symmetry
@@ -733,10 +745,14 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	mission_period = world.mission_period
 	mission_player = world.mission_player
 	winner = world.winner
+	rescue_open = world.rescue_seat if Rescue.open(world, world.rescue_seat) else 0
+	rescue_paid = world.rescue_paid
+	rescue_id = world.rescue_id
 	build_reach_tiles = world.build_reach_tiles
 	building_cap = world.building_cap
 	unit_cap = world.unit_cap
 	ramp_clearance_tiles = world.ramp_clearance_tiles
+	sight_up_tiles = world.sight_up_tiles
 	ramp_width_min = world.ramp_width_min
 	ramp_width_max = world.ramp_width_max
 	ramp_length_max = world.ramp_length_max
@@ -792,6 +808,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_dock_y = world.type_dock_y.duplicate()
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
+	type_exit_front = world.type_exit_front.duplicate()
 	type_faction = world.type_faction.duplicate()
 	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()

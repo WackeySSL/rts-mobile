@@ -214,7 +214,7 @@ func _decor_for(look: StringName, chosen: TerrainKitDef) -> LookDecorDef:
 ## fill and its fields.
 func _begin(snap: MatchSnapshot) -> void:
 	_serial = snap.match_serial
-	var map: MapDef = runner.scenario.map if runner.scenario != null else null
+	var map: MapDef = runner.played().map if runner.played() != null else null
 	var look: StringName = map.ground_look if map != null else &""
 	var chosen: TerrainKitDef = _kit_for(look)
 	if _art == null or _ids != snap.terrain_ids or _look != look or _used_kit != chosen:

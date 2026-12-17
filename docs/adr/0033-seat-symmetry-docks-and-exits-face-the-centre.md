@@ -414,3 +414,27 @@ counter-clockwise for a building facing EAST or NORTH on a transpose map (`Build
 T108), so the two seats' walks take mirror-image tiles. `tests/sim/test_transpose_ties.gd` pins
 both. Every skirmish map is generated and transpose-symmetric since P698; the fixed maps keep the
 half turn.
+
+## Amendment (2026-12-16, row 240): the infantry halls keep their exit to the walls the camera sees
+**Michael's report (2026-12-16, phone, Skirmish, Ironward, portrait):** squads trained at a Bunkhouse
+appeared behind it, past its upper-right back corner, not at the porch with the flag. That is §1 as
+built: a hall below or left of the map centre faces NORTH or WEST, and ADR 0060 calls those walls
+hidden. Michael chose option A ("ja til A", 2026-12-16).
+
+**What changes.** A building type with `BuildingDef.exit_front_walls` (`World.type_exit_front`)
+uses `Buildings.exit_facing` for its exit: a NORTH facing sends its units out of the EAST wall and a
+WEST facing out of the SOUTH wall, the visible wall a quarter turn from the hidden one; SOUTH and
+EAST stay as they are. Only the two infantry halls set it (Bunkhouse, Crew Hall). Every reader of
+the exit follows it: `ProductionSpawn` (the exit tile, the door depth and the step-out direction),
+`Placement` (no footprint over the exit tile) and the AI (`AiSiteMath` through
+`KnownGround.exit_front`). The facing itself, docks, refineries and vehicle factories are unchanged.
+
+**The seat cost.** For a hall whose centre direction is NORTH or WEST no visible wall faces the
+centre, so its squads walk round the hall first: about 2-3 tiles, about 2 s at infantry speed.
+- On a transpose map (every Skirmish map since P698) the rule commutes with the transpose (it maps
+  NORTH to EAST as it maps WEST to SOUTH), so the two seats' halls stay exact mirrors and pay the
+  same.
+- On a half-turn map (the fixed maps) the seat whose halls face NORTH or WEST pays it alone: a
+  small part of the bias §1 removed, accepted by Michael for the look. The CI balance sets on this
+  row's head report the delta.
+`tests/sim/test_hall_exit.gd` pins both halls at all four facings and the transpose mirror.

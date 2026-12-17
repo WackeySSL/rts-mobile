@@ -5,7 +5,7 @@
 // World.remove_dead's unstamp and World.prepare's initial stamp stay GDScript. A row that is blacked out while `blackout_sight_cut` is 1 wants cell -1
 // (ADR 0047 section 2). The rules are core/fog.h's, a mirror of
 // FogUpdate.gd and FogGrid.gd; this file borrows the arrays once on entry and adds the count on exit.
-// The sight rule (ADR 0055 section 4, P682) reads the FogGrid's `height`, `raised` and `mask_flies`. Twin: game/sim/FogUpdate.gd (run). Tests: tests/sim/test_fog.gd, test_fog_edges.gd and test_fog_grid.gd under both
+// The sight rule (ADR 0055 section 4, P682) reads the FogGrid's `height`, `raised`, `sight_up_tiles` and `mask_flies`. Twin: game/sim/FogUpdate.gd (run). Tests: tests/sim/test_fog.gd, test_fog_edges.gd and test_fog_grid.gd under both
 // implementations and tests/sim/native/test_fog_kernel.gd; lockstep (P46n2): tests/sim/native/test_fog_lockstep.gd,
 // test_fog_lockstep_cases.gd, test_fog_lockstep_random.gd and test_fog_lockstep_blackout.gd (the vision cut, P573). MIT.
 #include "sim_kernels.h"
@@ -75,6 +75,7 @@ void SimKernels::fog(Object *world) const {
 	grid.mask_flies = mask_flies.view;
 	grid.height = height.view;
 	grid.raised = access.int_in(fog_grid, ID_FOG_raised);
+	grid.sight_up_tiles = access.int_in(fog_grid, ID_FOG_sight_up_tiles);
 	fog::Rows rows;
 	rows.count = unit_id.view.size();
 	rows.owner = owner.view;

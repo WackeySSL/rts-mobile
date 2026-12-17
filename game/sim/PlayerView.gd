@@ -155,6 +155,9 @@ var map_rows: int = 0
 ## The map's own symmetry (`MapRelief.SYM_HALF_TURN` or `SYM_TRANSPOSE`, ADR 0055 section 8): static
 ## map data, so the AI knows where the mirror of a tile lies without naming a map.
 var map_symmetry: int = 0
+## How far a ground unit on low ground sees up, in tiles (`World.sight_up_tiles`, ADR 0055 section 4
+## amendment of 2026-12-16): the AI's reading of what its own low units see of high ground.
+var sight_up_tiles: int = 0
 ## The map's ore cells as `tile_row * map_cols + tile_col`: their places are static terrain, whether
 ## the player has seen them is not (the AI keeps to `is_explored` cells); the ore left is read only
 ## as the stage a player sees on an explored cell (`ore_stage`).

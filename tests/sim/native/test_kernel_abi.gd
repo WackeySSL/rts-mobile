@@ -42,9 +42,10 @@ const SLOTS: int = 8
 ## FLOW's is 31
 ## (AI1: `again`, and `requests`, which its re-request writes; P697f-3: the three field yield
 ## columns, which a completed field restarts).
-## FOG's list is 30 (P573: `blackout_sight_cut` and `offline_until`, ADR 0047 section 2, made
+## FOG's list is 31 (P241a: `sight_up_tiles`; P573: `blackout_sight_cut` and `offline_until`, ADR
+## 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 49, 5: 26, 6: 57, 10: 30}
+const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 49, 5: 26, 6: 57, 10: 31}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -302,7 +303,8 @@ func test_check_world_rejects_an_unprepared_world_and_leaves_it_unchanged() -> v
 func test_every_list_is_not_empty_and_every_name_exists_with_its_type() -> void:
 	var world: World = _arena()
 	var table: Array[Dictionary] = _table()
-	assert_int(table.size()).is_equal(123)  # P697f: the yield (4 names); row 125: `stagger`.
+	# P697f: the yield (4 names); row 125: `stagger`; P241a: `sight_up_tiles`.
+	assert_int(table.size()).is_equal(124)
 	for phase: int in PHASES:
 		var size: int = _listed(table, phase).size()
 		assert_int(size).override_failure_message("phase %d" % phase).is_equal(LIST_SIZES[phase])

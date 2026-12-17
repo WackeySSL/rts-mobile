@@ -29,8 +29,9 @@ func test_the_layout_version_and_the_new_arrays_are_the_contract() -> void:
 	assert_array(World.ROW_ARRAYS.slice(30, 33)).is_equal(
 		[&"exit_left", &"exit_dir", &"deploy_cell"]
 	)
-	assert_array(World.TYPE_ARRAYS.slice(-5)).is_equal(
-		[&"type_door_depth", &"type_door_depth_e"] + TYPE_TABLES
+	# Row 240 appended type_exit_front last.
+	assert_array(World.TYPE_ARRAYS.slice(-6)).is_equal(
+		[&"type_door_depth", &"type_door_depth_e"] + TYPE_TABLES + [&"type_exit_front"]
 	)
 	var names: PackedStringArray = World.hash_section_names()
 	assert_str(names[34]).is_equal("deploy_cell")

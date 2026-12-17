@@ -499,3 +499,14 @@ the same transpose rule). An open dock is unchanged, and a ring with no passable
 
 ## Questions for Michael
 All answered on 2026-11-29 (above). The look gates remain.
+
+## Amendment (2026-12-16, row 240): no hidden wall for the infantry halls
+ADR 0033's amendment of the same date moves the exit of a type with `exit_front_walls` (the
+Bunkhouse and the Crew Hall) off the hidden walls: NORTH uses EAST and WEST uses SOUTH
+(`Buildings.exit_facing`). So "Hidden walls" (§3) and §9 no longer apply to the halls: their squads
+always leave on a wall the camera sees. The halls also get a door depth, 600 milli-tiles on every
+wall (`door_depth_milli`; no `door_depth_e_milli`), so a squad is born just inside the wall, behind
+the hall in draw order, and steps out through §3's gate and walk (the 4-tick wait, then
+ceil(600 / speed) steps: 9 for a rifle squad, 10 for a rocket squad, about 0.9 s from done to
+orderable), the same for every seat. The halls have no door art, so the view draws no opening;
+`BuildingDoors.part_for` is unchanged. Vehicle factories and refineries keep §3's hidden walls.

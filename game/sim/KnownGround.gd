@@ -21,6 +21,15 @@ static func exit_offset(view: PlayerView, type: int) -> Vector2i:
 	return Vector2i(input.type_exit_x[type], input.type_exit_y[type])
 
 
+## Whether building type `type`'s exit keeps to the SOUTH and EAST walls (`World.type_exit_front`,
+## row 240): 1 or 0, 0 for an unknown type.
+static func exit_front(view: PlayerView, type: int) -> int:
+	var input: PlacementInput = view._input
+	if type < 0 or type >= input.type_exit_front.size():
+		return 0
+	return input.type_exit_front[type]
+
+
 ## The move costs `view`'s player knows for `move_class`, laid out as `World.move_cost` (one plane
 ## of map cells per class; only `move_class`'s is filled): the terrain's cost (0 on a cliff, as
 ## `WorldLoad.set_terrain` writes it), and 0 under every footprint the player knows of: its own and

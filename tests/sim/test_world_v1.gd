@@ -76,6 +76,7 @@ const RULES: Dictionary[String, int] = {
 	"bonus_credits_max": 0,
 	"blackout_sight_cut": 0,
 	"ramp_clearance_tiles": 1,  # P681: the ramp rules (the rig copies the shipped defaults).
+	"sight_up_tiles": 0,  # P241a: the script default (the shipped file says 3).
 	"ramp_width_min": 2,
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
@@ -149,7 +150,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 			fields.append(String(info["name"]))
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
 	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(62)
+	assert_int(fields.size()).is_equal(63)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -252,6 +253,7 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_deploys_to": [-1, -1, -1],  # P852.
 		&"type_deploy_ticks": [0, 0, 0],
 		&"type_owned_max": [0, 0, 0],
+		&"type_exit_front": [0, 0, 0],  # Row 240.
 	}
 	assert_array(World.TYPE_ARRAYS).is_equal(expected.keys())
 	for _pass: int in 2:
@@ -404,7 +406,7 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	array_lists.append_array([World.PAD_ARRAYS, World.UPGRADE_ARRAYS, World.PASSENGER_ARRAYS])
 	array_lists.append_array([World.MINE_ARRAYS, World.MINE_SEEN_ARRAYS])
 	array_lists.append_array([World.MISSION_ARRAYS, World.MISSION_DEF_ARRAYS])
-	var scalar_lists: Array = [World.HASHED_SCALARS, World.UNHASHED_SCALARS]
+	var scalar_lists: Array = [World.HASHED_SCALARS, World.UNHASHED_SCALARS, World.RESCUE_SCALARS]
 	var packed: Array[String] = []
 	var ints: Array[String] = []
 	var not_int32: Array[String] = []
@@ -428,12 +430,13 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
 	# P809s type_door_depth_e; P697f field_best, field_stall and field_near;
-	# row 125 stagger and spawned; row 144 repair_rank; P893f field_rows, pad_at, pad_xy, air_field.
-	assert_int(packed.size()).is_equal(229)
+	# row 125 stagger and spawned; row 144 repair_rank; P893f field_rows, pad_at, pad_xy, air_field;
+	# row 240 type_exit_front.
+	assert_int(packed.size()).is_equal(230)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
-	# field_stall_tiles.
-	assert_int(ints.size()).is_equal(89)
+	# field_stall_tiles; P241a sight_up_tiles; row 238 the three rescue ints.
+	assert_int(ints.size()).is_equal(93)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so

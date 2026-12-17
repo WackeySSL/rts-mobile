@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ReliefLook" format=3]
+
+[ext_resource type="Script" path="res://game/view/ReliefLook.gd" id="1_relief_look"]
+
+[resource]
+script = ExtResource("1_relief_look")
+crest_shadow = Color(0.08, 0.08, 0.06, 1)
+crest_shadow_gain = 2.2
+crest_shadow_max = 0.8
+crest_shadow_decay = 0.88
+crest_line_px = 2
+crest_band_px = 8

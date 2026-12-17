@@ -99,8 +99,8 @@ body = "Units turn to face where they drive. A tank's turret turns on its own to
 [sub_resource type="Resource" id="e_units_exit"]
 script = ExtResource("3_ent")
 id = &"units-exit"
-title = "Vehicles leave the factory"
-body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once."
+title = "New units leave their building"
+body = "A finished vehicle rolls out of its factory's gate before it starts its work or drives to the rally flag. You can select it and give it an order while it rolls out: the order runs as soon as it is out. It can be shot while it leaves but does not fire until it is out. If a building blocks the gate, the vehicle appears beside the factory at once. A new squad steps out of its barracks the same way, always through a wall you can see."
 
 [sub_resource type="Resource" id="e13"]
 script = ExtResource("3_ent")
@@ -537,7 +537,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), S
 script = ExtResource("3_ent")
 id = &"terrain-basics"
 title = "The ground"
-body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground stands up as a plateau with cliffs round its edge, and a cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Past the edge of the map the screen is dark grey."
+body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground stands up as a plateau with cliffs round its edge and a light crest with a dark drop behind it along its back edges. A cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Past the edge of the map the screen is dark grey."
 
 [sub_resource type="Resource" id="e69"]
 script = ExtResource("3_ent")
@@ -549,7 +549,7 @@ body = "Rock, water, cliffs and abandoned houses block all ground units. Woods b
 script = ExtResource("3_ent")
 id = &"terrain-high-ground"
 title = "High ground"
-body = "Units on high ground see the ground below as usual. Units on the low ground cannot see up onto a plateau or its cliffs until one of your units stands on a ramp or on top, or one of your aircraft flies near. Then all your units can see what is up there and shoot at it when it is in range."
+body = "Units on high ground see the ground below as usual. Units on the low ground see only the cliff and the first few tiles of a plateau, and only when they stand close to its edge, so drive up to the edge to clear the fog there. To see more, one of your units must stand on a ramp or on top, or one of your aircraft must fly near. Then all your units can see what is up there and shoot at it when it is in range."
 
 [sub_resource type="Resource" id="e_ramps"]
 script = ExtResource("3_ent")
@@ -612,12 +612,18 @@ id = &"economy-unload"
 title = "Tankers unload at the bay"
 body = "A tanker that reaches its refinery pulls in beside the loading bay and turns side-on along the wall while it unloads. When it is empty it rolls away to the field again. With Reduced effects on, it unloads where it stopped."
 
+[sub_resource type="Resource" id="e242"]
+script = ExtResource("3_ent")
+id = &"economy-rescue-price"
+title = "A refinery when you are short"
+body = "In a Skirmish where every opponent is Easy, you can still get a refinery when money runs out. While you own no refinery and no tanker, have nothing in any build queue and no building going up, and have fewer credits than your side's refinery costs, its card shows the credits you have as its price, and you can build it for that, even for 0. You get its free tanker as usual. Cancelling it gives back what you paid, and selling it pays a share of that. Normal and Hard, missions and lessons charge the full price."
+
 [sub_resource type="Resource" id="s8"]
 script = ExtResource("2_sec")
 id = &"economy"
 title = "Economy"
 group = &"base"
-entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156")])
+entries = Array[ExtResource("3_ent")]([SubResource("e70"), SubResource("e70b"), SubResource("e71"), SubResource("e156"), SubResource("e242")])
 
 [sub_resource type="Resource" id="e72"]
 script = ExtResource("3_ent")
@@ -1062,7 +1068,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e131"), SubResource("e132")]
 script = ExtResource("3_ent")
 id = &"the-computer-opponent-levels"
 title = "Difficulty"
-body = "The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a small base and attacks in small groups. Normal sends a scout early, mixes its army and attacks in waves that grow. Hard builds faster and reacts sooner. Start on Easy to learn."
+body = "The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a small base and attacks in small groups, with long pauses between attacks, and pulls a beaten group back. Normal sends a scout early, mixes its army and attacks in waves that grow. Hard builds faster and reacts sooner. Start on Easy to learn."
 
 [sub_resource type="Resource" id="e134"]
 script = ExtResource("3_ent")

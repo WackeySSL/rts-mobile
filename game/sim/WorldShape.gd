@@ -108,6 +108,7 @@ const TYPE_ARRAYS: Array[StringName] = [
 	&"type_deploys_to",
 	&"type_deploy_ticks",
 	&"type_owned_max",
+	&"type_exit_front",
 ]
 ## The landing pad offsets (ADR 0036 section 3, a pad_offsets table beside `type_pads`): entries
 ## `type_pad_first[type]` to `+ type_pads[type]` of both lists are the tile offsets, from the
@@ -364,6 +365,7 @@ const RULE_SCALARS: Array[StringName] = [
 	&"bonus_credits_max",
 	&"blackout_sight_cut",
 	&"ramp_clearance_tiles",
+	&"sight_up_tiles",
 	&"ramp_width_min",
 	&"ramp_width_max",
 	&"ramp_length_max",
@@ -445,6 +447,7 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"bonus_credits_max",
 	&"blackout_sight_cut",
 	&"ramp_clearance_tiles",
+	&"sight_up_tiles",
 	&"ramp_width_min",
 	&"ramp_width_max",
 	&"ramp_length_max",
@@ -454,6 +457,10 @@ const UNHASHED_SCALARS: Array[StringName] = [
 	&"exit_max_ticks",
 	&"splash_percent",
 ]
+## The refinery rescue (plan row 238, `Rescue`): the seat, then what it paid and the row id. Fed
+## into the state hash's header, after rng.state(), and the seat into `defs_hash`, only while
+## `rescue_seat` is not 0, so a world without a rescue seat hashes as before the row.
+const RESCUE_SCALARS: Array[StringName] = [&"rescue_seat", &"rescue_paid", &"rescue_id"]
 ## The members that are not state (ADR 0013 section 3): the coverage test, the state hash and the
 ## reachability walk skip exactly these. `kernels` is the native kernels object, or null.
 const NON_STATE_MEMBERS: Array[StringName] = [&"kernels"]

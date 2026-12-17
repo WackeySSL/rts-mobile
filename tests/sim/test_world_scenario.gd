@@ -88,6 +88,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 		&"type_deploys_to": [-1, -1, -1],
 		&"type_deploy_ticks": [0, 0, 0],
 		&"type_owned_max": [0, 0, 0],
+		&"type_exit_front": [0, 0, 0],  # Row 240.
 		&"weapon_targets": [1, 1, 1],
 		&"weapon_blast_milli": [0, 0, 0],
 		&"weapon_range": [4500, 4000, 5000],
@@ -109,7 +110,7 @@ func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_
 	var fields: Array[String] = _rule_fields()
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
 	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(62)
+	assert_int(fields.size()).is_equal(63)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():

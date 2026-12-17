@@ -71,6 +71,7 @@ static func _shell(input: PlacementInput) -> PlacementInput:
 	out.type_foot_h = input.type_foot_h
 	out.type_exit_x = input.type_exit_x
 	out.type_exit_y = input.type_exit_y
+	out.type_exit_front = input.type_exit_front
 	out.type_dock_x = input.type_dock_x
 	out.type_dock_y = input.type_dock_y
 	out.map_symmetry = input.map_symmetry

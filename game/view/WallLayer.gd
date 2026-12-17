@@ -52,8 +52,9 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 ## stands on it. A building sorts at its footprint centre plus `Relief.SORT_PAD_PX`, which is
 ## (n - 2) diagonals before its front cell's row for an n x n footprint: 16 px for a 3 x 3, the
 ## largest (`test_relief_ground_sort`). The sink stays under 32, so the plateau's top still covers
-## a low unit beside the back of its rim, as it did. Props and the cliff and ramp pieces keep the
-## row's key: they stand up, and a cliff's crest is what hides the low ground behind it.
+## a low unit beside the back of its rim, as it did. A ramp cell's piece hangs from a slope node at
+## `_slope_key` (row 246, `test_ramp_sort`). Props and the cliff pieces keep the row's key: they
+## stand up, and a cliff's crest is what hides the low ground behind it.
 const GROUND_SINK_PX: int = 24
 
 @export var runner: MatchRunner
@@ -63,6 +64,8 @@ const GROUND_SINK_PX: int = 24
 ## With `walls_enabled`: a match turns the walls on only when its map has relief (`MapDef.relief`).
 @export var relief_only: bool = false
 @export var kit: TerrainKitDef  ## The standard kit when unset.
+## How a plateau's back crest is boosted (row 241b); the data file when unset.
+@export var relief_look: ReliefLook
 ## look -> the wall pieces (piece key -> image); `load_pieces` when unset. Tests replace it.
 var loader: Callable = Callable()
 ## Whether this match raises its walls, the one answer every reader takes (`UnitLayer`'s
@@ -86,6 +89,10 @@ var _raised: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 for a ro
 var _drawn: PackedByteArray = PackedByteArray()
 ## A byte per cell, 1 where the faces and rims see a raised neighbour: rock, high, cliff and ramp.
 var _solid: PackedByteArray = PackedByteArray()
+## `_solid` without the low rock: what a cliff's back crest reads (row 241b). Low rock is LOW in
+## the sim, below the plateau, so a back edge onto a rock field shows its crest like any other and
+## the field reads lower (Michael, 2026-12-16: the crest toward rock fields stays).
+var _crest_solid: PackedByteArray = PackedByteArray()
 var _terrain: PackedByteArray = PackedByteArray()  ## The snapshot's terrain, by cell.
 var _ids: Array[StringName] = []  ## The snapshot's terrain ids.
 ## The raised mask (`WallCover.cover_bytes`): the walls and the high and cliff cells. It hides
@@ -111,6 +118,8 @@ var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
 ## Diagonal -> the node of its interior high cells' ground, `GROUND_SINK_PX` above the row's (B33).
 var _grounds: Dictionary[int, Node2D] = {}
+## Sort key -> the node of the ramp slopes that sort there (`_slope_key`, row 246).
+var _slopes: Dictionary[int, Node2D] = {}
 var _writes: int = 0
 var _atlas: IsoAtlas
 var _kit: TerrainKitDef = null  ## The kit the walls were built from (its stone rule).
@@ -171,6 +180,8 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 		var relief: TerrainKitDef = relief_kit_for(look)
 		for key: StringName in WallKit.relief_keys(relief):
 			var image: Image = _image_of(relief, key)
+			if image != null and String(key).get_slice("/", 1) == String(WallKit.RIM):
+				image = CrestBoost.apply(image, _relief_look())  # The back crest reads (row 241b).
 			if image != null:
 				pieces[key] = image
 	var props: TerrainKitDef = prop_kit_for(look)
@@ -179,6 +190,13 @@ func load_pieces(look: StringName) -> Dictionary[StringName, Image]:
 		if image != null:
 			pieces[key] = image
 	return pieces
+
+
+## The look of the back crests (`CrestBoost`): `relief_look`, else the data file.
+func _relief_look() -> ReliefLook:
+	if relief_look == null:
+		relief_look = ReliefLook.load_default()
+	return relief_look
 
 
 ## The kit whose trees and houses `look` draws: its own kit when that has any, else the standard.
@@ -231,14 +249,14 @@ func _raises(look: StringName) -> bool:
 ## Whether the match's map has relief (`MapDef.relief`); true without a runner (tests and tools
 ## load every piece, as before).
 func _map_has_relief() -> bool:
-	var scenario: ScenarioDef = runner.scenario if runner != null else null
+	var scenario: ScenarioDef = runner.played() if runner != null else null
 	if scenario == null or scenario.map == null:
 		return true
 	return scenario.map.relief
 
 
 func _look_of_runner() -> StringName:
-	var scenario: ScenarioDef = runner.scenario if runner != null else null
+	var scenario: ScenarioDef = runner.played() if runner != null else null
 	return scenario.map.ground_look if scenario != null and scenario.map != null else &""
 
 
@@ -279,6 +297,24 @@ func ramp_fallbacks() -> int:
 ## `Relief.ramp_index` of the map's ramps: pass it to `Relief.lift_px` and `ramp_at` as `by_cell`.
 func ramp_index() -> PackedInt32Array:
 	return _ramp_index
+
+
+## The sort key of ramp cell (`col`, `row`)'s piece (row 246): 1 px before the lowest key a unit on
+## the cell can have. A unit sorts at its ground y plus `Relief.pad_px` of its lift; across a cell
+## the y grows 16 px a tile either way and the pad falls at most that, so the lowest is at the
+## cell's back corner. So every unit on the slope draws over it, and the slope still covers what
+## stands behind it by as much as it is raised there: a low unit beside a high span, as a cliff
+## does. With the row's key (the cell's centre) a unit in the back half drew under the slope.
+func _slope_key(col: int, row: int) -> int:
+	var lift: int = Relief.lift_px(
+		_height,
+		_cols,
+		_ramps,
+		col * ViewScale.MILLI_PER_TILE,
+		row * ViewScale.MILLI_PER_TILE,
+		_ramp_index
+	)
+	return (col + row) * IsoProjection.HALF_H + Relief.pad_px(lift) - 1
 
 
 ## The prop sprites (trees and houses) made in the last build.
@@ -328,7 +364,7 @@ func _sync(snap: MatchSnapshot) -> void:
 	_version = snap.map_version
 	world_sort.sync()
 	_atlas = world_sort.atlas
-	var map: MapDef = runner.scenario.map if runner.scenario != null else null
+	var map: MapDef = runner.played().map if runner.played() != null else null
 	var raised: PackedByteArray = PackedByteArray()
 	var rock: int = snap.terrain_ids.find(ROCK)
 	var banded: bool = _atlas.wall_band_rows() > 0
@@ -371,6 +407,7 @@ func _sync(snap: MatchSnapshot) -> void:
 	_terrain = snap.terrain
 	_ids = snap.terrain_ids
 	_solid = _solid_bytes(drawn, levels)
+	_crest_solid = _crest_bytes(_solid, drawn, levels)
 	_ridge = PackedByteArray()
 	if _kit != null and _kit.raised_walls and _cols > 0:
 		_ridge = WallKit.ridge_levels(_solid, _cols, _solid.size() / _cols, _symmetry)
@@ -447,6 +484,19 @@ func _solid_bytes(drawn: PackedByteArray, height: PackedByteArray) -> PackedByte
 	return solid
 
 
+## `solid` with each low rock cell of a relief map open (row 241b); `solid` itself on a flat map.
+func _crest_bytes(
+	solid: PackedByteArray, drawn: PackedByteArray, height: PackedByteArray
+) -> PackedByteArray:
+	if height.is_empty():
+		return solid
+	var out: PackedByteArray = solid.duplicate()
+	for cell: int in out.size():
+		if drawn[cell] == DRAWN_ROCK and height[cell] == MapRelief.LOW:
+			out[cell] = 0
+	return out
+
+
 ## Makes the near-wall bytes and gives the silhouettes' material the wall mask: one byte per cell,
 ## 255 for a wall (a 1 x 1 empty mask when there is none, so the shader covers nothing).
 func _publish_cover(map_rows: int) -> void:
@@ -492,17 +542,19 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
-	for row: Node2D in _rows.values() + _grounds.values():
+	for row: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
 	_rows.clear()
 	_grounds.clear()
+	_slopes.clear()
 	_fallbacks = 0
 	_prop_count = 0
 	_props = PackedByteArray()
 	_raised = PackedByteArray()
 	_drawn = PackedByteArray()
 	_solid = PackedByteArray()
+	_crest_solid = PackedByteArray()
 	_writes = 0
 
 
@@ -524,7 +576,7 @@ func _is_prop_piece(at: int) -> bool:
 ## The rows and grounds shown or hidden (NONE), and each prop piece hidden (NO_PROPS) or shown again
 ## as its cell's state says.
 func _apply_perf_show() -> void:
-	for node: Node2D in _rows.values() + _grounds.values():
+	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		node.visible = perf_show != PerfShow.NONE
 	for cell: int in _first.size():
 		if _first[cell] < 0:
@@ -581,6 +633,13 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
+	elif _drawn[cell] == DRAWN_RAMP:
+		var at: int = _slope_key(col, row)
+		if not _slopes.has(at):
+			_slopes[at] = _new_row("Slope%d" % at, at)
+		for key: StringName in _cell_keys(cell, col, row):
+			var slope: Node2D = _slopes[at]
+			_add_piece(cell, d, key, IsoProjection.cell_centre_px(col, row) - slope.position, slope)
 	elif _drawn[cell] != DRAWN_PROP:
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, centre)
@@ -646,7 +705,9 @@ func _cell_keys(cell: int, col: int, row: int) -> Array[StringName]:
 	var own: StringName = _ground_id(_ids[_terrain[cell]] if _terrain[cell] < _ids.size() else &"")
 	if kind == DRAWN_CLIFF:
 		var crest: StringName = WallKit.crest_terrain(_relief_kit, own)
-		return WallKit.pieces(_solid, _cols, col, row, _relief_kit, crest)
+		var keys: Array[StringName] = WallKit.pieces(_solid, _cols, col, row, _relief_kit, crest)
+		keys[2] = WallKit.rim_key(WallKit.back_mask(_crest_solid, _cols, col, row), crest)
+		return keys
 	var edges: Array[StringName] = []
 	var diagonals: Array[StringName] = []
 	for step: Vector2i in TerrainKit.EDGE_STEPS:
