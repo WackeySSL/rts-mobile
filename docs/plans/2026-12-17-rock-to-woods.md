@@ -207,6 +207,10 @@ preview release, so map codes break once for players.
 
 ## 9. Questions for Michael
 
+**Answered, Michael 2026-12-17: "Ja til alle 3"** (questions 2, 3 and 4, as recommended): closed
+hollows become woods, a transport may set a squad down in one, and rock on the tutorials and fixed
+maps is a later row, tutorials first. Question 1 waits on WOOD2's shot.
+
 1. **Look:** plain woods, the same trees as every other wood, or R2's denser, darker woods inside
    big woods masses? *Recommended: plain woods. Decide after the shot; denser costs about 3x the
    sprites on the phone.*

@@ -11,6 +11,10 @@ Status: **proposed, 2026-12-17** (row 256, WOOD0, branch `claude/rock-to-woods-p
 at f8b379d86). Michael picked the direction on 2026-12-17: "Tag R2 som skov" ("Take R2 as forest").
 The questions he still has to answer are in section 9 of the plan,
 `docs/plans/2026-12-17-rock-to-woods.md`.
+**Note, Michael 2026-12-17: "Ja til alle 3"** (plan section 9, questions 2-4, as recommended):
+closed hollows that no unit can walk into become woods too; a transport may set a squad down in
+such a hollow; rock on the tutorials and the fixed maps is a later row, tutorials first. Question 1
+(plain or denser woods) waits on WOOD2's shot.
 
 **Supersedes, once accepted** (each gets a dated note; no accepted line is rewritten):
 - **ADR 0055 §12, "Validation before use"** (line 385: "becomes the blocked terrain around it") and
