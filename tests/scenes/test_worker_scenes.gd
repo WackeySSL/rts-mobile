@@ -148,6 +148,9 @@ class MainScene:
 		runner.ticked.connect(_on_ticked)
 		parent.add_child(main)
 		units = main.get_node("UnitLayer") as UnitLayer
+		# These cases compare the rigs at each published tick of two runners; the stagger (row 249)
+		# depends on the frame a publish falls in, which differs between a worker and a sync runner.
+		units.stagger = false
 		fog = main.get_node("FogLayer") as FogLayer
 		runner.set_process(false)
 		for node: Node in main.find_children("*", "", true, false):

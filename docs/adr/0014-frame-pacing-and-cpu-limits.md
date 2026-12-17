@@ -953,3 +953,21 @@ layer when `AirLayer.has_rings()` is false. In a real match `AirLayer.set_select
 whole selection, ground units included, so `has_rings()` is true whenever anything is selected and
 the lookup still runs; the perf arena selects only through `UnitLayer`, so the card shows the best
 case. Filtering the air layer's selection to flyers would be a separate small change; not done here.
+
+Row 211/249, eighth note (Michael, 2026-12-17): the seventh note left the flip-work stagger open as
+Michael's decision; it is decided, yes, as row 249. The phase stamps put the publish frame's extra
+(+1.5 ms) in `UnitLayer.update`: the work every rig does when the published pair flips. So on a
+publish frame only half of the rigs do the hull side of it (what moved, aim, squad poses, idle, the
+silhouette, the heading and the hull frame with its shadow and damage, the brace); the other half
+does it in the next frame, with the newest pair and the time of both frames. The rule: with no
+half owing, the rows of the parity `_first_half` go first and `_first_half` flips at each publish;
+with a half owing (a publish in the next frame, a catch-up or a web frame of two ticks), that half
+goes first and the others owe. So no frame does both halves, a rig owes for one frame only, and a
+deferred rig never works with an old pair; a rig that owes is carried through a merge by unit id.
+The offset is at most one frame in the hull's frame and heading (and in how far it has turned:
+the owing rig turns the step of the frame it missed in one go). Never staggered: the interpolated
+position and the lift, visibility (so the fog and what the health bars read: `is_shown`,
+`_drawn_rig`), the hit times, a new rig's whole setup (at the merge), a death (at the merge), the
+selection ring (made in the frame of `set_selected` and sized in every frame), the turret's aim,
+angle and frame, the kicks, the damage writes and the cargo bars. A match's first pass staggers
+nothing. The report keys are the same; `UnitLayer.update` in the phase columns is where it shows.
