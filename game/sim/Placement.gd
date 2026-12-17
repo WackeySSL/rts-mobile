@@ -165,7 +165,8 @@ static func _occupied(
 
 ## Whether the footprint covers a building row's exit or dock tile: the building's footprint origin
 ## plus the type's offset turned to its facing (Buildings.facing on this map, as ProductionSpawn and
-## Harvest turn them). An offset of (0, 0) means none. One pass over the rows, two tiles a building.
+## Harvest turn them; an exit to Buildings.exit_facing, row 240). An offset of (0, 0) means none.
+## One pass over the rows, two tiles a building.
 @warning_ignore("integer_division")
 static func _covers_gate(
 	input: PlacementInput, col: int, line: int, width: int, height: int
@@ -193,7 +194,8 @@ static func _covers_gate(
 		var dock: Vector2i = Vector2i(
 			_entry(input.type_dock_x, type), _entry(input.type_dock_y, type)
 		)
-		if _covers(rect, origin, exit, wide, side) or _covers(rect, origin, dock, wide, side):
+		var out: int = Buildings.exit_facing(side, _entry(input.type_exit_front, type))
+		if _covers(rect, origin, exit, wide, out) or _covers(rect, origin, dock, wide, side):
 			return true
 	return false
 

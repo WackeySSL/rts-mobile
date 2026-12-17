@@ -211,7 +211,9 @@ static func _side(view: PlayerView, type: int, origin: Vector2i) -> int:
 	)
 
 
-## The exit offset of `type` turned to its facing at `origin`.
+## The exit offset of `type` turned to its exit's side at `origin` (Buildings.exit_facing).
 static func _turned_exit(view: PlayerView, type: int, origin: Vector2i) -> Vector2i:
-	var side: int = _side(view, type, origin)
+	var side: int = Buildings.exit_facing(
+		_side(view, type, origin), KnownGround.exit_front(view, type)
+	)
 	return Buildings.turned(KnownGround.exit_offset(view, type), view.type_foot_w[type], side)

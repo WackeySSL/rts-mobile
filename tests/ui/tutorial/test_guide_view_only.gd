@@ -118,9 +118,13 @@ const GOLDEN_TICKS: int = 1194
 ## Hall loads the Salt Hall right after it, so later type indices shift and only the hash moved,
 ## the ticks and the command words did not. Before: 7754991315208722364 landscape and
 ## -7119356987083570906 portrait.
-const GOLDEN_HASH: int = 1877018646721539490
+## Re-pinned for row 240 on top of row 245 (the infantry halls' exit side and 600 door depth: the
+## type tables carry `type_exit_front` and the halls' depth, and a trained squad steps out of the
+## hall): only the hash moved, the ticks and the command words did not. Before:
+## 1877018646721539490 landscape and 8015944767373565595 portrait.
+const GOLDEN_HASH: int = 8030774741952672923
 const GOLDEN_TICKS_PORTRAIT: int = 1195
-const GOLDEN_HASH_PORTRAIT: int = 8015944767373565595
+const GOLDEN_HASH_PORTRAIT: int = -8612636645027790532
 const GOLDEN_COMMAND_WORDS: int = 175
 
 var _window_size_before: Vector2i

@@ -60,6 +60,7 @@ const COPIED: Array[StringName] = [
 	&"type_dock_y",
 	&"type_exit_x",
 	&"type_exit_y",
+	&"type_exit_front",
 	&"type_faction",
 	&"type_harvest_kind",
 	&"type_strike_kind",
@@ -369,6 +370,7 @@ var type_dock_x: PackedInt32Array = PackedInt32Array()
 var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
+var type_exit_front: PackedInt32Array = PackedInt32Array()
 var type_faction: PackedInt32Array = PackedInt32Array()
 var type_harvest_kind: PackedInt32Array = PackedInt32Array()
 ## What the strike button, its charge ring and its targeting circle read (ADR 0023 section 10).
@@ -675,6 +677,7 @@ func placement_input() -> PlacementInput:
 	input.type_foot_h = type_foot_h
 	input.type_exit_x = type_exit_x
 	input.type_exit_y = type_exit_y
+	input.type_exit_front = type_exit_front
 	input.type_dock_x = type_dock_x
 	input.type_dock_y = type_dock_y
 	input.map_symmetry = map_symmetry
@@ -801,6 +804,7 @@ func capture(world: World, previous: MatchSnapshot) -> void:
 	type_dock_y = world.type_dock_y.duplicate()
 	type_exit_x = world.type_exit_x.duplicate()
 	type_exit_y = world.type_exit_y.duplicate()
+	type_exit_front = world.type_exit_front.duplicate()
 	type_faction = world.type_faction.duplicate()
 	type_harvest_kind = world.type_harvest_kind.duplicate()
 	type_strike_kind = world.type_strike_kind.duplicate()

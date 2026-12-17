@@ -341,6 +341,9 @@ var type_dock_x: PackedInt32Array = PackedInt32Array()
 var type_dock_y: PackedInt32Array = PackedInt32Array()
 var type_exit_x: PackedInt32Array = PackedInt32Array()
 var type_exit_y: PackedInt32Array = PackedInt32Array()
+## 1 when the exit keeps to the SOUTH and EAST walls (`BuildingDef.exit_front_walls`, row 240), else
+## 0. Read by `Buildings.exit_side`.
+var type_exit_front: PackedInt32Array = PackedInt32Array()
 var faction_ids: Array[StringName] = []  # In order of first appearance in the unit types.
 var type_faction: PackedInt32Array = PackedInt32Array()  # An index into faction_ids, -1 = none.
 ## The strike columns (ADR 0023 section 10), from BuildingDef's strike exports; 0 for a type that is

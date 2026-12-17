@@ -72,7 +72,10 @@ func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y(
 		assert_bool(row.y_sort_enabled).is_false()
 		for sprite: Dictionary in sprites:
 			assert_object(sprite["texture"]).is_same(_sort.atlas.texture(IsoAtlas.PAGE_SORTED))
-			if _layer.drawn_at(cell) != WallLayer.DRAWN_HIGH or _is_prop(sprite):
+			var kind: int = _layer.drawn_at(cell)
+			if kind == WallLayer.DRAWN_RAMP:
+				continue  # A slope node of its own key (row 246): `test_ramp_sort.gd`.
+			if kind != WallLayer.DRAWN_HIGH or _is_prop(sprite):
 				assert_object(sprite["row"]).is_same(row)
 				continue
 			# An interior high cell's ground hangs from its diagonal's ground node (B33), one per

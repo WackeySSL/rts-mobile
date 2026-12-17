@@ -252,6 +252,7 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_deploys_to": [-1, -1, -1],  # P852.
 		&"type_deploy_ticks": [0, 0, 0],
 		&"type_owned_max": [0, 0, 0],
+		&"type_exit_front": [0, 0, 0],  # Row 240.
 	}
 	assert_array(World.TYPE_ARRAYS).is_equal(expected.keys())
 	for _pass: int in 2:
@@ -428,8 +429,9 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# P285's 152, P246's three mod_*, P276's repair_rows, P286's stance, nine mine arrays, mine_at.
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
 	# P809s type_door_depth_e; P697f field_best, field_stall and field_near;
-	# row 125 stagger and spawned; row 144 repair_rank; P893f field_rows, pad_at, pad_xy, air_field.
-	assert_int(packed.size()).is_equal(229)
+	# row 125 stagger and spawned; row 144 repair_rank; P893f field_rows, pad_at, pad_xy, air_field;
+	# row 240 type_exit_front.
+	assert_int(packed.size()).is_equal(230)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
 	# field_stall_tiles; row 238 the three rescue ints.
