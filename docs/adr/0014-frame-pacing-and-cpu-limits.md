@@ -936,3 +936,20 @@ taken after the draw with the card's frame record, so the probe's aggregation is
 window. The stamps' own two small `_process` calls per node remain inside it, in the perf arena
 only, and a node's time includes the same-priority descendants that run between its stamps. No
 verdict reads the keys.
+
+Row 211, sixth note (2026-12-17, PR #1273): report-only sub-phase columns for the two biggest view
+nodes, `tick_phase_p95_ms` and `other_phase_p95_ms` (phase name to ms, the p95 over the heavy
+window's publish frames and its other frames): `UnitLayer.sync`, `.hits`, `.begin`, `.update`,
+`.catch_up`, `.kick`, `.damage`, `.cargo`, and `HealthBarLayer.plan` and `.draw` (the bars' `_draw`
+runs in the deferred flush, so it is in `work` but in no node's `_process` column). Why: the
+fifth note's columns put about 4.2 ms of every frame and +1.1 to +1.4 ms of a publish frame in
+`UnitLayer._process`, and about 2.6 ms in `HealthBarLayer`, with no split below the node. This
+changes the fifth note's "no layer code changes": the two layers now hold a `PhaseMarks` sink and
+call `sink.mark(slot)` at their phase boundaries. The clock read stays in `game/ui/PhaseMarks.gd`,
+a mark writes only while the probe's frame is on (one bool check otherwise), and the differences
+are taken after the draw with the card's frame record, as for the stamps. No verdict reads the keys.
+Caveat on the bar cut of the same PR: `HealthBarLayer` skips the per-row ring lookup of the air
+layer when `AirLayer.has_rings()` is false. In a real match `AirLayer.set_selected` receives the
+whole selection, ground units included, so `has_rings()` is true whenever anything is selected and
+the lookup still runs; the perf arena selects only through `UnitLayer`, so the card shows the best
+case. Filtering the air layer's selection to flyers would be a separate small change; not done here.
