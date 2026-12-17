@@ -8,9 +8,10 @@ const SIZES: Array[int] = [48, 56, 64]
 const SYMMETRIES: Array[int] = [MapRelief.SYM_TRANSPOSE, MapRelief.SYM_HALF_TURN]
 ## 200 seeds: 3 types, both symmetries, 3 sizes, spread over the seed space.
 const SEEDS: int = 200
-## The digests of the levels and the water of each type at 56 and seed 42, in type order.
+## The digests of the levels and the water of each type at 56 and seed 42, in type order. Row 247:
+## River Valley turns half and keeps its crossing yard low (755269239, 2598624887 before).
 const PINNED_LANDFORMS: Array[int] = [
-	1979236135, 4012985648, 755269239, 2598624887, 25048061, 2765374222
+	1979236135, 4012985648, 3844994709, 3519212851, 25048061, 2765374222
 ]
 
 ## How far (in percentage points) a measured share may sit from its preset target. Measured on

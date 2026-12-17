@@ -18,6 +18,9 @@ const ORE: int = 111  # "o"
 const BRIDGE: int = 61  # "="
 ## Free tiles kept round the buildable square of a start, and round an ore field.
 const _KEEP: int = 2
+## Tiles round a crossing that woods and houses keep off (row 247): a wood at a bridge's end
+## could shut it in, and a shut-in crossing became rock (`MapPockets`).
+const CROSSING_APRON: int = 2
 
 
 ## Fills `r.ground`, `r.ore_kind` and `r.starts` from the landforms already in `r`. `gap` is the
@@ -38,8 +41,19 @@ static func apply(
 	for cell: int in size * size:
 		r.ground[cell] = WATER if r.water[cell] == 1 else GRASS
 	r.starts = starts(preset, size)
-	for n: int in preset.bridge_count + preset.ford_count:
-		_cross(r, preset, rng, BRIDGE if n < preset.bridge_count else SAND)
+	# Row 247: a crossing joins ground a start reaches on both banks (else the pocket pass takes it
+	# back), and the fords go first, the first of them on the centre band, so the bridges keep
+	# their mirrored pairs off the centre.
+	var reach: PackedInt32Array = PackedInt32Array()
+	if preset.bridge_count + preset.ford_count > 0:
+		var flat: PackedByteArray = MapRelief.derive(r.levels, size, size)
+		var open: PackedByteArray = MapCheck.walk(r, flat, terrain, World.MoveClass.TRACKED)
+		reach = MapCheck.distance(open, size, r.starts[0])
+		var other: PackedInt32Array = MapCheck.distance(open, size, r.starts[1])
+		for cell: int in reach.size():
+			reach[cell] = maxi(reach[cell], other[cell])
+	for n: int in preset.ford_count + preset.bridge_count:
+		_cross(r, preset, rng, SAND if n < preset.ford_count else BRIDGE, reach, n == 0)
 	for _wood: int in preset.wood_clusters:
 		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
 	for _hamlet: int in preset.hamlet_count:
@@ -66,41 +80,96 @@ static func starts(preset: MapGenPresetDef, size: int) -> PackedInt32Array:
 
 
 ## A crossing of `symbol` (bridge or ford): `bridge_width` rows of water made into deck, from the
-## dry cell before the first wet one to the dry cell after the last, all on low ground. Its mirror
-## is written with it. Twelve draws of the rows; none that fit leaves the river whole.
-static func _cross(r: MapGen.Result, preset: MapGenPresetDef, rng: DetRandom, symbol: int) -> void:
+## dry cell before the first wet one to the dry cell after the last, all on low ground, at least
+## `crossing_gap` rows from every crossing so far. Its mirror is written with it. Under a half turn
+## (row 247) a band nearer its own mirror than that is the centre crossing instead: one straight
+## band that is its own mirror (a row narrower when the size and width differ in parity), so a
+## crossing never overlaps its image. A transpose mirrors a row band to a column band across the
+## same river cells, an X: only a half turn keeps crossings straight. Both ends of every row lie on
+## ground `reach` (distances from either start, -1 for none) reaches. The rows are tried from one
+## draw on (the centre band first when `centre`), every row once, so a crossing is laid wherever
+## one fits. False when none fits.
+static func _cross(
+	r: MapGen.Result,
+	preset: MapGenPresetDef,
+	rng: DetRandom,
+	symbol: int,
+	reach: PackedInt32Array,
+	centre: bool
+) -> bool:
 	var size: int = r.cols
-	var width: int = preset.bridge_width
-	for _try: int in 12:
-		var y0: int = rng.next_int(size - width + 1)
-		var seen: PackedInt32Array = r.crossings
+	var first: int = rng.next_int(size)
+	for k: int in size + int(centre):
+		var y0: int = (size - preset.bridge_width) / 2 if centre and k == 0 else (first + k) % size
+		var width: int = preset.bridge_width
+		var own: bool = false  # The centre crossing: its own mirror.
+		if preset.symmetry == MapRelief.SYM_HALF_TURN:
+			own = absi(size - width - 2 * y0) < preset.crossing_gap
+			if own:
+				width -= (size - width) % 2
+				y0 = (size - width) / 2
+		if width < 1 or y0 + width > size:
+			continue
 		var near: bool = false
-		for row: int in seen:
+		var image: int = size - width - y0  # The mirror band's first row under a half turn.
+		for row: int in r.crossings:
 			near = near or absi(row - y0) < preset.crossing_gap
-		var lo: int = size
-		var hi: int = -1
-		for y: int in range(y0, y0 + width):
-			for x: int in size:
-				if r.water[y * size + x] == 1:
-					lo = mini(lo, x)
-					hi = maxi(hi, x)
-		if near or hi < 0 or lo < 1 or hi >= size - 1:
-			continue
-		var fits: bool = true
-		for y: int in range(y0, y0 + width):
-			for x: int in range(lo - 1, hi + 2):
-				fits = fits and r.levels[y * size + x] == MapRelief.LOW
-			fits = fits and r.water[y * size + lo - 1] + r.water[y * size + hi + 1] == 0
-		if not fits:
+			if preset.symmetry == MapRelief.SYM_HALF_TURN and not own:
+				near = near or absi(row - image) < preset.crossing_gap
+		var span: Vector2i = Vector2i(-1, -1) if near else _span(r, y0, width, reach)
+		if span.x < 0:
 			continue
 		for y: int in range(y0, y0 + width):
-			for x: int in range(lo, hi + 1):
+			for x: int in range(span.x, span.y + 1):
 				if r.water[y * size + x] == 1:
 					MapSym.set_byte(r.ground, size, size, preset.symmetry, x, y, symbol)
 		r.crossings.append(y0)
-		if preset.symmetry == MapRelief.SYM_HALF_TURN:
+		if preset.symmetry == MapRelief.SYM_HALF_TURN and not own:
 			r.crossings.append(size - width - y0)
-		return
+		return true
+	return false
+
+
+## The first and last wet column of rows `y0` to `y0 + width - 1`, when the band crosses the river
+## from low dry ground that `reach` reaches to the same; (-1, -1) when it does not.
+static func _span(r: MapGen.Result, y0: int, width: int, reach: PackedInt32Array) -> Vector2i:
+	var size: int = r.cols
+	var lo: int = size
+	var hi: int = -1
+	for y: int in range(y0, y0 + width):
+		for x: int in size:
+			if r.water[y * size + x] == 1:
+				lo = mini(lo, x)
+				hi = maxi(hi, x)
+	if hi < 0 or lo < 1 or hi >= size - 1:
+		return Vector2i(-1, -1)
+	for y: int in range(y0, y0 + width):
+		for x: int in range(lo - 1, hi + 2):
+			if r.levels[y * size + x] != MapRelief.LOW:
+				return Vector2i(-1, -1)
+		if r.water[y * size + lo - 1] + r.water[y * size + hi + 1] != 0:
+			return Vector2i(-1, -1)
+		if reach[y * size + lo - 1] < 0 or reach[y * size + hi + 1] < 0:
+			return Vector2i(-1, -1)
+	return Vector2i(lo, hi)
+
+
+## Whether a crossing cell (a bridge, or a ford over water) lies within `CROSSING_APRON` tiles of
+## (x, y): woods and houses stay off it, so a crossing's ends stay open to the land (row 247).
+static func near_crossing(r: MapGen.Result, x: int, y: int) -> bool:
+	var size: int = r.cols
+	for dy: int in range(-CROSSING_APRON, CROSSING_APRON + 1):
+		for dx: int in range(-CROSSING_APRON, CROSSING_APRON + 1):
+			var cx: int = x + dx
+			var cy: int = y + dy
+			if cx >= 0 and cy >= 0 and cx < size and cy < size and is_crossing(r, cy * size + cx):
+				return true
+	return false
+
+
+## Whether `cell` is part of a crossing: a bridge, or a ford over water.
+static func is_crossing(r: MapGen.Result, cell: int) -> bool:
+	return r.ground[cell] == BRIDGE or (r.ground[cell] == SAND and r.water[cell] == 1)
 
 
 ## One ore field of `ore_w` by `ore_h`, with its mirror. `safe` ones lie within `ore_safe_dist` of
@@ -289,7 +358,14 @@ static func _scatter(
 	for _draw: int in draws:
 		var x: int = cx + rng.next_int(2 * reach + 1) - reach
 		var y: int = cy + rng.next_int(2 * reach + 1) - reach
-		if x >= 0 and y >= 0 and x < size and y < size and clear(r, preset, x, y):
+		if (
+			x >= 0
+			and y >= 0
+			and x < size
+			and y < size
+			and clear(r, preset, x, y)
+			and not near_crossing(r, x, y)
+		):
 			if cells.find(y * size + x) < 0:
 				cells.append(y * size + x)
 	if len(cells) < least:

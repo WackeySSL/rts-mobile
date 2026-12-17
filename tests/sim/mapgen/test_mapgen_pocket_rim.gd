@@ -161,13 +161,14 @@ func test_a_pocket_that_holds_a_bridge_becomes_water_by_a_lake() -> void:
 	_run(r, _preset(), [Vector2i(12, 6), Vector2i(12, 7)])
 	assert_int(_at(r.ground, 12, 6)).is_equal(MapFeatures.WATER)
 	assert_int(_at(r.ground, 12, 7)).is_equal(MapFeatures.WATER)
-	# By a plateau only water may cover a bridge: rock.
+	# By a plateau the pocket is rock, but never its crossing (row 247): the bridge goes back to
+	# its river.
 	var high: MapGen.Result = _map()
 	_plateau(high)
 	_put(high.ground, 14, 8, MapFeatures.BRIDGE)
 	_run(high, _preset(), [Vector2i(14, 8), Vector2i(14, 9)])
 	assert_int(_at(high.levels, 14, 8)).is_equal(MapRelief.LOW)
-	assert_int(_at(high.ground, 14, 8)).is_equal(MapFeatures.ROCK)  # The bridge cell itself.
+	assert_int(_at(high.ground, 14, 8)).is_equal(MapFeatures.WATER)  # The bridge cell itself.
 	assert_int(_at(high.ground, 14, 9)).is_equal(MapFeatures.ROCK)
 
 

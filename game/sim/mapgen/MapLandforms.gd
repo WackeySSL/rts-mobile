@@ -69,11 +69,25 @@ static func in_clear(preset: MapGenPresetDef, x: int, y: int, size: int) -> bool
 	return x + (size - 1 - y) < preset.start_clear or (size - 1 - x) + y < preset.start_clear
 
 
-## Whether a cell may be raised: on the map, dry and out of the start corners.
+## Whether a cell may be raised: on the map, dry, out of the start corners and out of the
+## crossing yard.
 static func _open(
 	preset: MapGenPresetDef, water: PackedByteArray, x: int, y: int, size: int
 ) -> bool:
-	return water[y * size + x] == 0 and not in_clear(preset, x, y, size)
+	return (
+		water[y * size + x] == 0
+		and not in_clear(preset, x, y, size)
+		and not in_yard(preset, x, y, size)
+	)
+
+
+## Whether (x, y) lies in the crossing yard (row 247): within `crossing_yard` diagonal steps of the
+## map centre along the river, and beside it (its widest reach and two cells of bank each side).
+static func in_yard(preset: MapGenPresetDef, x: int, y: int, size: int) -> bool:
+	if preset.crossing_yard <= 0:
+		return false
+	var beside: int = preset.river_half + preset.river_wobble + 2
+	return absi(x + y - (size - 1)) <= preset.crossing_yard and absi(x - y) <= beside
 
 
 ## One ridge: a two-cell-wide strip walked from a random cell, turning now and then.
