@@ -64,6 +64,9 @@ const IDLE_MARGIN_PX: float = IsoProjection.HALF_W * 2.0
 
 ## How fast a hull, a turret or a squad rig turns, in radians per second.
 @export var turn_rate: float = 12.0
+## Row 249: on a publish frame half the rigs do their hull side next frame (`_update_rigs`). The
+## match scene and the perf arena turn it on; a layer made in code works frame by frame.
+@export var stagger: bool = false
 @export var runner: MatchRunner
 @export var camera: RtsCamera
 ## The sorted world the rigs stand in and the atlas they draw from. A scene shares one with the
@@ -85,6 +88,7 @@ var rig_passes: int = 0  ## Full `_update_rigs` passes so far.
 ## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
 var sink: PhaseMarks = PhaseMarks.new()
 var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
+var _flips: FlipStagger = FlipStagger.new()  ## Row 249: who does their hull side this frame.
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
@@ -365,6 +369,7 @@ func _clear_rigs() -> void:
 	_last_hp.clear()
 	_hit_ms.clear()
 	_hp_tick = -1
+	_flips.clear()
 
 
 ## Makes the rigs the rows of `snap` by a merge walk over the ascending ids: a unit still there
@@ -396,6 +401,8 @@ func _merge(snap: MatchSnapshot) -> void:
 	turret.resize(count)
 	last_hp.resize(count)
 	hit_ms.resize(count)
+	var owed: PackedByteArray = PackedByteArray()  # A kept rig keeps what it owes (row 249).
+	owed.resize(count)
 	var old: int = 0
 	for row: int in count:
 		while old < old_count and old_ids[old] < ids[row]:
@@ -421,6 +428,7 @@ func _merge(snap: MatchSnapshot) -> void:
 			rings[row] = _rings[old]
 			last_hp[row] = _last_hp[old]
 			hit_ms[row] = _hit_ms[old]
+			owed[row] = _flips.owed[old] if old < _flips.owed.size() else 0
 			if rings[row] != null and rings[row].visible:
 				ringed.append(row)
 			old += 1
@@ -459,6 +467,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	_turret = turret
 	_last_hp = last_hp
 	_hit_ms = hit_ms
+	_flips.owed = owed
 	for row: int in claimed:  # A new rig faces d06: turn it to the heading the unit had.
 		_show_hull(row, snap.owner[row])  # A claimed row is a vehicle: it has a rig and a sheet.
 		if _layers[row * PARTS + TURRET] != null:
@@ -696,6 +705,12 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
+	# The stagger (row 249): on a publish frame half the rigs skip the hull side of their flip work
+	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`); what a tick's
+	# pair gives them (aim, poses) is taken in every frame.
+	# Position, visibility, turret and ring are never skipped.
+	if whole:
+		_flips.begin(stagger, snap.tick, delta)
 	if _framing and whole:
 		sink.mark(PhaseMarks.UNIT_LOOP)
 	for index: int in rigs.size() if whole else only.size():
@@ -704,6 +719,11 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		if node == null:
 			continue  # A building: BuildingLayer draws it.
 		var rig: Rig = node as Rig
+		var flip: int = _flips.take(row) if whole else FlipStagger.RUN
+		var skip: bool = flip == FlipStagger.SKIP  # This rig's hull side waits for the next frame.
+		var row_step: float = (
+			step + (turn_rate * _flips.catch_up_s if flip == FlipStagger.CATCH_UP else 0.0)
+		)
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
 		var at: Vector2 = from.lerp(to, alpha)
@@ -732,8 +752,18 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 					_follow_writes += placed
 					_rig_life.writes += placed
 				_queue_damage(rig)  # A stage that changed meanwhile.
-		if walls != null and rig.silhouette != null:
+		if not skip and walls != null and rig.silhouette != null:
 			rig.silhouette.step(snap, row, walls, shown and lift == 0)
+		var seen: int = target_rows[row]
+		var turret: Sprite2D = layers[row * PARTS + TURRET]
+		var bearing: float = 0.0  # To the target as drawn, from rig to rig, on the grid.
+		if seen >= 0:
+			bearing = atan2(
+				lerpf(prev_y[seen], cur_y[seen], alpha) - lerpf(prev_y[row], cur_y[row], alpha),
+				lerpf(prev_x[seen], cur_x[seen], alpha) - lerpf(prev_x[row], cur_x[row], alpha)
+			)
+		# What a tick's pair gives the hull (the aim it moved to, a squad's step of the walk and its
+		# pose) is taken in every frame, also by a rig whose writes wait: no tick's input is lost.
 		# A unit that stood still last tick keeps its heading. So does one that moved under half a
 		# full step: the step onto its goal is an integer remainder and can point anywhere.
 		var moved_x: int = cur_x[row] - prev_x[row]
@@ -754,45 +784,41 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				row, posed, rig.idle, hull, moved, walking, shown and view.has_point(at)
 			):
 				rig.touch()
-		var stands: bool = (  # A vehicle that stood still with no target is idle.
-			moved == 0
-			and targets[row] == 0
-			and armours[types[row]] != World.Armour.INFANTRY
-			and not reduced
-		)
-		# A vehicle that drove half a step or more last tick on an order rumbles (P140b); one pushed
-		# with no order (after it arrives) and a creep under half a step neither drive nor stand.
-		var drives: bool = (
-			walking
-			and orders[row] != World.Order.IDLE
-			and armours[types[row]] != World.Armour.INFANTRY
-			and not reduced
-		)
-		var idle: RigLife.Idle = rig.idle
-		if stands or drives or idle.live:  # A rig that is at rest and fires is not asked.
-			var changed: int = _rig_life.idle_step(
-				idle, ids[row], idle_ms, stands, drives, shown and view.has_point(at)
+		var on_hull: bool = _turret[row] == _heading[row]  # Before the hull turns.
+		if not skip:
+			var stands: bool = (  # A vehicle that stood still with no target is idle.
+				moved == 0
+				and targets[row] == 0
+				and armours[types[row]] != World.Armour.INFANTRY
+				and not reduced
 			)
-			if changed != 0:
-				_apply_idle(row, changed, owners[row])
-		var seen: int = target_rows[row]
-		var turret: Sprite2D = layers[row * PARTS + TURRET]
-		var bearing: float = 0.0  # To the target as drawn, from rig to rig, on the grid.
-		if seen >= 0:
-			bearing = atan2(
-				lerpf(prev_y[seen], cur_y[seen], alpha) - lerpf(prev_y[row], cur_y[row], alpha),
-				lerpf(prev_x[seen], cur_x[seen], alpha) - lerpf(prev_x[row], cur_x[row], alpha)
+			# A vehicle that drove half a step or more last tick on an order rumbles (P140b); one pushed
+			# with no order (after it arrives) and a creep under half a step neither drive nor stand.
+			var drives: bool = (
+				walking
+				and orders[row] != World.Order.IDLE
+				and armours[types[row]] != World.Armour.INFANTRY
+				and not reduced
 			)
-			if turret == null:
+			var idle: RigLife.Idle = rig.idle
+			if stands or drives or idle.live:  # A rig that is at rest and fires is not asked.
+				var changed: int = _rig_life.idle_step(
+					idle, ids[row], idle_ms, stands, drives, shown and view.has_point(at)
+				)
+				if changed != 0:
+					_apply_idle(row, changed, owners[row])
+			if seen >= 0 and turret == null:
 				_aim[row] = bearing  # No turret to swing: the whole rig faces its target.
-		if _heading[row] != _aim[row]:
-			# Not rotate_toward: after a turn through +-PI it ends at the aim +- TAU, never equal.
-			var turn: float = angle_difference(_heading[row], _aim[row])
-			_heading[row] = _aim[row] if absf(turn) <= step else _heading[row] + signf(turn) * step
-			_show_hull(row, owners[row])
-		var braced: int = fold if fold >= 0 and _heading[row] == _aim[row] else DeployView.NONE
-		if braced != rig.brace:
-			_show_brace(row, owners[row], braced)
+			if _heading[row] != _aim[row]:
+				# Not rotate_toward: after a turn through +-PI it ends at the aim +- TAU, never equal.
+				var turn: float = angle_difference(_heading[row], _aim[row])
+				_heading[row] = (
+					_aim[row] if absf(turn) <= row_step else _heading[row] + signf(turn) * row_step
+				)
+				_show_hull(row, owners[row])
+			var braced: int = fold if fold >= 0 and _heading[row] == _aim[row] else DeployView.NONE
+			if braced != rig.brace:
+				_show_brace(row, owners[row], braced)
 		if turret == null:
 			continue
 		# The turret follows the hull while there is no target, and eases to the bearing of one.
@@ -803,11 +829,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		elif targets[row] != 0:
 			want = _turret[row]
 		var fired: float = NAN if no_shots else _shots.bearing(ids[row])  # A shot: the barrel (P896).
-		var reach: float = step if is_nan(fired) else INF
+		# A turret that sits on the hull and follows it turns as far as the hull did (a rig that
+		# caught up turned two frames at once); one that aims at a target, or trails, keeps its step.
+		var turn_by: float = row_step if on_hull and seen < 0 and targets[row] == 0 else step
+		var reach: float = turn_by if is_nan(fired) else INF
 		want = want if is_nan(fired) else fired
 		if _turret[row] != want:
 			var swing: float = angle_difference(_turret[row], want)
-			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
+			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
 	if whole:
 		_shots.clear()

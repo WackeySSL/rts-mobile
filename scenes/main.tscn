@@ -120,6 +120,7 @@ runner = NodePath("../MatchRunner")
 camera = NodePath("../Camera")
 world_sort = NodePath("../WorldSort")
 walls = NodePath("../WallLayer")
+stagger = true
 
 [node name="BuildingLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "world_sort", "decals", "unit_layer")]
 script = ExtResource("31_buildings")
