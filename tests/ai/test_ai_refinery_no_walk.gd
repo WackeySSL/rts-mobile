@@ -252,6 +252,169 @@ func test_a_head_that_left_the_spiral_stays_on_the_dense_set() -> void:
 	assert_int(economy._tile_walk(PlayerView.of(world, 1), head, placed)).is_greater_equal(0)
 
 
+## Row 251 (River Valley seed 11 at 56): before any own-kind ore is explored, the first legal
+## spiral slot lay on a plateau sealed off by cliffs; the guard had no ore to walk from, so the
+## refinery stood there and its harvester could never dock. The walk now starts from home while no
+## ore is known: the sealed slot is passed over for the next legal spiral slot with a walk (the
+## spiral's own grid, not a tile pressed against the HQ).
+func test_with_no_ore_known_a_slot_on_a_sealed_plateau_is_left() -> void:
+	var open_place: Vector2i = _first_spiral(_unseen_ore(_flats()), false)
+	assert_int(open_place.x).is_greater_equal(0)
+	assert_array(_xy(_place_refinery(_unseen_ore(_flats()), 1))).is_equal(_xy(open_place))
+	var expected: Vector2i = _first_spiral(_plateau(_unseen_ore(_flats()), open_place), true)
+	assert_int(expected.x).is_greater_equal(0)
+	assert_bool(expected == open_place).is_false()
+	var world: World = _plateau(_unseen_ore(_flats()), open_place)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	assert_int(view.placement(head, open_place.x, open_place.y)).is_equal(Placement.Reason.OK)
+	var economy: AiEconomy = _economy(1)
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_array(_xy(placed)).is_equal(_xy(expected))
+	var after: PlayerView = PlayerView.of(world, 1)
+	assert_bool(economy._known_ore(after).is_empty()).is_true()
+	assert_bool(economy._walk_home).is_true()
+	assert_bool(economy._dense_now).is_false()
+	assert_bool(economy._no_walk(after, head, open_place)).is_true()
+	assert_int(economy._tile_walk(after, head, placed)).is_greater_equal(0)
+
+
+## With no ore known and open ground, the walk from home reaches the first legal spiral slot: the
+## refinery stands where it stood before row 251.
+func test_with_no_ore_known_an_open_slot_places_as_before() -> void:
+	var expected: Vector2i = _first_spiral(_unseen_ore(_flats()), false)
+	assert_int(expected.x).is_greater_equal(0)
+	var world: World = _unseen_ore(_flats())
+	var economy: AiEconomy = _economy(1)
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_array(_xy(placed)).is_equal(_xy(expected))
+	assert_bool(economy._walk_home).is_true()
+
+
+## Under the home walk the anchor's own cells are no start and no tile on them counts as reached:
+## the starts are the HQ's open ring, a tile on the HQ covers closed ground, and with the HQ's whole
+## ring closed nothing reaches at all, so no slot is left (`_dense_reaches` false).
+@warning_ignore("integer_division")
+func test_the_home_walk_never_counts_the_hq_itself() -> void:
+	var world: World = _unseen_ore(_flats())
+	var economy: AiEconomy = _economy(1)
+	_place_with(world, economy, 1)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	economy._dense_for = Vector3i(-1, -1, -1)
+	economy._dense_by_walk(view, head)
+	assert_bool(economy._dense_reaches).is_true()
+	var move_class: int = view.type_move_class[economy._harvester_type]
+	var costs: PackedByteArray = economy._walk_costs
+	assert_bool(AiHomeWalk.covers_closed(costs, move_class, view, head, economy._anchor)).is_true()
+	var starts: PackedInt32Array = AiHomeWalk.ring_cells(
+		costs, move_class, view, economy._anchor, economy._anchor_size
+	)
+	assert_int(starts.size()).is_greater(0)
+	for cell: int in starts:
+		var at: Vector2i = Vector2i(cell % view.map_cols, cell / view.map_cols)
+		assert_bool(Rect2i(economy._anchor, economy._anchor_size).has_point(at)).is_false()
+	var water: int = world.terrain_ids.find(&"water")
+	var size: Vector2i = economy._anchor_size
+	for at: int in ProductionSpawn.ring_length(size):
+		var ring: Vector2i = ProductionSpawn.ring_tile(economy._anchor, size, at)
+		world.set_terrain(ring.y * world.map_cols + ring.x, water)
+	var closed: PlayerView = PlayerView.of(world, 1)
+	economy._dense_for = Vector3i(-1, -1, -1)
+	economy._dense_by_walk(closed, head)
+	assert_bool(economy._walk_home).is_true()
+	assert_bool(economy._dense_reaches).is_false()
+
+
+## A walk order that changes during a dense search (ore seen, a building placed) starts again at
+## its best rank instead of carrying the old resume index into the new order.
+func test_a_new_walk_order_starts_at_its_best_rank() -> void:
+	var open_place: Vector2i = _place_refinery(_flats(), 1)
+	var scout: AiEconomy = _economy(1)
+	var expected: Vector2i = _place_with(_moated(open_place), scout, 1)
+	var world: World = _moated(open_place)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	scout._dense_for = Vector3i(-1, -1, -1)
+	var order: PackedInt32Array = scout._dense_by_walk(view, head)
+	var rank: int = -1
+	for at: int in order.size():
+		var offset: Vector2i = Vector2i(
+			scout._dense[order[at] * 2], scout._dense[order[at] * 2 + 1]
+		)
+		if scout._frame_tile(view, head, offset) == expected:
+			rank = at
+	assert_int(rank).is_greater_equal(0)
+	var economy: AiEconomy = _economy(1)
+	economy._miss_head = head
+	economy._dense_now = true
+	economy._dense_resume = rank + 1  # A stale index past the best tile of the new order.
+	var placed: Vector2i = _place_with(world, economy, 1)
+	assert_array(_xy(placed)).is_equal(_xy(expected))
+
+
+## The first slot of a fresh Normal fossil economy's spiral (no aim: no ore known) that a refinery
+## may stand on in `world`, passing over a slot with no walk when `need_walk`. The economy's
+## census and frame come from one run on `world` (its commands are not applied).
+@warning_ignore("integer_division")
+func _first_spiral(world: World, need_walk: bool) -> Vector2i:
+	var scout: AiEconomy = _economy(1)
+	var view: PlayerView = PlayerView.of(world, 1)
+	var head: int = view.type_index_of(&"refinery")
+	var mind: AiMemory = AiMemory.create(Rig.def_of("fossil"))
+	mind.commands_left = 99
+	var out: Array[Command] = []
+	scout.run(view, mind, DetRandom.create(1, DetRandom.STREAM_AI_BASE), out)
+	scout._orient(view, mind, true)
+	for slot: int in scout._spiral.size() / 2:
+		var tile: Vector2i = scout._slot_tile(view, head, slot)
+		if view.placement(head, tile.x, tile.y) != Placement.Reason.OK:
+			continue
+		if scout._cuts_lane(view, head, tile) or scout._cuts_exit(view, head, tile):
+			continue
+		if need_walk and scout._no_walk(view, head, tile):
+			continue
+		return tile
+	return Vector2i(-1, -1)
+
+
+func _xy(tile: Vector2i) -> Array[int]:
+	return [tile.x, tile.y]
+
+
+## `world` with every ore cell unexplored (the rest of the map stays open).
+func _unseen_ore(world: World) -> World:
+	for cell: int in world.ore_cell:
+		world.fog.explored[cell] = 0
+	return world
+
+
+## `world` with a plateau under the refinery footprint at `tile` and its ring (HIGH), walled by a
+## ring of CLIFF round that (`ProductionSpawn.ring_tile` gives the ring outside a box; cost 0 for
+## every ground class, as `WorldLoad` writes a cliff): the footprint is still legal, but no ground
+## unit reaches its dock.
+func _plateau(world: World, tile: Vector2i) -> World:
+	var type: int = AiRig.type_of(world, "refinery")
+	var size: Vector2i = Vector2i(world.type_foot_w[type], world.type_foot_h[type])
+	var cols: int = world.map_cols
+	var cells: int = cols * world.map_rows
+	for y: int in range(tile.y - 1, tile.y + size.y + 1):
+		for x: int in range(tile.x - 1, tile.x + size.x + 1):
+			world.height[y * cols + x] = MapRelief.HIGH
+	var outer: Vector2i = tile - Vector2i.ONE
+	var wide: Vector2i = size + Vector2i(2, 2)
+	for at: int in ProductionSpawn.ring_length(wide):
+		var rim: Vector2i = ProductionSpawn.ring_tile(outer, wide, at)
+		if rim.x < 0 or rim.y < 0 or rim.x >= cols or rim.y >= world.map_rows:
+			continue
+		var cell: int = rim.y * cols + rim.x
+		assert_bool(world.ore_cell.has(cell)).is_false()
+		world.height[cell] = MapRelief.CLIFF
+		for move_class: int in World.GROUND_CLASSES:
+			world.move_cost[move_class * cells + cell] = 0
+	return world
+
+
 func _flats() -> World:
 	var world: World = SmokeRun.world_of(1, SmokeRun.FOSSIL_MIRROR)
 	AiRig.explore_all(world)
