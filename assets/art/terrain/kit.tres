@@ -28,6 +28,9 @@
 ;   <top>/wall_top <v>  grass, sand, scrub: a cliff cell's top, 128 x 136, origin (64, 104), 2 plain variants.
 ;   <top>/wall_rim      ne, nw, n, inner_n: the back trim of that top, 128 x 48, TOP-ALIGNED: origin (64, 104)
 ;                       although the piece is cut below row 48 (the only exception to origin y = height - 32).
+;                       Its canvas has TerrainKitDef.CREST_HEAD more rows on top (28 since row 254).
+;   <top>/wall_rim_shade  the same masks and canvas: the trim's soft shadow alone (row 254), which WallLayer
+;                       draws in one group with nearest filtering, under the sorted world.
 ;   rock/wall_face      se, sw, s: the existing faces, under every top terrain.
 ;   rock/ramp <dir>_<span>_<col>  a ramp cell in earth and gravel, its cheeks in rock. dir is the ascent
 ;                       (ne, se, sw, nw); span low (the surface rises 0 to half a wall), high (half to a wall) or
@@ -105,6 +108,7 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"wall_top": PackedStringArray("0", "1", "2", "3"),
 &"wall_face": PackedStringArray("se", "sw", "s"),
 &"wall_rim": PackedStringArray("ne", "nw", "n", "inner_n"),
+&"wall_rim_shade": PackedStringArray("ne", "nw", "n", "inner_n"),
 &"shore": PackedStringArray("side_ne", "side_se", "side_sw", "side_nw", "outer_n", "outer_e", "outer_s", "outer_w", "inner_n", "inner_e", "inner_s", "inner_w", "grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w", "grass_side_ne_1", "grass_side_se_1", "grass_side_sw_1", "grass_side_nw_1", "sand_side_ne_1", "sand_side_se_1", "sand_side_sw_1", "sand_side_nw_1", "scrub_side_ne_1", "scrub_side_se_1", "scrub_side_sw_1", "scrub_side_nw_1"),
 &"edge": PackedStringArray("grass_side_ne", "grass_side_se", "grass_side_sw", "grass_side_nw", "grass_outer_n", "grass_outer_e", "grass_outer_s", "grass_outer_w", "grass_inner_n", "grass_inner_e", "grass_inner_s", "grass_inner_w", "sand_side_ne", "sand_side_se", "sand_side_sw", "sand_side_nw", "sand_outer_n", "sand_outer_e", "sand_outer_s", "sand_outer_w", "sand_inner_n", "sand_inner_e", "sand_inner_s", "sand_inner_w", "scrub_side_ne", "scrub_side_se", "scrub_side_sw", "scrub_side_nw", "scrub_outer_n", "scrub_outer_e", "scrub_outer_s", "scrub_outer_w", "scrub_inner_n", "scrub_inner_e", "scrub_inner_s", "scrub_inner_w", "grass_side_ne_1", "grass_side_se_1", "grass_side_sw_1", "grass_side_nw_1", "sand_side_ne_1", "sand_side_se_1", "sand_side_sw_1", "sand_side_nw_1", "scrub_side_ne_1", "scrub_side_se_1", "scrub_side_sw_1", "scrub_side_nw_1"),
 &"ramp": PackedStringArray("ne_low_cheek", "ne_low_plain", "ne_high_cheek", "ne_high_plain", "ne_whole_cheek", "ne_whole_plain", "se_low_cheek", "se_low_plain", "se_high_cheek", "se_high_plain", "se_whole_cheek", "sw_low_cheek", "sw_low_plain", "sw_high_cheek", "sw_high_plain", "sw_whole_cheek", "nw_low_cheek", "nw_low_plain", "nw_high_cheek", "nw_high_plain", "nw_whole_cheek", "nw_whole_plain", "ne_low_back", "ne_low_back_front", "se_low_back", "sw_low_back", "nw_low_back", "nw_low_back_front"),
@@ -117,9 +121,9 @@ masks = Dictionary[StringName, PackedStringArray]({
 &"pier": PackedStringArray("ne_sw_nw", "ne_sw_se", "nw_se_ne", "nw_se_sw", "ne_sw_nw_1", "ne_sw_se_1", "nw_se_ne_1", "nw_se_sw_1")
 })
 kinds = Dictionary[StringName, PackedStringArray]({
-&"grass": PackedStringArray("base", "road", "wall_top", "wall_rim"),
-&"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim"),
-&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "tree"),
+&"grass": PackedStringArray("base", "road", "wall_top", "wall_rim", "wall_rim_shade"),
+&"sand": PackedStringArray("base", "blend", "road", "wall_top", "wall_rim", "wall_rim_shade"),
+&"scrub": PackedStringArray("base", "blend", "wall_top", "wall_rim", "wall_rim_shade", "tree"),
 &"rock": PackedStringArray("base", "wall_top", "wall_face", "wall_rim", "ramp", "ramp_corner", "edge"),
 &"water": PackedStringArray("base", "shore", "foam"),
 &"ore": PackedStringArray("base", "blend"),
@@ -242,18 +246,30 @@ pieces = Dictionary[StringName, String]({
 &"grass/wall_rim/nw": "grass_wall_crest_nw.png",
 &"grass/wall_rim/n": "grass_wall_crest_n.png",
 &"grass/wall_rim/inner_n": "grass_wall_crest_inner_n.png",
+&"grass/wall_rim_shade/ne": "grass_wall_crest_ne_shade.png",
+&"grass/wall_rim_shade/nw": "grass_wall_crest_nw_shade.png",
+&"grass/wall_rim_shade/n": "grass_wall_crest_n_shade.png",
+&"grass/wall_rim_shade/inner_n": "grass_wall_crest_inner_n_shade.png",
 &"sand/wall_top/0": "sand_wall_top_0.png",
 &"sand/wall_top/1": "sand_wall_top_1.png",
 &"sand/wall_rim/ne": "sand_wall_crest_ne.png",
 &"sand/wall_rim/nw": "sand_wall_crest_nw.png",
 &"sand/wall_rim/n": "sand_wall_crest_n.png",
 &"sand/wall_rim/inner_n": "sand_wall_crest_inner_n.png",
+&"sand/wall_rim_shade/ne": "sand_wall_crest_ne_shade.png",
+&"sand/wall_rim_shade/nw": "sand_wall_crest_nw_shade.png",
+&"sand/wall_rim_shade/n": "sand_wall_crest_n_shade.png",
+&"sand/wall_rim_shade/inner_n": "sand_wall_crest_inner_n_shade.png",
 &"scrub/wall_top/0": "scrub_wall_top_0.png",
 &"scrub/wall_top/1": "scrub_wall_top_1.png",
 &"scrub/wall_rim/ne": "scrub_wall_crest_ne.png",
 &"scrub/wall_rim/nw": "scrub_wall_crest_nw.png",
 &"scrub/wall_rim/n": "scrub_wall_crest_n.png",
 &"scrub/wall_rim/inner_n": "scrub_wall_crest_inner_n.png",
+&"scrub/wall_rim_shade/ne": "scrub_wall_crest_ne_shade.png",
+&"scrub/wall_rim_shade/nw": "scrub_wall_crest_nw_shade.png",
+&"scrub/wall_rim_shade/n": "scrub_wall_crest_n_shade.png",
+&"scrub/wall_rim_shade/inner_n": "scrub_wall_crest_inner_n_shade.png",
 &"rock/ramp/ne_low_cheek": "rock_wall_ramp_low_ne_cheek.png",
 &"rock/ramp/ne_low_plain": "rock_wall_ramp_low_ne_plain.png",
 &"rock/ramp/ne_high_cheek": "rock_wall_ramp_high_ne_cheek.png",

@@ -104,7 +104,8 @@ func _ready() -> void:
 	_finish()
 
 
-## Today's nodes: per row, a node at its place holding a `Sprite2D` per piece in draw order.
+## Today's nodes: per row, a node at its place (and its z and filter) holding a `Sprite2D` per
+## piece in draw order.
 func _sprites(layer: WallLayer, sort: WorldSort, cells: int) -> Array[Node2D]:
 	var by_row: Dictionary = {}
 	for cell: int in cells:
@@ -115,6 +116,10 @@ func _sprites(layer: WallLayer, sort: WorldSort, cells: int) -> Array[Node2D]:
 	for row: Node2D in by_row:
 		var node: Node2D = Node2D.new()
 		node.position = row.position
+		# The crest shadows' group (row 254) lies at its own z with nearest filtering: mirror it.
+		node.z_index = row.z_index
+		node.z_as_relative = row.z_as_relative
+		node.texture_filter = row.texture_filter
 		sort.add_child(node)
 		made.append(node)
 		var pieces: Array = by_row[row]

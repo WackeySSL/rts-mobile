@@ -9,6 +9,7 @@ extends "res://tools/prerender/bake_model.gd"
 ## Exit 0 done, 1 a model or a piece failed, 2 usage.
 
 const KitDef: GDScript = preload("res://game/view/TerrainKitDef.gd")
+const CrestShade: GDScript = preload("res://tools/prerender/CrestShade.gd")
 ## One ground tile and the wall canvas, texels at 1x (ADR 0053 sections 3 and 7), read from the
 ## kit's schema so the bake and the kit tests can't drift apart.
 const DIAMOND: Vector2i = KitDef.TILE
@@ -33,26 +34,19 @@ const SHADOW_MIN_TOP: float = 0.02
 ## `wall_top_<l|c|h|f><n>_*`) is trimmed the same way, so the band holds its low pieces at their
 ## own height. Every other wall piece is the whole canvas.
 const CREST_ROWS: int = KitDef.CREST_ROWS
-## A crest piece has `CREST_HEAD` more rows over the top (P688d round 2): its canvas is
+## A crest piece has `CREST_HEAD` more rows over the top (P688d round 2, row 254): its canvas is
 ## `WALL_CANVAS` taller by that many, origin (64, 104 + CREST_HEAD), cut to the top `CREST_ROWS +
-## CREST_HEAD` rows, so the soft cast shadow may rise 8 more texels over the top's apex.
+## CREST_HEAD` rows, so the soft cast shadow may rise `CREST_HEAD` texels over the top's apex.
 const CREST_HEAD: int = KitDef.CREST_HEAD
-## A plateau's back-edge crest (P688d round 2): the lip the model draws, over a drop line and a soft
-## cast shadow painted here from the top plane's own geometry, so both are exact functions of the
-## distance `d` (tiles, in the grid) beyond the edge. The shadow is black at `CREST_SHADOW_ALPHA`
-## just beyond the edge, fading to none at `CREST_SHADOW_REACH` by `(1 - d / reach) ^
-## CREST_SHADOW_POW`; the drop line is the ground colour at `CREST_DROP_TONE`, `CREST_DROP` wide,
-## the cliff's dark side seen edge on. A band belongs to the cell by SCREEN COLUMN, not by where it
-## lies along the edge: the `ne` edge owns the right half of the canvas (x 64 to 127), the `nw`
-## edge the left half, so the sheared end of a band never leaves the canvas and neighbouring cells
-## join exactly (r1's bands ended along the grid and were cut at the canvas side: a dashed line).
-## The `inner_n` piece tapers each half to nothing over `CREST_INNER` of a tile.
-const CREST_SHADOW_ALPHA: float = 0.58
-const CREST_SHADOW_REACH: float = 0.21
-const CREST_SHADOW_POW: float = 1.7
-const CREST_DROP: float = 0.03
+## A plateau's back-edge crest (P688d round 2, row 254) is two pieces on that canvas: the lip the
+## model draws over a drop line, `<id>_wall_crest_<mask>.png`, and the soft cast shadow alone,
+## `<id>_wall_crest_<mask>_shade.png` (`WallLayer` draws the shadows with nearest filtering, so no
+## seam shows at the joins). Both are painted from the top plane's own geometry (`CrestShade`). The
+## drop line is the ground colour at `CREST_DROP_TONE`, the cliff's dark side seen edge on; the
+## shadow is the ground at `CREST_SHADOW_TONE`, an earth tone, never black (Michael, 2026-12-17,
+## variant 6b).
 const CREST_DROP_TONE: float = 0.30
-const CREST_INNER: float = 0.3
+const CREST_SHADOW_TONE: float = 0.38
 ## A prop (P689a, a part named `prop_*`) is a sorted sprite: the canvas of its art id, texels, with
 ## the origin at (width / 2, height - PROP_FOOT): the diamond's south vertex is 32 below it and the
 ## shadow falls past that, so the foot keeps 8 more texels. Its shadow is baked in, with no diamond
@@ -135,7 +129,8 @@ func _pieces(model: DetailModel) -> int:
 				push_error("bake_kit: %s_%s does not fit its cropped canvas" % [model.art_id, part])
 				return 0
 			if String(part).begins_with("wall_crest_"):
-				piece = _crest_shade(piece, part, model)
+				made += _save_crest_shade(piece, part, model)
+				piece = _crest_layer(piece, part, model, false)
 		else:
 			piece = _cut(_under(raw, await _shadow_of(model, part)))
 		var name: String = "%s_%s.png" % [model.art_id, part]
@@ -295,46 +290,37 @@ func _cut(raw: Image) -> Image:
 	return raw.get_region(Rect2i(0, GROUND_HEADROOM * scale, DIAMOND.x * scale, DIAMOND.y * scale))
 
 
-func _crest_shade(lip: Image, part: StringName, model: DetailModel) -> Image:
+## Saves the shadow piece of crest `part` (`<id>_<part>_shade.png`); 1, or 0 and the bake failed.
+func _save_crest_shade(lip: Image, part: StringName, model: DetailModel) -> int:
+	var name: String = "%s_%s_shade.png" % [model.art_id, part]
+	if save_piece(_crest_layer(lip, part, model, true), String(_opts.out).path_join(name)):
+		return 1
+	_save_failed = true
+	return 0
+
+
+## The crest piece of `part` on the canvas of `lip`: the soft shadow alone (`shade`), or the drop
+## line under the model's lip.
+func _crest_layer(lip: Image, part: StringName, model: DetailModel, shade: bool) -> Image:
 	var ground: Color = Color(0.5, 0.5, 0.5)
 	for material: DetailMaterial in model.materials:
 		if material.id == &"ground":
 			ground = material.base
-	var drop: Color = Color(
-		ground.r * CREST_DROP_TONE, ground.g * CREST_DROP_TONE, ground.b * CREST_DROP_TONE
-	)
+	var tone: Color = ground * (CREST_SHADOW_TONE if shade else CREST_DROP_TONE)
 	var mask: String = String(part).trim_prefix("wall_crest_")
-	var east: bool = mask in ["n", "ne", "inner_n"]
-	var west: bool = mask in ["n", "nw", "inner_n"]
 	var scale: float = _scale()
 	var layer: Image = Image.create(lip.get_width(), lip.get_height(), false, Image.FORMAT_RGBA8)
 	for y: int in lip.get_height():
 		for x: int in lip.get_width():
 			var u: float = ((float(x) + 0.5) / scale - 64.0) / 64.0
 			var v: float = ((float(y) + 0.5) / scale - float(40 + CREST_HEAD)) / 32.0
-			var gx: float = (u + v) * 0.5
-			var gy: float = (v - u) * 0.5
-			var d: float = 0.0
-			var taper: float = 1.0
-			if u >= 0.0 and east:
-				d = -0.5 - gy
-				if mask == "inner_n":
-					taper = clampf(1.0 - u / CREST_INNER, 0.0, 1.0)
-			elif u < 0.0 and west:
-				d = -0.5 - gx
-				if mask == "inner_n":
-					taper = clampf(1.0 + u / CREST_INNER, 0.0, 1.0)
-			if d <= 0.0 or d >= CREST_SHADOW_REACH or taper <= 0.0:
-				continue
-			var shade: float = (
-				CREST_SHADOW_ALPHA * pow(1.0 - d / CREST_SHADOW_REACH, CREST_SHADOW_POW) * taper
+			var alpha: float = (
+				CrestShade.shade(mask, u, v, CREST_HEAD) if shade else CrestShade.drop(mask, u, v)
 			)
-			var edge: float = taper if d < CREST_DROP else 0.0
-			var alpha: float = edge + shade * (1.0 - edge)
-			layer.set_pixel(
-				x, y, Color(drop.r, drop.g, drop.b, alpha) if edge > 0.0 else Color(0, 0, 0, alpha)
-			)
-	layer.blend_rect(lip, Rect2i(Vector2i.ZERO, lip.get_size()), Vector2i.ZERO)
+			if alpha > 0.0:
+				layer.set_pixel(x, y, Color(tone.r, tone.g, tone.b, alpha))
+	if not shade:
+		layer.blend_rect(lip, Rect2i(Vector2i.ZERO, lip.get_size()), Vector2i.ZERO)
 	return layer
 
 

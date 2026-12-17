@@ -112,7 +112,8 @@ func test_the_canvas_and_origin_of_every_kind_follow_the_contract() -> void:
 			var rim: Image = _image(terrain, &"wall_rim", mask)
 			assert_vector(Vector2(rim.get_size())).is_equal(Vector2(Contract.CREST_SIZE))
 			var o: int = Contract.origin_of(terrain, &"wall_rim", mask).y
-			assert_int(o).is_equal(112)  # top-aligned: the wall's origin and the 8 rows of head
+			# Top-aligned: the wall's origin and the head (28 rows since row 254).
+			assert_int(o).is_equal(104 + TerrainKitDef.CREST_HEAD)
 			if mask != "inner_n":  # the trims run out to the side vertices
 				var side: int = 126 if mask == "ne" else 0
 				var at: int = _lowest_in_columns(rim, side, side + 1)
@@ -168,9 +169,11 @@ func test_a_plain_ramp_reaches_the_height_its_direction_and_span_say() -> void:
 func test_a_crest_rim_is_cut_under_the_top_and_keeps_the_walls_origin() -> void:
 	for terrain: StringName in Contract.TOPS:
 		for mask: String in RIM:
+			var head: int = TerrainKitDef.CREST_HEAD
 			var box: Rect2i = _image(terrain, &"wall_rim", mask).get_used_rect()
-			assert_int(box.end.y).is_between(20, 52)  # content stays above the cut at 48 + 8 of head
-			assert_int(box.position.y).is_less_equal(16)  # rises over the top's apex (64, 16)
+			# The content stays above the cut at 48 + the head.
+			assert_int(box.end.y).is_between(head + 12, head + 44)
+			assert_int(box.position.y).is_less_equal(head + 8)  # rises over the top's apex
 		var n: Rect2i = _image(terrain, &"wall_rim", "n").get_used_rect()
 		assert_int(n.size.x).is_greater_equal(120)  # both back edges, to the side corners
 
@@ -274,14 +277,16 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 		var parts: PackedStringArray = String(key).split("/")
 		if parts[1] in Contract.WALL_KINDS:
 			pieces[key] = _image(StringName(parts[0]), StringName(parts[1]), parts[2])
-	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 28 + 16)  # 22 ramp pieces before B21.
+	# 22 ramp pieces before B21; row 254 adds the 12 crest shadows.
+	assert_int(pieces.size()).is_equal(16 + 6 + 12 + 12 + 28 + 16)
 	var band: Dictionary[StringName, Image] = IsoAtlas.wall_band(pieces)
 	var rows: int = IsoAtlas.band_rows(band)
 	# `wall_band` packs tallest first (P686, ADR 0055 amendment R5) and the band's skyline (B9)
 	# fills the room under the shorter pieces: lit only (P742), 270 rows with the 16 corner pieces.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
-	# Re-pinned for B21 (the ramps' back wall pieces). Before: 270.
-	assert_int(rows).is_equal(302)
+	# Re-pinned for B21 (the ramps' back wall pieces), before: 270; and for row 254 (the crests'
+	# 28 rows of head and their 12 shadow pieces), before: 302.
+	assert_int(rows).is_equal(334)
 
 
 ## The ground tone of `image` (a ground piece, or a wall canvas whose top diamond is centred at

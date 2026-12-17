@@ -56,6 +56,8 @@ const DRAWN_PROP: int = 5  ## A low woods or house cell: its props alone (P689b)
 ## `_slope_key` (row 246, `test_ramp_sort`). Props and the cliff pieces keep the row's key: they
 ## stand up, and a cliff's crest is what hides the low ground behind it.
 const GROUND_SINK_PX: int = 24
+const SURFACE: int = 1  ## `_high`: the high ground's surface.
+const SHADE: int = 2  ## `_high`: a crest's shadow.
 
 @export var runner: MatchRunner
 @export var world_sort: WorldSort
@@ -113,9 +115,14 @@ var _near: PackedByteArray = PackedByteArray()  ## A byte per cell, 1 near a wal
 var _state: PackedByteArray = PackedByteArray()  ## The State each wall cell shows.
 var _first: PackedInt32Array = PackedInt32Array()  ## Cell -> its first piece in `_pieces`.
 var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it has.
+## Piece -> `SURFACE` when it is the high ground's surface (row 254: a high cell's base and blend, a
+## cliff cell's top, which `ReliefLook.high_tint` multiplies), `SHADE` for a crest's shadow, which
+## lies under the fog and so is drawn white (the fog dims it as the low ground it falls on).
+var _high: PackedByteArray = PackedByteArray()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
+var _shades: Node2D = null  ## The crests' shadows (row 254), made on demand: `_shade_group`.
 ## Diagonal -> the node of its interior high cells' ground, `GROUND_SINK_PX` above the row's (B33).
 var _grounds: Dictionary[int, Node2D] = {}
 ## Sort key -> the node of the ramp slopes that sort there (`_slope_key`, row 246).
@@ -147,6 +154,7 @@ func _ready() -> void:
 ## Canvas items are not nodes: they are freed here, or the engine reports them leaked at exit.
 func _exit_tree() -> void:
 	_pieces.clear()
+	_high.clear()
 
 
 func _process(_delta: float) -> void:
@@ -542,6 +550,7 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
+	_high.clear()
 	for row: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		row.get_parent().remove_child(row)
 		row.queue_free()
@@ -578,6 +587,8 @@ func _is_prop_piece(at: int) -> bool:
 func _apply_perf_show() -> void:
 	for node: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		node.visible = perf_show != PerfShow.NONE
+	if _shades != null:
+		_shades.visible = perf_show != PerfShow.NONE
 	for cell: int in _first.size():
 		if _first[cell] < 0:
 			continue
@@ -588,6 +599,22 @@ func _apply_perf_show() -> void:
 				_pieces.hide(at)
 			else:
 				_show_piece(at, _state[cell])
+
+
+## The node every crest shadow hangs from (row 254): with the decals, over the ground and under the
+## unit shadows, the rings, the markers and the fog (which dims and hides it as the ground it falls
+## on), and drawn with nearest filtering. Linear filtering blended each shadow's apex column with
+## the empty half of its canvas, a light 1 px seam at every join of the long shadow. One node, so
+## the shadows draw in one batch.
+func _shade_group() -> Node2D:
+	if _shades == null:
+		_shades = Node2D.new()
+		_shades.name = "CrestShades"
+		_shades.z_as_relative = false
+		_shades.z_index = DecalLayer.Z_DECALS
+		_shades.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		world_sort.add_child(_shades)
+	return _shades
 
 
 ## A sort node of the sorted world at `y`, named `name`.
@@ -643,6 +670,10 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 	elif _drawn[cell] != DRAWN_PROP:
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, centre)
+			if _drawn[cell] == DRAWN_CLIFF and key.get_slice("/", 1) == String(WallKit.RIM):
+				var shade: String = key.replace("/%s/" % WallKit.RIM, "/%s/" % WallKit.RIM_SHADE)
+				var at: Vector2 = IsoProjection.cell_centre_px(col, row)
+				_add_piece(cell, d, StringName(shade), at, _shade_group())
 	if _props.is_empty() or _props[cell] == 0 or _drawn[cell] == DRAWN_RAMP:
 		return  # No props on a ramp's slope.
 	var top: Vector2 = (
@@ -676,7 +707,19 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 		holder if holder != null else _rows[d], key, at, -Vector2(WallKit.origin(key, size))
 	)
 	_count[cell] += 1
+	var shade: bool = key.get_slice("/", 1) == String(WallKit.RIM_SHADE)
+	_high.append(SHADE if shade else (SURFACE if is_high_surface(_drawn[cell], key) else 0))
 	return true
+
+
+## Whether piece `key` of a cell drawn as `kind` is the high ground's surface (row 254): every
+## piece of a high cell but its props (by piece kind: a woods cell's ground and blends are surface,
+## its trees and a house are not), and a cliff cell's top (not its face or its crest).
+static func is_high_surface(kind: int, key: StringName) -> bool:
+	var piece_kind: String = String(key).get_slice("/", 1)
+	if kind == DRAWN_HIGH:
+		return piece_kind != String(PropKit.TREE) and piece_kind != String(PropKit.RUIN)
+	return kind == DRAWN_CLIFF and piece_kind == String(WallKit.TOP)
 
 
 ## A ridge look's cell hash for its wall pieces' variants (`TerrainKitDef.raised_walls`): the hash
@@ -756,13 +799,15 @@ func _set_state(cell: int, state: int) -> void:
 
 
 func _show_piece(at: int, state: int) -> void:
-	_pieces.show_region(
-		at,
-		Rect2(_atlas.wall_region(_pieces.key(at))),
-		IsoAtlas.state_colour(
-			state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
-		)
+	var colour: Color = IsoAtlas.state_colour(
+		state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
 	)
+	if at < _high.size() and _high[at] == SURFACE:  # The high ground reads lighter (row 254).
+		var tint: Color = _relief_look().high_tint
+		colour = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
+	elif at < _high.size() and _high[at] == SHADE:
+		colour = Color.WHITE
+	_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
 
 
 func _on_painted(cells: PackedInt32Array) -> void:

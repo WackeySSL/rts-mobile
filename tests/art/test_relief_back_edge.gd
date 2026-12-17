@@ -44,7 +44,8 @@ func _percentile(image: Image, at: float) -> float:
 ## The back-edge crest reads as a cliff edge (P688d round 2): a light lip on the plateau's edge
 ## (texels lighter than the top), a dark drop line right beyond it (opaque, much darker than the
 ## top) and a soft cast shadow on the lower ground that FADES OUT: darkest next to the edge, then
-## falling smoothly, at least 6 texels wide, never a hard band.
+## falling smoothly, at least 6 texels wide, never a hard band. Since row 254 the shadow is its own
+## piece (`wall_rim_shade`, drawn with nearest filtering): the rim keeps the lip and the drop line.
 func test_a_crest_rim_has_a_light_lip_a_drop_line_and_a_soft_fading_shadow() -> void:
 	for terrain: StringName in TOPS:
 		var top: Color = _tone(_image(terrain, &"wall_top", "0"), 40.0)
@@ -65,21 +66,29 @@ func test_a_crest_rim_has_a_light_lip_a_drop_line_and_a_soft_fading_shadow() -> 
 			(
 				assert_int(drop)
 				. override_failure_message("%s %s drop %d" % [terrain, mask, drop])
-				. is_greater(100 if mask == "n" else 50)
-			)
+				. is_greater(50 if mask == "n" else 25)
+			)  # The line alone since row 254, no shadow under.
+			var shade: Image = _image(terrain, &"wall_rim_shade", mask)
 			for east: bool in [true, false] if mask == "n" else [mask == "ne"]:
-				_assert_fading_shadow(rim, east, "%s %s" % [terrain, mask])
+				_assert_fading_shadow(shade, east, "%s %s" % [terrain, mask])
+				_assert_no_shadow_beyond_the_drop(rim, east, "%s %s" % [terrain, mask])
+
+
+## The row of the edge in column `x` of a crest canvas: the top's apex is `CREST_HEAD` + 16 down.
+func _edge_row(x: int, east: bool) -> int:
+	var u: float = (float(x) + 0.5 - 64.0) / 64.0
+	return int(40.0 + TerrainKitDef.CREST_HEAD + 32.0 * ((u - 1.0) if east else (-1.0 - u)))
 
 
 ## The alpha of a column above the edge, from the drop line out: strong first, then falling
 ## (never rising by more than 3 %), reaching nothing at least 6 texels out.
-func _assert_fading_shadow(rim: Image, east: bool, label: String) -> void:
+func _assert_fading_shadow(shade: Image, east: bool, label: String) -> void:
 	var x: int = 96 if east else 32
-	var u: float = (float(x) + 0.5 - 64.0) / 64.0
-	var edge: int = int(48.0 + 32.0 * ((u - 1.0) if east else (-1.0 - u)))
 	var alphas: Array[float] = []
-	for y: int in range(edge - 2, 0, -1):
-		var a: float = rim.get_pixel(x, y).a
+	# From 3 texels over the edge: the texel by the drop line is only partly shadow (the line is
+	# the rim's, row 254).
+	for y: int in range(_edge_row(x, east) - 3, 0, -1):
+		var a: float = shade.get_pixel(x, y).a
 		if a <= 0.0:
 			break
 		alphas.append(a)
@@ -96,16 +105,55 @@ func _assert_fading_shadow(rim: Image, east: bool, label: String) -> void:
 		)
 
 
-## Neighbouring crest cells join with no break (round 1 showed a dashed line: the bands' sheared
-## ends were cut at the canvas side). The `ne` piece's last column and the next cell's first
-## column (a cell to the se is 64 texels over and 32 down) carry the same alpha within 0.25, and
-## the same for the `nw` piece against the cell to the sw.
-func test_neighbouring_crest_cells_join_without_a_break() -> void:
+## The split (row 254): the rim carries no shadow beyond its drop line, so nothing of the long
+## shadow is drawn with linear filtering.
+func _assert_no_shadow_beyond_the_drop(rim: Image, east: bool, label: String) -> void:
+	var x: int = 96 if east else 32
+	for y: int in range(_edge_row(x, east) - 4, -1, -1):
+		(
+			assert_float(rim.get_pixel(x, y).a)
+			. override_failure_message("%s: rim texel (%d, %d) over its drop" % [label, x, y])
+			. is_equal(0.0)
+		)
+
+
+## The split (row 254): a shadow piece is the shadow alone, no texel lighter than the ground under
+## it, so no part of the lip is drawn with nearest filtering.
+func test_a_crest_shadow_piece_holds_no_lip() -> void:
 	for terrain: StringName in TOPS:
-		var ne: Image = _image(terrain, &"wall_rim", "ne")
-		var nw: Image = _image(terrain, &"wall_rim", "nw")
+		var top: Color = _tone(_image(terrain, &"wall_top", "0"), 40.0)
+		for mask: String in ["n", "ne", "nw", "inner_n"]:
+			var shade: Image = _image(terrain, &"wall_rim_shade", mask)
+			var used: int = 0
+			for y: int in shade.get_height():
+				for x: int in shade.get_width():
+					var c: Color = shade.get_pixel(x, y)
+					if c.a > 0.0:
+						used += 1
+						(
+							assert_float(c.v)
+							. override_failure_message(
+								(
+									"%s %s shade (%d, %d) is lighter than the ground"
+									% [terrain, mask, x, y]
+								)
+							)
+							. is_less(top.v)
+						)
+			assert_int(used).is_greater(100)
+
+
+## Neighbouring crest cells join with no break (round 1 showed a dashed line: the bands' sheared
+## ends were cut at the canvas side). The `ne` shadow's last column and the next cell's first
+## column (a cell to the se is 64 texels over and 32 down) carry the same alpha within 0.25, and
+## the same for the `nw` shadow against the cell to the sw.
+func test_neighbouring_crest_cells_join_without_a_break() -> void:
+	var head: int = TerrainKitDef.CREST_HEAD
+	for terrain: StringName in TOPS:
+		var ne: Image = _image(terrain, &"wall_rim_shade", "ne")
+		var nw: Image = _image(terrain, &"wall_rim_shade", "nw")
 		var checked: int = 0
-		for y: int in range(32, 45):
+		for y: int in range(head + 24, head + 37):
 			var here: float = ne.get_pixel(127, y).a
 			var next: float = ne.get_pixel(64, y - 32).a
 			(
