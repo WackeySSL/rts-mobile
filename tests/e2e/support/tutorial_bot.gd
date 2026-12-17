@@ -110,6 +110,9 @@ var _ring_noted: bool = false
 ## selection is set at once by `handle_gesture`).
 var _pending_tile: TutorialLeadInDef = null
 var _unit_tapped: Object = null  ## The beat or lead-in step whose unit was tapped (once).
+## The units of the last ATTACK an attack beat's tap sent (row 240): when all of them are gone and
+## the beat is not done, the bot selects the whole army and taps the ringed enemy again.
+var _attackers: PackedInt32Array = PackedInt32Array()
 var _unit_tick: int = 0
 var _unit_pans: int = 0
 var _unit_noted: bool = false
@@ -300,6 +303,7 @@ func _move() -> void:
 		_lead_looks = 0
 		_pending_tile = null
 		_unit_tapped = null
+		_attackers = PackedInt32Array()
 		_unit_pans = 0
 		_unit_noted = false
 		_note_missing(beat)
@@ -585,6 +589,10 @@ func _attack() -> void:
 ## `ringless`.
 func _tap_unit(owner: Object) -> bool:
 	var unit: GuideUnitAnchor = _mark.unit_anchor()
+	if _unit_tapped == owner and _attackers_lost():
+		_controller.select_all_army()  # As a player would: the whole army, a second tap.
+		_attackers = PackedInt32Array()
+		_unit_tapped = null
 	if _unit_tapped == owner or unit.unit_id < 0:
 		return false
 	if not unit.in_field:
@@ -607,6 +615,20 @@ func _tap_unit(owner: Object) -> bool:
 		var sent: Command = _sent[-1] if _sent.size() > before else null
 		if sent == null or sent.type != Command.Type.ATTACK or sent.target_id != unit.unit_id:
 			_note_unit("the tap sent no ATTACK on unit %d" % unit.unit_id)
+		else:
+			_attackers = sent.unit_ids.duplicate()
+	return true
+
+
+## Whether an attack beat's ATTACK went out and every one of its units is gone (a single squad that
+## fell before its kill, say): the beat ends on kills, so the bot attacks again with the army.
+func _attackers_lost() -> bool:
+	if _attackers.is_empty() or _director.current.kind != TutorialConditions.Kind.ENEMY_LOSSES:
+		return false
+	var snap: MatchSnapshot = _runner.snapshot
+	for id: int in _attackers:
+		if snap.index_of(id) >= 0:
+			return false
 	return true
 
 

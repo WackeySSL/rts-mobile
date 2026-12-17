@@ -53,6 +53,31 @@ static func turned(offset: Vector2i, n: int, facing: int) -> Vector2i:
 	return at
 
 
+## The side an exit uses for a building facing `facing` (row 240, the ADR 0033 and ADR 0060
+## amendment): the facing itself, except when `front` (`World.type_exit_front`) is above 0, where a
+## NORTH facing uses EAST and a WEST facing uses SOUTH, the wall a quarter turn from the hidden one.
+## A transpose (SOUTH with EAST, NORTH with WEST) maps NORTH to EAST as it maps WEST to SOUTH, so
+## the mirror of a transpose map stays exact.
+static func exit_facing(facing: int, front: int) -> int:
+	if front <= 0:
+		return facing
+	if facing == Facing.NORTH:
+		return Facing.EAST
+	if facing == Facing.WEST:
+		return Facing.SOUTH
+	return facing
+
+
+## The side building row `row`'s exit uses (`exit_facing` of its facing and type).
+static func exit_side(world: World, row: int) -> int:
+	return exit_facing(facing_of(world, row), world.type_exit_front[world.type_index[row]])
+
+
+## `offset` (row `row`'s exit, authored for the south side) turned to `exit_side`.
+static func exit_at(world: World, row: int, offset: Vector2i) -> Vector2i:
+	return turned(offset, world.type_foot_w[world.type_index[row]], exit_side(world, row))
+
+
 ## `offset` (a dock or an exit of row `row`'s type, authored for the south side) turned to the
 ## facing of the building's position on this map. Footprints with a dock or an exit are square.
 static func turned_at(world: World, row: int, offset: Vector2i) -> Vector2i:

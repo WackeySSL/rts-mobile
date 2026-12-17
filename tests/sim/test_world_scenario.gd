@@ -88,6 +88,7 @@ func test_from_scenario_copies_the_unit_weapon_and_terrain_tables_of_the_arena()
 		&"type_deploys_to": [-1, -1, -1],
 		&"type_deploy_ticks": [0, 0, 0],
 		&"type_owned_max": [0, 0, 0],
+		&"type_exit_front": [0, 0, 0],  # Row 240.
 		&"weapon_targets": [1, 1, 1],
 		&"weapon_blast_milli": [0, 0, 0],
 		&"weapon_range": [4500, 4000, 5000],

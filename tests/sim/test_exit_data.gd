@@ -67,8 +67,11 @@ func test_every_shipped_producer_and_unit_pair_fits_the_exit_bound() -> void:
 	assert_int(rules.exit_wait_ticks).is_equal(WAIT)
 	assert_int(rules.exit_max_ticks).is_equal(30)
 	assert_array(Array(_deep_pairs(buildings, units, rules.exit_max_ticks))).is_empty()
-	# P796 turned the depths on: the two vehicle factories, every other building 0 (ADR 0060 s. 2).
-	var depths: Dictionary[String, int] = {"Heavy Yard": 1140, "Motor Hall": 1000}
+	# P796 turned the depths on: the two vehicle factories, every other building 0 (ADR 0060 s. 2);
+	# row 240 the two infantry halls, 600 on every wall (no east depth).
+	var depths: Dictionary[String, int] = {
+		"Heavy Yard": 1140, "Motor Hall": 1000, "Bunkhouse": 600, "Crew Hall": 600
+	}
 	var east_depths: Dictionary[String, int] = {"Heavy Yard": 900, "Motor Hall": 650}
 	for building: BuildingDef in buildings:
 		var want_e: int = east_depths.get(building.display_name, 0)
@@ -94,6 +97,10 @@ func test_the_shipped_drive_outs_take_the_adrs_ticks() -> void:
 		["vehicle_factory", "light_tank", 10, 14],
 		["renew_factory", "renew_tank", 11, 15],
 		["renew_factory", "renew_scout", 7, 11],
+		["barracks", "rifle_squad", 9, 13],  # Row 240: the halls' step-out.
+		["barracks", "rocket_squad", 10, 14],
+		["renew_barracks", "renew_rifle", 9, 13],
+		["renew_barracks", "renew_drone", 5, 9],
 	]
 	for row: Array in cases:
 		var yard: BuildingDef = load("res://data/units/%s.tres" % row[0]) as BuildingDef

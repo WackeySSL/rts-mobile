@@ -115,9 +115,12 @@ func test_the_deep_bore_lands_on_its_tick_and_hits_every_row_within_its_radius()
 			hit_buildings += 1 if world.type_foot_w[before.type_index[row]] > 0 else 0
 			own_hit += 1 if before.owner[row] == 1 else 0
 	assert_array(problems).is_empty()
-	# Not vacuous: a building and a fighter or two of the dummy, and none of the player's own.
+	# Not vacuous: rows of the dummy, a building among them, none of the player's own. The floor is
+	# 2 rows: the third row on main was a passing tanker, incidental (row 240's later strike misses it
+	# by a hair); unit hits are pinned on a controlled world in tests/sim/test_strike_rupture.gd.
+	# `problems` checks every row inside the radius and outside it exactly.
 	assert_int(hit_buildings).is_greater_equal(1)
-	assert_int(hit).is_greater_equal(3)
+	assert_int(hit).is_greater_equal(2)
 	assert_int(own_hit).is_equal(0)
 	assert_int(world.match_end_tick).is_greater(landing)
 

@@ -24,7 +24,7 @@ static func spawn(world: World, player: int, type: int, producer: int) -> bool:
 		return _spawn_over_pad(world, player, type, producer)
 	var kind: int = world.type_index[producer]
 	var exit: Vector2i = Vector2i(world.type_exit_x[kind], world.type_exit_y[kind])
-	var turned: Vector2i = Buildings.turned_at(world, producer, exit)
+	var turned: Vector2i = Buildings.exit_at(world, producer, exit)
 	if door_depth(world, producer) > 0 and world.type_speed[type] > 0:
 		var step: int = _gate(world, player, type, producer, turned)
 		if step == GATE_WAIT:
@@ -34,12 +34,13 @@ static func spawn(world: World, player: int, type: int, producer: int) -> bool:
 	return _spawn_from(world, player, type, producer, turned)
 
 
-## The door depth of building row `producer` for its facing (ADR 0060 section 2): EAST and WEST use
+## The door depth of building row `producer` for its exit's side (ADR 0060 section 2,
+## `Buildings.exit_side`, row 240): EAST and WEST use
 ## `type_door_depth_e` when it is above 0, else `type_door_depth`; NORTH and SOUTH use
 ## `type_door_depth`.
 static func door_depth(world: World, producer: int) -> int:
 	var kind: int = world.type_index[producer]
-	var side: int = Buildings.facing_of(world, producer)
+	var side: int = Buildings.exit_side(world, producer)
 	if (
 		(side == Buildings.Facing.EAST or side == Buildings.Facing.WEST)
 		and world.type_door_depth_e[kind] > 0
@@ -108,7 +109,7 @@ static func _birth(world: World, player: int, type: int, producer: int, turned: 
 	var tile: Vector2i = world.footprint_origin(producer) + turned
 	var speed: int = world.type_speed[type]
 	var steps: int = (door_depth(world, producer) + speed - 1) / speed
-	var side: int = Buildings.facing_of(world, producer)
+	var side: int = Buildings.exit_side(world, producer)
 	var back_x: int = 0
 	var back_y: int = 0
 	if side == Buildings.Facing.SOUTH:
@@ -247,7 +248,7 @@ static func mobile_rows(world: World, player: int) -> int:
 static func exit_tile(world: World, producer: int, move_class: int) -> Vector2i:
 	var type: int = world.type_index[producer]
 	var exit: Vector2i = Vector2i(world.type_exit_x[type], world.type_exit_y[type])
-	return tile_from(world, producer, move_class, Buildings.turned_at(world, producer, exit))
+	return tile_from(world, producer, move_class, Buildings.exit_at(world, producer, exit))
 
 
 ## The walk of `exit_tile` from any tile offset `start` of building row `building`'s footprint (the

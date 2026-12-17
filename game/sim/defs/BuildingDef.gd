@@ -21,6 +21,10 @@ var produces: int = -1
 ## A dock of (0, 0) means none and is never turned.
 @export var dock: Vector2i = Vector2i.ZERO
 @export var exit: Vector2i = Vector2i.ZERO
+## The exit keeps to the SOUTH and EAST walls (row 240, Michael 2026-12-16, the ADR 0033 and ADR
+## 0060 amendment): a building that faces NORTH sends its units out of its EAST wall and one that
+## faces WEST out of its SOUTH wall (Buildings.exit_facing). The infantry halls set it.
+@export var exit_front_walls: bool = false
 ## How far behind the exit tile's centre the door plane lies, in milli-tiles (ADR 0060 section 2):
 ## above 0 a unit of this producer is born inside the doorway and drives out. 0: it appears on the
 ## exit tile as ever.
