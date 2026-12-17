@@ -1,10 +1,12 @@
 extends GdUnitTestSuite
 ## Row 250: the warm-up under the loading card covers every kind of geometry the battle view draws,
 ## not only the FX shader's modes (`test_fx_uber.gd`). Compatibility compiles the plain canvas
-## shader per geometry at its first draw; the first tracer (a hitscan shot's antialiased
-## `draw_line`, tick 434 of the ai_4b arena) was the view's first polygon draw. Every engine draw
-## call in `game/view` maps to a warmed `FxWarmup.Shape`, so a new kind of draw fails here until the
-## warm-up draws it too. Sounds need no draw: every cue's streams are made at match start.
+## shader per specialization (quad, primitive, polygon) at its first draw; the first tracer (a
+## hitscan shot's `draw_line`, tick 434 of the ai_4b arena) was the view's first primitive draw.
+## Every engine draw call in `game/view` maps to a warmed `FxWarmup.Shape`, so a new kind of draw
+## fails here until the warm-up draws it too. Row 250b: a CanvasGroup in the view (its composite
+## is its own shader version) and the silhouette material are warmed too. Sounds need no draw:
+## every cue's streams are made at match start.
 
 const VIEW_DIR: String = "res://game/view"
 ## The engine's draw calls by geometry. `draw_line` is split by its arguments in `_line_shape`.
@@ -70,6 +72,27 @@ func test_every_draw_call_of_the_view_is_a_warmed_shape() -> void:
 		assert_int(shape).is_between(0, FxWarmup.Shape.size() - 1)
 
 
+func test_a_canvas_group_in_the_view_is_warmed() -> void:
+	var groups: int = 0
+	for path: String in _scripts(VIEW_DIR):
+		if FileAccess.get_file_as_string(path).contains("extends CanvasGroup"):
+			groups += 1
+	assert_int(groups).is_greater(0)  # MoveMarkerLayer.Mark; with none, drop the warm-up's group.
+	var port: SubViewport = _warm_port(true)
+	var found: Array[Node] = port.find_children("*", "CanvasGroup", true, false)
+	assert_int(found.size()).is_equal(1)
+	assert_int(found[0].get_child_count()).is_equal(1)  # One member draws into the composite.
+
+
+func test_the_silhouette_shader_is_warmed_even_under_reduced() -> void:
+	var shaders: Array[String] = []
+	for item: Node in _warm_port(true).get_children():
+		var made: ShaderMaterial = (item as CanvasItem).material as ShaderMaterial
+		if made != null:
+			shaders.append(made.shader.resource_path)
+	assert_array(shaders).is_equal([WorldSort.SILHOUETTE_SHADER])
+
+
 func test_the_line_shapes_split_by_their_arguments() -> void:
 	assert_int(_line_shape("draw_line(a, b, c)", 10)).is_equal(FxWarmup.Shape.LINE_THIN)
 	assert_int(_line_shape("draw_line(a, b, c, w)", 10)).is_equal(FxWarmup.Shape.LINE)
@@ -90,7 +113,9 @@ func test_every_sound_cue_is_made_at_match_start() -> void:
 
 
 ## The shape of the `draw_line` call whose arguments start at `at` (just after its parenthesis):
-## two or three arguments draw a primitive, a width a polygon, and a true fifth an antialiased one.
+## two or three arguments, a width, or a literal true fifth (antialiased). It reads antialiasing
+## only from a literal: in 4.7.2 every `draw_line` is one specialization (USE_PRIMITIVE), so a
+## variable fifth argument read as LINE is still warmed; the split keeps the shapes honest.
 static func _line_shape(source: String, at: int) -> int:
 	var depth: int = 0
 	var args: PackedStringArray = [""]
@@ -114,6 +139,18 @@ static func _line_shape(source: String, at: int) -> int:
 	if args.size() >= 5 and args[4].strip_edges() == "true":
 		return FxWarmup.Shape.LINE_AA
 	return FxWarmup.Shape.LINE
+
+
+## The port of a warm-up started with `reduced` (only the plain part when true).
+func _warm_port(reduced: bool) -> SubViewport:
+	FxWarmup.started = 0
+	FxWarmup.plain_started = 0
+	var host: Node = auto_free(Node.new())
+	add_child(host)
+	assert_bool(FxWarmup.start(host, reduced, true)).is_true()
+	FxWarmup.started = 0
+	FxWarmup.plain_started = 0
+	return host.get_child(0).get_child(0) as SubViewport
 
 
 static func _scripts(dir_path: String) -> PackedStringArray:

@@ -5,12 +5,17 @@ extends Node
 ## flame of a match. `DeployCard` calls `start` when it shows. The node draws one pixel of every
 ## coded mode into a small square viewport that updates once, waits two frames for the draw, and
 ## frees itself. It does nothing under the headless display server or once both parts are warm.
-## Row 250: Compatibility also compiles the plain canvas shader per kind of geometry at its first
-## draw: a rect or sprite is a quad, but a line, polyline, polygon or circle is a polygon draw
-## (and a line of width -1 a primitive). The first tracer of a match (a hitscan shot,
-## `EffectsLayer`'s antialiased `draw_line`) was the battle view's first polygon draw: a 55-60 ms
-## frame on a Pixel 9a. So a second item, with no material, draws one of every `Shape` into the
-## same port; `test_fx_warmup.gd` checks that every draw call in `game/view` maps to a shape.
+## Row 250: Compatibility (4.7.2) also compiles the plain canvas shader per specialization at its
+## first draw: rects, textures and glyphs are quads; every `draw_line` (any width, antialiased or
+## not), and a multiline or dashed line, is a primitive (USE_PRIMITIVE); a polyline, arc, circle,
+## polygon or Line2D is a polygon (USE_ATTRIBUTES). The first tracer of a match (a hitscan shot,
+## `EffectsLayer`'s `draw_line`) was the battle view's first primitive draw: a 55-60 ms frame on a
+## Pixel 9a. So a second item, with no material, draws one of every `Shape` into the same port.
+## The 8 shapes cover the 3 specializations with room to spare: keep the line shapes, they are
+## the primitive ones, not "covered by POLYGON". `test_fx_warmup.gd` maps every draw call in
+## `game/view` to a shape. The plain part also warms the CanvasGroup composite (the move marker's
+## `MoveMarkerLayer.Mark`, a separate shader version bound at its first draw) and the silhouette
+## material (`WorldSort.silhouette_material`, first drawn when a unit nears a raised wall).
 ## Row 250b: `reduced` skips only the FX shader (reduced effects draw no coded quad), never the
 ## plain shapes: tracers still draw, and reduced effects mostly means a low-end phone. Each part is
 ## warmed once per app run, so a later call with `reduced` off still warms the FX shader.
@@ -67,6 +72,22 @@ func _ready() -> void:
 		port.add_child(plain)
 		plain.draw.connect(paint_shapes.bind(plain))
 		plain.queue_redraw()
+		var group: CanvasGroup = CanvasGroup.new()  # The group composite's own shader version.
+		port.add_child(group)
+		var member: Node2D = Node2D.new()
+		group.add_child(member)
+		member.draw.connect(_dot.bind(member))
+		member.queue_redraw()
+		var silhouette: Node2D = Node2D.new()
+		silhouette.material = ShaderMaterial.new()
+		(silhouette.material as ShaderMaterial).shader = load(WorldSort.SILHOUETTE_SHADER)
+		port.add_child(silhouette)
+		silhouette.draw.connect(_dot.bind(silhouette))
+		silhouette.queue_redraw()
+
+
+static func _dot(item: CanvasItem) -> void:
+	item.draw_rect(Rect2(0.0, 0.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 0.5))
 
 
 func _process(_delta: float) -> void:
@@ -102,19 +123,26 @@ static func paint_shapes(item: CanvasItem) -> int:
 		match shape:
 			Shape.RECT:
 				item.draw_rect(Rect2(a, Vector2.ONE), ink)
+				drawn += 1
 			Shape.LINE:
 				item.draw_line(a, b, ink, 1.0)
+				drawn += 1
 			Shape.LINE_AA:
 				item.draw_line(a, b, ink, 1.0, true)
+				drawn += 1
 			Shape.LINE_THIN:
 				item.draw_line(a, b, ink)
+				drawn += 1
 			Shape.POLYLINE_AA:
 				item.draw_polyline(PackedVector2Array([a, b, Vector2(end, 0.0)]), ink, 1.0, true)
+				drawn += 1
 			Shape.MULTILINE:
 				item.draw_multiline(PackedVector2Array([a, b]), ink, 1.0)
+				drawn += 1
 			Shape.POLYGON:
 				item.draw_colored_polygon(PackedVector2Array([a, b, Vector2(end, 0.0)]), ink)
+				drawn += 1
 			Shape.CIRCLE:
 				item.draw_circle(b * 0.5, 1.0, ink)
-		drawn += 1
+				drawn += 1
 	return drawn

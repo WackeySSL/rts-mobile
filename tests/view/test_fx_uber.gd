@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 const SHADER: String = "res://game/view/fx_uber.gdshader"
 const NOISE_SCRIPT: String = "res://game/view/FxNoise.gd"
 const SALT: int = FxNoise.SALT
+## The warm-up's plain part: the shapes, the CanvasGroup and the silhouette (rows 250, 250b).
+const PLAIN_ITEMS: Array[String] = ["Node2D", "CanvasGroup", "Node2D"]
 
 
 func before_test() -> void:
@@ -196,7 +198,7 @@ func test_reduced_skips_the_fx_shader_but_warms_plain_geometry() -> void:
 	assert_bool(FxWarmup.start(host, true, true)).is_true()
 	assert_int(FxWarmup.started).is_equal(0)  # The card's fx_warm stays false.
 	assert_int(FxWarmup.plain_started).is_equal(1)
-	assert_array(_port_items(host.get_child(0))).is_equal(["Node2D"])
+	assert_array(_port_items(host.get_child(0))).is_equal(PLAIN_ITEMS)
 	assert_bool(FxWarmup.start(host, true, true)).is_false()  # Nothing left to warm under reduced.
 	assert_bool(FxWarmup.start(host, false, true)).is_true()
 	assert_int(FxWarmup.started).is_equal(1)
@@ -211,7 +213,7 @@ func test_a_full_warm_up_draws_both_parts() -> void:
 	add_child(host)
 	assert_bool(FxWarmup.start(host, false, true)).is_true()
 	assert_int(FxWarmup.plain_started).is_equal(1)
-	assert_array(_port_items(host.get_child(0))).is_equal(["FxUber", "Node2D"])
+	assert_array(_port_items(host.get_child(0))).is_equal(["FxUber"] + PLAIN_ITEMS)
 
 
 ## The items in `warm`'s port, by class name or script class.
