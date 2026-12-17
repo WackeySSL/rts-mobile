@@ -150,8 +150,9 @@ func _shift(
 
 ## The top tile of the best mouth of the plateau that a unit on low ground at `row` was probably hit
 ## from (ADR 0055 amendment R7): the plateau whose raised cell lies nearest the unit within its own
-## weapon range, which a low unit cannot see (the sight rule). (-1, -1) for a unit that stands high
-## or on a ramp, a flat map, no such plateau or one with no way up: the plain shift then applies.
+## weapon range, which a low unit cannot see beyond `sight_up_tiles` (the sight rule). (-1, -1) for
+## a unit that stands high or on a ramp, a flat map, no such plateau or one with no way up: the
+## plain shift then applies.
 @warning_ignore("integer_division")
 func _climb(view: PlayerView, memory: AiMemory, row: int) -> Vector2i:
 	var none: Vector2i = Vector2i(-1, -1)

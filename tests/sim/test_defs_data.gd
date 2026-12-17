@@ -126,6 +126,7 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"bonus_credits_max": 500,  # P512: the Phase 6 start-credits grant.
 		"blackout_sight_cut": 1,  # P573: a blacked-out building gives no sight.
 		"ramp_clearance_tiles": 1,  # P681 (ADR 0055 sections 2 and 6): the ramp rules.
+		"sight_up_tiles": 3,  # P241a (ADR 0055 section 4, amended 2026-12-16): sight up at an edge.
 		"ramp_width_min": 2,
 		"ramp_width_max": 8,
 		"ramp_length_max": 2,

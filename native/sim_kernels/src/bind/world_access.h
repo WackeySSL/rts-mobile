@@ -222,6 +222,7 @@ struct Entry {
 	X(FOG, player_count, INT, NONE, PH_T | PH_G) \
 	X(FOG, dirty_capacity, INT, NONE, PH_G) \
 	X(FOG, raised, INT, NONE, PH_G) \
+	X(FOG, sight_up_tiles, INT, NONE, PH_G) \
 	X(FOG, visible, I32, FOG_CELLS, PH_T | PH_G) \
 	X(FOG, explored, BYTES, FOG_CELLS, PH_G) \
 	X(FOG, listed, BYTES, FOG_CELLS, PH_G) \

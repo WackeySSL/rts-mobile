@@ -27,7 +27,7 @@ constexpr int64_t TICK_TOP = int64_t(1) << 61; // a tick near the top of the ran
 // The World members and the FogGrid that SimKernels::fog reads and writes.
 struct State {
 	fog::Rules rules;
-	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0, raised = 0;
+	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0, raised = 0, sight_up_tiles = 0;
 	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, offline_until, fog_cell;
 	std::vector<int32_t> visible, version, dirty, dirty_count, dirty_full, mask_start, mask_radius, mask_half;
 	std::vector<uint8_t> explored, listed, height, mask_flies;
@@ -56,6 +56,7 @@ fog::Grid grid_of(State &state) {
 	grid.mask_radius = cview(state.mask_radius);
 	grid.mask_half = cview(state.mask_half);
 	grid.raised = state.raised;
+	grid.sight_up_tiles = state.sight_up_tiles;
 	grid.height = cview(state.height);
 	grid.mask_flies = cview(state.mask_flies);
 	return grid;
@@ -145,6 +146,7 @@ State from_dump(const Dump &dump) {
 	state.height = dump.bytes("fog.height");
 	state.mask_flies = dump.bytes("fog.mask_flies");
 	state.raised = dump.scalar("fog.raised");
+	state.sight_up_tiles = dump.scalar("fog.sight_up_tiles");
 	state.rules.tick = dump.scalar("world.tick");
 	state.rules.fog_period_ticks = dump.scalar("world.fog_period_ticks");
 	state.rules.blackout_sight_cut = dump.scalar("world.blackout_sight_cut");
@@ -667,6 +669,20 @@ void relief_scenes(Tally &tally) {
 				counts.raised = raised;
 				fill_all(counts.fog_cell, -1);
 				play(counts, tally, "raised");
+			}
+			// The sight up a cliff (ADR 0055 section 4, amendment of 2026-12-16): the shipped reach, the ones around it, one past the
+			// sight, the bound of the square and its neighbours, and the ends of int64 (the stamp holds it in [0, UP_TILES_MAX]).
+			for (const int64_t up : { int64_t(1), int64_t(3), int64_t(7), int64_t(8), fog::UP_TILES_MAX - 1, fog::UP_TILES_MAX,
+						 fog::UP_TILES_MAX + 1, int64_t(-1), int64_t(-3), INT64_MAX, INT64_MIN }) {
+				State sight_up = state;
+				sight_up.sight_up_tiles = up;
+				fill_all(sight_up.fog_cell, -1);
+				play(sight_up, tally, "sight up stamped");
+				for (size_t row = 0; row < sight_up.pos_x.size(); row++) {
+					sight_up.pos_x[row] = static_cast<int32_t>((row % static_cast<size_t>(cols)) * TILE + TILE / 2);
+					sight_up.pos_y[row] = static_cast<int32_t>((row % static_cast<size_t>(rows)) * TILE + TILE / 2);
+				}
+				play(sight_up, tally, "sight up moved");
 			}
 		}
 	}

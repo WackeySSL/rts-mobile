@@ -64,7 +64,7 @@ static func relief(rules: RulesDef = null, members: Dictionary = {}) -> World:
 	# arena() returned a prepared World: its fog was sized for a flat map and has its masks, so it is
 	# made again from the new heights and flier, and the rows are stamped into it.
 	world.fog = FogGrid.new()
-	world.fog.configure(cols, rows, world.player_count, world.height)
+	world.fog.configure(cols, rows, world.player_count, world.height, world.sight_up_tiles)
 	world.fog_cell.fill(-1)
 	WorldLoad.stamp_fog(world)
 	world._map_digest_version = -1

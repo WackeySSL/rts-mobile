@@ -46,6 +46,7 @@ const FOG_NAMES: Array[String] = [
 	"FOG.player_count",
 	"FOG.dirty_capacity",
 	"FOG.raised",
+	"FOG.sight_up_tiles",
 	"FOG.visible",
 	"FOG.explored",
 	"FOG.listed",

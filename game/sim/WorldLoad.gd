@@ -640,6 +640,7 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.bonus_credits_max = rules.bonus_credits_max
 	world.blackout_sight_cut = rules.blackout_sight_cut
 	world.ramp_clearance_tiles = rules.ramp_clearance_tiles
+	world.sight_up_tiles = rules.sight_up_tiles
 	world.ramp_width_min = rules.ramp_width_min
 	world.ramp_width_max = rules.ramp_width_max
 	world.ramp_length_max = rules.ramp_length_max
@@ -725,7 +726,9 @@ static func prepare_world(world: World) -> void:
 		# then took their facing from a 0 x 0 map (P893f).
 		world._lists_version = -1
 	size_match_state(world)
-	world.fog.configure(world.map_cols, world.map_rows, world.player_count, world.height)
+	world.fog.configure(
+		world.map_cols, world.map_rows, world.player_count, world.height, world.sight_up_tiles
+	)
 	stamp_fog(world)
 	world.flow.configure(
 		world.map_cols, world.map_rows, World.MoveClass.size(), world.flow_cache_size

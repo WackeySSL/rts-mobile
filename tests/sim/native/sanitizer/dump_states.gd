@@ -152,7 +152,7 @@ const TARGETING_COLUMNS: Array[StringName] = [
 ## The FogGrid members that the FOG kernel reads or writes: its sizes, and its Packed int32 arrays
 ## (the visible counts, the version, the dirty lists and the masks).
 const FOG_SCALARS: Array[StringName] = [
-	&"cols", &"rows", &"cells", &"player_count", &"dirty_capacity", &"raised"
+	&"cols", &"rows", &"cells", &"player_count", &"dirty_capacity", &"raised", &"sight_up_tiles"
 ]
 const FOG_ARRAYS: Array[StringName] = [
 	&"visible",

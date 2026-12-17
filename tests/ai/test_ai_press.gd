@@ -151,6 +151,47 @@ func test_a_watcher_on_low_ground_does_not_count_a_row_gone_on_high_ground() -> 
 	assert_int(_memory.wave_killed_value).is_equal(0)
 
 
+## The relief of the kill-count cases: low ground with one high cell at tile (column, 20).
+func _high_at(column: int) -> void:
+	var relief: ReliefFacts = ReliefFacts.new()
+	relief.active = true
+	relief.cols = 40
+	relief.rows = 40
+	relief.height.resize(40 * 40)
+	relief.height.fill(MapRelief.LOW)
+	relief.height[20 * 40 + column] = MapRelief.HIGH
+	_memory.relief = relief
+
+
+## Kills the enemy of a pair `gap` milli-tiles east of the watcher, its cell high ground, with the
+## world's `sight_up_tiles` at `up`, and returns the value the press counted.
+func _killed_on_high_ground(gap: int, up: int) -> int:
+	_world.sight_up_tiles = up
+	var pair: PackedInt32Array = _watch_pair(gap)
+	_high_at((WATCHER.x + gap) / 1000)
+	AiRig.kill(_world, _loop, _row_in_world(pair[1]))
+	_settle()
+	_track(115)
+	return _memory.wave_killed_value
+
+
+func test_a_low_watcher_within_the_sight_up_reach_counts_a_row_gone_from_high_ground() -> void:
+	# ADR 0055 section 4, amended: the fog shows a low unit the plateau cells within
+	# `sight_up_tiles` (3) of it, so a kill one tile up the cliff is seen and counted.
+	assert_int(_killed_on_high_ground(1000, 3)).is_greater(0)
+
+
+func test_a_low_watcher_beyond_the_sight_up_reach_or_with_a_short_number_counts_nothing() -> void:
+	# Three tiles and a bit away, beyond the reach less the margin and the row's travel (3).
+	assert_int(_killed_on_high_ground(3200, 3)).is_equal(0)
+	# The same kill one tile up is unseen with 0 (the old rule) and with 1 (the reach less the
+	# margin and the travel is gone): the number decides.
+	before_test()
+	assert_int(_killed_on_high_ground(1000, 0)).is_equal(0)
+	before_test()
+	assert_int(_killed_on_high_ground(1000, 1)).is_equal(0)
+
+
 func test_a_row_gone_from_a_ramp_is_not_counted_by_a_low_watcher() -> void:
 	# The enemy's cell is a ramp: within one think the squad may have stepped up onto the plateau,
 	# out of a low watcher's sight, so a row gone from there is not counted.

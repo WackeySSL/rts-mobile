@@ -34,11 +34,17 @@ namespace fog {
 // `dirty_count` and `dirty_full` hold one entry per player; `dirty` holds `player_count` blocks of `dirty_capacity` cells.
 // A mask is `mask_start[mask]` (where its rows start in `mask_half`), `mask_radius[mask]` (rows above and below its centre)
 // and one half-width in tiles per row, from dy = -radius down.
+// The largest `sight_up_tiles` the stamp squares: floor(sqrt(INT64_MAX)), so the square never overflows. A larger reach sees the
+// same (every cell of a disc is far nearer); FogGrid.UP_TILES_MAX is its twin.
+constexpr int64_t UP_TILES_MAX = 3037000499;
+
 struct Grid {
 	int64_t cols = 0, rows = 0, cells = 0, player_count = 0, dirty_capacity = 0;
 	// `raised`: how many cells are HIGH or CLIFF (0 = a flat map, the old walk). `height`: the level per cell, `mask_flies`: 1 per
 	// mask of a flying type (ADR 0055 section 4, P682; FogGrid.height, mask_flies and raised).
 	int64_t raised = 0;
+	// `sight_up_tiles`: how far a viewer on a LOW cell sees HIGH and CLIFF cells, in tiles (FogGrid.sight_up_tiles, RulesDef.sight_up_tiles).
+	int64_t sight_up_tiles = 0;
 	ArrayView<const uint8_t> height, mask_flies;
 	ArrayView<int32_t> visible, dirty, dirty_count, dirty_full, version;
 	ArrayView<uint8_t> explored, listed;
@@ -66,7 +72,8 @@ struct Rules {
 // clipped to the map, in `player`'s block. `cell` must be in the map, `player` in 1..player_count and `mask` a mask of the
 // grid; an index outside an array reads 0 and writes nothing (ArrayView), so a call that breaks this corrupts nothing.
 // Sight rule (ADR 0055 section 4, P682): with `raised` above 0, a viewer on a LOW cell whose mask does not fly leaves every
-// HIGH and CLIFF cell of the disc alone (no count, no explored byte, no flip); any other viewer stamps all of it. The walk is
+// HIGH and CLIFF cell of the disc alone (no count, no explored byte, no flip) unless it lies within `sight_up_tiles` of the viewer
+// (dx^2 + dy^2 <= tiles^2; amendment of 2026-12-16); any other viewer stamps all of it. The walk is
 // the same, so `covered` does not change.
 void stamp(Grid &grid, int64_t player, int64_t cell, int64_t mask, int64_t delta);
 

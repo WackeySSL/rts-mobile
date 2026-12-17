@@ -58,6 +58,7 @@ mine_known_cap = 24
 bonus_credits_max = 500
 blackout_sight_cut = 1
 ramp_clearance_tiles = 1
+sight_up_tiles = 3
 ramp_width_min = 2
 ramp_width_max = 8
 ramp_length_max = 2
