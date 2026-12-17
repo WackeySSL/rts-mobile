@@ -7,8 +7,10 @@ extends Control
 ## (P898: the shown value never runs ahead of the real one, takes at least `bar_min_fill_ms` from
 ## 0 to 100 % and holds full for `bar_hold_ms`, so a fast load still shows the bar run); then the
 ## menu fades in over it. The engine boot before the first frame shows the boot PNG with the empty
-## track: nothing can move then. Every number is in `data/intro_settings.tres`. The clock, the
-## loader, the consent call, the reduced switch and the log line are fields a test replaces.
+## track: nothing can move then, except on the web, where the page shows the download on the bar
+## (row 248, `web_shell_share`) and the intro's bar goes on from there, standing in for the page's
+## from its first frame. Every number is in `data/intro_settings.tres`. The clock, the loader, the
+## consent call, the reduced switch and the log line are fields a test replaces.
 ## `step()` runs from `_process`; a test calls it itself. The title and the wordmark are part of
 ## the picture, so they add no time.
 
@@ -20,6 +22,11 @@ enum Phase { DRIVE, SETTLED, OPEN, FADE, DONE }
 ## as it always did, so the gate's path (pause menu, DEVELOPER MENU, Perf) stays.
 const PERF_BOOT_FEATURE: String = "perf_boot"
 const PERF_BOOT_SCENE: String = "res://scenes/main.tscn"
+## The web build: its page shows the bar first (row 248); `SHELL_HAND_OVER_JS` removes the page's
+## bar and percentage, a function the Web preset's `html/head_include` defines.
+const WEB_FEATURE: String = "web"
+const SHELL_HAND_OVER: String = "treadlineShellHandOver"
+const SHELL_HAND_OVER_JS: String = "window.%s && window.%s()" % [SHELL_HAND_OVER, SHELL_HAND_OVER]
 
 
 ## Awaits the consent call away from the player, so a player freed meanwhile is never resumed.
@@ -51,6 +58,8 @@ var host: Node = null
 ## splash and flows on into the menu, where `MenuRoot` asks for the same id, a no-op. Tests
 ## replace it.
 var start_music: Callable = _start_menu_music
+## Removes the web page's bar once the intro's own is on screen (row 248). Tests replace it.
+var hand_over: Callable = _hand_over_shell
 
 var phase: Phase = Phase.DRIVE
 ## The splash PNG, square, covering the screen as the engine's Cover stretch shows it.
@@ -82,6 +91,9 @@ var _origin: Vector2 = Vector2.ZERO
 ## leaves the picture larger than the screen, so no edge ever shows.
 var _drift_px: float = 0.0
 var _drift_dir: Vector2 = Vector2.LEFT
+## Where the bar starts: the web page's share of the load (row 248), or 0 off the web.
+var _from: float = 0.0
+var _handed: bool = false
 
 
 func _ready() -> void:
@@ -90,6 +102,8 @@ func _ready() -> void:
 		set_process(false)
 		change_scene.call(PERF_BOOT_SCENE)
 		return
+	if bool(has_feature.call(WEB_FEATURE)):
+		_from = settings.web_shell_share
 	if not consent.is_valid():
 		var ads: Node = get_node_or_null("/root/AdService")
 		if ads != null:
@@ -260,9 +274,14 @@ func step() -> void:
 		return
 	if phase == Phase.DRIVE and not reduced:
 		_drive(t)
-	if t > 0:
-		_dress_label()  # Not on the first frame: it is the boot PNG alone, with no "0 %" over it.
+	# Off the web not on the first frame: it is the boot PNG alone, with no "0 %" over it. On the
+	# web the page's percentage stood there, so the intro's shows at once if the theme is in.
+	if t > 0 or _from > 0.0:
+		_dress_label()
 	_fill_bar(shown)
+	# The intro's bar is drawn from this frame on, where the page's was and as the picture drifts:
+	# the page's bar and percentage go in the same paint.
+	_hand_over()
 
 
 ## Shows the percentage in the theme's face once the theme has loaded (the threaded load holds it
@@ -313,12 +332,27 @@ func _paths() -> Array[String]:
 	return found
 
 
-## The bar's fill over the baked track, `p` of its width, its colour from Ironward's orange to
-## Facet's cyan, and its percentage (whole, rounded down, so 100 % only when full).
+## The bar's fill over the baked track for the intro's share `p` (from where the web page left
+## it, `_from`, to full), its colour from Ironward's orange to Facet's cyan, and its percentage
+## (whole, rounded down, so 100 % only when full).
 func _fill_bar(p: float) -> void:
-	bar_fill.size.x = float(settings.bar_rect.size.x) * p
-	bar_fill.color = settings.bar_from_color.lerp(settings.bar_to_color, p)
-	bar_label.text = "%d %%" % floori(p * 100.0 + 0.0001)
+	var q: float = _from + (1.0 - _from) * p
+	bar_fill.size.x = float(settings.bar_rect.size.x) * q
+	bar_fill.color = settings.bar_from_color.lerp(settings.bar_to_color, q)
+	bar_label.text = "%d %%" % floori(q * 100.0 + 0.0001)
+
+
+## Once, on the web only: the page's bar goes, the intro's stands in its place.
+func _hand_over() -> void:
+	if _handed or _from <= 0.0:
+		return
+	_handed = true
+	hand_over.call()
+
+
+func _hand_over_shell() -> void:
+	if ClassDB.class_exists(&"JavaScriptBridge"):
+		JavaScriptBridge.eval(SHELL_HAND_OVER_JS)
 
 
 ## The motion at `t` ms: the picture slides `drift_ratio` of its side over `max_ms` (eased, from
@@ -334,6 +368,7 @@ func _drive(t: int) -> void:
 
 
 func _begin_exit(now: int) -> void:
+	_hand_over()  # A tap on the first frame exits before the bar is drawn.
 	var scene: PackedScene = loader.take(settings.menu_path) as PackedScene
 	if scene == null:
 		_failed = true  # Said once; the still frame and the bar stay.

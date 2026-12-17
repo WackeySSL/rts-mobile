@@ -954,6 +954,31 @@ whole selection, ground units included, so `has_rings()` is true whenever anythi
 the lookup still runs; the perf arena selects only through `UnitLayer`, so the card shows the best
 case. Filtering the air layer's selection to flyers would be a separate small change; not done here.
 
+Row 211, seventh note: closing note (2026-12-17). The work_tick gate passes on the reading method
+of ADR 0067 (`min_burst_run_p5`, median of 3 runs): Michael's three ai_4b cards on the Pixel 9a,
+release build from main c358e2ef8 (all of row 211: #1235, #1238, #1237, #1241, #1259, #1273), give
+`work_tick_p95` 4.91 / 4.54 / 4.71 ms normalised (median 4.715, limit 5.60; raw 14.97 / 14.72 /
+14.62 ms) and `work_p95` median 4.19 (limit 5.60). The same hash on all three (7384ddebdbe0eff3).
+Before row 211's last two PRs the medians failed: 5.87 on six cards at e9d12a203 and 5.82 on three
+at 3338935ec.
+- Clock caveat: on these three cards the phone ran slower than on the nine before them
+  (`speed_main_pct` 32.8-33.9 against 39.6 on every earlier card). Raw milliseconds are therefore
+  not comparable across those sets; the normalised value is, and the shares within a card agree:
+  `work_other` fell to 10.6-10.8 ms raw from 11.3-11.5 on the slower clock, while the tick
+  handlers rose to 1.88-1.94 from 1.48-1.64 with unchanged code. Read raw values only within a card
+  or between cards of the same `speed_main_pct`.
+- What the cuts did, from the per-node and sub-phase columns (fifth and sixth notes):
+  `HealthBarLayer` fell from 2.56 to 2.18-2.32 ms per other frame (about -0.2 to -0.3 ms raw on the
+  slower clock); what is left is the per-bar placement in `plan` (2.16-2.29 ms), not the row scan
+  or the draw (0.14-0.18 ms). The extra work of a publish frame in `UnitLayer` sits in
+  `_update_rigs` (`UnitLayer.update` 3.74-3.98 ms on other frames against 5.31-5.54 on publish
+  frames), the per-rig work when the published pair flips; PR B's per-tick cuts (`hits`, `begin`,
+  docks) were small, and those phases are now at most 0.2 ms.
+- Left open, outside this gate: staggering the per-rig flip work over two frames (a change of at
+  most one frame in facing and animation frame, Michael's decision), drawing the bars as one
+  batch (parked), and the single 70 ms frame at tick 434 (the first kite shot, outside the work,
+  seen on one of the three cards) as its own row.
+
 Row 211/249, eighth note (Michael, 2026-12-17): the seventh note left the flip-work stagger open as
 Michael's decision; it is decided, yes, as row 249. The phase stamps put the publish frame's extra
 (+1.5 ms) in `UnitLayer.update`: the work every rig does when the published pair flips. So on a

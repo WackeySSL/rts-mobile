@@ -11,6 +11,8 @@ var logs: Array[String] = []
 ## How many times the player asked for the menu track (ADR 0058 section 9).
 var music_starts: int = 0
 var presses: int = 0
+## How many times the player removed the web page's bar (row 248).
+var hand_overs: int = 0
 
 var _quit_on_back: bool = false
 
@@ -30,6 +32,7 @@ class FakeConsent:
 func setup(suite: GdUnitTestSuite, menu: PackedScene, size: Vector2) -> void:
 	now = 0
 	presses = 0
+	hand_overs = 0
 	logs.clear()
 	music_starts = 0
 	loader = FakeIntroLoader.new()
@@ -56,16 +59,20 @@ func instant_consent() -> bool:
 
 
 ## A player on the fakes, in the tree and begun. `consent_call` replaces the instant consent.
-## `fill_rule` keeps P898's shown fill and hold; off, the bar follows `progress()` at once.
+## `fill_rule` keeps P898's shown fill and hold; off, the bar follows `progress()` at once. `web`
+## plays it as the web build (row 248), its hand-over counted in `hand_overs`.
 func make(
 	suite: GdUnitTestSuite,
 	size: Vector2,
 	reduced: bool = false,
 	wait_consent: bool = false,
 	consent_call: Callable = Callable(),
-	fill_rule: bool = false
+	fill_rule: bool = false,
+	web: bool = false
 ) -> IntroPlayer:
 	var player: IntroPlayer = IntroPlayer.new()
+	player.has_feature = func(feature: String) -> bool: return web and feature == "web"
+	player.hand_over = func() -> void: hand_overs += 1
 	if not fill_rule:  # P898's shown fill and hold off: the bar follows `progress()` at once.
 		player.settings = player.settings.duplicate() as IntroSettings
 		player.settings.bar_min_fill_ms = 0

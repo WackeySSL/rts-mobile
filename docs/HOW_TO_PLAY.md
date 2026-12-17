@@ -283,7 +283,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 ## The intro
 | Id | Action | Result | Teach |
 |---|---|---|---|
-| the-intro-loading | Open the game | Right above the AppCode name a loading bar fills from left to right with the percentage over it ("42 %"); it always takes at least about a second to fill, so you can follow it even when the game loads fast, and at 100 % the menu opens. While the phone starts the game engine, before the first picture moves, the bar stands empty: nothing can move yet | |
+| the-intro-loading | Open the game | Right above the AppCode name a loading bar fills from left to right with the percentage over it ("42 %"); it always takes at least about a second to fill, so you can follow it even when the game loads fast, and at 100 % the menu opens. While the phone starts the game engine, before the first picture moves, the bar stands empty: nothing can move yet. In the browser (the web preview) the bar and its percentage show from the very start: the download fills it to 90 %, it waits there while the browser starts the game engine, and the game fills the rest | |
 | the-intro-skip | Tap the screen (or press Back) while the game starts | The picture's motion stops at once. If the game is ready, the menu opens right away; if not, the still picture and the loading bar with its percentage stay until it is. With Reduced effects on there is no motion, only a short fade. While the privacy (consent) form is open, the tap also reaches the form | |
 
 ## Missions
