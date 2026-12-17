@@ -82,6 +82,9 @@ var clock: Callable = Time.get_ticks_msec
 var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
 var rig_passes: int = 0  ## Full `_update_rigs` passes so far.
+## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
+var sink: PhaseMarks = PhaseMarks.new()
+var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
 var _ids: PackedInt32Array = PackedInt32Array()  ## Unit id of rig `i`.
@@ -143,16 +146,30 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_framing = sink.on
+	if _framing:
+		sink.mark(PhaseMarks.UNIT_SYNC)
 	var snap: MatchSnapshot = _sync_rigs()
 	if snap != null:
 		_update_rigs(snap, delta)
+		if _framing:
+			sink.mark(PhaseMarks.UNIT_UPDATED)
 		RigSilhouette.catch_up(_rigs, snap, walls, _merged)  # A merge frame's silhouettes follow.
 		_merged = false
+		if _framing:
+			sink.mark(PhaseMarks.UNIT_CATCH_UP)
 		_kick_rigs(snap)
+		if _framing:
+			sink.mark(PhaseMarks.UNIT_KICK)
 		_write_damage()
+		if _framing:
+			sink.mark(PhaseMarks.UNIT_DAMAGE)
 		TankerCargo.follow_all(snap, _rigs, _cargo_rows, _dp_px, camera, world_sort)
 		if not _ringed.is_empty() and camera.zoom.x != _ring_zoom:
 			_refresh_rings(snap)
+		if _framing:
+			sink.mark(PhaseMarks.UNIT_END)
+	_framing = false
 
 
 ## The rigs, one for each row that is not a building.
@@ -214,6 +231,20 @@ func sync_rows() -> void:
 ## the last frame (inside `ticked`, or in a layer that runs before this one) calls it first.
 func hit_time_ms(row: int) -> int:
 	return _hit_ms[row] if row >= 0 and row < _hit_ms.size() else NEVER_HIT
+
+
+## The hit times of every row (`hit_time_ms` without the call), for a pass over all rows.
+func hit_times() -> PackedInt64Array:
+	return _hit_ms
+
+
+## Fills `mask`, sized to `count`, with 1 for each row whose ring shows (`is_ringed`), else 0.
+func fill_ring_mask(mask: PackedByteArray, count: int) -> void:
+	mask.resize(count)
+	mask.fill(0)
+	for row: int in _ringed:
+		if row < count:
+			mask[row] = 1
 
 
 ## Whether unit row `row` is in the selection as last given to `set_selected`.
@@ -305,8 +336,12 @@ func _sync_rigs() -> MatchSnapshot:
 		_merge(snap)
 		_merged = true
 		_cargo_rows = TankerCargo.rows_of(_rigs)  # The rigs moved: list the tankers' again.
+	if _framing:
+		sink.mark(PhaseMarks.UNIT_HITS)
 	if snap.tick != _hp_tick:
 		_note_hits(snap)
+	if _framing:
+		sink.mark(PhaseMarks.UNIT_BEGIN)
 	return snap
 
 
@@ -452,7 +487,7 @@ func _note_hits(snap: MatchSnapshot) -> void:
 					now = clock.call()
 				hit_ms[row] = now
 			_note_stage(snap, row)
-		last_hp[row] = hp[row]
+			last_hp[row] = hp[row]
 
 
 ## Notes the damage stage of vehicle row `row` after its hp changed (P161), queueing the write.
@@ -660,10 +695,15 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	docks.begin(snap, world_sort, player, idle_ms, life, reveal_enemies)
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
+	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
+	if _framing and whole:
+		sink.mark(PhaseMarks.UNIT_LOOP)
 	for index: int in rigs.size() if whole else only.size():
 		var row: int = index if whole else only[index]
-		if rigs[row] == null:
+		var node: Node2D = rigs[row]
+		if node == null:
 			continue  # A building: BuildingLayer draws it.
+		var rig: Rig = node as Rig
 		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
 		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
 		var at: Vector2 = from.lerp(to, alpha)
@@ -671,31 +711,29 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			at += docks.offset_px(row, at)
 		var lift: int = 0
 		if lifting:  # A standing rig reads its last lift again (P893a).
-			lift = (rigs[row] as Rig).lift_between(
-				field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
-			)
-			if (rigs[row] as Rig).lift_to(lift):
-				RigShadow.show(world_sort, rigs[row], _sheets[row], _heading[row], owners[row])
+			lift = rig.lift_between(field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
+			if rig.lift_to(lift):
+				RigShadow.show(world_sort, node, _sheets[row], _heading[row], owners[row])
 		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
-		if rigs[row].position != sorted_at:
-			rigs[row].position = sorted_at
+		if node.position != sorted_at:
+			node.position = sorted_at
 		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
 		if cells[row] > 0 and readies[row] > 0:
 			fold = DeployView.hull_step(snap, row, idle_ms, life)
 		var shown: bool = fold != DeployView.HIDDEN
 		if fogged and owners[row] != player:
 			shown = shown and counts[counts_at + snap.cell_of(cur_x[row], cur_y[row])] > 0
-		if rigs[row].visible != shown:
-			rigs[row].visible = shown
-			if shown and (rigs[row] as Rig).damage != null:
-				var seen: VehicleDamage.Parts = (rigs[row] as Rig).damage
+		if node.visible != shown:
+			node.visible = shown
+			if shown and rig.damage != null:
+				var seen: VehicleDamage.Parts = rig.damage
 				if seen.stale:  # Turned while hidden: placed at the frame of now, never deferred.
 					var placed: int = VehicleDamage.place(seen, life.damage_loose)
 					_follow_writes += placed
 					_rig_life.writes += placed
-				_queue_damage(rigs[row] as Rig)  # A stage that changed meanwhile.
-		if walls != null and (rigs[row] as Rig).silhouette != null:
-			(rigs[row] as Rig).silhouette.step(snap, row, walls, shown and lift == 0)
+				_queue_damage(rig)  # A stage that changed meanwhile.
+		if walls != null and rig.silhouette != null:
+			rig.silhouette.step(snap, row, walls, shown and lift == 0)
 		# A unit that stood still last tick keeps its heading. So does one that moved under half a
 		# full step: the step onto its goal is an integer remainder and can point anywhere.
 		var moved_x: int = cur_x[row] - prev_x[row]
@@ -709,19 +747,13 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			_aim[row] = docks.heading(row, _aim[row])  # Side-on at the bay; as it was otherwise.
 		if fold >= 0:
 			_aim[row] = DeployView.heading_rad(life)  # An HQ vehicle turns to set up.
-		var posed: RigLife.Pose = (rigs[row] as Rig).pose
+		var posed: RigLife.Pose = rig.pose
 		if posed.quarter > 0:  # A squad with poses (P142).
 			var hull: Sprite2D = layers[row * PARTS + HULL]
 			if _poses.step(
-				row,
-				posed,
-				(rigs[row] as Rig).idle,
-				hull,
-				moved,
-				walking,
-				shown and view.has_point(at)
+				row, posed, rig.idle, hull, moved, walking, shown and view.has_point(at)
 			):
-				(rigs[row] as Rig).touch()
+				rig.touch()
 		var stands: bool = (  # A vehicle that stood still with no target is idle.
 			moved == 0
 			and targets[row] == 0
@@ -736,7 +768,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			and armours[types[row]] != World.Armour.INFANTRY
 			and not reduced
 		)
-		var idle: RigLife.Idle = (rigs[row] as Rig).idle
+		var idle: RigLife.Idle = rig.idle
 		if stands or drives or idle.live:  # A rig that is at rest and fires is not asked.
 			var changed: int = _rig_life.idle_step(
 				idle, ids[row], idle_ms, stands, drives, shown and view.has_point(at)
@@ -759,7 +791,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			_heading[row] = _aim[row] if absf(turn) <= step else _heading[row] + signf(turn) * step
 			_show_hull(row, owners[row])
 		var braced: int = fold if fold >= 0 and _heading[row] == _aim[row] else DeployView.NONE
-		if braced != (rigs[row] as Rig).brace:
+		if braced != rig.brace:
 			_show_brace(row, owners[row], braced)
 		if turret == null:
 			continue
@@ -770,7 +802,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			want = bearing
 		elif targets[row] != 0:
 			want = _turret[row]
-		var fired: float = _shots.bearing(snap.unit_id[row])  # A shot: the barrel on its line (P896).
+		var fired: float = NAN if no_shots else _shots.bearing(ids[row])  # A shot: the barrel (P896).
 		var reach: float = step if is_nan(fired) else INF
 		want = want if is_nan(fired) else fired
 		if _turret[row] != want:

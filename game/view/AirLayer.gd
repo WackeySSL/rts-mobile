@@ -191,6 +191,11 @@ func set_selected(ids: PackedInt32Array) -> void:
 		_ring(rig)
 
 
+## Whether any flyer shows its selection ring (a bar pass may skip `is_ringed` without one).
+func has_rings() -> bool:
+	return not _selected.is_empty()  # A ring shows only for a selected id.
+
+
 ## Whether flyer `id` shows its selection ring.
 func is_ringed(id: int) -> bool:
 	var rig: Rig = _by_id.get(id)

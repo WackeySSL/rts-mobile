@@ -19,6 +19,7 @@ var stamps: PackedInt64Array = PackedInt64Array()  ## Two per node: begin, end (
 var labels: PackedStringArray = PackedStringArray()
 var tick_ms: Array[PackedFloat64Array] = []  ## Per node, the frames that published a tick.
 var other_ms: Array[PackedFloat64Array] = []  ## Per node, the frames that did not.
+var marks: PhaseMarks = null  ## The layers' sub-phase stamps, set by the arena.
 var _root: Node = null
 var _dead: PackedByteArray = PackedByteArray()  ## 1 for a node that left the tree.
 var _stamp_nodes: Array[Array] = []  ## Per node, its two stamps.
@@ -62,17 +63,23 @@ func attach(root: Node) -> int:
 func begin_frame() -> void:
 	stamps.fill(-1)
 	on = true
+	if marks != null:
+		marks.begin_frame()
 
 
 ## Stops the stamps (a frame that is not recorded, or the end of the run).
 func stop() -> void:
 	on = false
+	if marks != null:
+		marks.stop()
 
 
 ## A frame was recorded: files each node's time (its end stamp less its begin stamp, 0 when the
 ## node did not run in this frame) under the frame's kind and stops the stamps.
 func collect(published: bool) -> void:
 	on = false
+	if marks != null:
+		marks.collect(published)
 	for slot: int in labels.size():
 		if _dead[slot] != 0:
 			continue
@@ -85,6 +92,8 @@ func collect(published: bool) -> void:
 ## A new run: the columns cleared, the stamps kept.
 func reset() -> void:
 	on = false
+	if marks != null:
+		marks.reset()
 	for slot: int in labels.size():
 		tick_ms[slot].clear()
 		other_ms[slot].clear()

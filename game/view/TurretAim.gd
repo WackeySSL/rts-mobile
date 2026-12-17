@@ -25,5 +25,9 @@ func bearing(id: int) -> float:
 	return _by_id.get(id, NAN)
 
 
+func is_empty() -> bool:
+	return _by_id.is_empty()
+
+
 func clear() -> void:
 	_by_id.clear()
