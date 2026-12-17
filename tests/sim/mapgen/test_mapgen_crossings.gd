@@ -97,15 +97,27 @@ func test_the_recorded_bands_are_their_own_mirror_or_come_with_it_and_keep_the_g
 	assert_int(centres).is_greater(_maps.size() / 2)
 
 
-func test_no_crossing_ends_as_rock() -> void:
+func test_no_crossing_ends_as_rock_woods_or_raised() -> void:
 	for at: int in _maps.size():
 		var r: MapGen.Result = _maps[at]
 		for cell: int in r.ground.size():
+			if r.water[cell] == 0:
+				continue
+			# A river cell is water, a bridge or a ford: never rock, woods or anything else.
+			var g: int = r.ground[cell]
 			(
-				assert_bool(r.water[cell] == 1 and r.ground[cell] == MapFeatures.ROCK)
-				. override_failure_message("%s: rock in the river at %d" % [_tags[at], cell])
-				. is_false()
+				assert_bool(g == MapFeatures.WATER or MapFeatures.is_crossing(r, cell))
+				. override_failure_message(
+					"%s: ground %d in the river at %d" % [_tags[at], g, cell]
+				)
+				. is_true()
 			)
+			if MapFeatures.is_crossing(r, cell):
+				(
+					assert_int(r.levels[cell])
+					. override_failure_message("%s: a raised crossing at %d" % [_tags[at], cell])
+					. is_equal(MapRelief.LOW)
+				)
 
 
 func test_every_map_keeps_a_bridge_and_a_ford() -> void:

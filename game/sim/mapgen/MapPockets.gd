@@ -169,13 +169,13 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 	var plateau: bool = false
 	var scrub: bool = false
 	var wet: bool = false
-	var span: bool = false  # Holds a bridge: only water may cover it.
+	var span: bool = false  # Holds a crossing (bridge or ford): only water may cover it.
 	var inside: Dictionary[int, bool] = {}  # alloc-ok
 	for c: int in low:
 		inside[c] = true
 	for c: int in low:
 		free = free and ctx.cache.keep[c] == 0
-		span = span or r.ground[c] == MapFeatures.BRIDGE
+		span = span or MapFeatures.is_crossing(r, c)
 		for dir: int in 4:
 			var x: int = c % n + _DX8[dir]
 			var y: int = c / n + _DY8[dir]

@@ -46,6 +46,8 @@ static func apply(
 	# their mirrored pairs off the centre.
 	var reach: PackedInt32Array = PackedInt32Array()
 	if preset.bridge_count + preset.ford_count > 0:
+		if not budget.charge(size * size * 6):  # The heights, the walk, two distances, the max.
+			return
 		var flat: PackedByteArray = MapRelief.derive(r.levels, size, size)
 		var open: PackedByteArray = MapCheck.walk(r, flat, terrain, World.MoveClass.TRACKED)
 		reach = MapCheck.distance(open, size, r.starts[0])
@@ -53,10 +55,17 @@ static func apply(
 		for cell: int in reach.size():
 			reach[cell] = maxi(reach[cell], other[cell])
 	for n: int in preset.ford_count + preset.bridge_count:
+		if not budget.charge((size + 1) * size * preset.bridge_width):  # Every row, at most.
+			return
 		_cross(r, preset, rng, SAND if n < preset.ford_count else BRIDGE, reach, n == 0)
+	var apron: int = (2 * CROSSING_APRON + 1) * (2 * CROSSING_APRON + 1)
 	for _wood: int in preset.wood_clusters:
+		if not r.crossings.is_empty() and not budget.charge(preset.wood_draws * apron):
+			return
 		_scatter(r, preset, rng, preset.wood_reach, preset.wood_draws, 1, WOODS)
 	for _hamlet: int in preset.hamlet_count:
+		if not r.crossings.is_empty() and not budget.charge(preset.hamlet_max * apron):
+			return
 		_scatter(r, preset, rng, 2, preset.hamlet_max, preset.hamlet_min, HOUSE)
 	# Ore last (B11b): its distances are measured over the woods and houses, as MapCheck measures
 	# them, so no tree or house can push a safe field past `ore_safe_dist` afterwards.
@@ -364,7 +373,7 @@ static func _scatter(
 			and x < size
 			and y < size
 			and clear(r, preset, x, y)
-			and not near_crossing(r, x, y)
+			and (r.crossings.is_empty() or not near_crossing(r, x, y))
 		):
 			if cells.find(y * size + x) < 0:
 				cells.append(y * size + x)
