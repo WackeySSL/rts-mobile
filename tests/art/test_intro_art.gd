@@ -120,10 +120,9 @@ func test_the_web_shell_shows_the_loading_picture_with_cover() -> void:
 			ArtIntro.WEB_SPLASH_COVER_CSS
 		)
 	assert_int(web).is_greater(0)
-	# The web bar fills in the intro bar's colours.
-	var intro: IntroSettings = load(SETTINGS) as IntroSettings
-	for color: Color in [intro.bar_from_color, intro.bar_to_color]:
-		assert_str(ArtIntro.WEB_SPLASH_COVER_CSS).contains("#" + color.to_html(false))
+	# The browser's own bar is hidden: the page's bar fills the picture's track in the intro's
+	# colours (row 248, pinned in tests/view/intro/test_intro_web_shell.gd).
+	assert_str(ArtIntro.WEB_SPLASH_COVER_CSS).contains("#status-progress { opacity: 0; }")
 
 
 func test_the_icon_layer_intro_stays_retired() -> void:

@@ -26,18 +26,17 @@ const BOOT_SPLASH_SETTINGS: Dictionary[String, Variant] = {
 ## template's own (the phone check of row SP3).
 const ANDROID_SPLASH_COLOR_KEY: String = "splash_screen/background_color"
 ## The web shell (Godot 4.7.2's default) shows the boot splash with `object-fit: contain`, that is
-## Keep. This head include makes it Cover, so the loading picture is the intro's first frame, and
-## turns the browser's own progress bar (bottom 10 %, over the picture's bar and wordmark) into a
-## 4 px bar along the bottom edge, filling orange to cyan like the intro's bar
-## (`IntroSettings.bar_from_color`, `bar_to_color`).
+## Keep. This head include makes it Cover, so the loading picture is the intro's first frame, hides
+## the browser's own progress bar and styles the page's bar (`#tl-fill`) and percentage (`#tl-pct`),
+## which the preset's script draws over the picture's baked track in the intro's place and colours
+## (row 248; the script's numbers are pinned by `tests/view/intro/test_intro_web_shell.gd`).
 const WEB_SPLASH_COVER_CSS: String = (
 	"<style>#status-splash.fullsize--true { object-fit: cover; }"
-	+ " #status-progress { bottom: 0; width: 100%; height: 4px; margin: 0; border: 0;"
-	+ " -webkit-appearance: none; appearance: none; background: rgba(240, 237, 232, 0.15); }"
-	+ " #status-progress::-webkit-progress-bar { background: rgba(240, 237, 232, 0.15); }"
-	+ " #status-progress::-webkit-progress-value {"
-	+ " background: linear-gradient(90deg, #e88434, #40c4de); }"
-	+ " #status-progress::-moz-progress-bar {"
-	+ " background: linear-gradient(90deg, #e88434, #40c4de); }"
+	+ " #status-progress { opacity: 0; }"
+	+ " #tl-fill, #tl-pct { position: fixed; display: none; margin: 0; padding: 0;"
+	+ " pointer-events: none; z-index: 2; }"
+	+ " #tl-pct { align-items: flex-end; justify-content: center; color: rgba(240, 237, 232, 0.95);"
+	+ " font-family: 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif;"
+	+ " font-weight: 700; line-height: 1; white-space: nowrap; }"
 	+ "</style>"
 )
