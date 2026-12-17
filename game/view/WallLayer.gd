@@ -686,12 +686,12 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 
 
 ## Whether piece `key` of a cell drawn as `kind` is the high ground's surface (row 254): every
-## piece of a high cell but its props, and a cliff cell's top (not its face or its crest).
+## piece of a high cell but its props (by piece kind: a woods cell's ground and blends are surface,
+## its trees and a house are not), and a cliff cell's top (not its face or its crest).
 static func is_high_surface(kind: int, key: StringName) -> bool:
 	var piece_kind: String = String(key).get_slice("/", 1)
 	if kind == DRAWN_HIGH:
-		var terrain: String = String(key).get_slice("/", 0)
-		return terrain != String(PropKit.WOODS) and terrain != String(PropKit.HOUSE)
+		return piece_kind != String(PropKit.TREE) and piece_kind != String(PropKit.RUIN)
 	return kind == DRAWN_CLIFF and piece_kind == String(WallKit.TOP)
 
 

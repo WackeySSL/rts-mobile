@@ -215,7 +215,7 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(Color.WHITE)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, Color.WHITE))
 	assert_int(_layer.cover_byte(low)).is_equal(0)  # A7: a prop hides no unit.
 	assert_int(_layer.cover_byte(house)).is_equal(0)
 	assert_int(_layer.cover_byte(high)).is_equal(255)  # The plateau's own cell.
@@ -230,9 +230,8 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
 
 
@@ -274,9 +273,17 @@ func test_the_perf_show_holds_back_the_props_or_every_piece_and_gives_them_back(
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_bool(sprite["visible"]).is_true()
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
+
+
+## `colour` times the high ground's tint when `sprite` of `cell` is the high surface (row 254): the
+## plateau's woods ground is, its trees are not.
+func _tinted(cell: int, sprite: Dictionary, colour: Color) -> Color:
+	if not WallLayer.is_high_surface(_layer.drawn_at(cell), sprite["key"]):
+		return colour
+	var tint: Color = ReliefLook.load_default().high_tint
+	return Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 
 
 func _is_prop(key: StringName) -> bool:
