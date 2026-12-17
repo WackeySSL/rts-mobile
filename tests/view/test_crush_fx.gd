@@ -47,7 +47,7 @@ func after_test() -> void:
 ## [CRUSHED, victim id, x, y, type, victim owner, crusher id, crusher owner] (ADR 0070 section 5).
 func _crushed(at: Vector2i, victim: int, owner_id: int = ENEMY) -> PackedInt32Array:
 	return PackedInt32Array(
-		[CrushFx.CRUSHED_EVENT, victim, at.x, at.y, _squad, owner_id, 900, 3 - owner_id]
+		[World.Event.CRUSHED, victim, at.x, at.y, _squad, owner_id, 900, 3 - owner_id]
 	)
 
 
@@ -58,16 +58,6 @@ func _deliver(events: PackedInt32Array) -> void:
 	_runner.ticked.emit(_tick)
 	_layer._process(0.0)
 	_layer.crush.plan()
-
-
-## The contract's number is the sim's once CRUSH1 has added `World.Event.CRUSHED`.
-func test_the_event_number_is_the_contracts() -> void:
-	assert_int(CrushFx.CRUSHED_EVENT).is_equal(13)
-	var sim: int = int(World.Event.get("CRUSHED", CrushFx.CRUSHED_EVENT))
-	assert_int(sim).is_equal(CrushFx.CRUSHED_EVENT)
-	for kind: int in World.Event.values():
-		if kind != sim:
-			assert_int(kind).is_not_equal(CrushFx.CRUSHED_EVENT)
 
 
 ## A seen crush: the squashed fade (wider than tall, its foot on the ground point) and the dust

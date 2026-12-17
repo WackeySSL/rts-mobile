@@ -182,7 +182,7 @@ func _read(snap: MatchSnapshot, events: PackedInt32Array, at: int, viewer: int) 
 		World.Event.DIED:
 			cue = _death_cue(events, at)
 			own_death = events[at + 5] == viewer
-		CrushFx.CRUSHED_EVENT:  # Heard as the squad's death, which its DIED plays under it.
+		World.Event.CRUSHED:  # Heard as the squad's death, which its DIED plays under it.
 			cue = _crush
 			own_death = events[at + 5] == viewer
 		World.Event.STRIKE:

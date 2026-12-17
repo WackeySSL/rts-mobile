@@ -11,9 +11,6 @@ extends Node2D
 ## ring of `CAPACITY` slots, made once: no node and no allocation per event (rule 6). The layer
 ## that adds this node gives it the runner, the sorted world, the look numbers and the clock.
 
-## `World.Event.CRUSHED` (ADR 0070 section 5). CRUSH1 adds it to the sim; until then the view
-## reads the contract's number (`tests/view/test_crush_fx.gd` pins the two equal once it exists).
-const CRUSHED_EVENT: int = 13
 const CAPACITY: int = 24
 ## The squashed fade: the infantry fade's puff (`EffectsLayer.FADE_PX`) drawn `SQUASH_WIDE` times
 ## as wide and `SQUASH_FLAT` times as tall, sitting on the ground point, fading from
@@ -61,7 +58,7 @@ func _ready() -> void:
 ## Whether this tick's `events` crush unit `id`: its DIED then plays nothing more.
 static func crushed(events: PackedInt32Array, id: int) -> bool:
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
-		if events[at] == CRUSHED_EVENT and events[at + 1] == id:
+		if events[at] == World.Event.CRUSHED and events[at + 1] == id:
 			return true
 	return false
 
@@ -153,7 +150,7 @@ func _on_ticked(_tick: int) -> void:
 	var viewer: int = FogLayer.local_player_of(layer.runner)
 	var now: int = int(LifeClock.tick_ms(snap.tick))
 	for at: int in range(0, events.size(), World.EVENT_STRIDE):
-		if events[at] != CRUSHED_EVENT:
+		if events[at] != World.Event.CRUSHED:
 			continue
 		var x: int = events[at + 2]
 		var y: int = events[at + 3]
