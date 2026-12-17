@@ -163,7 +163,8 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
     ai_4b), effects full and reduced: 59.97 / 60.02 fps, draw calls p95 34; effects change no p95
     (view 12.06 / 12.10 ms); one 55 ms frame at tick 434 with full effects. The work_tick gate's
     overshoot (5.67-5.86 ms against 5.60, the same with and without effects) is a separate perf
-    row, not FX
+    row, not FX. That row (211) closed on 2026-12-17: median 4.715 ms normalised on three cards at
+    c358e2ef8 (ADR 0014, row 211 seventh note)
 - [ ] Natural landscape with playable high ground and a skirmish map generator (ADR 0055, accepted
   2026-11-28; `docs/plans/2026-11-28-highland-landscape.md`, rows P680-P699): two heights with cliffs and
   ramps, woods, abandoned houses, bridges and fords; every skirmish map generated from a map seed
