@@ -47,8 +47,9 @@ func _layer(made: UnitLayer) -> UnitLayer:
 
 ## One frame of both layers. The old layer does all of its flip work at once; the new one staggers
 ## it (row 249): a row that did not wait shows what the old layer shows; a row that waited
-## (`_owed` after the frame) keeps what it showed before the frame, and does the work in the next
-## frame, where it shows what the old layer shows again. Positions and visibility never differ.
+## (`_flips.owed` after the frame) keeps what it showed before the frame, and does the work in
+## the next frame, where it shows what the old layer shows again. Positions and visibility never
+## differ.
 func _frame(why: String) -> void:
 	_now[0] += 17
 	var before: Dictionary = _hull_state(_new)
@@ -77,7 +78,6 @@ func _frame(why: String) -> void:
 		assert_bool(a.visible == b.visible).override_failure_message(why + ": visible").is_true()
 		var waited: bool = _new._flips.owed[row] != 0
 		waiting += int(waited)
-		var is_squad: bool = (a as UnitRig).pose.quarter > 0
 		if waited:
 			# The frame and the heading did not move (the aim, a tick's input, is taken at once),
 			# and a row never waits two frames in a row.
@@ -92,7 +92,7 @@ func _frame(why: String) -> void:
 					. override_failure_message("%s: waiting row %d moved" % [why, row])
 					. is_equal(before[_new._ids[row]].slice(0, 2))
 				)
-		elif not is_squad and not catches_up:
+		elif not catches_up:
 			var now: Array = _hull_of(_new, row)
 			var then: Array = _hull_of(_old, row)
 			(
@@ -103,6 +103,13 @@ func _frame(why: String) -> void:
 			# One turn of two steps against two turns of one: the same angle but for the last bit.
 			assert_float(now[1]).is_equal_approx(then[1], 1.0e-9)
 			assert_float(now[2]).is_equal_approx(then[2], 1.0e-9)
+			# The turret too, shown and angled: it follows the hull as far as the hull turned.
+			(
+				assert_int(_new._frames[row * 2 + 1])
+				. override_failure_message("%s: turret frame of row %d" % [why, row])
+				. is_equal(_old._frames[row * 2 + 1])
+			)
+			assert_float(_new._turret[row]).is_equal_approx(_old._turret[row], 1.0e-9)
 	# Never both halves in one frame: a frame that owes work has run the other half only.
 	_waiting_total += waiting
 	for pair: Array in [[_new.docks.touched, _old.docks.touched]]:
@@ -156,7 +163,7 @@ func test_squads_place_the_rigs_as_before() -> void:
 
 func test_tankers_that_dock_are_placed_as_before_and_ask_the_docks_the_same() -> void:
 	_start(DevRoutes.PERF_BASES_SCENARIO)
-	_play(300, 1, "bases")
+	_play(300, 3, "bases")
 	assert_int(_docked_seen).is_greater(0)
 	var blended: bool = false
 	for weight: float in _new.docks._weight:

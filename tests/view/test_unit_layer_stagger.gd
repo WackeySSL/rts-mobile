@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Row 249: on a publish frame half of the rigs do the hull side of their flip work and the other
-## half does it in the next frame (`UnitLayer._owed`). The rule, as these cases pin it:
+## half does it in the next frame (`UnitLayer._flips.owed`). The rule, as these cases pin it:
 ## - with no half owing, the half of the rows whose parity is `_first_half` goes first, and
 ##   `_first_half` flips at each publish; with a half owing, it goes first and the rest owe;
 ## - so no frame does both halves, a rig owes for one frame only, and a publish in the next frame
@@ -161,6 +161,7 @@ func test_the_selection_ring_shows_in_the_frame_of_the_call_for_both_halves() ->
 func test_the_turret_aims_and_shows_in_every_frame_publish_or_not() -> void:
 	_runner.run_ticks(2)
 	var aimed: int = 0
+	var following: int = 0
 	for tick: int in 160:
 		_runner.run_ticks(1)
 		for frame: int in 2:
@@ -171,9 +172,27 @@ func test_the_turret_aims_and_shows_in_every_frame_publish_or_not() -> void:
 					or _new._layers[row * UnitLayer.PARTS + UnitLayer.TURRET] == null
 				):
 					continue
-				if _runner.snapshot.target_row[row] < 0:
-					continue
-				aimed += 1
+				var targeted: bool = _runner.snapshot.target_row[row] >= 0
+				var untargeted: bool = not targeted and _runner.snapshot.target[row] == 0
+				if not (targeted or untargeted):
+					continue  # A held target the sim has not replaced: the turret stays.
+				if untargeted:
+					# The turret follows the hull wherever the hull is: not a step behind it.
+					(
+						assert_float(_new._turret[row])
+						. override_failure_message(
+							(
+								"turret of row %d trails its hull, tick %d frame %d"
+								% [row, tick, frame]
+							)
+						)
+						. is_equal_approx(_new._heading[row], 1.0e-9)
+					)
+					following += 1
+				else:
+					aimed += 1
+				if _new._flips.owed[row] != 0:
+					continue  # A waiting hull: the turret follows the one it shows.
 				(
 					assert_float(_new._turret[row])
 					. override_failure_message(
@@ -183,6 +202,111 @@ func test_the_turret_aims_and_shows_in_every_frame_publish_or_not() -> void:
 				)
 				assert_int(_new._frames[row * 2 + 1]).is_equal(_old._frames[row * 2 + 1])
 	assert_int(aimed).is_greater(0)
+	assert_int(following).is_greater(0)
+
+
+## An untargeted tank turns right round under the stagger: its turret is on its hull in every
+## frame, in the frames in which the hull waits and in those in which it catches up two frames of
+## turn, and ends where the unstaggered layer's does.
+func test_an_untargeted_tank_that_reverses_keeps_its_turret_on_its_hull() -> void:
+	_runner.run_ticks(2)
+	_frame()
+	var snap: MatchSnapshot = _runner.snapshot
+	var row: int = 0
+	for at: int in snap.unit_id.size():
+		if _new._layers[at * UnitLayer.PARTS + UnitLayer.TURRET] != null and snap.owner[at] == 1:
+			row = at
+			break
+	snap.type_speed[snap.type_index[row]] = 120  # Test-only: a full step is 120.
+	var tick: int = snap.tick
+	for leg: int in 4:  # East, west, east, west: a half turn each time, a publish in every frame.
+		for _step: int in 3:
+			tick += 1
+			snap.tick = tick
+			var dx: int = 120 if leg % 2 == 0 else -120
+			snap.prev_pos_x[row] = snap.pos_x[row]
+			snap.prev_pos_x[row] = snap.pos_x[row]
+			snap.pos_x[row] += dx
+			snap.prev_pos_y[row] = snap.pos_y[row]
+			snap.target_row[row] = -1
+			snap.target[row] = 0
+			_now[0] += 17
+			_new._process(0.067)
+			_old._process(0.067)
+			(
+				assert_float(_new._turret[row])
+				. override_failure_message("leg %d tick %d: turret off its hull" % [leg, tick])
+				. is_equal_approx(_new._heading[row], 1.0e-9)
+			)
+	for _settle: int in 6:  # No more moves: both settle on the same heading and turret.
+		tick += 1
+		snap.tick = tick
+		snap.prev_pos_x[row] = snap.pos_x[row]
+		_now[0] += 17
+		_new._process(0.067)
+		_old._process(0.067)
+	assert_float(_new._heading[row]).is_equal_approx(_old._heading[row], 1.0e-9)
+	assert_float(_new._turret[row]).is_equal_approx(_old._turret[row], 1.0e-9)
+	assert_int(_new._frames[row * 2 + 1]).is_equal(_old._frames[row * 2 + 1])
+
+
+## The owing half meets a death, in back-to-back publishes: the rig that owed and died is gone at
+## once, and the rest still go by what they owe (by unit id), the owing ones first.
+func test_a_rig_that_owes_and_dies_leaves_at_once_and_the_rest_keep_their_turn() -> void:
+	_runner.run_ticks(2)
+	_frame()
+	_runner.run_ticks(1)
+	_frame()  # A publish: one half owes now.
+	var owed: Dictionary = _owed_by_id()
+	var victim: int = -1
+	for id: int in owed:
+		if owed[id] == 1:
+			victim = id
+			break
+	assert_int(victim).is_greater(-1)
+	var world: World = _runner.world
+	world.hp[_runner.snapshot.index_of(victim)] = 0
+	_runner.run_ticks(1)  # The next publish, with the death in it.
+	_frame()
+	assert_bool(_new._ids.has(victim)).is_false()
+	assert_int(_new.rig_count()).is_equal(_old.rig_count())
+	var after: Dictionary = _owed_by_id()
+	for id: int in after:
+		if id == victim or not owed.has(id):
+			continue
+		# Back to back: the ones that owed ran, the ones that ran now owe.
+		assert_int(after[id]).override_failure_message("unit %d" % id).is_equal(1 - owed[id])
+
+
+## The same with a merge that shifts the rows under the owing half (an earlier unit dies).
+func test_a_merge_that_shifts_the_rows_keeps_what_each_rig_owes() -> void:
+	_runner.run_ticks(2)
+	_frame()
+	_runner.run_ticks(1)
+	_frame()
+	var owed: Dictionary = _owed_by_id()
+	var world: World = _runner.world
+	world.hp[0] = 0  # Row 0 dies: every later row moves up by one.
+	var gone: int = _runner.snapshot.unit_id[0]
+	_runner.run_ticks(1)
+	_frame()
+	assert_bool(_new._ids.has(gone)).is_false()
+	var after: Dictionary = _owed_by_id()
+	var checked: int = 0
+	for id: int in after:
+		if owed.has(id):
+			checked += 1
+			assert_int(after[id]).override_failure_message("unit %d" % id).is_equal(1 - owed[id])
+	assert_int(checked).is_greater(10)
+
+
+## What each row owes, by unit id.
+func _owed_by_id() -> Dictionary:
+	var out: Dictionary = {}
+	for row: int in _new._ids.size():
+		if _new._rigs[row] != null:
+			out[_new._ids[row]] = _new._flips.owed[row]
+	return out
 
 
 ## The rule on its own: eight rows, publishes in consecutive frames, a quiet frame, a double tick.

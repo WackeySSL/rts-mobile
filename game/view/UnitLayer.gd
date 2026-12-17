@@ -706,7 +706,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
 	# The stagger (row 249): on a publish frame half the rigs skip the hull side of their flip work
-	# (aim, poses, idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`).
+	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`); what a tick's
+	# pair gives them (aim, poses) is taken in every frame.
 	# Position, visibility, turret and ring are never skipped.
 	if whole:
 		_flips.begin(stagger, snap.tick, delta)
@@ -783,6 +784,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				row, posed, rig.idle, hull, moved, walking, shown and view.has_point(at)
 			):
 				rig.touch()
+		var on_hull: bool = _turret[row] == _heading[row]  # Before the hull turns.
 		if not skip:
 			var stands: bool = (  # A vehicle that stood still with no target is idle.
 				moved == 0
@@ -827,11 +829,14 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		elif targets[row] != 0:
 			want = _turret[row]
 		var fired: float = NAN if no_shots else _shots.bearing(ids[row])  # A shot: the barrel (P896).
-		var reach: float = step if is_nan(fired) else INF
+		# A turret that sits on the hull and follows it turns as far as the hull did (a rig that
+		# caught up turned two frames at once); one that aims at a target, or trails, keeps its step.
+		var turn_by: float = row_step if on_hull and seen < 0 and targets[row] == 0 else step
+		var reach: float = turn_by if is_nan(fired) else INF
 		want = want if is_nan(fired) else fired
 		if _turret[row] != want:
 			var swing: float = angle_difference(_turret[row], want)
-			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * step
+			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
 	if whole:
 		_shots.clear()
