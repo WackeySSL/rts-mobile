@@ -998,3 +998,20 @@ angle and frame, the kicks, the damage writes and the cargo bars. A match's firs
 nothing. What a tick's pair gives the hull is never skipped, because a publish in every frame (15 fps
 or less, a hitch, a resume) would make each rig see every other pair: the aim from the move and the
 squads' walk step and pose are taken in every frame, only the writes wait. The report keys are the same; `UnitLayer.update` in the phase columns is where it shows.
+
+Row 249, ninth note: result (2026-12-17). Michael's three ai_4b cards on the Pixel 9a, release
+build from main d598f40f3 (the stagger of the eighth note, #1281, and the effect warm-ups of rows
+250/250b), at `speed_main_pct` 34.4 on all three, so comparable with the seventh note's cards
+(32.8-33.9): `work_tick_p95` 4.80 / 4.63 / 4.48 ms normalised (median 4.629, raw 13.93 / 13.48 /
+13.46 against 14.62-14.97 before), `work_p95` median 4.17 (raw 12.47-12.56 against 13.4-13.7) and
+`fog_update_p95` median 0.263; every verdict passes.
+- `UnitLayer.update` on publish frames fell from 5.31-5.54 to 4.38-4.44 ms, and on the other frames
+  rose from 3.74-3.98 to 4.68-4.70: the owed half lands in the frame after the publish, as the rule
+  says. The work moved and did not grow: the p95 of all heavy frames fell by about 1 ms raw while
+  `work_other` rose by about 0.3-0.6.
+- The single 70 ms frame at tick 434 (seventh note) is gone on all three cards; the largest frames
+  are 25-26 ms at the start of the run or next to the AI's first placement search (tick 392-393, on
+  the AI thread), mostly outside the work.
+- `jitter_pct` read 81-84 against 97 on the seventh note's cards; earlier cards read 69-82. It is a
+  diagnostic of the present phase, not of the work (12.5 ms of 16.7), and dropped frames stayed at
+  one per run with no hitches, so it is not read as a change.
