@@ -12,15 +12,19 @@ const SIZES: Array[int] = [48, 56, 64]
 const SEEDS: int = 12  ## Seeds 1..12 at each size: 36 maps.
 ## Seeds that made a crossing rock at MapGen.VERSION 13 (main before row 247), at 56.
 const ROCK_SEEDS_BEFORE: Array[int] = [2, 6, 10]
+## The longest start-to-start ground route, as a percent of the straight line (row 251).
+const ROUTE_MAX_PERCENT: int = 150
 
 var _preset: MapGenPresetDef
+var _terrain: TerrainSetDef
 var _maps: Array[MapGen.Result] = []
 var _tags: Array[String] = []
 
 
 func before() -> void:
 	_preset = load("res://data/mapgen/map_2.tres") as MapGenPresetDef
-	var terrain: TerrainSetDef = load("res://data/terrain/standard.tres")
+	_terrain = load("res://data/terrain/standard.tres")
+	var terrain: TerrainSetDef = _terrain
 	var rules: RulesDef = load("res://data/rules.tres")
 	var seeds: Array[int] = []
 	for map_seed: int in range(1, SEEDS + 1):
@@ -108,6 +112,56 @@ func test_the_centre_band_is_tried_first() -> void:
 				. override_failure_message("%s: the centre band came late: %s" % [_tags[at], bands])
 				. is_false()
 			)
+
+
+## Row 251: the routes between the starts stay short. With the bank kept low beside the river,
+## a start reaches the crossings without zigzagging over the river round plateaus that hug it:
+## the longest route on the spread is at most ROUTE_MAX_PERCENT of the straight line between the
+## starts (main at version 14 had a map at 184 percent at size 56; 1274 against 693).
+func test_the_routes_between_the_starts_stay_short() -> void:
+	var worst: int = 0
+	for at: int in _maps.size():
+		var r: MapGen.Result = _maps[at]
+		var n: int = r.cols
+		var top: PackedByteArray = MapRelief.derive(r.levels, n, n)
+		var walk: PackedByteArray = MapCheck.walk(r, top, _terrain, World.MoveClass.TRACKED)
+		var route: int = MapCheck.distance(walk, n, r.starts[0])[r.starts[1]]
+		var dx: int = r.starts[0] % n - r.starts[1] % n
+		var dy: int = r.starts[0] / n - r.starts[1] / n
+		var straight: int = int(sqrt(float(dx * dx + dy * dy)) * 10.0)  # 10 per tile, as MapCheck.
+		assert_int(route).override_failure_message(_tags[at] + ": no route").is_greater(0)
+		worst = maxi(worst, route * 100 / straight)
+		(
+			assert_int(route * 100 / straight)
+			. override_failure_message("%s: route %d, straight %d" % [_tags[at], route, straight])
+			. is_less_equal(ROUTE_MAX_PERCENT)
+		)
+	print("test_mapgen_crossings: the longest route is %d percent of the straight line" % worst)
+
+
+func test_the_bridges_lie_outward_the_first_pair_farthest() -> void:
+	assert_bool(_preset.bridges_outward).is_true()
+	for at: int in _maps.size():
+		var bands: PackedInt32Array = _maps[at].crossings
+		var n: int = _maps[at].cols
+		var far: Array[int] = []  # Each recorded pair's distance from the centre, in order.
+		for i: int in range(1, bands.size(), 2):
+			far.append(absi(2 * bands[i] + _preset.bridge_width - n))
+		for i: int in range(1, far.size()):
+			(
+				assert_int(far[i])
+				. override_failure_message("%s: pairs %s" % [_tags[at], bands])
+				. is_less_equal(far[i - 1])
+			)
+
+
+func test_the_yard_is_one_per_size() -> void:
+	assert_array(_preset.crossing_yards).has_size(_preset.sizes.size())
+	assert_int(_preset.yard_for(48)).is_less(_preset.yard_for(64))
+	assert_int(_preset.yard_for(50)).is_equal(0)  # A size the preset does not make.
+	var bad: MapGenPresetDef = _preset.duplicate()
+	bad.crossing_yards = PackedInt32Array([16, 20])
+	assert_array(bad.problems()).contains(["crossing_yards does not give one yard per size"])
 
 
 func test_a_band_whose_bank_no_start_reaches_does_not_fit() -> void:

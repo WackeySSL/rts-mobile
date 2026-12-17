@@ -18,15 +18,15 @@ const DIGEST_SEEDS: int = 10
 ## The kit fallbacks of the 54 sample maps: ground edges (a water or rock cell outside the 37
 ## patterns or without a piece), ramp cells without their wanted piece, props without a piece.
 ## The count is pinned, not gated at 0: a change that moves it is a decision, not a regression
-## to hide. Measured by `_sample_count` at MapGen.VERSION 14 (row 247: River Valley turns half and
-## keeps a low crossing yard; 162 at version 13, row 155; 199 at 12, 348 at 11) with the kit at
-## res://assets/art/terrain/kit.tres.
-const PINNED_FALLBACKS: Dictionary[String, int] = {"ground": 156, "ramps": 0, "props": 0}
+## to hide. Measured by `_sample_count` at MapGen.VERSION 15 (row 251: River Valley's yard is
+## wider and longer on bigger maps, fewer plateau edges by the river; 156 at version 14, row 247;
+## 162 at 13, row 155; 199 at 12, 348 at 11) with the kit at res://assets/art/terrain/kit.tres.
+const PINNED_FALLBACKS: Dictionary[String, int] = {"ground": 133, "ramps": 0, "props": 0}
 
 ## The digest of each of the 90 maps (type, size, then seed order of `_digest_seed`), by
 ## `MapGen.VERSION`: a version bump has no row until the table is re-pinned, and fails.
 const PINNED_DIGESTS: Dictionary[int, Array] = {
-	14:
+	15:
 	[
 		2196024110,
 		1109964600,
@@ -58,36 +58,36 @@ const PINNED_DIGESTS: Dictionary[int, Array] = {
 		2663163422,
 		308962009,
 		746334269,
-		853578214,
-		2989723376,
-		897524680,
-		1982815210,
-		2428511706,
-		259839788,
-		3254275490,
-		2862412230,
-		3064058320,
-		2423836826,
-		1532267769,
-		4097613795,
-		1387462219,
-		653568455,
-		4270761633,
-		4244524789,
-		2417337165,
-		3214702277,
-		1281176717,
-		1526389229,
-		2924834741,
-		3700958315,
-		2300307175,
-		53255153,
-		3274307043,
-		69946963,
-		1295319649,
-		2652563347,
-		995203869,
-		1815691947,
+		3109332318,
+		3654217948,
+		4160430236,
+		3481695296,
+		1373897420,
+		1813307684,
+		2693201954,
+		2058318464,
+		585395836,
+		2458650972,
+		2073386943,
+		3314268617,
+		1228581157,
+		1783683475,
+		2364567995,
+		1062443727,
+		3703669735,
+		183130125,
+		2208193133,
+		1516005845,
+		3007125531,
+		3948114483,
+		3285812133,
+		1617693697,
+		1246563047,
+		288599237,
+		2023389821,
+		2760826677,
+		2715257583,
+		3317442177,
 		1141897982,
 		1605451272,
 		2177928721,
