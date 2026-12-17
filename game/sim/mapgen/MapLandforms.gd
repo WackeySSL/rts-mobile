@@ -81,13 +81,14 @@ static func _open(
 	)
 
 
-## Whether (x, y) lies in the crossing yard (row 247): within `crossing_yard` diagonal steps of the
+## Whether (x, y) lies in the crossing yard (row 247): within `yard_for(size)` diagonal steps of the
 ## map centre along the river, and beside it (its widest reach and two cells of bank each side).
 static func in_yard(preset: MapGenPresetDef, x: int, y: int, size: int) -> bool:
-	if preset.crossing_yard <= 0:
+	var yard: int = preset.yard_for(size)
+	if yard <= 0:
 		return false
-	var beside: int = preset.river_half + preset.river_wobble + 2
-	return absi(x + y - (size - 1)) <= preset.crossing_yard and absi(x - y) <= beside
+	var beside: int = preset.river_half + preset.river_wobble + preset.crossing_yard_bank
+	return absi(x + y - (size - 1)) <= yard and absi(x - y) <= beside
 
 
 ## One ridge: a two-cell-wide strip walked from a random cell, turning now and then.

@@ -35,7 +35,8 @@ func before() -> void:
 
 func test_river_valley_turns_half() -> void:
 	assert_int(_preset.symmetry).is_equal(MapRelief.SYM_HALF_TURN)
-	assert_int(_preset.crossing_yard).is_greater(0)
+	for size: int in SIZES:
+		assert_int(_preset.yard_for(size)).is_greater(0)
 
 
 func test_every_map_is_a_river_map_not_the_fallback() -> void:

@@ -57,7 +57,8 @@ static func apply(
 	for n: int in preset.ford_count + preset.bridge_count:
 		if not budget.charge((size + 1) * size * preset.bridge_width):  # Every row, at most.
 			return
-		_cross(r, preset, rng, SAND if n < preset.ford_count else BRIDGE, reach, n == 0)
+		var kind: int = SAND if n < preset.ford_count else BRIDGE
+		_cross(r, preset, rng, kind, reach, n == 0, kind == BRIDGE and preset.bridges_outward)
 	var apron: int = (2 * CROSSING_APRON + 1) * (2 * CROSSING_APRON + 1)
 	for _wood: int in preset.wood_clusters:
 		if not r.crossings.is_empty() and not budget.charge(preset.wood_draws * apron):
@@ -97,19 +98,24 @@ static func starts(preset: MapGenPresetDef, size: int) -> PackedInt32Array:
 ## same river cells, an X: only a half turn keeps crossings straight. Both ends of every row lie on
 ## ground `reach` (distances from either start, -1 for none) reaches. The rows are tried from one
 ## draw on (the centre band first when `centre`), every row once, so a crossing is laid wherever
-## one fits. False when none fits.
+## one fits; `outward` (row 251, the bridges) tries them from the map's edges in instead, the two
+## ends in turn, so a bridge lies as far from the centre as it fits and the routes and fights
+## spread along the river. False when none fits.
 static func _cross(
 	r: MapGen.Result,
 	preset: MapGenPresetDef,
 	rng: DetRandom,
 	symbol: int,
 	reach: PackedInt32Array,
-	centre: bool
+	centre: bool,
+	outward: bool = false
 ) -> bool:
 	var size: int = r.cols
 	var first: int = rng.next_int(size)
 	for k: int in size + int(centre):
 		var y0: int = (size - preset.bridge_width) / 2 if centre and k == 0 else (first + k) % size
+		if outward:
+			y0 = k / 2 if k % 2 == 0 else size - preset.bridge_width - k / 2
 		var width: int = preset.bridge_width
 		var own: bool = false  # The centre crossing: its own mirror.
 		if preset.symmetry == MapRelief.SYM_HALF_TURN:

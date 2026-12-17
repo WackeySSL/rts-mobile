@@ -70,9 +70,14 @@ extends Resource
 @export var ford_count: int = 0
 @export var bridge_width: int = 3
 @export var crossing_gap: int = 6
-## Row 247: diagonal steps from the map centre, along the river, in which no ground is raised
-## (0 = none): both banks stay low there, so the centre crossing and a mirrored pair have room.
-@export var crossing_yard: int = 0
+## Row 247: diagonal steps from the map centre, along the river, in which no ground is raised,
+## one per size in `sizes` order (row 251: larger maps reach further, so their bridges can lie
+## further out); empty, or 0 for a size, is none. Both banks stay low there.
+@export var crossing_yards: PackedInt32Array = PackedInt32Array()
+## Cells of open bank the yard keeps low on each side of the river's widest reach (row 251).
+@export var crossing_yard_bank: int = 2
+## Whether the bridges take the fitting band farthest from the centre (row 251), else any.
+@export var bridges_outward: bool = false
 ## Ore fields per seat: safe ones within `ore_safe_dist` of its start (ground distance, 10 per
 ## tile), contested ones out to `ore_far_dist`; each field is `ore_w` by `ore_h` tiles.
 @export var ore_safe: int = 2
@@ -177,7 +182,6 @@ func _feature_problems() -> PackedStringArray:
 		"start_inset": Vector3i(start_inset, build_reach + 1, 8),
 		"build_reach": Vector3i(build_reach, 1, 4),
 		"bridge_width": Vector3i(bridge_width, 2, 4),
-		"crossing_yard": Vector3i(crossing_yard, 0, 32),
 		"ore_w": Vector3i(ore_w, 1, 6),
 		"ore_h": Vector3i(ore_h, 1, 6),
 		"ore_home_dist": Vector3i(ore_home_dist, 10, ore_safe_dist),
@@ -191,4 +195,15 @@ func _feature_problems() -> PackedStringArray:
 		var span: Vector3i = spans[key]
 		if span.x < span.y or span.x > span.z:
 			out.append("%s is outside %d..%d" % [key, span.y, span.z])  # alloc-ok
+	if not crossing_yards.is_empty() and crossing_yards.size() != sizes.size():
+		out.append("crossing_yards does not give one yard per size")
+	for yard: int in crossing_yards:
+		if yard < 0 or yard > 32:
+			out.append("a crossing yard is outside 0..32")  # alloc-ok
 	return out
+
+
+## The crossing yard of a map `size` tiles wide (`crossing_yards`); 0 for none.
+func yard_for(size: int) -> int:
+	var at: int = sizes.find(size)
+	return crossing_yards[at] if at >= 0 and at < crossing_yards.size() else 0
