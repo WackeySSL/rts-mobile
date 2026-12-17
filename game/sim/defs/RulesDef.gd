@@ -150,3 +150,7 @@ extends Resource
 ## inside the weapon's `blast_milli` of the landing point takes. 0 = no splash anywhere. A data test
 ## keeps it in 0..100.
 @export var splash_percent: int = 0
+## Tread contact (ADR 0070): the least steering step (milli-tiles) at which a vehicle crushes, and
+## the most rows one crusher looks at per tick. 0 = dormant.
+@export var crush_min_step_milli: int = 0
+@export var crush_scan: int = 0

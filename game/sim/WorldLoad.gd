@@ -472,6 +472,8 @@ static func _air_for(world: World, unit: UnitDef, building: BuildingDef) -> void
 	world.type_mine_cost.append(unit.mine_cost)
 	world.type_mine_aware.append(1 if unit.mine_aware else 0)
 	world.type_detect_milli.append(unit.detect_milli)
+	world.type_crush_damage.append(unit.crush_damage)
+	world.type_crushable.append(1 if unit.crushable else 0)
 	world.type_radar.append(1 if building != null and building.radar else 0)
 	world.type_door_depth.append(
 		building.door_depth_milli if building != null else World.TYPE_PAD_V0
@@ -593,6 +595,8 @@ static func copy_rules(world: World, rules: RulesDef) -> void:
 	world.flow_cache_size = rules.flow_cache_size
 	world.separation_neighbours = rules.separation_neighbours
 	world.separation_scan = rules.separation_scan
+	world.crush_min_step_milli = rules.crush_min_step_milli
+	world.crush_scan = rules.crush_scan
 	world.separation_idle_share = rules.separation_idle_share
 	world.separation_push_max = rules.separation_push_max
 	world.separation_coincident_divisor = rules.separation_coincident_divisor
@@ -854,6 +858,8 @@ static func pad_types(world: World, types: int) -> void:
 		world.type_mine_cost,
 		world.type_mine_aware,
 		world.type_detect_milli,
+		world.type_crush_damage,
+		world.type_crushable,
 		world.type_radar,
 		world.type_door_depth,
 		world.type_door_depth_e,

@@ -93,6 +93,8 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
 		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
+		"crush_min_step_milli": 0,  # CRUSH1 (ADR 0070): tread contact is dormant.
+		"crush_scan": 0,
 	}
 	var rules: RulesDef = RulesDef.new()
 	var fields: Array[String] = []
@@ -101,8 +103,8 @@ func test_rules_def_has_exactly_the_starting_ints() -> void:
 			fields.append(String(info["name"]))
 			assert_int(int(info["type"])).is_equal(TYPE_INT)
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
-	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(63)
+	# field_stall_tiles; CRUSH1: 2 crush.
+	assert_int(fields.size()).is_equal(65)
 	assert_array(fields).contains_exactly_in_any_order(expected.keys())
 	for field: String in expected:
 		assert_that(rules.get(field)).override_failure_message(field).is_equal(expected[field])

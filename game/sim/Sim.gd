@@ -88,6 +88,7 @@ static func step(world: World, commands: Array[Command], probe: SimProbe = null)
 	Combat.fire(world)
 	Strike.run(world)  # A due rupture lands inside the FIRE mark (ADR 0023 section 10).
 	Mines.run(world)  # Triggered mines blast (ADR 0037 section 8).
+	Crush.run(world)  # Driving crushers hurt touched enemy infantry (ADR 0070).
 	if probe != null:
 		probe.mark(SimProbe.Phase.FIRE)
 	FogUpdate.begin(world)
