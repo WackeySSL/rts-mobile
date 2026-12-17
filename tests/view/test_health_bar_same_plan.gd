@@ -131,7 +131,7 @@ func _fight(kind: String, ticks: int) -> int:
 			var row: int = (tick * 13) % world.hp.size()
 			world.hp[row] = maxi(world.hp[row] - 40, 1)
 		if tick == 3 and kind == PerfHud.ARENA_AIR:
-			print("TYPES ", world.type_ids)  # A bomber with a shot cap: ammo pips.
+			# A bomber with a shot cap: ammo pips.
 			for type: int in world.type_ids.size():
 				if String(world.type_ids[type]).ends_with("_bomber"):
 					world.add_unit(local, type, 20000, 20000)
