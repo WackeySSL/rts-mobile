@@ -56,6 +56,7 @@ static func run(
 	var from_b: PackedInt32Array = distance(tracked, size, r.starts[1])
 	out.append_array(_ore_problems(r, preset, reached, from_b, gap_of(rules)))
 	out.append_array(_build_problems(r, preset, terrain, rules))
+	out.append_array(_crossing_problems(r, preset))
 	if out.is_empty():
 		out.append_array(map_of(r, preset, terrain).validate(rules, r.starts))
 	return out
@@ -367,3 +368,24 @@ static func map_of(r: MapGen.Result, preset: MapGenPresetDef, terrain: TerrainSe
 	for cells: PackedInt32Array in fields(r.ground, r.cols):
 		made.field_kinds.append(_KINDS[r.ore_kind[cells[0]]])
 	return made
+
+
+## Row 247: on a map with water, a preset with bridges keeps at least one, and one with fords at
+## least one, after the pockets are filled (a shut-in crossing goes back to water). A map without
+## is rolled again. The fallback recipe has no water, so nothing to cross.
+static func _crossing_problems(r: MapGen.Result, preset: MapGenPresetDef) -> PackedStringArray:
+	var bridge: bool = false
+	var ford: bool = false
+	var wet: bool = false
+	for cell: int in r.ground.size():
+		wet = wet or r.water[cell] == 1
+		bridge = bridge or r.ground[cell] == MapFeatures.BRIDGE
+		ford = ford or (r.ground[cell] == MapFeatures.SAND and r.water[cell] == 1)
+	var out: PackedStringArray = PackedStringArray()
+	if not wet:
+		return out
+	if preset.bridge_count > 0 and not bridge:
+		out.append("no bridge crosses the river")
+	if preset.ford_count > 0 and not ford:
+		out.append("no ford crosses the river")
+	return out

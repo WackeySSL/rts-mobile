@@ -18,14 +18,15 @@ const DIGEST_SEEDS: int = 10
 ## The kit fallbacks of the 54 sample maps: ground edges (a water or rock cell outside the 37
 ## patterns or without a piece), ramp cells without their wanted piece, props without a piece.
 ## The count is pinned, not gated at 0: a change that moves it is a decision, not a regression
-## to hide. Measured by `_sample_count` at MapGen.VERSION 13 (row 155; 199 at version 12, 348 at
-## 11) with the kit at res://assets/art/terrain/kit.tres.
-const PINNED_FALLBACKS: Dictionary[String, int] = {"ground": 162, "ramps": 0, "props": 0}
+## to hide. Measured by `_sample_count` at MapGen.VERSION 14 (row 247: River Valley turns half and
+## keeps a low crossing yard; 162 at version 13, row 155; 199 at 12, 348 at 11) with the kit at
+## res://assets/art/terrain/kit.tres.
+const PINNED_FALLBACKS: Dictionary[String, int] = {"ground": 156, "ramps": 0, "props": 0}
 
 ## The digest of each of the 90 maps (type, size, then seed order of `_digest_seed`), by
 ## `MapGen.VERSION`: a version bump has no row until the table is re-pinned, and fails.
 const PINNED_DIGESTS: Dictionary[int, Array] = {
-	13:
+	14:
 	[
 		2196024110,
 		1109964600,
@@ -57,36 +58,36 @@ const PINNED_DIGESTS: Dictionary[int, Array] = {
 		2663163422,
 		308962009,
 		746334269,
-		1869030573,
-		3247735085,
-		1215849014,
-		1483919562,
-		267461702,
-		2875009369,
-		15878892,
-		4132525240,
-		2419296316,
-		125784094,
-		4142651971,
-		1011315252,
-		4249965523,
-		132797601,
-		211371871,
-		2379763349,
-		4027409140,
-		2841865029,
-		3591362344,
-		187641423,
-		3515506153,
-		2719704643,
-		2589839720,
-		2061931378,
-		3955053991,
-		1891843667,
-		48323607,
-		4105414670,
-		2192853061,
-		2639385301,
+		853578214,
+		2989723376,
+		897524680,
+		1982815210,
+		2428511706,
+		259839788,
+		3254275490,
+		2862412230,
+		3064058320,
+		2423836826,
+		1532267769,
+		4097613795,
+		1387462219,
+		653568455,
+		4270761633,
+		4244524789,
+		2417337165,
+		3214702277,
+		1281176717,
+		1526389229,
+		2924834741,
+		3700958315,
+		2300307175,
+		53255153,
+		3274307043,
+		69946963,
+		1295319649,
+		2652563347,
+		995203869,
+		1815691947,
 		1141897982,
 		1605451272,
 		2177928721,
@@ -117,7 +118,7 @@ const PINNED_DIGESTS: Dictionary[int, Array] = {
 		2054632392,
 		4154319159,
 		2461581392,
-	]
+	],
 }
 
 

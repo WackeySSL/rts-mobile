@@ -7,14 +7,18 @@ extends GdUnitTestSuite
 const SHADER: String = "res://game/view/fx_uber.gdshader"
 const NOISE_SCRIPT: String = "res://game/view/FxNoise.gd"
 const SALT: int = FxNoise.SALT
+## The warm-up's plain part: the shapes, the CanvasGroup and the silhouette (rows 250, 250b).
+const PLAIN_ITEMS: Array[String] = ["Node2D", "CanvasGroup", "Node2D"]
 
 
 func before_test() -> void:
 	FxWarmup.started = 0
+	FxWarmup.plain_started = 0
 
 
 func after_test() -> void:
 	FxWarmup.started = 0
+	FxWarmup.plain_started = 0
 
 
 func test_the_code_round_trips_through_8_bits() -> void:
@@ -174,15 +178,51 @@ func test_the_warm_up_draws_every_mode_in_its_port() -> void:
 		assert_int(mode).is_less(FxWarmup.mode_count())
 
 
-func test_the_warm_up_skips_reduced_and_no_renderer() -> void:
+func test_the_warm_up_skips_no_renderer() -> void:
 	var host: Node = auto_free(Node.new())
 	add_child(host)
-	assert_bool(FxWarmup.start(host, true, true)).is_false()
 	assert_bool(FxWarmup.start(host, false, false)).is_false()
+	assert_bool(FxWarmup.start(host, true, false)).is_false()
 	assert_int(FxWarmup.started).is_equal(0)  # Neither used the one run.
+	assert_int(FxWarmup.plain_started).is_equal(0)
 	assert_int(host.get_child_count()).is_equal(0)
 	# Headless is the default's answer under this suite.
 	assert_bool(FxWarmup.start(host, false)).is_false()
+
+
+## Row 250b: reduced skips the FX shader under reduced, but still warms the plain geometry (the
+## tracers draw either way); a later call with reduced off then warms the FX shader only.
+func test_reduced_skips_the_fx_shader_but_warms_plain_geometry() -> void:
+	var host: Node = auto_free(Node.new())
+	add_child(host)
+	assert_bool(FxWarmup.start(host, true, true)).is_true()
+	assert_int(FxWarmup.started).is_equal(0)  # The card's fx_warm stays false.
+	assert_int(FxWarmup.plain_started).is_equal(1)
+	assert_array(_port_items(host.get_child(0))).is_equal(PLAIN_ITEMS)
+	assert_bool(FxWarmup.start(host, true, true)).is_false()  # Nothing left to warm under reduced.
+	assert_bool(FxWarmup.start(host, false, true)).is_true()
+	assert_int(FxWarmup.started).is_equal(1)
+	assert_int(FxWarmup.plain_started).is_equal(1)
+	assert_array(_port_items(host.get_child(1))).is_equal(["FxUber"])
+	assert_bool(FxWarmup.start(host, false, true)).is_false()
+	assert_int(host.get_child_count()).is_equal(2)
+
+
+func test_a_full_warm_up_draws_both_parts() -> void:
+	var host: Node = auto_free(Node.new())
+	add_child(host)
+	assert_bool(FxWarmup.start(host, false, true)).is_true()
+	assert_int(FxWarmup.plain_started).is_equal(1)
+	assert_array(_port_items(host.get_child(0))).is_equal(["FxUber"] + PLAIN_ITEMS)
+
+
+## The items in `warm`'s port, by class name or script class.
+func _port_items(warm: Node) -> Array[String]:
+	var out: Array[String] = []
+	for item: Node in warm.get_child(0).get_children():
+		var script: Script = item.get_script()
+		out.append(script.get_global_name() if script != null else item.get_class())
+	return out
 
 
 func test_the_deploy_card_starts_the_warm_up() -> void:

@@ -13,8 +13,8 @@ const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 ## reach that fit. Before: 10 and acef47fab1a022bc.
 ## P698: map_3's title "Highlands" became "High Ground", which moved the digest alone (a title is
 ## not read by the generator, so maps and codes are unchanged). Before: 13 and d7544242cf06399d.
-const PINNED_VERSION: int = 13
-const PINNED_DIGEST: String = "2a452068f1ca47df"
+const PINNED_VERSION: int = 14
+const PINNED_DIGEST: String = "3383ad9d9e3e7ca9"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"

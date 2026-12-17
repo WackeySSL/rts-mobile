@@ -30,7 +30,10 @@ func test_the_three_presets_are_valid_and_keep_the_catalog_ids() -> void:
 		assert_str(String(preset.id)).is_equal(type)
 		assert_str(preset.title).is_equal(titles[type])
 		assert_array(preset.sizes).is_equal(PackedInt32Array([48, 56, 64]))
-		assert_int(preset.symmetry).is_equal(MapRelief.SYM_TRANSPOSE)
+		# River Valley turns half (row 247): a transpose mirrors each crossing across its own river
+		# cells, an X.
+		var symmetry: int = MapRelief.SYM_HALF_TURN if type == "map_2" else MapRelief.SYM_TRANSPOSE
+		assert_int(preset.symmetry).is_equal(symmetry)
 
 
 func test_a_broken_preset_reports_its_problems() -> void:
