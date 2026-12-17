@@ -28,7 +28,7 @@
 ;   <top>/wall_top <v>  grass, sand, scrub: a cliff cell's top, 128 x 136, origin (64, 104), 2 plain variants.
 ;   <top>/wall_rim      ne, nw, n, inner_n: the back trim of that top, 128 x 48, TOP-ALIGNED: origin (64, 104)
 ;                       although the piece is cut below row 48 (the only exception to origin y = height - 32).
-;                       Its canvas has TerrainKitDef.CREST_HEAD more rows on top (24 since row 254).
+;                       Its canvas has TerrainKitDef.CREST_HEAD more rows on top (28 since row 254).
 ;   <top>/wall_rim_shade  the same masks and canvas: the trim's soft shadow alone (row 254), which WallLayer
 ;                       draws in one group with nearest filtering, under the sorted world.
 ;   rock/wall_face      se, sw, s: the existing faces, under every top terrain.

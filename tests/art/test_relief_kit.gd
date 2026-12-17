@@ -112,7 +112,7 @@ func test_the_canvas_and_origin_of_every_kind_follow_the_contract() -> void:
 			var rim: Image = _image(terrain, &"wall_rim", mask)
 			assert_vector(Vector2(rim.get_size())).is_equal(Vector2(Contract.CREST_SIZE))
 			var o: int = Contract.origin_of(terrain, &"wall_rim", mask).y
-			# Top-aligned: the wall's origin and the head (24 rows since row 254).
+			# Top-aligned: the wall's origin and the head (28 rows since row 254).
 			assert_int(o).is_equal(104 + TerrainKitDef.CREST_HEAD)
 			if mask != "inner_n":  # the trims run out to the side vertices
 				var side: int = 126 if mask == "ne" else 0
@@ -285,7 +285,7 @@ func test_the_relief_band_packs_in_at_most_640_rows() -> void:
 	# fills the room under the shorter pieces: lit only (P742), 270 rows with the 16 corner pieces.
 	assert_int(rows).is_between(1, BAND_ROWS_MAX)
 	# Re-pinned for B21 (the ramps' back wall pieces), before: 270; and for row 254 (the crests'
-	# 24 rows of head and their 12 shadow pieces), before: 302.
+	# 28 rows of head and their 12 shadow pieces), before: 302.
 	assert_int(rows).is_equal(334)
 
 

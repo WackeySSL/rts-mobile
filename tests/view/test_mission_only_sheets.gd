@@ -28,7 +28,7 @@ const FLARE_GREEN: String = "#39BF5D"
 const BAND_ROWS: int = 640  ## `IsoAtlas.WALL_BAND_ROWS_MAX` (lit only, P742).
 ## The lit-only band with the four corners n, e, w, s (404) and P656h's blend variants.
 ## Row 254: the crests' taller head and shadow pieces (468 before).
-const MAIN_BAND_ROWS: int = 486  # B21 (the ramps' back wall pieces). Before: 440.
+const MAIN_BAND_ROWS: int = 490  # B21 (the ramps' back wall pieces). Before: 440.
 ## The cross-faction sorted page with the captives and main's band: 2974 frames + 440, measured
 ## (2968 + 440 = 3408 before P818's Salt Hall; 2967 + 440 = 3407 before P798's Motor Hall door;
 ## 2910 + 440 = 3350 before P857's Spudder; 2847 + 402 = 3249 before P858's Hubcar).
@@ -40,7 +40,7 @@ const MAIN_BAND_ROWS: int = 486  # B21 (the ramps' back wall pieces). Before: 44
 ## before row 98; 3504 before P646b. Row 114c (the Ironward heads' `head_dmg2` frames): 3293
 ## before it.
 ## P803 (the Salt Hall's dock arm): 3328 before it. P807 (both east arms): 3329 before it.
-const MISSION_PAGE_ROWS: int = 3387
+const MISSION_PAGE_ROWS: int = 3398
 
 
 func test_only_the_captive_sheets_are_mission_only() -> void:
