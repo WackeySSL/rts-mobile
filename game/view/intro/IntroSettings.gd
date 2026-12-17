@@ -51,6 +51,12 @@ extends Resource
 ## The bar fills from Ironward orange to Facet cyan with the load's progress.
 @export var bar_from_color: Color = Color8(232, 132, 52)
 @export var bar_to_color: Color = Color8(64, 196, 222)
+## The web build (row 248): before the engine's first frame the page itself shows the bar, its
+## percentage and colours over the same baked track (the Web preset's `html/head_include`), with
+## the download of the wasm and the pack as 0 to this share. The intro's bar goes on from there to
+## 1, so it never runs back, and from its first frame it stands in for the page's. Off the web the
+## intro's bar spans 0 to 1.
+@export var web_shell_share: float = 0.9
 ## The baked shade behind the title and the bar, so they read on any part of the picture.
 @export var shade_color: Color = Color(0.024, 0.031, 0.047, 0.55)
 ## The flare tips in the picture (PNG px) that flicker, the flicker's period and depth.
