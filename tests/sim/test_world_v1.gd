@@ -85,6 +85,8 @@ const RULES: Dictionary[String, int] = {
 	"exit_wait_ticks": 4,
 	"exit_max_ticks": 30,
 	"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
+	"crush_min_step_milli": 0,  # CRUSH1 (ADR 0070): tread contact is dormant.
+	"crush_scan": 0,
 }
 
 
@@ -95,6 +97,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 	stat["REPAIR_CHECKS"] = 10
 	stat.merge({"MINE_CHECKS": 11, "MINES_REFUSED": 12})  # P287.
 	stat["SPLASH_CHECKS"] = 13  # ECO1s2 (ADR 0064).
+	stat["CRUSH_CHECKS"] = 14  # CRUSH1 (ADR 0070).
 	assert_dict(World.Stat).is_equal(stat)
 	assert_dict(World.Order).is_equal({"IDLE": 0, "ATTACK_MOVE": 1, "MOVE": 2, "ATTACK": 3})
 	assert_dict(World.Armour).is_equal({"INFANTRY": 0, "LIGHT": 1, "HEAVY": 2, "BUILDING": 3})
@@ -122,6 +125,7 @@ func test_the_enums_and_the_event_stride_are_the_contract() -> void:
 				"DEPLOYED": 10,  # P852 (ADR 0063); 9 is ADR 0056's ITEM.
 				"DEPLOY_REFUSED": 11,
 				"CLAIMED": 12,  # P724c (ADR 0056 section 8).
+				"CRUSHED": 13,  # CRUSH1 (ADR 0070 section 5).
 			}
 		)
 	)
@@ -149,8 +153,8 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 		if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
 			fields.append(String(info["name"]))
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
-	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(63)
+	# field_stall_tiles; CRUSH1: 2 crush.
+	assert_int(fields.size()).is_equal(65)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -246,6 +250,8 @@ func test_prepare_pads_every_type_table_to_the_type_count_and_keeps_entries() ->
 		&"type_mine_cost": [0, 0, 0],
 		&"type_mine_aware": [0, 0, 0],
 		&"type_detect_milli": [0, 0, 0],
+		&"type_crush_damage": [0, 0, 0],
+		&"type_crushable": [0, 0, 0],
 		&"type_radar": [0, 0, 0],
 		&"type_harvest_kind": [0, 0, 0],
 		&"type_door_depth": [0, 0, 0],
@@ -431,12 +437,12 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	# packed: P574 type_radar, P681 height, P791 2, P792 type_door_depth, P701 39; P811 2; P852 4;
 	# P809s type_door_depth_e; P697f field_best, field_stall and field_near;
 	# row 125 stagger and spawned; row 144 repair_rank; P893f field_rows, pad_at, pad_xy, air_field;
-	# row 240 type_exit_front.
-	assert_int(packed.size()).is_equal(230)
+	# row 240 type_exit_front; CRUSH1 two type_crush tables.
+	assert_int(packed.size()).is_equal(232)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
-	# field_stall_tiles; P241a sight_up_tiles; row 238 the three rescue ints.
-	assert_int(ints.size()).is_equal(93)
+	# field_stall_tiles; P241a sight_up_tiles; row 238 the three rescue ints; CRUSH1 two crush.
+	assert_int(ints.size()).is_equal(95)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so
@@ -462,7 +468,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).is_equal(0)
 	world.prepare()
-	assert_int(world.stats.size()).is_equal(14)
+	assert_int(world.stats.size()).is_equal(15)
 	for column: StringName in World.SCRATCH_ARRAYS:
 		assert_int(world.get(column).size()).override_failure_message(column).is_equal(256)
 	for column: StringName in World.PROJECTILE_ARRAYS:
@@ -500,7 +506,7 @@ func test_prepare_sizes_the_fixed_capacity_arrays_and_a_second_call_keeps_them()
 		var column: PackedInt32Array = small.get(column_name)
 		var wanted: int = sentinels[column_name]
 		assert_int(column[2]).override_failure_message(column_name).is_equal(wanted)
-	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 14])
+	assert_array([small.stats[5], small.stats.size()]).is_equal([9, 15])
 	for column_name: StringName in World.SCRATCH_ARRAYS:
 		assert_int(small.get(column_name).size()).override_failure_message(column_name).is_equal(6)
 	for column_name: StringName in World.PROJECTILE_ARRAYS:

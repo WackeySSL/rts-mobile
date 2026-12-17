@@ -25,7 +25,7 @@ const SEEDS_PER_CELL: int = 3
 ## Row 247 (version 14): River Valley rolls again until a bridge and a ford are left, and its
 ## crossings check reach (charged: the reach pass, the row scans, the apron reads): 448,808 ->
 ## 737,420 (more attempts on this seed; the budget is 3,000,000).
-const PINNED_VISITS: Array[int] = [733706, 737420, 268180]
+const PINNED_VISITS: Array[int] = [698168, 724560, 262855]
 
 
 func _terrain() -> TerrainSetDef:
@@ -351,7 +351,7 @@ func test_mapcheck_refuses_starts_that_cannot_reach_each_other() -> void:
 	assert_bool(_has(_check(result, preset), "cannot reach each other")).is_true()
 
 
-func test_mapcheck_fills_a_pocket_with_rock_and_fails_one_that_holds_ore() -> void:
+func test_mapcheck_fills_a_pocket_with_woods_and_fails_one_that_holds_ore() -> void:
 	var preset: MapGenPresetDef = _preset("kestrel_flats")
 	var result: MapGen.Result = _flat()
 	var pocket: int = 10 * 48 + 10
@@ -362,7 +362,7 @@ func test_mapcheck_fills_a_pocket_with_rock_and_fails_one_that_holds_ore() -> vo
 				MapSym.set_byte(result.ground, 48, 48, preset.symmetry, 10 + dx, 10 + dy, 35)
 	assert_int(result.ground[pocket]).is_equal(MapFeatures.GRASS)
 	var found: PackedStringArray = _check(result, preset)
-	assert_int(result.ground[pocket]).is_equal(MapFeatures.ROCK)
+	assert_int(result.ground[pocket]).is_equal(MapFeatures.WOODS)  # ADR 0071: woods, not rock.
 	assert_bool(_has(found, "pocket")).is_false()
 	# Ore inside a pocket is a failure, not a fill.
 	var walled: MapGen.Result = _flat(8)

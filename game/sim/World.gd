@@ -34,6 +34,7 @@ enum Event {
 	DEPLOYED = 10,
 	DEPLOY_REFUSED = 11,
 	CLAIMED = 12,
+	CRUSHED = 13,
 }
 enum NavMode { NONE = 0, DIRECT = 1, FIELD = 2, HOLD = 3, CHASE = 4 }
 ## The production tabs (ADR 0017 section 3, ADR 0036 section 2): a queue, a rally point and a
@@ -47,8 +48,8 @@ enum HarvestMode { IDLE = 0, SEEK = 1, MINE = 2, RETURN = 3, UNLOAD = 4 }
 ## candidates tested, fog cells stamped, projectile steps, rows moved by a compaction, ore cells
 ## looked at, exit cells walked and last-seen checks (ADR 0017 section 3) and the rows `Repair.run`
 ## scanned, the rows `Mines.run` looked up and the lays refused (ADR 0037 section 13), and the rows
-## a splash tested (ADR 0064). The native kernels check `stats` against this size (`STAT_COUNT`
-## in bind/world_access.h).
+## a splash tested (ADR 0064) and the rows a crusher looked at (ADR 0070). The native kernels check
+## `stats` against this size (`STAT_COUNT` in bind/world_access.h).
 enum Stat {
 	FLOW_CELLS = 0,
 	LINE_CHECKS = 1,
@@ -64,6 +65,7 @@ enum Stat {
 	MINE_CHECKS = 11,
 	MINES_REFUSED = 12,
 	SPLASH_CHECKS = 13,
+	CRUSH_CHECKS = 14,
 }
 
 ## Same value as Sim.MILLI_PER_TILE, which P3 adds. World cannot read it from Sim (Sim reads World).
@@ -220,6 +222,8 @@ var separation_scan: int = 0
 var separation_idle_share: int = 0
 var separation_push_max: int = 0
 var separation_coincident_divisor: int = 0
+var crush_min_step_milli: int = 0
+var crush_scan: int = 0
 var stall_ticks: int = 0
 var stall_range_spacings: int = 0
 var field_stall_tiles: int = 0
@@ -389,6 +393,10 @@ var type_mine_weapon: PackedInt32Array = PackedInt32Array()
 var type_mine_cost: PackedInt32Array = PackedInt32Array()
 var type_mine_aware: PackedInt32Array = PackedInt32Array()
 var type_detect_milli: PackedInt32Array = PackedInt32Array()
+## Tread contact (ADR 0070): hp per tick a crusher takes from a touched victim (0 = none), and 1 for
+## a crushable type.
+var type_crush_damage: PackedInt32Array = PackedInt32Array()
+var type_crushable: PackedInt32Array = PackedInt32Array()
 ## 1 for a radar building (`BuildingDef.radar`, ADR 0047 section 3), else 0. Read by `Radar`.
 var type_radar: PackedInt32Array = PackedInt32Array()
 ## How far behind the exit tile's centre a building's door plane lies, in milli-tiles

@@ -10,6 +10,10 @@ extends GdUnitTestSuite
 ## defeated it at 10:58 and 13:06: the smaller waves of the lower adapt floors (E1, N2), the pauses
 ## after a wave (E2, N3), Easy's retreat (E3) and its missing all-in (E4) are what this pins;
 ## Normal keeps its all-in at 9:00 (N1 was dropped: the ai-maps first-wave bar is Normal's all-in).
+## Row 253 (Michael 2026-12-17, "Easy is still far too hard, smashed in 10 minutes"): Easy's
+## first wave waits to 12:00 (P1) and its floor is 500 (P2), so an idle player (no controller:
+## its Headquarters alone) is not defeated by 18:00 (before: 9:41 on seed 3), and a builder at
+## 20 % income keeps its base too. On Easy the builder also leads in army value at 15:00.
 ## Felt difficulty stays Michael's playtest.
 
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
@@ -19,22 +23,24 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const TICKS: int = 13500  # 15 minutes.
 const BUILT_BY: int = 5400  # 6:00: the weak player's base stands.
 const INCOME: int = 35
+const IDLE_TICKS: int = 16200  # 18 minutes.
 ## The army the weak player ends with at least: Easy's waves pause longer and turn back (E2, E3).
 const ARMY_MIN: Dictionary[String, int] = {"easy": 2000, "normal": 1200}
 ## The most army the computer may hold at 6:00 against this player: the floors of E1 and N2 (was
 ## 2000 and 3000), since the weak player's strength is below them then.
+## (Row 253's Easy floor of 500 is pinned by the idle case, whose strength stays under it.)
 const CAP_AT_SIX: Dictionary[String, int] = {"easy": 1000, "normal": 2000}
 
 
 func _cases() -> Array:
-	return [["easy", 3], ["easy", 5], ["normal", 3], ["normal", 5]]
+	return [["easy", 3, 35], ["easy", 5, 35], ["easy", 3, 20], ["normal", 3, 35], ["normal", 5, 35]]
 
 
 func test_a_weak_player_keeps_its_base_and_builds_an_army(
-	level: String, seed: int, _test_parameters := _cases()
+	level: String, seed: int, income: int, _test_parameters := _cases()
 ) -> void:
 	var world: World = Smoke.world_of(seed, Smoke.FLATS)
-	WorldLoad.set_income(world, 1, INCOME)
+	WorldLoad.set_income(world, 1, income)
 	var opponent: OpponentAi = Rig.opponent("renew", level, 2, seed)
 	opponent.adapt_target = 1
 	var controllers: Array[AiController] = [_weak_player(seed), opponent]
@@ -51,13 +57,33 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 			cap = opponent.production.adapt_cap
 		if world.tick >= BUILT_BY:
 			fewest = mini(fewest, _buildings(world, 1))
-	var label: String = "%s seed %d" % [level, seed]
+	var label: String = "%s seed %d at %d %%" % [level, seed, income]
 	assert_int(world.defeated_tick[1]).override_failure_message(label).is_equal(0)
 	assert_int(built).override_failure_message(label).is_greater(0)
 	assert_int(fewest).override_failure_message(label + ": buildings").is_equal(built)
 	assert_int(cap).override_failure_message(label + ": cap").is_between(0, CAP_AT_SIX[level])
 	var army: int = SideStrength.of(world, 1).army_value
 	assert_int(army).override_failure_message(label + ": army").is_greater_equal(ARMY_MIN[level])
+	if level == "easy":
+		var lead: int = SideStrength.of(world, 2).army_value
+		assert_int(army).override_failure_message(label + ": army lead").is_greater(lead)
+
+
+## Row 253: a player who does nothing (its Headquarters alone, no controller) is not defeated on
+## Easy by 18:00. Before the row Easy's one floor-sized wave levelled it at 9:41.
+func test_an_idle_player_survives_easy_to_eighteen_minutes() -> void:
+	var world: World = Smoke.world_of(3, Smoke.FLATS)
+	var opponent: OpponentAi = Rig.opponent("renew", "easy", 2, 3)
+	opponent.adapt_target = 1
+	var controllers: Array[AiController] = [opponent]
+	var loop: MatchLoop = AiRig.loop_of(world, 3)
+	for _step: int in IDLE_TICKS:
+		var sent: Array[Command] = []
+		AiDriver.think_all(world, controllers, sent)
+		loop.step(world, sent)
+	assert_int(world.defeated_tick[1]).is_equal(0)
+	assert_int(world.stat_lost_buildings[1]).is_equal(0)
+	assert_int(opponent.production.adapt_cap).is_equal(500)  # P2: the floor against no army.
 
 
 ## Player 1: the Fossil Union opponent at Easy that never launches a wave and has no all-in or cap.

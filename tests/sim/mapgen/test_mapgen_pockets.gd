@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## Plan row 154: what `MapPockets` makes of an unreachable pocket (plateau, woods, water, rock, in
+## Plan row 154: what `MapPockets` makes of an unreachable pocket (plateau, woods, water, then woods
+## as the last resort since ADR 0071, in
 ## that order, never over a start, ore or keep-clear cell), that both mirror halves get the same
 ## decision, rock never left between water and land, and that `outline_misses` is the count of
 ## tests/sim/mapgen/support/kit_fallbacks.gd.
@@ -128,36 +129,36 @@ func test_a_pocket_beside_a_plateau_grows_the_plateau() -> void:
 	assert_bool(_mirrored(r)).is_true()
 
 
-func test_a_one_cell_bump_that_would_leave_the_patterns_is_rock_instead() -> void:
+func test_a_one_cell_bump_that_would_leave_the_patterns_is_woods_instead() -> void:
 	var r: MapGen.Result = _map()
 	_plateau(r)
 	_fill(r, _preset(), [Vector2i(14, 8)])
 	assert_int(_at(r.levels, 14, 8)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 14, 8)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 14, 8)).is_equal(MapFeatures.WOODS)
 	assert_bool(_mirrored(r)).is_true()
 
 
-func test_a_keep_clear_cell_or_a_big_pocket_falls_through_to_rock() -> void:
+func test_a_keep_clear_cell_or_a_big_pocket_falls_through_to_woods() -> void:
 	var r: MapGen.Result = _map()
 	_plateau(r)
 	_fill(r, _preset(), [Vector2i(14, 8), Vector2i(14, 9)], World.MoveClass.FOOT, [Vector2i(14, 9)])
 	assert_int(_at(r.levels, 14, 8)).is_equal(MapRelief.LOW)
-	assert_int(_at(r.ground, 14, 9)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 14, 9)).is_equal(MapFeatures.WOODS)
 	var big: MapGen.Result = _map()
 	_plateau(big)
 	var preset: MapGenPresetDef = _preset()
 	preset.outline.pocket_cells_max = 3  # Two cells and their mirrors are four.
 	_fill(big, preset, [Vector2i(14, 8), Vector2i(14, 9)])
-	assert_int(_at(big.ground, 14, 8)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(big.ground, 14, 8)).is_equal(MapFeatures.WOODS)
 	assert_int(_at(big.levels, 14, 8)).is_equal(MapRelief.LOW)
 
 
-func test_a_tracked_pocket_walled_in_by_woods_becomes_woods_and_a_foot_pocket_rock() -> void:
+func test_a_tracked_pocket_walled_in_by_woods_and_a_foot_pocket_both_become_woods() -> void:
 	for move: int in [World.MoveClass.TRACKED, World.MoveClass.FOOT]:
 		var r: MapGen.Result = _map()
 		_put(r.ground, 21, 20, MapFeatures.WOODS)
 		_fill(r, _preset(), [Vector2i(20, 20)], move)
-		var want: int = MapFeatures.WOODS if move == World.MoveClass.TRACKED else MapFeatures.ROCK
+		var want: int = MapFeatures.WOODS if move == World.MoveClass.TRACKED else MapFeatures.WOODS
 		assert_int(_at(r.ground, 20, 20)).is_equal(want)  # Woods only shut tracked units.
 		assert_int(_at(r.ground, SIZE - 21, SIZE - 21)).is_equal(want)
 		assert_bool(_mirrored(r)).is_true()
@@ -173,12 +174,12 @@ func test_a_pocket_by_a_lake_becomes_water_when_the_shore_stays_exact() -> void:
 	assert_bool(_mirrored(r)).is_true()
 	var one: MapGen.Result = _map()
 	_lake(one)
-	_fill(one, _preset(), [Vector2i(12, 6)])  # A one-cell bump is outside the 37: rock.
-	assert_int(_at(one.ground, 12, 6)).is_equal(MapFeatures.ROCK)
+	_fill(one, _preset(), [Vector2i(12, 6)])  # A one-cell bump is outside the 37: woods.
+	assert_int(_at(one.ground, 12, 6)).is_equal(MapFeatures.WOODS)
 	assert_int(_at(one.water, 12, 6)).is_equal(0)
 
 
-func test_a_lone_pocket_is_rock_and_a_house_it_shuts_in_goes_with_it() -> void:
+func test_a_lone_pocket_is_woods_and_a_house_it_shuts_in_stays() -> void:
 	var r: MapGen.Result = _map()
 	_put(r.ground, 20, 20, MapFeatures.HOUSE)
 	for y: int in range(18, 23):  # A wall of rock two cells off the house: nothing reaches inside.
@@ -189,9 +190,10 @@ func test_a_lone_pocket_is_rock_and_a_house_it_shuts_in_goes_with_it() -> void:
 	for step: Vector2i in MapOutline._RING:
 		ring.append(Vector2i(20, 20) + step)
 	_fill(r, _preset(), ring)
-	assert_int(_at(r.ground, 21, 20)).is_equal(MapFeatures.ROCK)
-	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.ROCK)  # The house, shut in.
-	assert_int(_at(r.ground, SIZE - 21, SIZE - 21)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 21, 20)).is_equal(MapFeatures.WOODS)
+	# The house and its mirror stay in the woods (ADR 0071).
+	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.HOUSE)
+	assert_int(_at(r.ground, SIZE - 21, SIZE - 21)).is_equal(MapFeatures.HOUSE)
 	assert_bool(_mirrored(r)).is_true()
 	# A house that has a reachable cell beside it stays.
 	var edge: MapGen.Result = _map()
@@ -200,7 +202,7 @@ func test_a_lone_pocket_is_rock_and_a_house_it_shuts_in_goes_with_it() -> void:
 	assert_int(_at(edge.ground, 20, 20)).is_equal(MapFeatures.HOUSE)
 
 
-func test_trees_that_foot_units_can_walk_stay_when_a_tracked_pocket_turns_to_rock() -> void:
+func test_trees_that_foot_units_can_walk_stay_when_a_tracked_pocket_turns_to_woods() -> void:
 	var r: MapGen.Result = _map()
 	for y: int in range(17, 24):  # Woods three cells thick round the pocket cell (20, 20).
 		for x: int in range(17, 24):
@@ -210,9 +212,9 @@ func test_trees_that_foot_units_can_walk_stay_when_a_tracked_pocket_turns_to_roc
 	var top: PackedByteArray = MapRelief.derive(r.levels, SIZE, SIZE)
 	var open: PackedByteArray = MapCheck.walk(r, top, terrain, World.MoveClass.FOOT)
 	var before: PackedInt32Array = MapCheck.distance(open, SIZE, r.starts[0])
-	# Held by a keep-clear cell, so the pocket falls through to rock.
+	# Held by a keep-clear cell, so the pocket falls through to woods.
 	_fill(r, _preset(), [Vector2i(20, 20)], World.MoveClass.TRACKED, [Vector2i(20, 20)])
-	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.ROCK)
+	assert_int(_at(r.ground, 20, 20)).is_equal(MapFeatures.WOODS)
 	for at: Vector2i in [Vector2i(19, 20), Vector2i(18, 20), Vector2i(19, 19), Vector2i(21, 21)]:
 		assert_int(_at(r.ground, at.x, at.y)).is_equal(MapFeatures.WOODS)  # Foot units walk it.
 	var after: PackedInt32Array = MapCheck.distance(
@@ -261,7 +263,7 @@ func test_the_transpose_pockets_are_decided_with_their_mirror_across_the_diagona
 	var axis: MapGen.Result = _map()  # A pocket across the diagonal is its own mirror.
 	_fill(axis, _preset(), [Vector2i(8, 8), Vector2i(9, 8), Vector2i(9, 9)])
 	for at: Vector2i in [Vector2i(8, 8), Vector2i(9, 8), Vector2i(8, 9), Vector2i(9, 9)]:
-		assert_int(_at(axis.ground, at.x, at.y)).is_equal(MapFeatures.ROCK)
+		assert_int(_at(axis.ground, at.x, at.y)).is_equal(MapFeatures.WOODS)
 	assert_bool(_mirrored(axis)).is_true()
 
 

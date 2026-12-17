@@ -164,19 +164,17 @@ const COPIED: Array[StringName] = [
 ## MAP_ARRAYS, PLAYER_ARRAYS, ORE_ARRAYS, GHOST_ARRAYS, DERIVED_ARRAYS, SETUP_ARRAYS, PAD_ARRAYS,
 ## UPGRADE_ARRAYS, PASSENGER_ARRAYS, MINE_ARRAYS, MINE_SEEN_ARRAYS, MISSION_ARRAYS and
 ## MISSION_DEF_ARRAYS (P705 copies what the HUD, the markers and the build drawer read, see
-## `mission_areas`): the sim's working state, which no
-## view reads (P290 copies the mines the local player knows). With COPIED it covers those
-## seventeen lists exactly once (a coverage test), so a new World array fails until it is
-## classified.
+## `mission_areas`): the sim's working state, which no view reads (P290 copies the mines the
+## local player knows). With COPIED it covers those seventeen lists exactly once (a coverage
+## test), so a new World array fails until it is classified.
 ## The air and tech arrays of P232 (ADR 0036 section 3) sit here except `type_layer_bit`,
 ## `weapon_targets`, `reveal_site`, `reveal`, `type_upgrade`, `upgrades`, `type_pads` and
 ## `type_repair_classes` (the command bar's Repair, P282) and `type_mine_weapon` (the Mine order,
-## P294), which the view and input read (ADR
-## 0036 sections 11 and 14, P248). The derived `building_rows`
-## and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version` moves; a view
-## finds buildings by `type_foot_w` and harvesters by `type_harvest`). The field yield's
-## `field_best`, `field_stall` and `field_near` (P697f) are movement's own counts, and so are the
-## line-check `stagger` and its per-owner counter `spawned` (row 125).
+## P294), which the view and input read (ADR 0036 sections 11 and 14, P248). The derived
+## `building_rows` and `harvester_rows` (ADR 0016: row indexes the sim rebuilds when `rows_version`
+## moves; a view finds buildings by `type_foot_w` and harvesters by `type_harvest`). The field
+## yield's `field_best`, `field_stall` and `field_near` (P697f) are movement's own counts, and so
+## are the line-check `stagger` and its per-owner counter `spawned` (row 125).
 const NOT_COPIED: Array[StringName] = [
 	&"stagger",
 	&"spawned",
@@ -192,6 +190,8 @@ const NOT_COPIED: Array[StringName] = [
 	&"type_mine_cost",
 	&"type_mine_aware",
 	&"type_detect_milli",
+	&"type_crush_damage",
+	&"type_crushable",
 	&"pass_id",
 	&"pass_type",
 	&"pass_hp",
