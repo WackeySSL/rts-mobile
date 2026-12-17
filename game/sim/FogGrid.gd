@@ -33,7 +33,13 @@ const UNHASHED: Array[StringName] = [
 	&"mask_flies",
 	&"height",
 	&"raised",
+	&"sight_up_tiles",
 ]
+
+## The largest `sight_up_tiles` the stamp squares: floor(sqrt(INT64_MAX)), so the square never
+## overflows. A larger reach sees the same: every cell of a disc is far nearer. An arithmetic bound,
+## not a rule; core/fog.h's `UP_TILES_MAX` is its twin.
+const UP_TILES_MAX: int = 3037000499
 
 var cols: int = 0
 var rows: int = 0
@@ -80,6 +86,12 @@ var mask_flies: PackedByteArray = PackedByteArray()
 var height: PackedByteArray = PackedByteArray()
 ## How many cells are `HIGH` or `CLIFF`: 0 on a flat map, which then takes the old stamp path.
 var raised: int = 0
+## How far a viewer on `LOW` ground sees up, in tiles, centre to centre (`RulesDef.sight_up_tiles`,
+## ADR 0055 section 4 amendment of 2026-12-16): a `HIGH` or `CLIFF` cell of its disc is stamped when
+## it lies within this many tiles of the viewer's cell (dx^2 + dy^2 <= tiles^2, the disc's own
+## metric), so the sight radius still caps it. 0 = the original rule, nothing up there is seen.
+## Static during a match, like `height`.
+var sight_up_tiles: int = 0
 
 ## Sizes every grid for `cols` x `rows` cells and `player_count` players and clears them. The
 ## masks are kept. `levels` is the map's height level per cell (`World.height`); one that is not
@@ -87,7 +99,11 @@ var raised: int = 0
 ## the members.
 @warning_ignore("shadowed_variable", "integer_division")
 func configure(
-	cols: int, rows: int, player_count: int, levels: PackedByteArray = PackedByteArray()
+	cols: int,
+	rows: int,
+	player_count: int,
+	levels: PackedByteArray = PackedByteArray(),
+	sight_up: int = 0
 ) -> void:
 	self.cols = cols
 	self.rows = rows
@@ -105,6 +121,7 @@ func configure(
 	dirty_full = _zeros(player_count)
 	height = PackedByteArray()
 	raised = 0
+	sight_up_tiles = maxi(sight_up, 0)
 	if levels.size() == cells:
 		height = levels.duplicate()  # Packed arrays share on assignment: a copy, not World.height.
 		for level: int in levels:
@@ -136,9 +153,11 @@ func add_mask(sight_milli: int, flies: int = 0) -> int:
 ## cells that change when the new one is stamped first); a cell that finds the block full sets
 ## its flag instead. The version grows by one if any cell flipped. `reveal` repeats this flip and
 ## list rule over the whole block; a change to it here edits `reveal` too.
-## Sight rule (ADR 0055 section 4, P682): on a map with a `HIGH` or `CLIFF` cell, a viewer on a
-## `LOW` cell whose mask is not a flier's leaves those cells alone (no count, no explored byte, no
-## flip); a viewer on a `RAMP`, `HIGH` or `CLIFF` cell, or a flier, stamps them as every other cell.
+## Sight rule (ADR 0055 section 4, P682, amended 2026-12-16): on a map with a `HIGH` or `CLIFF`
+## cell, a viewer on a `LOW` cell whose mask is not a flier's leaves those cells alone (no count, no
+## explored byte, no flip) unless they lie within `sight_up_tiles` of it (the cliff band and the
+## first plateau cells at an edge); a viewer on a `RAMP`, `HIGH` or `CLIFF` cell, or a flier, stamps
+## them as every other cell.
 ## The viewer's cell and mask are static facts, so a stamp and its unstamp skip the same cells. The
 ## walk is the same, so FogUpdate's cell count does not change. `cell` must be in the map, `player`
 ## and `mask` valid. It allocates nothing.
@@ -163,13 +182,18 @@ func stamp(player: int, cell: int, mask: int, delta: int) -> void:
 	var overflowed: bool = false
 	var levels: PackedByteArray = height
 	var blind: bool = raised > 0 and mask_flies[mask] == 0 and levels[cell] == MapRelief.LOW
+	var up: int = clampi(sight_up_tiles, 0, UP_TILES_MAX)  # Its square fits an int (core/fog.cpp).
+	var up_squared: int = up * up
 	for y: int in range(maxi(centre_y - radius, 0), mini(centre_y + radius, rows - 1) + 1):
 		var reach: int = half[spans + y]
 		var row_at: int = y * width
 		for x: int in range(maxi(centre_x - reach, 0), mini(centre_x + reach, width - 1) + 1):
 			var at: int = row_at + x
 			if blind and levels[at] >= MapRelief.HIGH:
-				continue
+				var dx: int = x - centre_x
+				var dy: int = y - centre_y
+				if dx * dx + dy * dy > up_squared:
+					continue
 			var before: int = counts[base + at]
 			var after: int = before + delta
 			counts[base + at] = after
@@ -299,6 +323,7 @@ func copy_into(dst: FogGrid) -> void:
 	dst.mask_flies = mask_flies.duplicate()
 	dst.height = height.duplicate()
 	dst.raised = raised
+	dst.sight_up_tiles = sight_up_tiles
 
 
 static func _zeros(count: int) -> PackedInt32Array:

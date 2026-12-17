@@ -25,9 +25,10 @@ extends RefCounted
 ## World.remove_dead and the initial stamp of World.prepare stay GDScript and call `FogGrid.stamp`
 ## themselves, which is why that function stays the reference.
 ##
-## Sight rule (ADR 0055 section 4, P682): `FogGrid.stamp` skips the HIGH and CLIFF cells of a disc
-## whose viewer stands on low ground and does not fly. The count of cells this phase adds to
-## stats[FOG_CELLS] is the cells the stamps walk, skipped ones included, so `_covered` is unchanged.
+## Sight rule (ADR 0055 section 4, P682, amended 241a): `FogGrid.stamp` skips the HIGH and CLIFF
+## cells of a disc whose viewer stands on low ground and does not fly, except those within
+## `sight_up_tiles`. The count of cells this phase adds to stats[FOG_CELLS] is the cells the
+## stamps walk, skipped ones included, so `_covered` is unchanged.
 
 
 ## Empties the dirty list of every player whose turn it is this tick. Sim.step calls it before

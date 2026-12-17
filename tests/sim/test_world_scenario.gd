@@ -110,7 +110,7 @@ func test_the_rules_come_from_the_scenario_else_the_defaults_and_size_the_fixed_
 	var fields: Array[String] = _rule_fields()
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
 	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(62)
+	assert_int(fields.size()).is_equal(63)
 	var defaults: RulesDef = RulesDef.new()
 	var rules: RulesDef = RulesDef.new()
 	for i: int in fields.size():

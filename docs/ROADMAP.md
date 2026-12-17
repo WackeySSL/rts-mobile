@@ -182,9 +182,10 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
     Flow-cache, s10, `flow_cache_size`, and AI close-out, s7, the search fix), and the phone card's
     generation time (150 ms typical, 400 ms worst) and relief budgets (2,400 sprites, 640 page
     rows). Details: the plan's "P699 close-out"
-- [ ] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
+- [x] Factory gate, real drive-out, dock unload (ADR 0060) and oil/lithium fields (ADR 0061), both
   accepted 2026-11-29; `docs/plans/2026-11-29-production-exit-and-unload.md`, rows P791-P823.
-  Michael's look check per row
+  Michael's look check per row. Done 2026-12-16: P807's east arms (#1257) were the last row;
+  P821 withdrawn, P823 not triggered
 - [x] HQ vehicle and extra Headquarters (ADR 0063, accepted 2026-11-30;
   `docs/plans/2026-11-30-hq-vehicle.md`, rows P850-P868): build, deploy anywhere free, more than one
   HQ, a living HQ vehicle keeps you in the match, the AI copes and rebuilds; Michael's name and look

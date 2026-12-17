@@ -76,6 +76,7 @@ const RULES: Dictionary[String, int] = {
 	"bonus_credits_max": 0,
 	"blackout_sight_cut": 0,
 	"ramp_clearance_tiles": 1,  # P681: the ramp rules (the rig copies the shipped defaults).
+	"sight_up_tiles": 0,  # P241a: the script default (the shipped file says 3).
 	"ramp_width_min": 2,
 	"ramp_width_max": 8,
 	"ramp_length_max": 2,
@@ -149,7 +150,7 @@ func test_a_hand_built_world_has_the_rule_defaults_and_the_default_stream() -> v
 			fields.append(String(info["name"]))
 	# P792: 2 exit; P825: ore_kind_gap_tiles; P812: 2 yield; ECO1s2: splash_percent; P697f:
 	# field_stall_tiles.
-	assert_int(fields.size()).is_equal(62)
+	assert_int(fields.size()).is_equal(63)
 	for field: String in fields:
 		assert_that(world.get(field)).override_failure_message(field).is_equal(defaults.get(field))
 	for field: String in RULES:
@@ -434,8 +435,8 @@ func test_the_shape_lists_cover_every_array_and_int_property_once() -> void:
 	assert_int(packed.size()).is_equal(230)
 	# ints: P286, P512, P573, P681, P681b; P792 the two exit rules; P701 the two mission ints;
 	# P825 ore_kind_gap_tiles; P812 the two yield rules; ECO1s2 splash_percent; P697f
-	# field_stall_tiles; row 238 the three rescue ints.
-	assert_int(ints.size()).is_equal(92)
+	# field_stall_tiles; P241a sight_up_tiles; row 238 the three rescue ints.
+	assert_int(ints.size()).is_equal(93)
 	# Every Packed*Array is an int32 table but the byte map tables and the names. Members that are
 	# neither an int nor a Packed*Array sit in no list: the id tables, the stream, the four helper
 	# objects and the bool `prepared`. The one non-state member, the kernels, is skipped by name, so

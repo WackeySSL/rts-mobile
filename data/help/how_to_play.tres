@@ -549,7 +549,7 @@ body = "Rock, water, cliffs and abandoned houses block all ground units. Woods b
 script = ExtResource("3_ent")
 id = &"terrain-high-ground"
 title = "High ground"
-body = "Units on high ground see the ground below as usual. Units on the low ground cannot see up onto a plateau or its cliffs until one of your units stands on a ramp or on top, or one of your aircraft flies near. Then all your units can see what is up there and shoot at it when it is in range."
+body = "Units on high ground see the ground below as usual. Units on the low ground see only the cliff and the first few tiles of a plateau, and only when they stand close to its edge, so drive up to the edge to clear the fog there. To see more, one of your units must stand on a ramp or on top, or one of your aircraft must fly near. Then all your units can see what is up there and shoot at it when it is in range."
 
 [sub_resource type="Resource" id="e_ramps"]
 script = ExtResource("3_ent")

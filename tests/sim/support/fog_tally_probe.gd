@@ -65,7 +65,8 @@ const NAMES: Array[StringName] = [
 	&"deaths_stamped",
 	&"death_on_turn",
 	&"cuts",
-	&"hidden"
+	&"hidden",
+	&"seen_up"
 ]
 const TILE: int = World.MILLI_PER_TILE
 const FOG_CELLS: int = World.Stat.FOG_CELLS
@@ -277,8 +278,15 @@ func _stamp(player: int, cell: int, sight: int, delta: int, sees_up: bool = true
 			covered += 1
 			var at: int = y * cols + x
 			if not sees_up and world.height[at] >= MapRelief.HIGH:
-				tally[&"hidden"] += 1
-				continue
+				# The reach up a cliff (ADR 0055 section 4, 2026-12-16): within `sight_up_tiles` tiles,
+				# by the disc's own metric in whole tiles, a raised tile is seen after all.
+				var tx: int = x - centre_x
+				var ty: int = y - centre_y
+				var up: int = maxi(world.sight_up_tiles, 0)
+				if tx * tx + ty * ty > up * up:
+					tally[&"hidden"] += 1
+					continue
+				tally[&"seen_up"] += 1
 			var before: int = _visible[base + at]
 			var after: int = before + delta
 			_visible[base + at] = after
