@@ -5,7 +5,7 @@ extends "res://tests/ai/support/air_suite.gd"
 ## share. Hard, a level with the cap off and a seat with no target are as before.
 
 
-## The cap is the peak of the window (army plus half the armed buildings at Normal) times 105 %,
+## The cap is the peak of the window (army plus half the armed buildings at Normal) times 85 %,
 ## never under the floor; the wave needs 80 % of it (so it is under the cap, which the army can
 ## reach). A drop shows only once the peak has left the window.
 func test_the_cap_follows_the_windows_peak_with_a_floor() -> void:
@@ -20,19 +20,19 @@ func test_the_cap_follows_the_windows_peak_with_a_floor() -> void:
 				level.adapt_wave_percent,
 			]
 		)
-		. is_equal([105, 50, 3000, 900, 80])
-	)
+		. is_equal([85, 50, 2000, 900, 80])
+	)  # Row 242 (N2): 105 % and 3000 before.
 	var adapt: AiAdapt = AiAdapt.create(level, 5)
 	adapt.update(_strength(10000, 2000, 100))
-	assert_int(adapt.cap).is_equal(11550)  # (10000 + 2000 * 50 %) * 105 %
-	assert_int(adapt.wave_value).is_equal(9240)  # 80 % of the cap
+	assert_int(adapt.cap).is_equal(9350)  # (10000 + 2000 * 50 %) * 85 %
+	assert_int(adapt.wave_value).is_equal(7480)  # 80 % of the cap
 	adapt.update(_strength(0, 0, 500))
-	assert_int(adapt.cap).is_equal(11550)  # The peak of tick 100 is still in the window.
+	assert_int(adapt.cap).is_equal(9350)  # The peak of tick 100 is still in the window.
 	adapt.update(_strength(0, 0, 1000))
-	assert_int(adapt.cap).is_equal(11550)  # Exactly 900 ticks back: still in.
+	assert_int(adapt.cap).is_equal(9350)  # Exactly 900 ticks back: still in.
 	adapt.update(_strength(0, 0, 1001))
-	assert_int(adapt.cap).is_equal(3000)  # Out of the window: the floor.
-	assert_int(adapt.wave_value).is_equal(2400)  # 80 % of the floored cap: reachable under it.
+	assert_int(adapt.cap).is_equal(2000)  # Out of the window: the floor.
+	assert_int(adapt.wave_value).is_equal(1600)  # 80 % of the floored cap: reachable under it.
 	var easy: AiAdapt = AiAdapt.create(Rig.level_of("easy"), 5)
 	easy.update(_strength(10000, 0, 10))
 	assert_int(easy.cap).is_equal(7000)
@@ -51,7 +51,7 @@ func test_hard_a_level_at_zero_and_no_target_have_no_cap() -> void:
 	var no_wave: AiAdapt = AiAdapt.create(level, 5)
 	no_wave.update(_strength(10000, 0, 10))
 	assert_int(no_wave.wave_value).is_equal(-1)
-	assert_int(no_wave.cap).is_equal(10500)
+	assert_int(no_wave.cap).is_equal(8500)
 
 
 ## A wave launches at the lower of its strength and the cap's share; the all-in is as before.
@@ -118,7 +118,7 @@ func test_the_controller_hands_the_built_army_to_the_wave() -> void:
 	assert_int(ai.production.army_built).is_greater(0)
 	assert_int(ai.army.wave_size.adapt_total).is_equal(ai.production.army_built)
 	assert_int(ai.army.wave_size.adapt_value).is_equal(ai.adapt.wave_value)
-	assert_int(ai.production.adapt_cap).is_equal(3000)
+	assert_int(ai.production.adapt_cap).is_equal(2000)  # Normal's floor (row 242, N2).
 
 
 func _strength(army: int, defence: int, tick: int) -> SideStrength:

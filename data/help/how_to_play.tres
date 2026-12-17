@@ -1068,7 +1068,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e131"), SubResource("e132")]
 script = ExtResource("3_ent")
 id = &"the-computer-opponent-levels"
 title = "Difficulty"
-body = "The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a small base and attacks in small groups. Normal sends a scout early, mixes its army and attacks in waves that grow. Hard builds faster and reacts sooner. Start on Easy to learn."
+body = "The computer sees only what its units see and plays by your rules. Easy reacts slowly, builds a small base and attacks in small groups, with long pauses between attacks, and pulls a beaten group back. Normal sends a scout early, mixes its army and attacks in waves that grow. Hard builds faster and reacts sooner. Start on Easy to learn."
 
 [sub_resource type="Resource" id="e134"]
 script = ExtResource("3_ent")
