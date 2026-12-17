@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 const CATALOG_PATH: String = "res://data/maps/catalog.tres"
 const MAP: StringName = &"kestrel_flats"
 const MAP_SEED: int = 12345
+## Frames the dim pass waits at most for the DIM state to reach every drawn cell.
+const SETTLE_FRAMES_MAX: int = 240
 
 var _made: Array[Node] = []
 
@@ -91,16 +93,42 @@ func _match(dim: bool) -> Node:
 	await await_idle_frame()
 	runner.wait_idle()
 	if dim:
-		for delta: int in [1, -1]:  # Seen, then out of sight: explored, the dim state.
-			runner.world.fog.reveal(1, delta)
-			for _i: int in 8:  # The fog layer paints a published tick on a later frame.
-				runner.run_ticks(1)
-				runner.wait_idle()
-				await await_idle_frame()
+		var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+		runner.world.fog.reveal(1, 1)  # Seen, then out of sight: explored, the dim state.
+		for _i: int in 8:
+			runner.run_ticks(1)
+			runner.wait_idle()
+			await await_idle_frame()
+		runner.world.fog.reveal(1, -1)
+		# The fog layer paints a published tick on a later frame, and how many frames that takes
+		# varies (CI): wait until every drawn cell is DIM, bounded, instead of a fixed count.
+		for _i: int in SETTLE_FRAMES_MAX:
+			runner.run_ticks(1)
+			runner.wait_idle()
+			await await_idle_frame()
+			if _all_drawn_in(walls, runner.snapshot, WallLayer.State.DIM):
+				break
+		(
+			assert_bool(_all_drawn_in(walls, runner.snapshot, WallLayer.State.DIM))
+			. override_failure_message("the dim state never reached every drawn cell")
+			. is_true()
+		)
 	else:
 		await await_idle_frame()
 		runner.wait_idle()
 	return main
+
+
+## Whether every drawn cell of `walls` is in fog state `want` (and at least one cell is drawn).
+func _all_drawn_in(walls: WallLayer, snap: MatchSnapshot, want: int) -> bool:
+	var drawn: int = 0
+	for cell: int in snap.height.size():
+		if walls.drawn_at(cell) == 0:
+			continue
+		drawn += 1
+		if walls.state_of(cell) != want:
+			return false
+	return drawn > 0
 
 
 ## (tinted, plain) shown pieces checked on `walls`; fails on a wrong colour.
