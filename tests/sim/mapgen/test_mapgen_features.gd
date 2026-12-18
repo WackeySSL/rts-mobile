@@ -25,7 +25,9 @@ const SEEDS_PER_CELL: int = 3
 ## Row 247 (version 14): River Valley rolls again until a bridge and a ford are left, and its
 ## crossings check reach (charged: the reach pass, the row scans, the apron reads): 448,808 ->
 ## 737,420 (more attempts on this seed; the budget is 3,000,000).
-const PINNED_VISITS: Array[int] = [698168, 724560, 262855]
+## Row 256, WOOD3 (version 16): the pocket repair and its second fill are gone, so their charges
+## go: 698,168 -> 688,760, 724,560 -> 721,424 and 262,855 -> 259,719. No map changes.
+const PINNED_VISITS: Array[int] = [688760, 721424, 259719]
 
 
 func _terrain() -> TerrainSetDef:

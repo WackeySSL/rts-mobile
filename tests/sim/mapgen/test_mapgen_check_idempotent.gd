@@ -1,9 +1,7 @@
 extends GdUnitTestSuite
-## MapCheck.run is idempotent (B13): a second run on a checked result changes nothing. Before B13 a
-## second run grew more pocket rock (the growth started again with fresh sweeps and caps) and filled
-## pockets the first run left: rock filled or grown for one move class can close a diagonal step and
-## leave a walkable cell no start reaches. The pocket fill now runs until a round fills nothing,
-## before and after the repair, and the repair runs once per result (`Result.repaired`).
+## MapCheck.run is idempotent (B13): a second run on a checked result changes nothing. What the
+## pocket fill writes for one move class can close a diagonal step and leave a walkable cell no
+## start reaches, so the fill runs until a round fills nothing.
 
 const CLASSES: Array[int] = [World.MoveClass.FOOT, World.MoveClass.TRACKED]
 
@@ -33,23 +31,20 @@ func test_a_second_run_on_a_checked_result_changes_nothing() -> void:
 	var preset: MapGenPresetDef = _preset("map_3", -1)
 	var result: MapGen.Result = _make(preset, 64, 6)
 	assert_bool(result.ok).is_true()
-	assert_bool(result.repaired).is_true()
 	var ground: PackedByteArray = result.ground.duplicate()
 	var water: PackedByteArray = result.water.duplicate()
 	var levels: PackedByteArray = result.levels.duplicate()
-	var grown: int = result.grown
 	var budget: MapBudget = MapBudget.make(preset.visit_budget)
 	var problems: PackedStringArray = MapCheck.run(result, preset, _terrain(), _rules(), budget)
 	assert_array(problems).is_empty()
 	assert_array(result.ground).is_equal(ground)
 	assert_array(result.water).is_equal(water)
 	assert_array(result.levels).is_equal(levels)
-	assert_int(result.grown).is_equal(grown)
 
 
 ## Transpose maps that went wrong before B13: the first three kept walkable foot cells no start
 ## reached (38, 41 and 48 cells: the tracked fill had shut a diagonal), the rest changed on a second
-## run (regrowth). Every walkable cell is now reached from start 0 by both classes after the check,
+## run. Every walkable cell is now reached from start 0 by both classes after the check,
 ## and a second run changes nothing.
 func test_no_walkable_cell_is_left_unreached_after_the_check() -> void:
 	var failed: Array[String] = []
@@ -112,6 +107,45 @@ func test_a_woods_pocket_no_start_reaches_is_settled_and_the_check_ends() -> voi
 	var ground: PackedByteArray = result.ground.duplicate()
 	assert_array(Array(_check(result, preset))).is_empty()
 	assert_array(Array(result.ground)).is_equal(Array(ground))
+
+
+## The settled skip tests the pocket's LOW cells, not the whole group: a foot pocket whose low
+## cells are all woods but which also holds raised ground (a ramp up to a plateau top) is
+## settled. Woods low cells and a ramp column up to a one-cell top sit in a ring of rock, so only
+## a unit inside reaches the top. The check passes and a second check changes nothing; with the
+## whole group tested (the top and the ramp are grass) the fill would rewrite the pocket.
+func test_a_foot_pocket_of_woods_with_raised_ground_inside_is_settled() -> void:
+	var preset: MapGenPresetDef = _preset("kestrel_flats", MapRelief.SYM_HALF_TURN)
+	var spec: MapSpec = MapGen.spec_for(7, preset.id, 48)
+	var rng: DetRandom = DetRandom.create(7, DetRandom.STREAM_MAPGEN)
+	var result: MapGen.Result = MapGen._fallback(spec, preset, rng, _terrain(), _rules())
+	for y: int in range(8, 13):  # The ring of rock, x 8..14 and y 8..12.
+		for x: int in range(8, 15):
+			_put_cell(result, preset, x, y, MapFeatures.ROCK, MapRelief.LOW)
+	for y: int in range(9, 12):
+		for x: int in range(9, 11):  # Low woods, x 9..10.
+			_put_cell(result, preset, x, y, MapFeatures.WOODS, MapRelief.LOW)
+		_put_cell(result, preset, 11, y, MapFeatures.GRASS, MapRelief.RAMP)  # A ramp column.
+		for x: int in range(12, 14):  # Raised ground; (12, 10) has no low cell beside it: a top.
+			_put_cell(result, preset, x, y, MapFeatures.GRASS, MapRelief.HIGH)
+	var top: PackedByteArray = MapRelief.derive(result.levels, 48, 48)
+	assert_int(top[10 * 48 + 12]).is_equal(MapRelief.HIGH)
+	var found: PackedStringArray = _check(result, preset)
+	assert_array(Array(found)).is_empty()
+	assert_int(result.ground[10 * 48 + 9]).is_equal(MapFeatures.WOODS)
+	assert_int(result.levels[10 * 48 + 12]).is_equal(MapRelief.HIGH)
+	var ground: PackedByteArray = result.ground.duplicate()
+	var levels: PackedByteArray = result.levels.duplicate()
+	assert_array(Array(_check(result, preset))).is_empty()
+	assert_array(Array(result.ground)).is_equal(Array(ground))
+	assert_array(Array(result.levels)).is_equal(Array(levels))
+
+
+func _put_cell(
+	r: MapGen.Result, preset: MapGenPresetDef, x: int, y: int, ground: int, level: int
+) -> void:
+	MapSym.set_byte(r.ground, 48, 48, preset.symmetry, x, y, ground)
+	MapSym.set_byte(r.levels, 48, 48, preset.symmetry, x, y, level)
 
 
 func _check(result: MapGen.Result, preset: MapGenPresetDef) -> PackedStringArray:

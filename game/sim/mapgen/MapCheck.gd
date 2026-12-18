@@ -36,23 +36,9 @@ static func run(
 		out.append("the starts are not partners")
 	var top: PackedByteArray = MapRelief.derive(r.levels, size, size)
 	var cache: MapPockets.Cache = MapPockets.Cache.new()  # Made when a pocket first needs it.
-	if not _fill_pockets(r, preset, top, terrain, budget, out, false, cache):
+	if not _fill_pockets(r, preset, top, terrain, budget, out, cache):
 		return out
 	var tracked: PackedByteArray = walk(r, top, terrain, World.MoveClass.TRACKED)
-	var foot: PackedByteArray = walk(r, top, terrain, World.MoveClass.FOOT)
-	var repairs: int = r.repairs
-	if not r.repaired:
-		MapOutline.repair_pockets(r, preset, budget, foot, tracked)
-		r.repaired = true
-	# Growth shuts cells, and a shut diagonal can leave a walkable cell no start reaches (B13): fill
-	# again, which also proves the starts still reach each other.
-	# (Nothing repaired: the first fill left no pocket and nothing since has made one.)
-	if (
-		r.repairs != repairs
-		and not _fill_pockets(r, preset, top, terrain, budget, out, true, cache)
-	):
-		return out
-	tracked = walk(r, top, terrain, World.MoveClass.TRACKED)
 	var reached: PackedInt32Array = distance(tracked, size, r.starts[0])
 	var from_b: PackedInt32Array = distance(tracked, size, r.starts[1])
 	out.append_array(_ore_problems(r, preset, reached, from_b, gap_of(rules)))
@@ -64,10 +50,10 @@ static func run(
 
 
 ## Fills every pocket (a walkable cell start 0 does not reach) for foot and tracked, round after
-## round until a round fills nothing (B13): rock filled for one class can close a diagonal step of
-## the other and leave a new pocket. Each round fills a cell or ends it. The first round of the
-## first call is inside `run`'s up-front charge; every other round is charged before it
-## (`charge_first`). False, with the reason in `out`, when the starts cannot reach each other or the
+## round until a round fills nothing (B13): what is filled for one class can close a diagonal step
+## of the other and leave a new pocket. Each round fills a cell or ends it. The first round is
+## inside `run`'s up-front charge; every other round is charged before it. False, with the reason
+## in `out`, when the starts cannot reach each other or the
 ## budget runs out. `cache` holds what the rounds share (`MapPockets.Cache`).
 static func _fill_pockets(
 	r: MapGen.Result,
@@ -76,20 +62,17 @@ static func _fill_pockets(
 	terrain: TerrainSetDef,
 	budget: MapBudget,
 	out: PackedStringArray,
-	charge_first: bool,
 	cache: MapPockets.Cache
 ) -> bool:
 	var size: int = r.cols
 	var filled: bool = true
-	var charged: bool = charge_first
+	var charged: bool = false
 	while filled:
 		filled = false
 		if charged and not budget.charge(size * size * 4):
 			out.append("the cell budget ran out")
 			return false
 		charged = true
-		# Foot reach, for the tracked fill: one array a round, and the rounds are few.
-		var foot: PackedInt32Array = PackedInt32Array()  # alloc-ok
 		for move: int in _CLASSES:
 			var open: PackedByteArray = walk(r, top, terrain, move)
 			var reached: PackedInt32Array = distance(open, size, r.starts[0])
@@ -99,11 +82,9 @@ static func _fill_pockets(
 			# A pocket is a walkable cell no start reaches: more unreached cells than closed ones.
 			if reached.count(-1) > open.count(0):
 				filled = (
-					MapPockets.fill(r, preset, open, reached, move, top, cache, foot, budget, out)
+					MapPockets.fill(r, preset, open, reached, move, top, cache, budget, out)
 					or filled
 				)
-			if move == World.MoveClass.FOOT:
-				foot = reached
 			if budget.exceeded:
 				out.append("the cell budget ran out")
 				return false

@@ -25,7 +25,7 @@ const _DX8: Array[int] = [0, 1, 0, -1, 1, 1, -1, -1]
 const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 
 ## Visits charged per cell whose 3 x 3 window `MapOutline._clean` reads: the nine cells of the
-## window, the unit the pass's own tries are charged in (`_grow` charges a try per cell).
+## window, the unit the pass's own tries are charged in.
 const WINDOW_COST: int = 9
 
 ## The reach of a ramp frame's keep-clear ring: the frame's own ring and nothing wider. Structural
@@ -42,19 +42,15 @@ class Cache:
 	var plateau: PackedByteArray = PackedByteArray()
 
 
-## One fill call's shared state. `other` is the
-## foot reach when filling the tracked class (empty for foot: whatever tracked units reach, foot
-## units reach).
+## One fill call's shared state.
 class _Fill:
 	extends RefCounted
 	var r: MapGen.Result
 	var preset: MapGenPresetDef
 	var move: int = 0
 	var cache: Cache
-	var reached: PackedInt32Array
 	var top: PackedByteArray
 	var budget: MapBudget
-	var other: PackedInt32Array = PackedInt32Array()
 
 
 ## Fills the pockets of one movement class (`open` and `reached` are its walk and distance from
@@ -69,7 +65,6 @@ static func fill(
 	move: int,
 	top: PackedByteArray,
 	cache: Cache,
-	other: PackedInt32Array,
 	budget: MapBudget,
 	out: PackedStringArray
 ) -> bool:
@@ -84,8 +79,6 @@ static func fill(
 	ctx.preset = preset
 	ctx.move = move
 	ctx.cache = cache
-	ctx.reached = reached
-	ctx.other = other
 	ctx.top = top
 	ctx.budget = budget
 	for cell: int in n * n:
