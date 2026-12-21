@@ -76,6 +76,12 @@ gain duties and no new manager: ADR 0036 §14 (air tiers, layer-aware counters, 
 satellite on Normal and Hard, fired once charged) and ADR 0037 §10 (mend, repair, medics, rides,
 `AiMines` in `AiStrikes`' slot, `hold_types`). Easy builds no space centre, engineering centre,
 transport or wave-3 unit. No accepted text changed.
+Status note (2026-12-21, row 259 docs): Michael, 2026-12-21: "kun for spilleren". Before release,
+aircraft, drone squads, transports and ground carriers, engineering research, the satellite and
+selling are player-only: the AI builds no airfield, engineering centre or space centre on any level
+(AI1a #881 took them out of the build orders; `test_ai_air_tech.gd` locks it) and boards and sells
+nothing. ADR 0036 §14's air tiers, raids and satellite and ADR 0037 §10's rides stay in the code,
+unused, until a later row turns them on. No accepted text changed.
 
 ## Acceptance note (2026-11-06)
 Michael answered the eight questions of this ADR and ADR 0031 in chat on 2026-11-06. The lead had
