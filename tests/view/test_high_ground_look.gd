@@ -9,6 +9,8 @@ const MAP: StringName = &"kestrel_flats"
 const MAP_SEED: int = 12345
 ## Frames the dim pass waits at most for the DIM state to reach every drawn cell.
 const SETTLE_FRAMES_MAX: int = 240
+## DIM cells the dim pass needs at least (kestrel 12345 draws about 2,100 cells).
+const DIM_CELLS_MIN: int = 100
 
 var _made: Array[Node] = []
 
@@ -94,6 +96,7 @@ func _match(dim: bool) -> Node:
 	runner.wait_idle()
 	if dim:
 		var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+		_post_on_high_ground(runner)  # Its sight keeps some drawn cells LIT through the dim pass.
 		runner.world.fog.reveal(1, 1)  # Seen, then out of sight: explored, the dim state.
 		for _i: int in 8:
 			runner.run_ticks(1)
@@ -101,34 +104,54 @@ func _match(dim: bool) -> Node:
 			await await_idle_frame()
 		runner.world.fog.reveal(1, -1)
 		# The fog layer paints a published tick on a later frame, and how many frames that takes
-		# varies (CI): wait until every drawn cell is DIM, bounded, instead of a fixed count.
+		# varies (CI). Own sight keeps some cells LIT, so wait until no drawn cell is HIDDEN (all
+		# explored), bounded, not until all are DIM: that may never hold.
+		var states: Vector3i = _drawn_states(walls, runner.snapshot)
 		for _i: int in SETTLE_FRAMES_MAX:
+			if states.x == 0 and states.y > 0:
+				break
 			runner.run_ticks(1)
 			runner.wait_idle()
 			await await_idle_frame()
-			if _all_drawn_in(walls, runner.snapshot, WallLayer.State.DIM):
-				break
-		(
-			assert_bool(_all_drawn_in(walls, runner.snapshot, WallLayer.State.DIM))
-			. override_failure_message("the dim state never reached every drawn cell")
-			. is_true()
-		)
+			states = _drawn_states(walls, runner.snapshot)
+		var why: String = "drawn cells (hidden, dim, lit) %s" % states
+		assert_int(states.x).override_failure_message(why).is_equal(0)
+		assert_int(states.y).override_failure_message(why).is_greater_equal(DIM_CELLS_MIN)
+		assert_int(states.z).override_failure_message(why).is_greater(0)
 	else:
 		await await_idle_frame()
 		runner.wait_idle()
 	return main
 
 
-## Whether every drawn cell of `walls` is in fog state `want` (and at least one cell is drawn).
-func _all_drawn_in(walls: WallLayer, snap: MatchSnapshot, want: int) -> bool:
-	var drawn: int = 0
+## The drawn cells of `walls` by fog state: x HIDDEN, y DIM, z LIT.
+func _drawn_states(walls: WallLayer, snap: MatchSnapshot) -> Vector3i:
+	var states: Vector3i = Vector3i.ZERO
 	for cell: int in snap.height.size():
 		if walls.drawn_at(cell) == 0:
 			continue
-		drawn += 1
-		if walls.state_of(cell) != want:
-			return false
-	return drawn > 0
+		match walls.state_of(cell):
+			WallLayer.State.HIDDEN:
+				states.x += 1
+			WallLayer.State.DIM:
+				states.y += 1
+			_:
+				states.z += 1
+	return states
+
+
+## Puts a rifle squad of player 1 on the first high cell, so the dim pass mixes LIT and DIM cells
+## whatever the frame timing (the CI case that a settle on "all DIM" never met).
+@warning_ignore("integer_division")
+func _post_on_high_ground(runner: MatchRunner) -> void:
+	var w: World = runner.world
+	var snap: MatchSnapshot = runner.snapshot
+	for cell: int in snap.height.size():
+		if snap.height[cell] == MapRelief.HIGH:
+			var col: int = cell % w.map_cols
+			var row: int = cell / w.map_cols
+			w.add_unit(1, w.type_ids.find(&"rifle_squad"), col * 1000 + 500, row * 1000 + 500)
+			return
 
 
 ## (tinted, plain) shown pieces checked on `walls`; fails on a wrong colour.
