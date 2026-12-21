@@ -39,6 +39,7 @@ const BALANCE_INPUTS: Array[String] = [
 	"      matches:",
 	"      map:",
 	"      seed_start:",
+	"      ticks:",
 ]
 const BALANCE_CONCURRENCY: Array[String] = [
 	"concurrency:",
@@ -186,7 +187,9 @@ func test_balance_workflow_calls_the_scripts_and_keeps_the_artifact() -> void:
 	assert_int(at_matrix).is_greater(-1)
 	assert_int(plan.find(PLAN_SETS)).is_greater(at_matrix)
 	assert_int(plan.find(PLAN_OUTPUT)).is_greater(plan.find(PLAN_SETS))
-	assert_array(plan).contains(["SUITE: ${{ inputs.suite || 'balance' }}"])
+	assert_array(plan).contains(
+		["SUITE: ${{ inputs.suite || 'balance' }}", "TICKS: ${{ inputs.ticks }}"]
+	)
 	_assert_plan_step_fails_on_bad_input(plan)
 	var guard: Array = Array(_step(build, GUARD_STEP))
 	assert_array(guard).contains(
@@ -225,12 +228,13 @@ func test_balance_workflow_calls_the_scripts_and_keeps_the_artifact() -> void:
 	var run: String = (
 		'GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES"'
 		+ ' --seed-start "$SEED_START"'
-		+ ' --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --report "build/balance/$SHARD.json"'
+		+ ' --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --ticks "$TICKS"'
+		+ ' --report "build/balance/$SHARD.json"'
 	)
 	assert_array(shard).contains([run, "BUILD_SHA: ${{ needs.build.outputs.sha }}"])
 	# The runner resets GITHUB_* in a step's env, so it is never set there.
 	assert_bool(shard.has("GITHUB_SHA: ${{ needs.build.outputs.sha }}")).is_false()
-	for field: String in ["matches", "seed_start", "levels", "scenarios", "map", "name"]:
+	for field: String in ["matches", "seed_start", "levels", "scenarios", "map", "ticks", "name"]:
 		(
 			assert_bool(
 				shard.any(
@@ -361,6 +365,25 @@ func test_balance_plan_is_the_shard_table_and_keeps_the_gate_seeds_unplayed() ->
 		"SUITE=other",
 	]:
 		assert_int(_plan(refused, "matrix")["code"]).override_failure_message(refused).is_equal(2)
+
+
+## Row 252: every shard row names its cap. The balance, gate and maps suites always play 13500 ticks
+## (15 minutes), whatever TICKS says, so their baselines stay; a custom run takes TICKS (default
+## 13500) and refuses one that is not 1 to 54000.
+func test_every_row_names_its_cap_and_only_custom_and_generated_take_ticks() -> void:
+	for suite: String in ["balance", "gate", "maps"]:
+		for assignments: String in ["SUITE=" + suite, "SUITE=%s TICKS=27000" % suite]:
+			var plan: Dictionary = _plan(assignments, "matrix")
+			assert_int(plan["code"]).is_equal(0)
+			for row: Dictionary in _plan_rows(plan["out"]):
+				assert_int(int(row["ticks"])).override_failure_message(assignments).is_equal(13500)
+	for row: Dictionary in _plan_rows(_plan("SUITE=custom MATCHES=30", "matrix")["out"]):
+		assert_int(int(row["ticks"])).is_equal(13500)
+	for row: Dictionary in _plan_rows(_plan("SUITE=custom TICKS=54000", "matrix")["out"]):
+		assert_int(int(row["ticks"])).is_equal(54000)
+	for refused: String in ["TICKS=0", "TICKS=54001", "TICKS=018000", "TICKS=1e4", "TICKS=-5"]:
+		var code: int = _plan("SUITE=custom " + refused, "matrix")["code"]
+		assert_int(code).override_failure_message(refused).is_equal(2)
 
 
 ## The lines of a top-level key's block: from the line after `header` to the next top-level line.
