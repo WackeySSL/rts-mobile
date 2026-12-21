@@ -94,19 +94,22 @@ static func flip(
 
 
 ## Reveals the whole map to `player` (`delta` +1) or takes that back (-1) from outside a step, so
-## that the view paints it. The sim's own sweep reveals inside a step, after `FogUpdate.begin`, and
-## the step publishes the dirty cells. A reveal written between two steps lists its cells in the
-## player's dirty list too, but when the next step is the player's fog turn, `FogUpdate.begin`
-## empties that list before it is published: the fog layer (and the walls after it) would never
-## repaint those cells. So the steps that would begin the player's turn run first. The runner must
-## be paused (no step but `run_ticks`); a finished job that waits to be published is published by
-## the first `run_ticks` without a step, which the loop allows for.
+## that the view paints it with the next published step. The sim's own sweep reveals inside a step,
+## after `FogUpdate.begin`, and the step publishes the dirty cells. A reveal written between two
+## steps lists its cells in the player's dirty list too, but when the next step is the player's fog
+## turn, `FogUpdate.begin` empties that list before it is published: the fog layer (and the walls
+## after it) would never repaint those cells. So a finished job that waits is published first (its
+## snapshot is older than the reveal), and a step that would begin the player's turn runs first.
+## The runner must be paused, so that only `run_ticks` steps it; the next `run_ticks(1)` then steps
+## and publishes the reveal.
 static func reveal_between_ticks(runner: MatchRunner, player: int, delta: int) -> void:
+	runner.wait_idle()
 	var world: World = runner.world
+	if world.tick != runner.snapshot.tick:
+		runner.run_ticks(1)  # Publishes the finished job, with no step.
+		runner.wait_idle()
 	var period: int = maxi(world.fog_period_ticks, 1)
-	var guard: int = 0
-	while (world.tick - player + 1) % period == 0 and guard < 3:  # `FogUpdate.begin`'s turn.
+	if (world.tick - player + 1) % period == 0:  # `FogUpdate.begin`'s turn rule.
 		runner.run_ticks(1)
 		runner.wait_idle()
-		guard += 1
 	world.fog.reveal(player, delta)
