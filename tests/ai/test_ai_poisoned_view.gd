@@ -33,9 +33,10 @@ const SEED: int = 42
 const TICKS: int = 420
 const POISON_TYPE: int = 0x7FFFFFFF
 ## Kestrel Flats with the shipped defs, seed 42: Normal first lays a mine at tick 4346 and holds at
-## 5886; Hard lays at 5351 and holds at 7086 (repairs at 7955, mends at 8205: not run).
+## 5886; Hard lays at 5351 and holds at 7086 (run to 7500 for margin; repairs at 7955, mends at
+## 8205: not run).
 const TICKS_NORMAL: int = 6000
-const TICKS_HARD: int = 7100
+const TICKS_HARD: int = 7500
 ## The Phase 4b Commands the clean play must emit at both levels: a mine laid and a stance (Hold).
 const P4B_TYPES: Array[int] = [Command.Type.LAY_MINE, Command.Type.STANCE]
 
