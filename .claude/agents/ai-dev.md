@@ -1,7 +1,7 @@
 ---
 name: ai-dev
 description: Builds the computer opponent (build orders, scouting, army control, attack waves, Easy/Normal/Hard) and reads the headless AI-vs-AI balance harness's reports (qa-engineer builds the harness). Use for enemy behaviour, difficulty tuning and balance analysis.
-model: sonnet
+model: inherit
 color: red
 skills:
   - rts-sim-conventions

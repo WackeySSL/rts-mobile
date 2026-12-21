@@ -1,7 +1,7 @@
 ---
 name: qa-engineer
 description: Owns tests and verification for rts-mobile - gdUnit4 suites, determinism and replay checks, headless AI-vs-AI smoke runs, performance budgets and scripts/verify.sh. Use to add tests, investigate failing or flaky tests, and check performance before a merge.
-model: sonnet
+model: inherit
 memory: project
 color: cyan
 skills:

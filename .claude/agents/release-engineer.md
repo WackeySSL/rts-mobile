@@ -1,7 +1,7 @@
 ---
 name: release-engineer
 description: Owns GitHub Actions, Godot export presets, Android and iOS signing, and delivery to the web preview, Google Play internal testing and TestFlight. Use for CI/CD, build or export failures and store uploads. Never changes game code, except the P53 kernel skeleton (`register_types`, empty `SimKernels`), a named exception of ADR 0013 §13 that gameplay-dev owns from P54 on.
-model: sonnet
+model: inherit
 color: pink
 ---
 

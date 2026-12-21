@@ -1,7 +1,7 @@
 ---
 name: gameplay-dev
 description: Implements simulation gameplay in game/sim and data/ (units, buildings, combat, economy, power, fog of war, pathfinding) with gdUnit4 tests, and both versions of a hot-phase rule (the GDScript twin and its C++ kernel in native/sim_kernels/src, ADR 0013). Use for any gameplay rule or mechanic.
-model: sonnet
+model: inherit
 color: blue
 skills:
   - rts-sim-conventions
