@@ -9,7 +9,9 @@ extends RefCounted
 ## 2. woods, when it touches woods and the class is tracked (woods shut tracked units only), going
 ##    over the woods quota is fine;
 ## 3. water, when it touches water and the shore stays in the 37 patterns;
-## 4. rock, the last resort.
+## 4. woods, the last resort (row 256, ADR 0071: it used to be rock). A crossing in it goes back to
+##    its river. Woods are walkable on foot, so a foot pocket whose low cells are all woods already
+##    is settled and skipped; else every round would fill it again.
 ## 1 to 3 never cover a start, an ore cell or a keep-clear cell (`MapOutline.keep_clear`: the
 ## ramp frames, the buildable squares, the ore fields). Filling a pocket never changes what
 ## anything else reaches, so no walk is repeated. A pocket that holds a start or ore fails the map.
@@ -23,7 +25,7 @@ const _DX8: Array[int] = [0, 1, 0, -1, 1, 1, -1, -1]
 const _DY8: Array[int] = [-1, 0, 1, 0, -1, 1, 1, -1]
 
 ## Visits charged per cell whose 3 x 3 window `MapOutline._clean` reads: the nine cells of the
-## window, the unit the pass's own tries are charged in (`_grow` charges a try per cell).
+## window, the unit the pass's own tries are charged in.
 const WINDOW_COST: int = 9
 
 ## The reach of a ramp frame's keep-clear ring: the frame's own ring and nothing wider. Structural
@@ -40,19 +42,15 @@ class Cache:
 	var plateau: PackedByteArray = PackedByteArray()
 
 
-## One fill call's shared state. `other` is the
-## foot reach when filling the tracked class (empty for foot: whatever tracked units reach, foot
-## units reach).
+## One fill call's shared state.
 class _Fill:
 	extends RefCounted
 	var r: MapGen.Result
 	var preset: MapGenPresetDef
 	var move: int = 0
 	var cache: Cache
-	var reached: PackedInt32Array
 	var top: PackedByteArray
 	var budget: MapBudget
-	var other: PackedInt32Array = PackedInt32Array()
 
 
 ## Fills the pockets of one movement class (`open` and `reached` are its walk and distance from
@@ -67,7 +65,6 @@ static func fill(
 	move: int,
 	top: PackedByteArray,
 	cache: Cache,
-	other: PackedInt32Array,
 	budget: MapBudget,
 	out: PackedStringArray
 ) -> bool:
@@ -82,8 +79,6 @@ static func fill(
 	ctx.preset = preset
 	ctx.move = move
 	ctx.cache = cache
-	ctx.reached = reached
-	ctx.other = other
 	ctx.top = top
 	ctx.budget = budget
 	for cell: int in n * n:
@@ -106,6 +101,8 @@ static func fill(
 			continue
 		if low.is_empty():
 			continue  # The inside of a plateau its cliffs cut off holds nothing: it stays.
+		if move == World.MoveClass.FOOT and _all_woods(r, low):
+			continue  # Settled (ADR 0071): woods a foot unit could walk, that no start reaches.
 		_put(ctx, low)
 		wrote = true
 	return wrote
@@ -196,7 +193,7 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 			_cliffs(ctx, low)
 			return
 		# Refused whole, or over `raise_cells_max`: only the cells beside the plateau rise, the
-		# inside stays rock.
+		# inside becomes woods.
 		var rim: PackedInt32Array = (
 			_rim(r, low) if ctx.budget.charge(low.size() * 8) else PackedInt32Array()
 		)  # alloc-ok
@@ -205,12 +202,9 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 			if _raise(r, rim, ctx.cache.plateau, def, ctx.budget):
 				_bare(r, rim)
 				_cliffs(ctx, rim)
-				var rocked: PackedInt32Array = PackedInt32Array()  # alloc-ok
 				for c: int in low:
 					if r.levels[c] == MapRelief.LOW:
-						r.ground[c] = MapFeatures.ROCK
-						rocked.append(c)  # alloc-ok
-				_absorb(ctx, rocked)
+						r.ground[c] = MapFeatures.WOODS
 				return
 	if free and scrub and not span and ctx.move == World.MoveClass.TRACKED:
 		for c: int in low:
@@ -218,16 +212,21 @@ static func _put(ctx: _Fill, low: PackedInt32Array) -> void:
 		return
 	if free and wet and ctx.budget.charge(low.size() * WINDOW_COST) and _flood(r, ctx.preset, low):
 		return
-	# Never rock in a crossing (row 247): a shut-in bridge or ford goes back to its river.
-	var rocked: PackedInt32Array = PackedInt32Array()  # alloc-ok
+	# Never woods in a crossing (row 247): a shut-in bridge or ford goes back to its river.
 	for c: int in low:
 		if MapFeatures.is_crossing(r, c):
 			r.ground[c] = MapFeatures.WATER
 			r.water[c] = 1  # A crossing lies on water already; this keeps the grids in step.
 		else:
-			r.ground[c] = MapFeatures.ROCK
-			rocked.append(c)  # alloc-ok
-	_absorb(ctx, rocked)
+			r.ground[c] = MapFeatures.WOODS
+
+
+## True when every cell of `low` is woods: a foot pocket already filled (ADR 0071).
+static func _all_woods(r: MapGen.Result, low: PackedInt32Array) -> bool:
+	for c: int in low:
+		if r.ground[c] != MapFeatures.WOODS:
+			return false
+	return true
 
 
 ## Woods are made on low ground only: a tree on a cell that rose goes.
@@ -291,42 +290,6 @@ static func _plateau_grid(ctx: _Fill) -> bool:
 	for c: int in n * n:
 		ctx.cache.plateau[c] = 0 if ctx.r.levels[c] == MapRelief.LOW else 1
 	return true
-
-
-## A house or a tree that stands in a rock fill, and that no class reaches, nor any cell beside it,
-## becomes rock too (a hole in the rock is a pattern the kit has no piece for, and nobody sees it).
-## Never a keep-clear cell. Reach is judged for both classes, so foot units keep every cell they
-## could walk. Each cell looked at is charged.
-static func _absorb(ctx: _Fill, low: PackedInt32Array) -> void:
-	var r: MapGen.Result = ctx.r
-	var n: int = r.cols
-	var todo: PackedInt32Array = low.duplicate()  # alloc-ok
-	var at: int = 0
-	while at < todo.size():
-		if not ctx.budget.charge(9):
-			return
-		var c: int = todo[at]
-		at += 1
-		for dir: int in 8:
-			var x: int = c % n + _DX8[dir]
-			var y: int = c / n + _DY8[dir]
-			if x < 0 or y < 0 or x >= n or y >= n:
-				continue
-			var h: int = y * n + x
-			var prop: bool = r.ground[h] == MapFeatures.HOUSE or r.ground[h] == MapFeatures.WOODS
-			if not prop or r.levels[h] != MapRelief.LOW or ctx.cache.keep[h] == 1:
-				continue
-			var shut: bool = true
-			for d2: int in 9:
-				var nx: int = x + (_DX8[d2] if d2 < 8 else 0)
-				var ny: int = y + (_DY8[d2] if d2 < 8 else 0)
-				if nx < 0 or ny < 0 or nx >= n or ny >= n:
-					continue
-				shut = shut and ctx.reached[ny * n + nx] < 0
-				shut = shut and (ctx.other.is_empty() or ctx.other[ny * n + nx] < 0)
-			if shut:
-				r.ground[h] = MapFeatures.ROCK
-				todo.append(h)  # alloc-ok
 
 
 ## Raises the cells to plateau when that leaves no plateau top without a ramp, no corner touch, and

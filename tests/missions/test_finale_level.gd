@@ -8,8 +8,10 @@ extends GdUnitTestSuite
 
 const FINALE: String = "res://data/missions/ai/easy_finale.tres"
 const EASY: String = "res://data/ai/difficulty/easy.tres"
-## The fields row 242 changed on Easy, with the values before it, which the finales keep.
+## The fields rows 242 and 253 changed on Easy, with the values before them, which the finales
+## keep (row 253, P1: the first wave at 12:00; P2's floor is row 242's field again).
 const BEFORE_ROW_242: Dictionary[String, int] = {
+	"wave_first_tick": 6300,
 	"adapt_floor": 2000,
 	"wave_jitter_ticks": 450,
 	"retreat_percent": 0,

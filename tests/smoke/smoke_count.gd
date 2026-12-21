@@ -26,11 +26,15 @@ extends RefCounted
 ##   `type_mine_weapon` is that weapon; a weapon shared by two types credits no blast. A splash
 ##   IMPACT of the dying tick (radius at +7 above 0, owner at +6, ADR 0064 section 7) whose owner is
 ##   not the row's and whose radius covers the DIED point credits that owner and the one type that
-##   fires the record's weapon. The order is: a shot at the row in its dying tick, then such a
-##   rupture, then such a mine blast, then such a splash, then the row's last shooter. A death with
-##   none of them is credited to nobody.
+##   fires the record's weapon. A CRUSHED record of the dying tick naming the row (ADR 0070: the
+##   tread hit that took it to 0 hp) credits the crusher's player and type before all of these.
+##   The order is: a crush, then a shot at the row in its dying tick, then such a rupture, then
+##   such a mine blast, then such a splash, then the row's last shooter. A death with none of them
+##   is credited to nobody.
 ## - `mine_kills` (ECO1a): the kills credited by that blast rule, by the mine layer's type id (they
 ##   are in `kills` too). Absent means 0.
+## - `crushes` (CRUSH1): the kills credited by a crush, by the crusher's type id (they are in
+##   `kills` too), so tanks and harvesters show apart. Absent means 0.
 ## - `healed` (ECO1a): hp gained by repaired rows, by the type id of the repairer, summed from the
 ##   REPAIRED records (`Repair.announce`: repairer id, hp gained). A repairer that is not a known
 ##   row is skipped. Absent means 0.
@@ -115,6 +119,8 @@ var structures: Array[Dictionary] = []
 var kills_by_layer: Array[Dictionary] = []
 var mine_kills: Array[Dictionary] = []
 var healed: Array[Dictionary] = []
+## Kills by tread contact (ADR 0070), by the crusher's type: from CRUSHED records.
+var crushes: Array[Dictionary] = []
 ## Index p holds player p's `refinery_ticks`: `placed` and `done`, one entry per refinery.
 var refinery_placed: Array[PackedInt32Array] = []
 var refinery_done: Array[PackedInt32Array] = []
@@ -148,6 +154,9 @@ var _site_entry: PackedInt32Array = PackedInt32Array()
 var _meta: Dictionary[int, int] = {}
 ## Target id -> packed (player, type) of its last shooter, and the tick of that shot.
 var _shooter: Dictionary[int, int] = {}
+## Victim id -> packed (player, type) of the crusher whose CRUSHED record named it in the step being
+## read; the DIED after it (same tick, ADR 0070 section 5) takes this credit first.
+var _crusher: Dictionary[int, int] = {}
 var _shot_tick: Dictionary[int, int] = {}
 ## The diagnostic's scratch: rows per (slot, kind), per (slot, owner) and per slot.
 var _by_kind: PackedInt32Array = PackedInt32Array()
@@ -199,6 +208,7 @@ func _init(players: int = 0) -> void:
 		kills_by_layer.append({})
 		mine_kills.append({})
 		healed.append({})
+		crushes.append({})
 		refinery_placed.append(PackedInt32Array())
 		refinery_done.append(PackedInt32Array())
 		reveals.append(0)
@@ -248,6 +258,7 @@ func before_step(world: World, commands: Array[Command]) -> void:
 ## Reads the events and the flow cache of the step that just ran.
 func after_step(world: World) -> void:
 	_owed.clear()
+	_crusher.clear()
 	_died_now.clear()
 	_blackouts_now.clear()
 	_splash_by.clear()
@@ -284,6 +295,10 @@ func after_step(world: World) -> void:
 				_blasted(world, events, at)
 			World.Event.REPAIRED:
 				_repaired(world, events, at)
+			World.Event.CRUSHED:
+				var crusher: int = _meta.get(events[at + 6], -1)
+				if crusher >= 0:
+					_crusher[events[at + 1]] = crusher
 			World.Event.DIED:
 				_died(world, events, at)
 	_finish_sites(world)
@@ -330,6 +345,7 @@ func player_counts(world: World, player: int) -> Dictionary:
 			"kills_by_layer": kills_by_layer[player],
 			"mine_kills": mine_kills[player],
 			"healed": healed[player],
+			"crushes": crushes[player],
 			"refinery_ticks":
 			{"placed": Array(refinery_placed[player]), "done": Array(refinery_done[player])},
 			"reveals": reveals[player],
@@ -390,7 +406,11 @@ func _died(world: World, events: PackedInt32Array, at: int) -> void:
 	var credit: int = -1
 	if not cancelled and player < lost.size():
 		_bump(lost[player], String(world.type_ids[type]))
-		if _shot_tick.get(id, -1) == world.tick:
+		if _crusher.has(id):
+			credit = _crusher[id]
+			if credit >> META_BITS < crushes.size():
+				_bump(crushes[credit >> META_BITS], String(world.type_ids[credit & (META - 1)]))
+		elif _shot_tick.get(id, -1) == world.tick:
 			credit = _shooter[id]
 		else:
 			credit = _striker_at(world.tick, player, events[at + 2], events[at + 3])
