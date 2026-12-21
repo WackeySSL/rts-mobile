@@ -1,7 +1,7 @@
 ---
 name: monetization-dev
 description: Integrates AdMob (rewarded, interstitial, menu banners), UMP consent, the Remove ads purchase and the meta-progression that rewarded ads pay into. Use for anything about ads, consent, purchases or player rewards.
-model: sonnet
+model: inherit
 color: yellow
 skills:
   - admob-policy

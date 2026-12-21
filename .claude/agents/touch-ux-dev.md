@@ -1,7 +1,7 @@
 ---
 name: touch-ux-dev
 description: Builds camera, touch input, selection, HUD, the build sidebar, menus and safe-area layout for phones in landscape and portrait (ADR 0015). Use for anything the player touches or reads on screen, except the art itself.
-model: sonnet
+model: inherit
 color: green
 skills:
   - touch-ui-rules

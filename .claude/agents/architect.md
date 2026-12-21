@@ -2,7 +2,7 @@
 name: architect
 description: Plans features that touch more than one system and owns the architecture (sim/view split, Command flow, data formats). Use before implementing any multi-system feature and for design reviews. Produces plans and ADRs, never game code.
 tools: Read, Grep, Glob, Write, Edit, Bash
-model: opus
+model: inherit
 effort: high
 memory: project
 color: purple

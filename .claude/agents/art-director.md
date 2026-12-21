@@ -1,7 +1,7 @@
 ---
 name: art-director
 description: Creates and maintains all SVG art (units, buildings, terrain, icons, effects) to the style guide, picks CC0 audio and keeps assets/CREDITS.md complete. Use for any visual or audio asset or visual consistency question.
-model: sonnet
+model: inherit
 color: orange
 skills:
   - svg-art-style
