@@ -281,9 +281,22 @@ pitch_steps = PackedInt32Array(1000, 1030, 970)
 priority = 1
 max_voices = 3
 
+[sub_resource type="Resource" id="cue_crush"]
+script = ExtResource("2_def")
+id = &"crush"
+streams = Array[AudioStream]([ExtResource("impact_heavy_1"), ExtResource("impact_heavy_2")])
+volume_db = -8.0
+pitch_steps = PackedInt32Array(850, 800, 900)
+priority = 2
+max_voices = 3
+tone_hz = 90
+tone_ms = 140
+noise_permille = 600
+variants = 2
+
 [resource]
 script = ExtResource("1_table")
-cues = Array[ExtResource("2_def")]([SubResource("cue_shot_rifle"), SubResource("cue_shot_cannon"), SubResource("cue_shot_rocket"), SubResource("cue_shot_artillery"), SubResource("cue_impact_light"), SubResource("cue_impact_heavy"), SubResource("cue_death_foot"), SubResource("cue_death_vehicle"), SubResource("cue_death_air"), SubResource("cue_death_building"), SubResource("cue_sold"), SubResource("cue_mine_blast"), SubResource("cue_repaired"), SubResource("cue_unloaded"), SubResource("cue_strike_rupture_launch"), SubResource("cue_strike_rupture_land"), SubResource("cue_strike_blackout"), SubResource("cue_strike_sweep"), SubResource("cue_building_placed"), SubResource("cue_board")])
+cues = Array[ExtResource("2_def")]([SubResource("cue_shot_rifle"), SubResource("cue_shot_cannon"), SubResource("cue_shot_rocket"), SubResource("cue_shot_artillery"), SubResource("cue_impact_light"), SubResource("cue_impact_heavy"), SubResource("cue_death_foot"), SubResource("cue_death_vehicle"), SubResource("cue_death_air"), SubResource("cue_death_building"), SubResource("cue_sold"), SubResource("cue_mine_blast"), SubResource("cue_repaired"), SubResource("cue_unloaded"), SubResource("cue_strike_rupture_launch"), SubResource("cue_strike_rupture_land"), SubResource("cue_strike_blackout"), SubResource("cue_strike_sweep"), SubResource("cue_building_placed"), SubResource("cue_board"), SubResource("cue_crush")])
 shot_cues = Dictionary[StringName, StringName]({&"rifle": &"shot_rifle", &"hoist_crew_gun": &"shot_rifle", &"kite_crew_gun": &"shot_rifle", &"tank_cannon": &"shot_cannon", &"heavy_cannon": &"shot_cannon", &"turret_gun": &"shot_cannon", &"redoubt_gun": &"shot_cannon", &"rocket": &"shot_rocket", &"breaker_rocket": &"shot_rocket", &"sky_needle_gun": &"shot_rocket", &"artillery_gun": &"shot_artillery", &"arcline_gun": &"shot_artillery", &"burst_stack_gun": &"shot_artillery"})
 impact_cues = Dictionary[StringName, StringName]({&"tank_cannon": &"impact_heavy", &"heavy_cannon": &"impact_heavy", &"turret_gun": &"impact_heavy", &"redoubt_gun": &"impact_heavy", &"rocket": &"impact_heavy", &"breaker_rocket": &"impact_heavy", &"sky_needle_gun": &"impact_heavy", &"artillery_gun": &"impact_heavy", &"arcline_gun": &"impact_heavy", &"burst_stack_gun": &"impact_heavy"})
 shot_hitscan = &"shot_rifle"
@@ -303,3 +316,4 @@ strike_rupture_launch = &"strike_rupture_launch"
 strike_rupture_land = &"strike_rupture_land"
 strike_blackout = &"strike_blackout"
 strike_sweep = &"strike_sweep"
+crush = &"crush"

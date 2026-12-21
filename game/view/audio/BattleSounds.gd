@@ -1,7 +1,8 @@
 class_name BattleSounds
 extends Node
 ## The battle sounds (ADR 0041 section 4): one pass over `runner.snapshot.events` inside
-## `runner.ticked`, the sim never written. SHOT, IMPACT, DIED, MINE_BLAST, REPAIRED and UNLOADED
+## `runner.ticked`, the sim never written. SHOT, IMPACT, DIED, MINE_BLAST, REPAIRED, UNLOADED and
+## CRUSHED (row 255: a squad run over; its DIED plays the death cue under it)
 ## become a cue by int-indexed tables built when a match starts. STRIKE too: a rupture's launch
 ## sounds when it is accepted, at the silo, when the silo is the viewer's own or seen (as `StrikeFx`
 ## shows the launch at the building it is shown), and its landing when `StrikeLandings` (a second
@@ -97,6 +98,7 @@ var _unload: int = -1
 var _sold: int = -1
 var _placed: int = -1
 var _board: int = -1
+var _crush: int = -1
 var _rupture_launch: int = -1
 var _rupture_land: int = -1
 var _blackout: int = -1
@@ -179,6 +181,9 @@ func _read(snap: MatchSnapshot, events: PackedInt32Array, at: int, viewer: int) 
 			cue = _unload
 		World.Event.DIED:
 			cue = _death_cue(events, at)
+			own_death = events[at + 5] == viewer
+		World.Event.CRUSHED:  # Heard as the squad's death, which its DIED plays under it.
+			cue = _crush
 			own_death = events[at + 5] == viewer
 		World.Event.STRIKE:
 			_read_strike(snap, events, at, viewer)
@@ -419,6 +424,7 @@ func _build(snap: MatchSnapshot) -> void:
 	_sold = table.index_of(table.sold)
 	_placed = table.index_of(table.building_placed)
 	_board = table.index_of(table.board)
+	_crush = table.index_of(table.crush)
 	_rupture_launch = table.index_of(table.strike_rupture_launch)
 	_rupture_land = table.index_of(table.strike_rupture_land)
 	_blackout = table.index_of(table.strike_blackout)

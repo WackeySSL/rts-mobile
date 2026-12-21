@@ -32,6 +32,9 @@ extends Resource
 @export var strike_rupture_land: StringName = &""
 @export var strike_blackout: StringName = &""
 @export var strike_sweep: StringName = &""
+## A squad run over by a vehicle (CRUSHED, row 255): a heavy thud over the squad's own death cue,
+## which its DIED plays in the same tick.
+@export var crush: StringName = &""
 
 
 ## The index of cue `cue_id` in `cues`, or -1.
