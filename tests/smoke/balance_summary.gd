@@ -25,6 +25,7 @@ const StrikeSummary: GDScript = preload("res://tests/smoke/strike_summary.gd")
 const FlowKeysSummary: GDScript = preload("res://tests/smoke/flow_keys_summary.gd")
 const RefinerySummary: GDScript = preload("res://tests/smoke/refinery_summary.gd")
 const LeaderSummary: GDScript = preload("res://tests/smoke/timeout_leader_summary.gd")
+const ClassSummary: GDScript = preload("res://tests/smoke/timeout_class_summary.gd")
 const Checks: GDScript = preload("res://tests/smoke/balance_checks.gd")
 
 const PREFIX: String = "balance-summary: "
@@ -316,6 +317,7 @@ static func summarize(
 		summary["flow_keys"] = flow_keys
 	summary["refineries"] = RefinerySummary.build(matches)
 	summary["timeout_leaders"] = LeaderSummary.build(matches, levels[0] != levels[1])  # Row 206.
+	summary["timeout_classes"] = ClassSummary.build(matches, int(report["ticks_per_match"]))
 	summary["ungated"] = ungated_of(rosters.keys())
 	var order: Array[String] = _type_order(summary["types"])
 	summary["flags"] = Checks.flags(summary, order)
@@ -643,6 +645,7 @@ static func markdown(report: Dictionary) -> String:
 		FlowKeysSummary.append_lines(summary["flow_keys"], lines)
 	RefinerySummary.append_lines(summary.get("refineries", {}), lines)
 	LeaderSummary.append_lines(summary.get("timeout_leaders", {}), lines)
+	ClassSummary.append_lines(summary.get("timeout_classes", {}), lines)  # Row 252.
 	lines.append("### Flags")
 	lines.append("")
 	if summary["flags"].is_empty():
