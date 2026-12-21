@@ -3,17 +3,19 @@ extends RefCounted
 ## kind, pinned so that the view (P686) codes against it. Not a test suite.
 ##   ground pieces (base, blend, shore, road, foam): 128 x 64, the diamond;
 ##   wall_top, wall_face, wall_rim of rock, wall_top of a top terrain: 128 x 136, origin (64, 104);
-##   wall_rim of a top terrain (grass, sand, scrub): 128 x 56, cut under the top (48 rows and 8 of
-##   head for the soft shadow, P688d round 2), origin (64, 112);
+##   wall_rim and wall_rim_shade of a top terrain (grass, sand, scrub): 128 x 76, cut under the top
+##   (48 rows and `TerrainKitDef.CREST_HEAD`, 28 since row 254, of head for the soft shadow, P688d
+##   round 2), origin (64, 104 + CREST_HEAD); the shade is the crest's shadow alone (row 254);
 ##   rock/ramp and rock/ramp_corner: 128 wide, each key as tall as `RELIEF_HEIGHT` says (trimmed to
 ##   one empty row over the art), origin (64, height - 32).
 
 const TOPS: Array[StringName] = [&"grass", &"sand", &"scrub"]
 const WALL_KINDS: Array[StringName] = [
-	&"wall_top", &"wall_face", &"wall_rim", &"ramp", &"ramp_corner"
+	&"wall_top", &"wall_face", &"wall_rim", &"wall_rim_shade", &"ramp", &"ramp_corner"
 ]
-## 48 rows and the 8 rows of head the soft shadow needs (P688d round 2).
-const CREST_SIZE: Vector2i = Vector2i(128, 56)
+## 48 rows and the head the soft shadow needs (P688d round 2; 28 rows since row 254).
+const CREST_SIZE: Vector2i = Vector2i(128, TerrainKitDef.CREST_ROWS + TerrainKitDef.CREST_HEAD)
+const CREST_KINDS: Array[StringName] = [&"wall_rim", &"wall_rim_shade"]
 const RAMP_DIRS: Array[String] = ["ne", "se", "sw", "nw"]
 ## Corner ramps made (n, e, w and, from P688d, the back corner s): each climb with
 ## its two arms, in the order of the kit, and the grid vector it climbs.
@@ -91,7 +93,7 @@ static func is_wall(kind: StringName) -> bool:
 static func size_of(terrain: StringName, kind: StringName, mask: String) -> Vector2i:
 	if is_prop(terrain, kind):
 		return prop_size(kind)
-	if kind == &"wall_rim" and terrain in TOPS:
+	if kind in CREST_KINDS and terrain in TOPS:
 		return CREST_SIZE
 	if kind == &"ramp" or kind == &"ramp_corner":
 		return Vector2i(TerrainKitDef.TILE.x, RELIEF_HEIGHT["%s/%s" % [kind, mask]])
@@ -103,7 +105,7 @@ static func size_of(terrain: StringName, kind: StringName, mask: String) -> Vect
 ## Where the cell's ground centre lies in the piece: the wall's (64, 104) and every other wall
 ## piece's foot-aligned (64, height - 32); a crest rim keeps (64, 104) although it is cut at 48.
 static func origin_of(terrain: StringName, kind: StringName, mask: String) -> Vector2i:
-	if kind == &"wall_rim" and terrain in TOPS:
+	if kind in CREST_KINDS and terrain in TOPS:
 		return TerrainKitDef.WALL_ORIGIN + Vector2i(0, TerrainKitDef.CREST_HEAD)
 	var size: Vector2i = size_of(terrain, kind, mask)
 	return Vector2i(size.x / 2, size.y - TerrainKitDef.TILE.y / 2)

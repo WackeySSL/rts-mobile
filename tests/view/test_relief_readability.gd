@@ -29,10 +29,12 @@ func _rgb(colour: Color) -> Vector3i:
 func test_the_look_is_data_and_boosts_the_crest() -> void:
 	var look: ReliefLook = ReliefLook.load_default()
 	assert_object(look).is_not_null()
-	assert_float(look.crest_shadow.get_luminance()).is_less(0.2)
-	assert_float(look.crest_shadow_max).is_between(0.0, 1.0)
-	assert_int(look.crest_band_px).is_greater(0)
-	assert_float(look.crest_shadow_gain).is_greater_equal(1.0)
+	# Row 254 (variant 6b): the bake paints the long earth shadow in its own piece, so CrestBoost
+	# leaves it as baked (gain 1, no cap, no band) and only thickens the line and adds the lip.
+	assert_float(look.crest_shadow.get_luminance()).is_between(0.2, 0.4)  # Earth, never black.
+	assert_float(look.crest_shadow_gain).is_equal(1.0)
+	assert_float(look.crest_shadow_max).is_equal(1.0)
+	assert_int(look.crest_band_px).is_equal(0)
 	assert_int(look.crest_line_px).is_greater(0)
 
 

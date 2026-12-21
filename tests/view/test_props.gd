@@ -13,9 +13,10 @@ const SHADE: int = 140
 ## The relief band tallest first, without and with the props (P689a's kit, P686b's ramps), on the
 ## band's skyline (B9), lit only (P742); P656h's blend variants are in it (a plateau draws them).
 ## Re-pinned for B21 (the ramps' back wall pieces). Before: 364, 440 and 3196.
-const RELIEF_ROWS: int = 392
-const BAND_ROWS: int = 468
-const PAGE_ROWS: int = 3224  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0.
+const RELIEF_ROWS: int = 436
+## Row 254: the crests' taller head and shadow pieces (468 before).
+const BAND_ROWS: int = 490
+const PAGE_ROWS: int = 3246  ## CROSS_PAGE_ROWS + BAND_ROWS at scale 1.0 (3224 before row 254).
 const CROSS_PAGE_ROWS: int = 2756  ## `test_iso_atlas_budget.gd`'s TODAY_CROSS.
 const PAGE_ROWS_MAX: int = PageBudget.ROWS
 ## Woods (`^`) and houses (`H`) on low ground and on a plateau (rows 4 to 7, columns 1 to 6).
@@ -215,7 +216,7 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(Color.WHITE)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, Color.WHITE))
 	assert_int(_layer.cover_byte(low)).is_equal(0)  # A7: a prop hides no unit.
 	assert_int(_layer.cover_byte(house)).is_equal(0)
 	assert_int(_layer.cover_byte(high)).is_equal(255)  # The plateau's own cell.
@@ -230,9 +231,8 @@ func test_props_take_the_three_fog_states_and_stay_out_of_the_raised_mask() -> v
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
 	assert_int(_layer.write_count() - before).is_equal(written)  # One write per sprite.
 
 
@@ -274,9 +274,17 @@ func test_the_perf_show_holds_back_the_props_or_every_piece_and_gives_them_back(
 		assert_int(_layer.state_of(cell)).is_equal(WallLayer.State.DIM)
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_bool(sprite["visible"]).is_true()
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
+
+
+## `colour` times the high ground's tint when `sprite` of `cell` is the high surface (row 254): the
+## plateau's woods ground is, its trees are not.
+func _tinted(cell: int, sprite: Dictionary, colour: Color) -> Color:
+	if not WallLayer.is_high_surface(_layer.drawn_at(cell), sprite["key"]):
+		return colour
+	var tint: Color = ReliefLook.load_default().high_tint
+	return Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 
 
 func _is_prop(key: StringName) -> bool:

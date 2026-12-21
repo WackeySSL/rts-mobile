@@ -537,7 +537,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), S
 script = ExtResource("3_ent")
 id = &"terrain-basics"
 title = "The ground"
-body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground stands up as a plateau with cliffs round its edge and a light crest with a dark drop behind it along its back edges. A cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Ground that no army can reach is overgrown with woods. Past the edge of the map the screen is dark grey."
+body = "The ground is grass, sand, woods, rock, water or dark oil-stained earth. Where two kinds meet, one blends into the other, and water has a shore. On a skirmish map some ground is raised: high ground is drawn lighter and stands up as a plateau with cliffs round its edge and a light crest with a dark drop behind it along its back edges. A cliff or a rock outcrop hides what is behind it, where a hidden unit shows as a hatched shape. Ground that no army can reach is overgrown with woods. Past the edge of the map the screen is dark grey."
 
 [sub_resource type="Resource" id="e69"]
 script = ExtResource("3_ent")

@@ -49,6 +49,11 @@ func add(row: Node2D, key: StringName, at: Vector2, offset: Vector2) -> int:
 	var scale: Vector2 = Vector2(WorldSort.ART_SCALE, WorldSort.ART_SCALE)
 	RenderingServer.canvas_item_set_transform(item, Transform2D(0.0, scale, 0.0, at))
 	RenderingServer.canvas_item_set_visible(item, false)
+	# A piece follows its node's nearest filter: the crest shadows' group (row 254).
+	if row.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST:
+		RenderingServer.canvas_item_set_default_texture_filter(
+			item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		)
 	_items.append(item)
 	_keys.append(key)
 	_rows.append(row)

@@ -5,10 +5,12 @@ extends GdUnitTestSuite
 
 const BAND_WIDTH: int = IsoAtlas.PAGE_MAX_PX
 ## Relief and props with the four corners and P656h's blend variants (lifted too), on shelves.
-const MAIN_SHELF_ROWS: int = 528  # Re-pinned for B21 (the ramps' back wall pieces). Before: 514.
+## Re-pinned for B21 (the ramps' back wall pieces), before: 514; and row 254, before: 528.
+const MAIN_SHELF_ROWS: int = 538
 ## The same on `band_layout`'s skyline (B9, lit only, measured).
 ## Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
-const MAIN_BAND_ROWS: int = 468
+## Row 254: the crests' taller head and shadow pieces (468 before).
+const MAIN_BAND_ROWS: int = 490
 
 
 func test_eight_tall_cells_and_nine_short_ones_need_no_extra_shelf() -> void:

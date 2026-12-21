@@ -13,6 +13,9 @@ const TERRAIN: StringName = &"rock"
 const TOP: StringName = &"wall_top"
 const FACE: StringName = &"wall_face"
 const RIM: StringName = &"wall_rim"
+## A crest's soft shadow, its own piece under the rim (row 254): `WallLayer` draws them in one group
+## with nearest filtering, so the long shadow shows no seam at the joins.
+const RIM_SHADE: StringName = &"wall_rim_shade"
 const KINDS: Array[StringName] = [FACE, TOP, RIM]  ## The draw order of a cell's pieces.
 const FOAM: StringName = &"foam"
 ## A ridge look's cast shadow on the ground at the rock's foot (P656c2b): `rock/shadow/<nw|nw_w>`.
@@ -367,7 +370,7 @@ static func relief_keys(kit: TerrainKitDef) -> Array[StringName]:
 		for kind: StringName in [TOP, TerrainKit.BASE]:  # Variants: any count.
 			for number: int in kit.variants_of(terrain, kind):
 				keys.append(TerrainKitDef.key(terrain, kind, StringName(str(number))))
-		for kind: StringName in [RIM, TerrainKit.BLEND]:
+		for kind: StringName in [RIM, RIM_SHADE, TerrainKit.BLEND]:
 			for mask: String in kit.masks.get(kind, PackedStringArray()):
 				if kit.has_piece(terrain, kind, StringName(mask)):
 					keys.append(TerrainKitDef.key(terrain, kind, StringName(mask)))
@@ -390,6 +393,8 @@ static func has_relief(kit: TerrainKitDef) -> bool:
 		for mask: String in ["ne", "nw", "n", "inner_n"]:
 			if not kit.has_piece(terrain, RIM, StringName(mask)):
 				return false
+			if not kit.has_piece(terrain, RIM_SHADE, StringName(mask)):  # Row 254.
+				return false
 	return not plateau_terrains(kit).is_empty()
 
 
@@ -399,7 +404,7 @@ static func has_relief(kit: TerrainKitDef) -> bool:
 ## and y 32 above its bottom.
 @warning_ignore("integer_division")
 static func origin(key: StringName, size: Vector2i) -> Vector2i:
-	if String(key).contains("/%s/" % RIM):
+	if String(key).get_slice("/", 1) in [String(RIM), String(RIM_SHADE)]:
 		# A crest rim is cut from the top of a taller canvas (48 rows and its head, P688d round 2):
 		# the origin is as many rows down as it has over the 48. The rock rim is the whole canvas.
 		var head: int = 0

@@ -18,8 +18,9 @@ const ROWS: int = 38
 const HIGH_CELLS: int = 241
 const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
-## Relief pieces, 80 ramp cells (one piece each) and the woods' 21 trees (P689b).
-const SPRITES: int = 588
+## Relief pieces, 80 ramp cells (one piece each), the woods' 21 trees (P689b) and the crests' 52
+## shadows (row 254: one per back crest, in their own group).
+const SPRITES: int = 640
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 
@@ -75,6 +76,9 @@ func test_every_drawn_cell_is_a_child_of_its_diagonals_row_node_at_the_centre_y(
 			var kind: int = _layer.drawn_at(cell)
 			if kind == WallLayer.DRAWN_RAMP:
 				continue  # A slope node of its own key (row 246): `test_ramp_sort.gd`.
+			if String(sprite["key"]).get_slice("/", 1) == String(WallKit.RIM_SHADE):
+				assert_str(String(sprite["row"].name)).is_equal("CrestShades")  # Row 254.
+				continue
 			if kind != WallLayer.DRAWN_HIGH or _is_prop(sprite):
 				assert_object(sprite["row"]).is_same(row)
 				continue
@@ -152,7 +156,7 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(Color.WHITE)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, Color.WHITE))
 	FogRig.flip(_runner.snapshot, 1, one, false)
 	_runner.ticked.emit(_runner.snapshot.tick)
 	for cell: int in [high, cliff]:
@@ -162,10 +166,20 @@ func test_every_relief_piece_has_the_three_fog_states_and_the_mask_follows() -> 
 			assert_that(sprite["region_rect"]).is_equal(
 				Rect2(_sort.atlas.wall_region(_key_of(sprite)))
 			)
-			assert_that(sprite["colour"]).is_equal(
-				IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
-			)
+			var dim: Color = IsoAtlas.state_colour(true, _sort.wall_shade, _fog.fog_rgb)
+			assert_that(sprite["colour"]).is_equal(_tinted(cell, sprite, dim))
 	assert_int(_layer.cover_byte(0)).is_equal(0)  # Open ground.
+
+
+## `colour` times the high ground's tint when `sprite` of `cell` is the high surface, and white for
+## a crest's shadow, which lies under the fog (row 254).
+func _tinted(cell: int, sprite: Dictionary, colour: Color) -> Color:
+	if String(sprite["key"]).get_slice("/", 1) == String(WallKit.RIM_SHADE):
+		return Color.WHITE
+	if not WallLayer.is_high_surface(_layer.drawn_at(cell), sprite["key"]):
+		return colour
+	var tint: Color = ReliefLook.load_default().high_tint
+	return Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 
 
 # --- Nothing per frame, and the flat maps as they were ---

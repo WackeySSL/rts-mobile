@@ -5,8 +5,10 @@ extends RefCounted
 ## `apply` returns a copy whose line is `crest_line_px` thicker (downward, onto the plateau's top)
 ## and whose shadow is a band: each dark texel's alpha times `crest_shadow_gain`, capped at
 ## `crest_shadow_max`, carried upward with `crest_shadow_decay` a px for at most `crest_band_px`
-## and faded out over the canvas's top `crest_band_px` rows. Pure and static, run once a match on
-## the few crest images `WallLayer.load_pieces` loads, never per frame.
+## and faded out over the canvas's top `crest_band_px` rows. Under the line, on the plateau's side,
+## a light lip `lip_px` deep in `lip_colour` over the texels that are not opaque, its alpha
+## `lip_alpha` at the line, less `lip_alpha / lip_px` a row (row 254). Pure and static, run once a
+## match on the few crest images `WallLayer.load_pieces` loads, never per frame.
 
 ## A texel darker than this (0..255 luma) is the crest's shadow.
 const DARK_LUMA: int = 90
@@ -65,6 +67,7 @@ static func apply(image: Image, look: ReliefLook) -> Image:
 			bytes[at + 1] = g
 			bytes[at + 2] = b
 			bytes[at + 3] = band
+	var lined: PackedByteArray = line.duplicate()  # The line after thickening.
 	for y: int in range(h - 1, 0, -1):  # Thicken the line downward, from the line above.
 		for x: int in w:
 			for step: int in range(1, look.crest_line_px + 1):
@@ -76,5 +79,30 @@ static func apply(image: Image, look: ReliefLook) -> Image:
 					bytes[at + 1] = src[top + 1]
 					bytes[at + 2] = src[top + 2]
 					bytes[at + 3] = 255
+					lined[y * w + x] = 1
 					break
+	_add_lip(bytes, lined, w, h, look)
 	return Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
+
+
+## The lip under each column's lowest line texel in `lined`, into `bytes` (row 254).
+static func _add_lip(
+	bytes: PackedByteArray, lined: PackedByteArray, w: int, h: int, look: ReliefLook
+) -> void:
+	if look.lip_px <= 0 or look.lip_alpha <= 0.0:
+		return
+	for x: int in w:
+		var last: int = -1
+		for y: int in h:
+			if lined[y * w + x] == 1:
+				last = y
+		if last < 0:
+			continue
+		for step: int in range(1, mini(look.lip_px, h - 1 - last) + 1):
+			var at: int = ((last + step) * w + x) * BYTES
+			var alpha: int = roundi(look.lip_alpha * (1.0 - float(step - 1) / look.lip_px) * 255)
+			if bytes[at + 3] < 255 and alpha > bytes[at + 3]:
+				bytes[at] = look.lip_colour.r8
+				bytes[at + 1] = look.lip_colour.g8
+				bytes[at + 2] = look.lip_colour.b8
+				bytes[at + 3] = alpha

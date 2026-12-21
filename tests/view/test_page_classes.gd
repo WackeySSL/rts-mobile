@@ -52,7 +52,10 @@ const FLAT_MIRROR_DERRICK: int = 2762
 const FLAT_MIRROR_LUMEN: int = 2722  ## 2712 before P807's east arm.
 ## The standard kit's lit-only band: P742's 368, 402 with P688c's 34 ramp pieces, 404 with P688d's
 ## four back-corner pieces, 440 with P656h's blend variants (measured; the cap is 640).
-const BAND_STANDARD: int = 468  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
+## Row 254: the crests' 28 rows of head and their 12 shadow pieces grow the band by 22 rows and
+## every relief and mission page with it (pages 3280 / 3214 / 3209 and rooms 732 / 798 / 803 / 628
+## before); every page still leaves `PageBudget.OTHER_TRIADS_ROWS` and every room the P744 floor.
+const BAND_STANDARD: int = 490  # Re-pinned for B21 (the ramps' back wall pieces). Before: 440.
 ## Curlew Crags' ridge look: its own raised rock and props, no relief piece (ADR 0053 §7, P656c2b).
 const BAND_CRAGS: int = 464
 ## The relief pages of the cross pair and both mirrors on the standard kit, the sorted shadows
@@ -65,13 +68,15 @@ const BAND_CRAGS: int = 464
 ## Row 114c (the Ironward heads' `head_dmg2` frames): cross 3239 and Derrick mirror 3126 before it.
 ## P803 (the Salt Hall's dock arm): cross 3271 and Lumen mirror 3194 before it.
 ## P807 (both refineries' east arms): cross 3274, Derrick mirror 3210, Lumen mirror 3201 before it.
-const RELIEF_CROSS: int = 3280
-const RELIEF_MIRROR_DERRICK: int = 3214
-const RELIEF_MIRROR_LUMEN: int = 3209
+const RELIEF_CROSS: int = 3337
+const RELIEF_MIRROR_DERRICK: int = 3277
+const RELIEF_MIRROR_LUMEN: int = 3266
 ## What the sorted shadows (P687d) add over a relief page's bound of frames + band: their cells
 ## fill the shelves the band leaves, so the most measured is 44 (Lumen mirror, crags look); with
 ## P687e's blobs 39 (cross, standard look).
-const SORTED_SHADOWS_OVER_BOUND: int = 48
+## 54 since row 254 (48 before): the crests' 76-row pieces fill the Lumen mirror's last shelf 6
+## rows less tightly; the page still leaves 318 rows under the budget.
+const SORTED_SHADOWS_OVER_BOUND: int = 54
 ## Every sheet, the captives with them, and the select sheet: 2887 + 31 for P858's
 ## Hubcar, + 93 for P857's Spudder, + 2 for P798's Motor Hall door, + 6 for P818's Salt Hall, + 7
 ## for P799b's door.
@@ -87,18 +92,18 @@ const MISSION_CROSS: int = 3026
 ## 928 before P647b's Facet 1x1 head buildings; 786 before P687e's blobs.
 ## Row 114c: the Ironward heads' `head_dmg2` frames, 773 before it.
 ## P803: the Salt Hall's dock arm, 741 before it. P807's east arms: 738 before them.
-const ROOM_RELIEF_CROSS: int = 732
+const ROOM_RELIEF_CROSS: int = 697
 ## 658 before P805; 671 before P809a; 701 before P864; 692 before B21.
 ## 575 before row 98; 564 before P646b; 627 before P687d.
 ## 895 before P687e; row 114c (the Ironward heads' `head_dmg2` frames): 886 before it.
 ## P807's east arm: 802 before it.
-const ROOM_RELIEF_MIRROR_DERRICK: int = 798
+const ROOM_RELIEF_MIRROR_DERRICK: int = 757
 ## 863 before P645a's renew_factory; 857 before P645a's renew_hq; 872 before P809b; 910 before
 ## P864; 860 before B21.
 ## 821 before P647a; 645 before row 98; 689 before P687d; 845 before P645b.
 ## 1018 before P647b's Facet 1x1 head buildings; 823 before P687e's blobs.
 ## 818 before P803's Salt Hall dock arm; 811 before P807's east arm.
-const ROOM_RELIEF_MIRROR_LUMEN: int = 803
+const ROOM_RELIEF_MIRROR_LUMEN: int = 768
 ## 591 before P809b, 626 before P809a, 618 before B21, 625 before P864, 636 before #952.
 ## 577 before P645a's renew_factory; 579 before P805.
 ## P687d to P646b held this class to its measured room, under P744's floor (sorted shadows, then the
@@ -108,7 +113,7 @@ const ROOM_RELIEF_MIRROR_LUMEN: int = 803
 ## 828 before P647b's Facet 1x1 head buildings; 704 before P687e's blobs.
 ## Row 114c: the Ironward heads' `head_dmg2` frames, 698 before it; the floor is 532.
 ## P803: the Salt Hall's dock arm, 637 before it. P807's east arms: 633 before them.
-const ROOM_MISSION_CROSS: int = 628
+const ROOM_MISSION_CROSS: int = 618
 ## Art drawn ahead of its data row: the sheet exists, the type joins a roster later. Empty again
 ## when that row lands.
 const AWAITING_ROSTER: Dictionary[StringName, String] = {}  ## Empty since P859.
