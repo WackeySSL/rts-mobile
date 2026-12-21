@@ -1,8 +1,7 @@
 extends GdUnitTestSuite
 ## Plan row 155: the pocket fill's second round. A ramp frame keeps a ring of 1 from the pocket
-## options (starts and ore keep 2), rock goes to water by a lake only when the rock left is no
-## worse, a bridge may be covered by water, a pocket that cannot rise whole raises its rim, a raise
-## may make tops that join a top, and the second pocket fill is skipped when nothing was repaired.
+## options (starts and ore keep 2), a bridge may be covered by water, a pocket that cannot rise
+## whole raises its rim, and a raise may make tops that join a top.
 
 const TYPES: Array[String] = ["kestrel_flats", "map_2", "map_3"]
 const SIZE: int = 32
@@ -98,13 +97,9 @@ func _run(
 		reached[at.y * SIZE + at.x] = -1
 		reached[MapSym.partner(at.y * SIZE + at.x, SIZE, SIZE, preset.symmetry)] = -1
 	var top: PackedByteArray = MapRelief.derive(r.levels, SIZE, SIZE)
-	var foot: PackedInt32Array = PackedInt32Array()
-	if move == World.MoveClass.TRACKED:
-		var walk: PackedByteArray = MapCheck.walk(r, top, _terrain(), World.MoveClass.FOOT)
-		foot = MapCheck.distance(walk, SIZE, r.starts[0])
 	var cache: MapPockets.Cache = MapPockets.Cache.new()
 	var budget: MapBudget = MapBudget.make(1000000)
-	MapPockets.fill(r, preset, open, reached, move, top, cache, foot, budget, PackedStringArray())
+	MapPockets.fill(r, preset, open, reached, move, top, cache, budget, PackedStringArray())
 
 
 func _around(r: MapGen.Result, x0: int, y0: int) -> PackedInt32Array:
@@ -132,26 +127,6 @@ func test_a_pocket_two_cells_from_a_frame_fills_and_the_frame_and_its_ring_stay(
 	# The growth's keep is the same array as before (reach 2 everywhere): the cell is held there.
 	assert_int(MapOutline.keep_clear(r, _preset())[10 * SIZE + 12]).is_equal(1)
 	assert_int(MapOutline.keep_clear(r, _preset(), 1)[10 * SIZE + 12]).is_equal(0)
-
-
-func test_rock_by_a_lake_goes_to_water_only_when_the_rock_left_is_no_worse() -> void:
-	var cases: Dictionary[String, Array] = {
-		"2x2": [[12, 6], [13, 6], [12, 7], [13, 7]],
-		"3x2": [[12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7]],
-	}
-	var got: Dictionary[String, int] = {}
-	for name: String in cases:
-		var r: MapGen.Result = _map()
-		_lake(r)
-		for at: Array in cases[name]:
-			_put(r.ground, at[0], at[1], MapFeatures.ROCK)
-		MapOutline.repair_pockets(r, _preset(), MapBudget.make(1000000))
-		got[name] = _at(r.ground, 12, 6)
-		assert_bool(_mirrored(r)).is_true()
-	# Cutting the shore of a 2 x 2 block leaves a 2-cell bar: refused. A 3 x 2 block keeps a
-	# 2 x 2 block, as good as it was: taken.
-	assert_int(got["2x2"]).is_equal(MapFeatures.ROCK)
-	assert_int(got["3x2"]).is_equal(MapFeatures.WATER)
 
 
 func test_a_pocket_that_holds_a_bridge_becomes_water_by_a_lake() -> void:
@@ -255,38 +230,6 @@ func test_a_cell_that_rises_loses_its_tree() -> void:
 	assert_int(_at(r.ground, SIZE - 15, SIZE - 9)).is_equal(MapFeatures.GRASS)
 
 
-func test_the_second_pocket_fill_finds_nothing_when_the_repair_wrote_nothing() -> void:
-	var terrain: TerrainSetDef = _terrain()
-	var rules: RulesDef = _rules()
-	var checked: int = 0
-	for type: String in TYPES:
-		var preset: MapGenPresetDef = load("res://data/mapgen/%s.tres" % type)
-		for map_seed: int in [1, 2, 3, 4]:
-			var spec: MapSpec = MapGen.spec_for(map_seed, preset.id, 48)
-			var rng: DetRandom = DetRandom.create(map_seed, DetRandom.STREAM_MAPGEN)
-			var result: MapGen.Result = MapGen.generate(spec, preset, rng, terrain, rules)
-			if result.fallback or result.repairs != 0:
-				continue
-			checked += 1
-			var was: PackedByteArray = result.ground.duplicate()
-			var was_levels: PackedByteArray = result.levels.duplicate()
-			var was_water: PackedByteArray = result.water.duplicate()
-			var size: int = result.cols
-			var top: PackedByteArray = MapRelief.derive(result.levels, size, size)
-			var budget: MapBudget = MapBudget.make(10000000)
-			var cache: MapPockets.Cache = MapPockets.Cache.new()
-			var out: PackedStringArray = PackedStringArray()
-			var done: bool = MapCheck._fill_pockets(
-				result, preset, top, terrain, budget, out, true, cache
-			)
-			assert_bool(done).is_true()
-			assert_array(result.ground).is_equal(was)  # The skipped call would have found nothing,
-			assert_array(result.levels).is_equal(was_levels)
-			assert_array(result.water).is_equal(was_water)
-			assert_int(budget.visits).is_greater_equal(size * size * 4)  # and cost a round's walks.
-	assert_int(checked).is_greater(0)
-
-
 func test_the_rim_of_a_pocket_is_its_cells_with_a_plateau_cell_among_their_eight_neighbours(
 ) -> void:
 	var r: MapGen.Result = _map()
@@ -318,25 +261,6 @@ func test_the_keep_of_a_start_and_of_ore_reaches_two_cells_and_a_frame_one() -> 
 	_put(framed.kept, 16, 16, 1)
 	assert_int(MapOutline.keep_clear(framed, preset, 1)[16 * SIZE + 17]).is_equal(1)
 	assert_int(MapOutline.keep_clear(framed, preset, 1)[16 * SIZE + 18]).is_equal(0)
-
-
-func _visits(repaired: bool) -> int:
-	var r: MapGen.Result = _map()
-	r.ore_kind.resize(SIZE * SIZE)
-	_lake(r)
-	for at: Array in [[12, 6], [13, 6], [14, 6], [12, 7], [13, 7], [14, 7]]:
-		_put(r.ground, at[0], at[1], MapFeatures.ROCK)  # Rock by the lake: the repair makes water.
-	r.repaired = repaired
-	var budget: MapBudget = MapBudget.make(10000000)
-	MapCheck.run(r, _preset(), _terrain(), _rules(), budget)
-	assert_bool(r.repairs > 0).is_equal(not repaired)
-	return budget.visits
-
-
-func test_the_second_pocket_fill_runs_when_the_repair_wrote_something() -> void:
-	# Without a repair the second fill is skipped; with one it costs at least a round's walks.
-	var skipped: int = _visits(true)
-	assert_int(_visits(false) - skipped).is_greater_equal(SIZE * SIZE * 4)
 
 
 func test_a_tree_on_a_rim_cell_that_rises_goes_when_only_the_rim_rises() -> void:

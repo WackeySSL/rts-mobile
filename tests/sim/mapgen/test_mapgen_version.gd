@@ -15,8 +15,10 @@ const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 ## not read by the generator, so maps and codes are unchanged). Before: 13 and d7544242cf06399d.
 ## Row 256 (ADR 0071): a pocket's last resort and a rim raise's inside are woods, not rock; a foot
 ## pocket all woods is settled; `_absorb` gone. Before: 14 and 3383ad9d9e3e7ca9.
-const PINNED_VERSION: int = 15
-const PINNED_DIGEST: String = "4607863411236595"
+## Row 256, WOOD3 (ADR 0071): rock growth and the rock-to-water repair deleted, dead code since
+## nothing writes rock; no map changes. Before: 15 and 4607863411236595.
+const PINNED_VERSION: int = 16
+const PINNED_DIGEST: String = "57b3598d11d45465"
 const SOURCES: Array[String] = ["res://game/sim/mapgen", "res://data/mapgen"]
 const BUMP_NOTE: String = (
 	"The generator code or a preset changed: bump MapGen.VERSION, then update"
