@@ -272,7 +272,8 @@ and never writes the sim.
     silhouettes keep A10's +1 while any is on screen. So the forecast stays 18 / 19 / 25 (A10,
     after P656d3). P692 checks the figure on a relief perf scene.
   - **Sorted items:** at most cols + rows - 1 row nodes (127 on 64 x 64), as A4. The relief
-    sprites are pinned per map: at most 2,400 on a 64 x 64 map over the quality suite. The lever,
+    sprites are pinned per map: at most 2,400 on a 64 x 64 map over the quality suite (replaced
+    by two caps, see the 2026-12-21 WOOD2 amendment). The lever,
     if the phone card shows the CPU cost, is to draw each row's tops in its row node's own
     `_draw()` (one canvas item per row).
   - **Page:** the relief band (lit and dim) at most 640 rows of 4096 px, so the cross-faction
@@ -1710,3 +1711,65 @@ you drive up to the edge, so you can see the high ground."
 - **Effect on the AI.** Easy and Normal AI read only their own player's sight, so they see the
   edge cells too. The balance sets of generated maps move; they are re-run in CI, not here.
 - **Not changed:** combat (no high-ground bonus), movement, the satellite and strike reveals.
+
+## Amendment (2026-12-21, WOOD2): separate caps for relief and props
+Amends section 7, **Budgets**, "Sorted items". Measured after WOOD1 (#1290, ADR 0071) and row
+254's crest shades (#1286), on the 30 generated maps of the rock-to-woods plan (kestrel_flats, map_2
+and map_3; size 56 seeds 1-6, size 64 seeds 1-4), fog off. A count is `WallLayer.piece_count()`:
+every sorted canvas item of the relief (tops, faces, rims, crest shades, ramps) plus the props
+(trees and houses, `WallLayer.prop_count()`).
+
+- **The old pin did not hold.** Before WOOD1 the worst 64 map already drew 3,280 items, 3,278 of
+  them relief, against the 2,400 of section 7. No test enforced it.
+- **WOOD1 lowered relief and raised props.** Rock pockets drew wall tops and faces; as woods they
+  draw trees. The worst 64 map now draws 3,860 items (map_3 64 seed 4: 2,789 relief, 1,071 props).
+  The worst relief is 2,837 (kestrel_flats 64 seed 3). The worst props are 1,379 (kestrel_flats 56
+  seed 6). That 56 map draws more props than any 64 map, so the props cap is set from it.
+- **The caps.** The one total of 2,400 becomes two caps per map, each the sweep's worst plus about
+  15 %:
+  - **relief items: at most 3,300;**
+  - **props: at most 1,600.**
+- **The pin.** `tests/view/test_relief_sprite_caps.gd` pins the worst 64 map by total, map_3 64
+  seed 4, exactly (3,860 items, 1,071 props) and checks both caps. A change to what the relief or
+  the woods draw re-pins it with its reason. The 30-map sweep is not in `mapgen-quality.yml`: that
+  runner is a headless `SceneTree` script without the match scene or `WallLayer`, and adding them
+  is more than a report line.
+- **The lever stays.** If the phone card (P692) on a 64 relief map shows CPU cost from sorted
+  items, draw each row's tops in its row node's own `_draw()`: one canvas item per row instead of
+  one per top, which removes most of the relief items.
+
+Counts per map ("before": #1286 on the pre-WOOD1 generator, rock in the pockets; "now": #1286
+merged with main 4a06809, woods in the pockets):
+
+| Map | Size | Seed | Relief before | Props before | Relief now | Props now |
+|---|---|---|---|---|---|---|
+| kestrel_flats | 56 | 1 | 944 | 289 | 944 | 289 |
+| kestrel_flats | 56 | 2 | 1,641 | 24 | 1,641 | 24 |
+| kestrel_flats | 56 | 3 | 2,149 | 36 | 1,693 | 784 |
+| kestrel_flats | 56 | 4 | 989 | 166 | 989 | 166 |
+| kestrel_flats | 56 | 5 | 1,540 | 131 | 1,528 | 140 |
+| kestrel_flats | 56 | 6 | 2,124 | 193 | 1,482 | 1,379 |
+| kestrel_flats | 64 | 1 | 1,769 | 64 | 1,769 | 64 |
+| kestrel_flats | 64 | 2 | 3,085 | 114 | 2,620 | 904 |
+| kestrel_flats | 64 | 3 | 3,126 | 108 | 2,837 | 638 |
+| kestrel_flats | 64 | 4 | 2,514 | 118 | 2,514 | 118 |
+| map_2 | 56 | 1 | 1,331 | 119 | 1,245 | 257 |
+| map_2 | 56 | 2 | 1,963 | 30 | 1,931 | 83 |
+| map_2 | 56 | 3 | 2,017 | 234 | 2,017 | 234 |
+| map_2 | 56 | 4 | 2,227 | 103 | 1,588 | 1,173 |
+| map_2 | 56 | 5 | 2,206 | 352 | 2,044 | 678 |
+| map_2 | 56 | 6 | 1,310 | 108 | 1,310 | 108 |
+| map_2 | 64 | 1 | 2,085 | 14 | 2,068 | 43 |
+| map_2 | 64 | 2 | 2,692 | 185 | 2,418 | 783 |
+| map_2 | 64 | 3 | 2,214 | 126 | 2,118 | 250 |
+| map_2 | 64 | 4 | 2,317 | 164 | 2,108 | 526 |
+| map_3 | 56 | 1 | 2,766 | 77 | 2,571 | 459 |
+| map_3 | 56 | 2 | 2,372 | 134 | 2,160 | 558 |
+| map_3 | 56 | 3 | 2,864 | 5 | 2,440 | 784 |
+| map_3 | 56 | 4 | 2,231 | 94 | 2,066 | 332 |
+| map_3 | 56 | 5 | 1,751 | 114 | 1,745 | 119 |
+| map_3 | 56 | 6 | 2,003 | 114 | 2,003 | 114 |
+| map_3 | 64 | 1 | 2,418 | 126 | 2,418 | 126 |
+| map_3 | 64 | 2 | 2,730 | 93 | 2,303 | 995 |
+| map_3 | 64 | 3 | 3,160 | 31 | 2,739 | 768 |
+| map_3 | 64 | 4 | 3,278 | 2 | 2,789 | 1,071 |
