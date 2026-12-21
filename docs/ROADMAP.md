@@ -140,26 +140,32 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   Ticked 2026-12-21 (row 259 audit): #442, #450, #547, #1178; `test_stance.gd`,
   `test_command_bar_hold.gd`, `native/test_targeting_lockstep_hold.gd` (no chase; twin and kernel
   match with random stances).
-- [ ] The AI uses every new unit and building through Commands only, with no target it has not seen,
-  on Normal and Hard (satellite included); the fairness suite proves it headless
-  Not met, 2026-12-21 (row 259 audit): the AI builds AA, radar, the repair buildings, medics,
-  minelayers and scout tanks and uses Hold and Mend, but never the airfield, the engineering or
-  space centre (removed from the build orders by AI1a #881, locked by `test_ai_air_tech.gd`), so no
-  aircraft, drone squads, research or satellite; and no AI code boards a transport, Bunk Wagon or
-  Linecar or sells. Balance run 50797776073 built 0 fighters, bombers, drones, transports and ground
-  carriers. The fairness suite covers the hidden mine, carrier, mend and hold cases, not flying,
-  dropping, sweeping or research.
-- [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: 28 unit
-  types (26 until P266 added the transports and drone squads), each built in at least 50 of 100
-  matches; no Normal-Normal match lasts over 15 minutes (moved from Phase 4's gate, Michael,
-  2026-11-10); Hard beats Normal and Normal beats Easy
+- [ ] The AI uses every unit and building it builds through Commands only, with no target it has
+  not seen, on Normal and Hard; the fairness suite proves it headless. Player-only before release
+  (Michael, 2026-12-21: "kun for spilleren"): aircraft (fighters, bombers), drone squads,
+  transports, the Bunk Wagon and the Linecar, engineering research and the satellite, and selling;
+  the AI builds no airfield, engineering centre or space centre (AI1a #881, `test_ai_air_tech.gd`)
+  Not met, 2026-12-21 (row 259 audit, after the player-only decision): the AI builds and uses AA,
+  radar, the Weld Shed and Drone Dock (`Command.repair`), Patchers and Menders, minelayers
+  (`AiMines`), scout tanks, Hold (`Command.stance`) and Mend, all through Commands. No unseen target
+  is proven by `test_ai_fairness_hidden.gd` (Hard: hidden mines, loaded carriers, mend switches,
+  hold stances), `test_ai_poisoned_view.gd` (Normal) and `test_ai_blackout_fairness.gd`. Missing:
+  the poisoned-view proof runs on `perf_ai` (the Phase 4 arena, no Phase 4b unit) at Normal only; a
+  poisoned-view case on `perf_ai_4b` (minelayers, medics, repair buildings) at Normal and Hard would
+  close the row (a test-only row).
+- [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: every
+  gated type (the AI's types: all but the HQ vehicles, `owned_max`, and the player-only set above,
+  Michael, 2026-12-21), each built in at least 50 of 100 matches; no Normal-Normal match lasts over
+  15 minutes (moved from Phase 4's gate, Michael, 2026-11-10); Hard beats Normal and Normal beats
+  Easy
   Not met, 2026-12-21 (row 259 audit), balance run 50797776073 on 873494f85 (tuning set
-  normal-normal, seeds 1-100): 30 timeouts at 15 minutes, factions 650/350 per-mille (outside
-  400-600), and the air, drone, transport and carrier types built in 0 of 100 matches. The ladders
-  (20 matches each) show Hard over Normal (750) but Easy-Normal with 15 of 20 timeouts. ADR 0031 has
-  no coded "beats" check, and the gate judges 24 types (the HQ vehicles and, as `PLAYER_ONLY`, the
-  transports are not gated). Proof: a `balance.yml` run of suite `balance` on main once the AI row
-  above is met.
+  normal-normal, seeds 1-100): 30 timeouts at 15 minutes and factions 650/350 per-mille (outside
+  400-600) are the open clauses. The ladders (20 matches each) show Hard over Normal (750) but
+  Easy-Normal with 15 of 20 timeouts; ADR 0031 has no coded "beats" check. Note:
+  `balance_summary.PLAYER_ONLY` holds only the two transports today, so the gate still counts
+  fighters, bombers, drone squads and the two ground carriers as gated types built 0 times; the
+  player-only set must be added there (a tests/smoke code row) before the gate can pass without the
+  AI building them. Proof: a `balance.yml` run of suite `balance` on main.
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
   Not met, 2026-12-21 (row 259 audit): `perf_air` has its golden and counted bounds in CI
@@ -167,15 +173,15 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   built), and 60 fps and the phone draw calls come only from Michael's Perf card (the last air pass,
   on 4456e53b, 2026-11-15, is stale). Proof: a mines-and-repairers `perf_bases` variant with a
   golden and bounds, then fresh Perf air and Perf bases cards on the reference phone.
-- [ ] Gate: the ADR 0031 gate run on held-out seeds passes with all 28 unit types (P266), and on
-  Michael's phone, upright and sideways, he flies a raid, drops squads over a cliff, repairs, sells,
-  lays and finds mines and holds position
+- [ ] Gate: the ADR 0031 gate run on held-out seeds passes with every gated type (the player-only
+  set above is not gated, Michael, 2026-12-21), and on Michael's phone, upright and sideways, he
+  flies a raid, drops squads over a cliff, repairs, sells, lays and finds mines and holds position
   Not met, 2026-12-21 (row 259 audit): no Phase 4b gate run exists (the last gate run is
-  42816894821, Phase 4, 2026-11-10), and the tuning set predicts fails on the timeouts, the faction
-  share and the 0-built types. Proof: `balance.yml` `workflow_dispatch` suite `gate` on main
-  (normal-normal, cross, seeds 1001-1100, kestrel, native), with one rerun on seeds 1101-1200 if a
-  share lands in 350-399 or 601-650; then Michael's phone check (raid, cliff drop, repair, sell,
-  mines, hold), upright and sideways.
+  42816894821, Phase 4, 2026-11-10), and the tuning set predicts fails on the timeouts and the
+  faction share (and on the 0-built player-only types until `PLAYER_ONLY` lists them). Proof:
+  `balance.yml` `workflow_dispatch` suite `gate` on main (normal-normal, cross, seeds 1001-1100,
+  kestrel, native), with one rerun on seeds 1101-1200 if a share lands in 350-399 or 601-650; then
+  Michael's phone check (raid, cliff drop, repair, sell, mines, hold), upright and sideways.
 
 ## Phase 5: Polish and meta
 - [x] Main menu, map select, settings (sound, haptics, reduced effects (ADR 0027), privacy options placeholder)
