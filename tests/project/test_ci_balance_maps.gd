@@ -89,7 +89,7 @@ func test_the_workflow_hands_the_map_from_the_input_to_the_plan_and_the_shard() 
 	)
 	assert_str(text).contains("          MAP: ${{ inputs.map }}\n")
 	assert_str(text).contains("          MAP: ${{ matrix.map }}\n")
-	assert_str(text).contains('--scenarios "$SCENARIOS" --map "$MAP" --report')
+	assert_str(text).contains('--scenarios "$SCENARIOS" --map "$MAP" --ticks "$TICKS" --report')
 	# A maps run posts like a balance run: only a custom run keeps its artifact only.
 	assert_str(text).contains("(github.event_name == 'push' || inputs.suite != 'custom')")
 	# The old inputs and their defaults stay.
@@ -116,6 +116,8 @@ func test_the_generated_suite_is_one_set_per_type_and_size() -> void:
 		assert_str(row["scenarios"]).is_equal("cross")
 		assert_int(int(row["seed_start"])).is_equal(1)
 		assert_int(int(row["matches"])).is_equal(20)
+		# Row 252: 20 minutes, so a decided match that needs more than 15 can still end.
+		assert_int(int(row["ticks"])).is_equal(18000)
 		var name: String = "gen-%s-%d" % [row["landscape"], int(row["size"])]
 		assert_str(row["set"]).is_equal(name)
 		assert_str(row["name"]).is_equal(name + "-normal-normal-1")
@@ -133,8 +135,15 @@ func test_the_generated_suite_is_one_set_per_type_and_size() -> void:
 	var text: String = FileAccess.get_file_as_string(BALANCE)
 	assert_str(text).contains("          LANDSCAPE: ${{ matrix.landscape }}\n")
 	assert_str(text).contains("          SIZE: ${{ matrix.size }}\n")
+	assert_str(text).contains("          TICKS: ${{ matrix.ticks }}\n")
+	for row: Dictionary in _rows(_plan("SUITE=generated TICKS=13500", "matrix")["out"]):
+		assert_int(int(row["ticks"])).is_equal(13500)
+	assert_int(_plan("SUITE=generated TICKS=0", "matrix")["code"]).is_equal(2)
 	assert_str(text).contains(
-		'--scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --report'
+		(
+			'--scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --ticks "$TICKS"'
+			+ " --report"
+		)
 	)
 	assert_str(text).contains('          if [ -n "$LANDSCAPE" ]; then\n')
 

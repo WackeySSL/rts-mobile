@@ -65,6 +65,10 @@ on:
         description: "custom: the first seed (a range that reaches 1000-1100 is refused: 1000 bounds the balance sets, the gate plays 1001-1100)"
         type: string
         default: "1"
+      ticks:
+        description: "custom and generated: the cap per match in ticks, 1 to 54000 (empty: 13500, generated 18000; the other suites always 13500)"
+        type: string
+        default: ""
 
 # Nothing at the top; each job names its own.
 permissions: {}
@@ -124,6 +128,7 @@ jobs:
           MAP: ${{ inputs.map }}
           MATCHES: ${{ inputs.matches }}
           SEED_START: ${{ inputs.seed_start }}
+          TICKS: ${{ inputs.ticks }}
         run: |
           matrix="$(bash scripts/ci/balance-plan.sh matrix)"
           sets="$(bash scripts/ci/balance-plan.sh sets)"
@@ -209,12 +214,13 @@ jobs:
           MAP: ${{ matrix.map }}
           LANDSCAPE: ${{ matrix.landscape }}
           SIZE: ${{ matrix.size }}
+          TICKS: ${{ matrix.ticks }}
         run: |
           # A generated set (P696) plays a landscape type and size instead of a fixed map; the two flags never combine.
           if [ -n "$LANDSCAPE" ]; then
-            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --report "build/balance/$SHARD.json"
+            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --landscape "$LANDSCAPE" --size "$SIZE" --ticks "$TICKS" --report "build/balance/$SHARD.json"
           else
-            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --report "build/balance/$SHARD.json"
+            GITHUB_SHA="$BUILD_SHA" bash scripts/run-sim-smoke.sh --matches "$MATCHES" --seed-start "$SEED_START" --levels "$LEVELS" --scenarios "$SCENARIOS" --map "$MAP" --ticks "$TICKS" --report "build/balance/$SHARD.json"
           fi
 
       # The balance run measures the native kernels (ADR 0031 section 1): a shard that fell back to GDScript fails. The

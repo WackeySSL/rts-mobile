@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## each back crest gets a light lip on the plateau's side (`CrestBoost`). Low, ramp, water, face,
 ## crest and prop pieces keep their colour.
 
+const Fog: GDScript = preload("res://tests/view/support/fog_rig.gd")
 const CATALOG_PATH: String = "res://data/maps/catalog.tres"
 const MAP: StringName = &"kestrel_flats"
 const MAP_SEED: int = 12345
@@ -96,13 +97,17 @@ func _match(dim: bool) -> Node:
 	runner.wait_idle()
 	if dim:
 		var walls: WallLayer = main.get_node("WallLayer") as WallLayer
+		# Only the ticks below step the match: a reveal from outside a step reaches the view only
+		# when the next step is not the player's fog turn (`FogRig.reveal_between_ticks`), and a
+		# match running on its own clock would pick that step (the CI case that stayed HIDDEN).
+		runner.paused = true
 		_post_on_high_ground(runner)  # Its sight keeps some drawn cells LIT through the dim pass.
-		runner.world.fog.reveal(1, 1)  # Seen, then out of sight: explored, the dim state.
+		Fog.reveal_between_ticks(runner, 1, 1)  # Seen, then out of sight: explored, the dim state.
 		for _i: int in 8:
 			runner.run_ticks(1)
 			runner.wait_idle()
 			await await_idle_frame()
-		runner.world.fog.reveal(1, -1)
+		Fog.reveal_between_ticks(runner, 1, -1)
 		# The fog layer paints a published tick on a later frame, and how many frames that takes
 		# varies (CI). Own sight keeps some cells LIT, so wait until no drawn cell is HIDDEN (all
 		# explored), bounded, not until all are DIM: that may never hold.

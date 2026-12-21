@@ -6,7 +6,9 @@
 # Env:   SUITE   balance (default), gate, maps, generated or custom
 #        custom only: LEVELS (default normal,normal), SCENARIOS (default cross), MATCHES (default 20),
 #        SEED_START (default 1), MAP (kestrel, heron, curlew or all; default kestrel)
-# Output: matrix  one line of JSON, {"include":[{set, levels, scenarios, map, seed_start, matches, name}, ...]};
+#        custom and generated only: TICKS, the cap per match (1 to 54000; default the suite's)
+# Output: matrix  one line of JSON, {"include":[{set, levels, scenarios, map, seed_start, matches, ticks,
+#                 name}, ...]}; ticks is the cap per match, 13500 (15 minutes) in every suite but generated;
 #                 a generated row also has landscape and size, and map "" (run-sim-smoke.sh refuses both)
 #         sets    the set names, space separated; a set's shard reports are build/balance/<set>-*.json
 # Sets:  maps (P554) runs the two later maps, one set each: heron-fords (Heron Fords, map_2) and
@@ -15,7 +17,8 @@
 #        generated (P696) is the seed sweep on generated maps: one set per landscape type and size
 #        (gen-<type>-<size>: kestrel, heron, curlew x 48, 56, 64), Normal against Normal on `cross`,
 #        seeds 1-20, which are map seeds 1-10 each from both seats (run-sim-smoke.sh --landscape). 180
-#        matches, dispatch only.
+#        matches, dispatch only. Its cap is 18000 ticks (20 minutes, row 252): the summary still
+#        counts the matches that ended by 15:00, so the figure stays comparable with the other suites.
 #        balance runs the five sets of the table below. gate runs the held-out set, seeds 1001-1100. custom
 #        plays one set in shards of at most 25 matches and refuses a seed range that reaches 1000-1100 (1000
 #        bounds the balance sets and the gate plays 1001-1100, which stay unplayed, section 6; the rerun's
@@ -37,21 +40,32 @@ fi
 suite="${SUITE:-balance}"
 rows=()
 sets=()
+# The cap per match: run-sim-smoke.sh's default, and the generated suite's (row 252).
+CAP_DEFAULT=13500
+CAP_GENERATED=18000
+cap="$CAP_DEFAULT"
 
 # add SET LEVELS SCENARIOS SEED_START MATCHES [MAP]: one shard; its report is <SET>-<A>-<B>-<SEED_START>.json.
 # MAP is kestrel unless given.
 add() {
-  rows+=("{\"set\":\"$1\",\"levels\":\"$2\",\"scenarios\":\"$3\",\"map\":\"${6:-kestrel}\",\"seed_start\":$4,\"matches\":$5,\"name\":\"$1-${2/,/-}-$4\"}")
+  rows+=("{\"set\":\"$1\",\"levels\":\"$2\",\"scenarios\":\"$3\",\"map\":\"${6:-kestrel}\",\"seed_start\":$4,\"matches\":$5,\"ticks\":$cap,\"name\":\"$1-${2/,/-}-$4\"}")
 }
 
 # addgen SET LANDSCAPE SIZE SEED_START MATCHES: one shard of a generated set (P696).
 addgen() {
-  rows+=("{\"set\":\"$1\",\"levels\":\"normal,normal\",\"scenarios\":\"cross\",\"map\":\"\",\"landscape\":\"$2\",\"size\":$3,\"seed_start\":$4,\"matches\":$5,\"name\":\"$1-normal-normal-$4\"}")
+  rows+=("{\"set\":\"$1\",\"levels\":\"normal,normal\",\"scenarios\":\"cross\",\"map\":\"\",\"landscape\":\"$2\",\"size\":$3,\"seed_start\":$4,\"matches\":$5,\"ticks\":$cap,\"name\":\"$1-normal-normal-$4\"}")
 }
 
 bad() {
   echo "balance-plan: $1" >&2
   exit 2
+}
+
+# TICKS: a custom or generated run's cap; the other suites keep the default so their baselines stay.
+cap_of() {
+  local ticks="${TICKS:-$1}"
+  [[ "$ticks" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$ticks" -le 54000 ] || bad "TICKS must be 1 to 54000"
+  cap="$ticks"
 }
 
 case "$suite" in
@@ -79,6 +93,7 @@ case "$suite" in
     done
     ;;
   generated)
+    cap_of "$CAP_GENERATED"
     for landscape in kestrel heron curlew; do
       for size in 48 56 64; do
         sets+=("gen-$landscape-$size")
@@ -93,6 +108,7 @@ case "$suite" in
     matches="${MATCHES:-20}"
     seed_start="${SEED_START:-1}"
     map="${MAP:-kestrel}"
+    cap_of "$CAP_DEFAULT"
     [[ "$levels" =~ ^(easy|normal|hard|dummy),(easy|normal|hard|dummy)$ ]] ||
       bad "LEVELS must be two of easy, normal, hard, dummy, like normal,hard"
     case "$scenarios" in
