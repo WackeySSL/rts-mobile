@@ -3,8 +3,10 @@ extends GdUnitTestSuite
 ## set of 2026-12-21, ADR 0030 note, row P4B-1) are reported and never banded or judged by check 4,
 ## so no AI build order or difficulty may name one: an AI that starts building a type must first
 ## take it off that list. The opponent defs may name the aircraft and drone types in their air
-## fields only (`fighter_type`, `bomber_type`, `drone_type`): the AI reads them to count what it
-## sees, and builds none, since no build order holds an airfield (`test_ai_air_tech.gd`).
+## fields only (`fighter_type`, `bomber_type`, `drone_type`): `AiProduction` would build them once
+## the AI owns an airfield, so that is allowed only while no shipped build order names an airfield
+## (`test_ai_air_tech.gd` locks that too); an order that brings the airfield back fails here until
+## the air and drone types leave `PLAYER_ONLY`.
 
 const Summary: GDScript = preload("res://tests/smoke/balance_summary.gd")
 ## The opponent def fields that may name an aircraft or drone type (read to count, never built).
@@ -14,12 +16,16 @@ const AIR_FIELDS: Array[String] = ["fighter_type", "bomber_type", "drone_type"]
 func test_no_ai_data_names_a_player_only_type() -> void:
 	# The share band and check 4 skip a `PLAYER_ONLY` type, so an AI that starts building one must
 	# first take it off that list: no build order or difficulty file may name it, and an opponent
-	# def only in its air fields.
+	# def only in its air fields while no build order names an airfield.
 	var files: Array[String] = _tres_under("res://data/ai")
 	assert_bool(files.has("res://data/ai/opponent_fossil.tres")).is_true()
 	assert_bool(files.has("res://data/ai/build_orders/renew_standard.tres")).is_true()
+	var airfield: bool = false
+	for path: String in _tres_under("res://data/ai/build_orders"):
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			airfield = airfield or (not line.begins_with(";") and line.contains("_airfield"))
 	for path: String in files:
-		var opponent: bool = path.get_file().begins_with("opponent_")
+		var opponent: bool = path.get_file().begins_with("opponent_") and not airfield
 		for line: String in FileAccess.get_file_as_string(path).split("\n"):
 			var field: String = line.get_slice(" = ", 0)
 			for type_id: String in Summary.PLAYER_ONLY:
