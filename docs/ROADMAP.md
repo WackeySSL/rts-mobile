@@ -72,45 +72,110 @@ Michael, 2026-11-09: ADR 0036 (air, anti-air, satellite, research, transports, d
 starts after the Phase 4 gate and ends before Phase 5. Plans:
 `docs/plans/2026-11-09-air-and-tech.md` and `docs/plans/2026-11-09-ground-support.md`. The visual
 polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
-- [ ] Air layer and anti-air: aircraft fly straight over rock, water and buildings; only anti-air,
+- [x] Air layer and anti-air: aircraft fly straight over rock, water and buildings; only anti-air,
   rocket squads and fighters hit high air, and rifle squads and the Redoubt also hit the low drone
   squads (ADR 0036 §4-§5)
-- [ ] Airfield and aircraft with repair: a fighter and a bomber per faction, the pad cap, ammo, the
+  Ticked 2026-12-21 (row 259 audit): #416, #424, #420, #431, #468, #445, #1207;
+  `test_air_movement_lockstep.gd` (straight over rock and a footprint), `test_world_v6.gd` (air
+  plane open), `test_target_layers.gd` (the shipped weapon masks: AA, rockets and fighters hit high
+  air, rifles and the Redoubt low air too).
+- [x] Airfield and aircraft with repair: a fighter and a bomber per faction, the pad cap, ammo, the
   return and reload, repair on the pad for credits, and the Home button
-- [ ] Radar needs a powered mast: the scope and the full map work only while the player owns a
+  Ticked 2026-12-21 (row 259 audit): #430, #434, #445, #462, #485, #486; `test_defs_air_units.gd`,
+  `test_airfield.gd` (pad cap, ammo), `test_airfield_return.gd`, `test_airfield_repair.gd`,
+  `test_command_bar_home.gd`, `test_repair_command.gd`.
+- [x] Radar needs a powered mast: the scope and the full map work only while the player owns a
   finished radar building that is not blacked out and is not on low power (ADR 0062, 2026-11-30);
   otherwise the scope stays in its corner as a dark disc with a sign that says why (no radar
   building, low power, blacked out), a tap on it gives a nudge only, and a match starts dark until
   the first radar building stands
-- [ ] Satellite: researched on the Research tab, needing a space centre (ADR 0062, 2026-11-30); the
+  Ticked 2026-12-21 (row 259 audit): #839, #842, #843, #846, #872; `test_radar_state.gd`,
+  `test_radar_scope_dark.gd` (the sign per reason, the full map closes, a tap only nudges),
+  `test_radar_dark.gd`. "Starts dark" follows from the rule (no radar building is NONE); no test
+  asserts it at tick 0 of a real skirmish (follow-up).
+- [x] Satellite: researched on the Research tab, needing a space centre (ADR 0062, 2026-11-30); the
   space centre then charges, and its sweep lifts the fog until that space centre is destroyed,
   pauses while it is blacked out or its owner is on low power, and the enemy sees the warning and
   an indicator while it lasts
-- [ ] Engineering centre research: heavier bombs, a tougher hull and the satellite per faction, each
+  Ticked 2026-12-21 (row 259 audit): #419, #422, #425, #853, #862, #1181;
+  `test_satellite_research.gd`, `test_reveal.gd` (fog lifts, ends with the site, pauses on blackout
+  and low power), `test_reveal_hud.gd`, `test_build_sidebar_research.gd`.
+- [x] Engineering centre research: heavier bombs, a tougher hull and the satellite per faction, each
   once per match, from the Research tab
-- [ ] Transports and drone squads: Board and Unload, passengers in the unit cap and lost with a
+  Ticked 2026-12-21 (row 259 audit): #439, #446, #487, #536, #1181; `test_defs_tech.gd`,
+  `test_upgrades.gd` (once per match), `test_satellite_research.gd`,
+  `test_build_sidebar_research.gd`.
+- [x] Transports and drone squads: Board and Unload, passengers in the unit cap and lost with a
   downed transport; drone squads cross cliffs and water
-- [ ] Sale and mend: two-tap Sell with the question card for the last producer; the paid Mend switch
+  Ticked 2026-12-21 (row 259 audit): #423, #428, #435, #447, #452, #469, #470, #1207;
+  `test_carry_load.gd` (boarding, the unit cap), `test_carry_unload.gd` (lost with the carrier),
+  `test_command_bar_carry.gd`, `test_world_relief.gd` and `test_air_movement_lockstep.gd` (drones
+  over cliffs). Crossing deep water is met by the open air plane; no test flies a drone squad over
+  `~` water (follow-up).
+- [x] Sale and mend: two-tap Sell with the question card for the last producer; the paid Mend switch
   on a building
-- [ ] Repair buildings and medics: the Weld Shed and the Drone Dock repair vehicles through the
+  Ticked 2026-12-21 (row 259 audit): #408, #410, #412, #414, #1071, #1159; `test_sell.gd`,
+  `test_mend.gd`, `test_command_bar_building_orders.gd` (two taps, the question card for the last
+  producer, the Mend switch).
+- [x] Repair buildings and medics: the Weld Shed and the Drone Dock repair vehicles through the
   Repair button; Patchers and Menders heal squads
-- [ ] Ground carrier: the Bunk Wagon and the Linecar with Board and Unload; the Bunk Wagon's squads
+  Ticked 2026-12-21 (row 259 audit): #440, #444, #532, #533, #534, #538, #544, #554, #564;
+  `test_repair_ground_command.gd`, `test_repair_building_classes.gd`, `test_command_bar_repair.gd`,
+  `test_repair_run.gd` (medics heal squads only), `test_defs_repair_data.gd`.
+- [x] Ground carrier: the Bunk Wagon and the Linecar with Board and Unload; the Bunk Wagon's squads
   get out at half health when it dies, the Linecar's are lost
-- [ ] Mines with fair detection: the Shot Truck and the Seeder lay hidden mines; a player knows an
+  Ticked 2026-12-21 (row 259 audit): #429, #438, #484, #543, #565;
+  `test_command_bar_mine.gd::test_board_and_unload_take_a_ground_carrier`, `test_carry_eject.gd`
+  (half of each squad's hp, ADR 0037; 0 % loses them), `test_defs_ground_support.gd` (Bunk Wagon 50
+  %, Linecar 0 %).
+- [x] Mines with fair detection: the Shot Truck and the Seeder lay hidden mines; a player knows an
   enemy mine only through a minelayer's or scout tank's record; own mines never hurt own units
-- [ ] Hold position: the Hold toggle keeps units from chasing (`STANCE` 9, TARGETING twin and kernel
+  Ticked 2026-12-21 (row 259 audit): #429, #442, #449, #459, #484, #550, #551, #565, #1254;
+  `test_mines.gd` (laying, never the owner's trigger), `test_mine_memory_more.gd`,
+  `test_defs_ground_support.gd` (only minelayers and scout tanks detect), `test_mine_layer.gd`,
+  `test_ai_fairness_hidden.gd`. An own unit inside an enemy-set blast is spared in code
+  (`Mines.gd:354`) but has no test (follow-up).
+- [x] Hold position: the Hold toggle keeps units from chasing (`STANCE` 9, TARGETING twin and kernel
   in lockstep)
+  Ticked 2026-12-21 (row 259 audit): #442, #450, #547, #1178; `test_stance.gd`,
+  `test_command_bar_hold.gd`, `native/test_targeting_lockstep_hold.gd` (no chase; twin and kernel
+  match with random stances).
 - [ ] The AI uses every new unit and building through Commands only, with no target it has not seen,
   on Normal and Hard (satellite included); the fairness suite proves it headless
+  Not met, 2026-12-21 (row 259 audit): the AI builds AA, radar, the repair buildings, medics,
+  minelayers and scout tanks and uses Hold and Mend, but never the airfield, the engineering or
+  space centre (removed from the build orders by AI1a #881, locked by `test_ai_air_tech.gd`), so no
+  aircraft, drone squads, research or satellite; and no AI code boards a transport, Bunk Wagon or
+  Linecar or sells. Balance run 50797776073 built 0 fighters, bombers, drones, transports and ground
+  carriers. The fairness suite covers the hidden mine, carrier, mend and hold cases, not flying,
+  dropping, sweeping or research.
 - [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: 28 unit
   types (26 until P266 added the transports and drone squads), each built in at least 50 of 100
   matches; no Normal-Normal match lasts over 15 minutes (moved from Phase 4's gate, Michael,
   2026-11-10); Hard beats Normal and Normal beats Easy
+  Not met, 2026-12-21 (row 259 audit), balance run 50797776073 on 873494f85 (tuning set
+  normal-normal, seeds 1-100): 30 timeouts at 15 minutes, factions 650/350 per-mille (outside
+  400-600), and the air, drone, transport and carrier types built in 0 of 100 matches. The ladders
+  (20 matches each) show Hard over Normal (750) but Easy-Normal with 15 of 20 timeouts. ADR 0031 has
+  no coded "beats" check, and the gate judges 24 types (the HQ vehicles and, as `PLAYER_ONLY`, the
+  transports are not gated). Proof: a `balance.yml` run of suite `balance` on main once the AI row
+  above is met.
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
+  Not met, 2026-12-21 (row 259 audit): `perf_air` has its golden and counted bounds in CI
+  (`test_air_perf.gd`), but `perf_bases` holds no mines or repairers (P296's variant was never
+  built), and 60 fps and the phone draw calls come only from Michael's Perf card (the last air pass,
+  on 4456e53b, 2026-11-15, is stale). Proof: a mines-and-repairers `perf_bases` variant with a
+  golden and bounds, then fresh Perf air and Perf bases cards on the reference phone.
 - [ ] Gate: the ADR 0031 gate run on held-out seeds passes with all 28 unit types (P266), and on
   Michael's phone, upright and sideways, he flies a raid, drops squads over a cliff, repairs, sells,
   lays and finds mines and holds position
+  Not met, 2026-12-21 (row 259 audit): no Phase 4b gate run exists (the last gate run is
+  42816894821, Phase 4, 2026-11-10), and the tuning set predicts fails on the timeouts, the faction
+  share and the 0-built types. Proof: `balance.yml` `workflow_dispatch` suite `gate` on main
+  (normal-normal, cross, seeds 1001-1100, kestrel, native), with one rerun on seeds 1101-1200 if a
+  share lands in 350-399 or 601-650; then Michael's phone check (raid, cliff drop, repair, sell,
+  mines, hold), upright and sideways.
 
 ## Phase 5: Polish and meta
 - [x] Main menu, map select, settings (sound, haptics, reduced effects (ADR 0027), privacy options placeholder)
