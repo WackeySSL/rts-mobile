@@ -13,7 +13,8 @@ const KIT: String = "res://assets/art/terrain/kit.tres"
 const BASICS: String = "res://data/scenarios/tutorial_basics.tres"
 const CRAGS: String = "res://data/scenarios/skirmish_curlew_crags.tres"
 const ROCK_AT: Vector2i = Vector2i(3, 0)  ## The ground rig's rock cell, between woods and water.
-const WATER_AT: Vector2i = Vector2i(4, 0)
+## Rock in the middle of water: its ring of water meets nothing else.
+const ISLAND: PackedStringArray = ["......", ".~~~..", ".~#~..", ".~~~..", "......"]
 const NONE: Vector2i = Vector2i(-1, -1)
 ## The wall rig's 2 x 2 block, 8 cells wide: its back cell and the two before it.
 const BACK: Vector2i = Vector2i(1, 1)
@@ -37,13 +38,10 @@ func test_raised_rock_lies_on_grass_and_flat_rock_keeps_its_pieces() -> void:
 	assert_bool(_walls.lifts_rock).is_true()
 	assert_str(_piece(_ground.base_layer(), ROCK_AT)).starts_with("grass/base/")
 	assert_int(_rock_pieces()).is_equal(0)
-	var shore: String = _piece(_ground.edge_layer(), WATER_AT)
-	assert_str(shore).starts_with("water/shore/")
 	_free_layers()
 	_build(auto_free(GroundRig.runner(GroundRig.scenario())), false, _pieces)
 	assert_bool(_walls.lifts_rock).is_false()
 	assert_str(_piece(_ground.base_layer(), ROCK_AT)).starts_with("rock/base/")
-	assert_str(_piece(_ground.edge_layer(), WATER_AT)).is_equal(shore)  # No grass bank at the rock.
 	# Flat: cell for cell what a ground layer with no walls beside it draws.
 	var alone: GroundLayer = auto_free(GroundLayer.new())
 	alone.runner = _runner
@@ -58,6 +56,19 @@ func test_raised_rock_lies_on_grass_and_flat_rock_keeps_its_pieces() -> void:
 			assert_that(_ground.edge_layer().get_cell_atlas_coords(cell)).is_equal(
 				alone.edge_layer().get_cell_atlas_coords(cell)
 			)
+
+
+## Raised or flat, water beside rock has the same shore: no bank of grass at the foot of a rock.
+func test_water_keeps_its_shore_beside_raised_rock() -> void:
+	var shores: Array[Array] = [[], []]
+	for flat: int in 2:
+		_build(auto_free(GroundRig.runner(GroundRig.scenario(ISLAND))), flat == 0, _pieces)
+		assert_bool(_walls.lifts_rock).is_equal(flat == 0)
+		for step: Vector2i in TerrainKit.EDGE_STEPS + TerrainKit.DIAGONAL_STEPS:
+			shores[flat].append(_piece(_ground.edge_layer(), Vector2i(2, 2) + step))
+		_free_layers()
+	assert_str(String(shores[0][0])).starts_with("water/shore/")
+	assert_array(shores[0]).is_equal(shores[1])
 
 
 ## A kit whose sorted page holds no wall piece leaves rock flat though the scene asks for walls.
