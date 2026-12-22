@@ -648,6 +648,14 @@ only for the same app version and `defs_hash`. `user://replays/` (a kept library
 out of scope. `Replay.FORMAT` 3 (plan row P512) adds the per-player `bonus_credits` setup value
 beside `income_percent`; `FORMAT` 2 files are then refused, as `FORMAT` 1 files are today.
 
+Status note (2026-12-22, P296's performance part; the text above stays as accepted): **scenario
+orders for a building.** `OrderDef.unit` also names the building of a `MEND` and a `REPAIR` order, by
+`SUPERWEAPON`'s rule: the player's first row of that type in ascending id when the order fires. `MEND`
+always switches on; `REPAIR` names every mobile unit of the player and the sim takes those the
+building serves. No such building gives id 0, and an unfinished first one is not passed over: the sim
+drops the Command and counts it in both cases. The pick reads only the World's rows, so a run, its
+replay and both implementations agree. No Command, hash or replay format changes.
+
 ### 10. Events
 - `World.events` holds the events of the last tick. It is cleared in phase 1 and is not state.
 - Records are `EVENT_STRIDE = 8` ints, unused fields 0:
