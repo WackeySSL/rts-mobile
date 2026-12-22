@@ -6,7 +6,8 @@ extends RefCounted
 ## and `AiMemory`, copies its def and level into ints and keeps no Resource. A run:
 ## - counts this player's unit QUEUEs already in `out` (the economy's tankers of this think, which
 ##   the view does not show) toward the queue room and the unit cap;
-## - spends at most `maxi(view.credits - memory.reserve_credits, 0)`: the economy already queued
+## - spends at most `maxi(view.credits - memory.reserve_credits, 0)`, less the level's
+##   `tanker_reserve` (row 276b): the economy already queued
 ##   and keeps credits for its next structure or tanker, and its QUEUEs apply first;
 ## - while `memory.scout_wanted` is set and no unit of that type waits in its queue or lives
 ##   (intel's field is from the INTEL slot before, so a scout that spawned since still shows),
@@ -86,6 +87,11 @@ var _bomber_weight: int = 0
 var _fighter_weight: int = 0
 var _fighter_seen: int = 0
 var _research_floor: int = 0
+## The tanker type and how many of its prices the units leave unspent while one lives (the level's
+## `tanker_reserve`, row 276b).
+var _tanker_id: StringName = &""
+var _tanker: int = _NONE
+var _tankers_kept: int = 0
 
 ## The types as indexes of the view's roster, found on the first run.
 var _resolved: bool = false
@@ -165,6 +171,8 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	production._fighter_weight = def.air_weight(tier, true)
 	production._fighter_seen = maxi(def.fighter_seen_weight, 0)
 	production._research_floor = maxi(level.research_floor, 0)
+	production._tanker_id = def.harvester_type
+	production._tankers_kept = maxi(level.tanker_reserve, 0)
 	return production
 
 
@@ -184,7 +192,7 @@ func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]
 		return
 	if scout != _NONE and _owned[scout] > 0:
 		scout = _NONE
-	_budget = maxi(view.credits - memory.reserve_credits, 0)
+	_budget = maxi(view.credits - memory.reserve_credits - _tanker_price_kept(view), 0)
 	_closed_tab = -1
 	if scout != _NONE and _queue_scout(view, memory, out, scout):
 		_closed_tab = view.type_tab[scout]
@@ -217,6 +225,8 @@ func _resolve(view: PlayerView) -> void:
 		_layer = AiMines.layer_type(view, _layer_id)
 	if _drones_wanted > 0 and _drone_id != &"":
 		_drone = view.type_index_of(_drone_id)
+	if _tankers_kept > 0 and _tanker_id != &"":
+		_tanker = view.type_index_of(_tanker_id)
 	_resolve_tech(view)
 
 
@@ -327,6 +337,14 @@ func _take_census(view: PlayerView) -> bool:
 			_producers[tab] += 1
 	passes = 1
 	return _producers[PlayerView.Tab.INFANTRY] + _producers[PlayerView.Tab.VEHICLES] > 0
+
+
+## The credits the units leave for the next tanker (`tanker_reserve`): none without a living tanker,
+## when the economy keeps the price itself (`AiEconomy._hold`), so it is never kept twice.
+func _tanker_price_kept(view: PlayerView) -> int:
+	if _tanker == _NONE or _owned[_tanker] == 0:
+		return 0
+	return view.type_cost[_tanker] * _tankers_kept
 
 
 ## Whether `type` is an armed infantry squad (the medics' count).

@@ -222,6 +222,11 @@ extends Resource
 ## refinery, no harvester and fewer credits than a refinery costs, may buy one for the credits it
 ## has (`Rescue`; MatchRunner sets `World.rescue_seat`). Easy has 1, Normal and Hard 0.
 @export var refinery_rescue: int = 0
+## The tanker reserve (row 276b; 0 by default like the fields above, so the frozen files play as
+## before): how many tanker prices unit production leaves unspent while the player owns a tanker, so
+## a lost one can be bought again (`AiProduction`). With none alive the economy keeps the price
+## itself. Easy has 1: at its income it holds no other money. Structures may still spend it.
+@export var tanker_reserve: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,
 ## `AiRebuild` queues one HQ vehicle and deploys it at the last Headquarters' origin or the first
@@ -241,5 +246,6 @@ extends Resource
 @export var air_escort: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
-## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).
+## Income of the player in percent: never over 100 (ADR 0030 section 8, answer 1 C), and under it
+## on Skirmish Easy only (its note of row 276).
 @export var income_percent: int = 100
