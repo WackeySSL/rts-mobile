@@ -85,6 +85,22 @@ func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> void
 		_shown[piece] = 1
 
 
+## Hidden piece `piece` becomes piece `key` in `row` at `at`, over what the row holds; its canvas
+## and its offset stay, so the key is of the same size.
+func reuse(piece: int, row: Node2D, key: StringName, at: Vector2) -> void:
+	var item: RID = _items[piece]
+	var index: int = _next.get(row, 0)
+	_next[row] = index + 1
+	RenderingServer.canvas_item_set_parent(item, row.get_canvas_item())
+	RenderingServer.canvas_item_set_draw_index(item, index)
+	var scale: Vector2 = Vector2(WorldSort.ART_SCALE, WorldSort.ART_SCALE)
+	RenderingServer.canvas_item_set_transform(item, Transform2D(0.0, scale, 0.0, at))
+	_keys[piece] = key
+	_rows[piece] = row
+	_at[piece] = at
+	_index[piece] = index
+
+
 ## Makes piece `piece` another key of the same canvas size; it draws at its next `show_region`.
 func rekey(piece: int, to: StringName) -> void:
 	_keys[piece] = to
