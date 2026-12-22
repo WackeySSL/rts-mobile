@@ -37,6 +37,8 @@ func _play(arg: String) -> void:
 	easy.income_percent = int(o.get("inc", easy.income_percent))
 	easy.adapt_army_percent = int(o.get("army", easy.adapt_army_percent))
 	easy.wave_max_value = int(o.get("wave", easy.wave_max_value))
+	easy.tanker_reserve = int(o.get("res", easy.tanker_reserve))
+	var kills: PackedStringArray = str(o.get("kill", "")).split("/", false)
 	WorldLoad.set_income(world, 1, p[0])
 	WorldLoad.set_income(world, 2, easy.income_percent)
 	var me: AiDifficultyDef = Rig.level_of("easy").duplicate()
@@ -65,8 +67,27 @@ func _play(arg: String) -> void:
 	foe.production.army_gap = int(o.get("gap", 0))
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = AiRig.loop_of(world, seed)
-	var r: Dictionary = {"arg": arg, "bank12": -1, "army12": -1, "bld12": -1, "built12": -1, "hit": 0, "bankhit": -1, "builthit": -1, "bankend": 0, "wave1": 0, "peak": 0, "full": 0}
+	var r: Dictionary = {"arg": arg, "bank12": -1, "army12": -1, "bld12": -1, "built12": -1, "hit": 0, "bankhit": -1, "builthit": -1, "bankend": 0, "wave1": 0, "peak": 0, "full": 0, "deaths": 0, "back": 0, "dry": 0, "stuck": 0}
+	var had: bool = false
+	var gone: int = 0
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
+		var tankers: int = 0
+		var strike: bool = not kills.is_empty() and world.tick >= int(kills[0])
+		for row: int in world.unit_count():
+			if world.owner[row] == 2 and world.type_harvest[world.type_index[row]] > 0:
+				tankers += 1
+				if strike:
+					world.hp[row] = 0
+		if strike and tankers > 0:
+			kills.remove_at(0)
+		if had and tankers == 0:
+			r.deaths += 1
+			gone = world.tick
+		elif not had and tankers > 0 and r.deaths > 0:
+			r.back += 1
+		had = tankers > 0
+		if not had and r.deaths > 0:
+			r.dry += 1
 		var sent: Array[Command] = []
 		AiDriver.think_all(world, cs, sent)
 		loop.step(world, sent)
@@ -95,6 +116,7 @@ func _play(arg: String) -> void:
 					r.bld12 += 1
 	r.winner = world.winner if world.match_end_tick > 0 else 0
 	r.tick = world.tick
+	r.stuck = world.tick - gone if not had and r.deaths > 0 else 0
 	r.bankend = world.credits[2]
 	r.waves = foe.army.waves
 	r.hwaves = human.army.waves
