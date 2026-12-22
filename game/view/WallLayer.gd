@@ -18,6 +18,9 @@ extends Node
 ## Rock whose front neighbour is rock the fog still hides (row 265) shows a closing face there, or
 ## the ridge would end as a slab in the air; the face goes when that cell is explored, and no
 ## explored cell is hidden again. A ridge look has no such face: its pieces step with the levels.
+## A plateau the fog cuts (row 267) closes the same way: a high or cliff cell shows the rock face
+## toward high ground that is still hidden. A plateau has many such cells and few at the fog's edge,
+## so its faces are made when they are needed and taken over by the next (`_fronts`, `_spare`).
 ## A look without wall pieces (the kit lacks any of them) draws no wall: rock stays flat.
 ## Relief (ADR 0055 section 9, plan P686): on a map whose `MapDef.relief` is set the same row nodes
 ## also hold the high ground. An interior `HIGH` cell is its ordinary base and blend piece 32 px up
@@ -132,6 +135,10 @@ var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it h
 var _high: PackedByteArray = PackedByteArray()
 ## Cell -> its face piece where a front neighbour is rock (`_close_face`), -1 for every other cell.
 var _closing: PackedInt32Array = PackedInt32Array()
+## High or cliff cell -> the piece of the closing face it shows; and the hidden pieces of faces that
+## went, for the next ones.
+var _fronts: Dictionary[int, int] = {}
+var _spare: PackedInt32Array = PackedInt32Array()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
@@ -355,6 +362,8 @@ func pieces_of(cell: int) -> Array[Dictionary]:
 	if cell >= 0 and cell < _first.size() and _first[cell] >= 0:
 		for at: int in range(_first[cell], _first[cell] + _count[cell]):
 			found.append(_pieces.describe(at))
+	if _fronts.has(cell):
+		found.append(_pieces.describe(_fronts[cell]))
 	return found
 
 
@@ -563,6 +572,8 @@ func _flush_mask() -> void:
 
 func _clear() -> void:
 	_pieces.clear()  # Before the rows: each item hangs from a row's canvas item.
+	_fronts.clear()
+	_spare.clear()
 	_high.clear()
 	for row: Node2D in _rows.values() + _grounds.values() + _slopes.values():
 		row.get_parent().remove_child(row)
@@ -657,10 +668,20 @@ func _build(map_rows: int) -> void:
 		if _drawn[cell] != 0:
 			_state[cell] = 255  # Unset, so the first write happens.
 			_set_state(cell, _fog_state(cell))
+	for cell: int in _drawn.size():
+		_close_face(cell)
 	_flush_mask()
 	if perf_show != PerfShow.ALL:
 		_apply_perf_show()
 	_writes = 0
+
+
+## The ground node of diagonal `d` (B33), made on demand.
+func _ground_node(d: int) -> Node2D:
+	if not _grounds.has(d):
+		var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
+		_grounds[d] = _new_row("Ground%d" % d, y)
+	return _grounds[d]
 
 
 func _add_cell(cell: int, col: int, row: int, d: int) -> void:
@@ -669,9 +690,7 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
 	_first[cell] = _pieces.count()
 	if _drawn[cell] == DRAWN_HIGH:
-		if not _grounds.has(d):
-			var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
-			_grounds[d] = _new_row("Ground%d" % d, y)
+		_ground_node(d)
 		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
@@ -684,10 +703,10 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 			_add_piece(cell, d, key, IsoProjection.cell_centre_px(col, row) - slope.position, slope)
 	elif _drawn[cell] != DRAWN_PROP:
 		var keys: Array[StringName] = _cell_keys(cell, col, row)
-		if _drawn[cell] == DRAWN_ROCK and _ridge.is_empty() and _rock_in_front(cell, false) != 0:
+		if _drawn[cell] == DRAWN_ROCK and _ridge.is_empty() and _joined_front(cell, false) != 0:
 			_closing[cell] = _pieces.count()
 			if keys[0] == &"":
-				keys[0] = WallKit.face_key(_rock_in_front(cell, false))
+				keys[0] = WallKit.face_key(_joined_front(cell, false))
 		for key: StringName in keys:
 			_add_piece(cell, d, key, centre)
 			if _drawn[cell] == DRAWN_CLIFF and key.get_slice("/", 1) == String(WallKit.RIM):
@@ -734,11 +753,12 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 
 ## Whether piece `key` of a cell drawn as `kind` is the high ground's surface (row 254): every
 ## piece of a high cell but its props (by piece kind: a woods cell's ground and blends are surface,
-## its trees and a house are not), and a cliff cell's top (not its face or its crest).
+## its trees and a house are not) and its closing face (row 267), and a cliff cell's top (not its
+## face or its crest).
 static func is_high_surface(kind: int, key: StringName) -> bool:
 	var piece_kind: String = String(key).get_slice("/", 1)
 	if kind == DRAWN_HIGH:
-		return piece_kind != String(PropKit.TREE) and piece_kind != String(PropKit.RUIN)
+		return not piece_kind in [String(PropKit.TREE), String(PropKit.RUIN), String(WallKit.FACE)]
 	return kind == DRAWN_CLIFF and piece_kind == String(WallKit.TOP)
 
 
@@ -802,26 +822,37 @@ func _fog_state(cell: int) -> int:
 	return State.HIDDEN if alpha >= FogLayer.UNEXPLORED_ALPHA else State.DIM
 
 
-## The front mask (`WallKit.front_mask`'s bits) of the neighbours of `cell` that are rock; with
-## `hidden` only of those the fog hides.
-func _rock_in_front(cell: int, hidden: bool) -> int:
+## The front mask (`WallKit.front_mask`'s bits) of the neighbours of `cell` that it is one piece of
+## ground with (rock and rock, or high ground and high ground; a ramp is neither); with `hidden`
+## only of those the fog hides.
+func _joined_front(cell: int, hidden: bool) -> int:
 	var mask: int = 0
 	for bit: int in [1, 2]:
 		var other: int = cell + (1 if bit == 1 else _cols)
 		if other >= _drawn.size() or (bit == 1 and other % _cols == 0):
 			continue
-		if _drawn[other] == DRAWN_ROCK and (not hidden or _state[other] == State.HIDDEN):
+		var joined: bool = _is_high(other) if _is_high(cell) else _drawn[other] == DRAWN_ROCK
+		if joined and (not hidden or _state[other] == State.HIDDEN):
 			mask |= bit
 	return mask
 
 
-## Gives rock cell `cell` the face its front edges call for now: the open ones, and those toward
-## rock the fog hides.
+func _is_high(cell: int) -> bool:
+	return _drawn[cell] == DRAWN_HIGH or _drawn[cell] == DRAWN_CLIFF
+
+
+## Gives cell `cell` the face its front edges call for now: the open ones, and those toward ground
+## it is joined to that the fog hides.
 func _close_face(cell: int) -> void:
-	if cell < 0 or _closing[cell] < 0 or _state[cell] > State.LIT:
+	if cell < 0 or _state[cell] > State.LIT:
+		return
+	if _is_high(cell):
+		_close_plateau(cell)
+		return
+	if _closing[cell] < 0:
 		return
 	var mask: int = WallKit.front_mask(_solid, _cols, cell % _cols, cell / _cols)
-	mask |= _rock_in_front(cell, true)
+	mask |= _joined_front(cell, true)
 	if mask == 0 or _state[cell] == State.HIDDEN:
 		_pieces.hide(_closing[cell])
 		return
@@ -829,12 +860,44 @@ func _close_face(cell: int) -> void:
 	_show_piece(_closing[cell], _state[cell])
 
 
-## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it. The
-## rock behind it closes or opens its face when the cell is hidden or explored (`_close_face`).
+## The closing face of high or cliff cell `cell`: shown while the cell is seen
+## or explored and high ground before it is hidden, handed to `_spare` when that ends. It has only
+## the hidden edges: a cliff's own face stays as it is.
+func _close_plateau(cell: int) -> void:
+	var mask: int = _joined_front(cell, true) if _state[cell] != State.HIDDEN else 0
+	if mask == 0:
+		if _fronts.has(cell):
+			_pieces.hide(_fronts[cell])
+			_spare.append(_fronts[cell])
+			_fronts.erase(cell)
+			_writes += 1
+		return
+	var col: int = cell % _cols
+	var row: int = cell / _cols
+	var key: StringName = WallKit.face_key(mask)
+	if not _fronts.has(cell):
+		var size: Vector2i = _atlas.wall_region(key).size
+		if size == Vector2i.ZERO:
+			return
+		# With the ground: under the trees and the buildings on the plateau (B33) and a cliff's top.
+		var holder: Node2D = _ground_node(col + row)
+		var at: Vector2 = IsoProjection.cell_centre_px(col, row) - holder.position
+		if _spare.is_empty():
+			_fronts[cell] = _pieces.add(holder, key, at, -Vector2(WallKit.origin(key, size)))
+			_high.append(0)
+		else:
+			_fronts[cell] = _spare[_spare.size() - 1]
+			_spare.resize(_spare.size() - 1)
+			_pieces.reuse(_fronts[cell], holder, key, at)
+	_pieces.rekey(_fronts[cell], key)
+	_writes += int(_show_piece(_fronts[cell], _state[cell]))
+
+
+## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it. Its
+## closing face is `_close_face`'s, called once the states around it are written.
 func _set_state(cell: int, state: int) -> void:
 	if _state[cell] == state:
 		return
-	var uncovers: bool = _state[cell] != State.DIM and _state[cell] != State.LIT
 	_state[cell] = state
 	if _drawn[cell] != DRAWN_RAMP and _drawn[cell] != DRAWN_PROP:  # Not in the raised mask (A7).
 		_mask[cell] = 0 if state == State.HIDDEN else 255
@@ -845,13 +908,9 @@ func _set_state(cell: int, state: int) -> void:
 		elif at != _closing[cell]:
 			_show_piece(at, state)
 		_writes += 1
-	_close_face(cell)
-	if _drawn[cell] == DRAWN_ROCK and (uncovers or state == State.HIDDEN):
-		_close_face(cell - 1 if cell % _cols > 0 else -1)
-		_close_face(cell - _cols)
 
 
-func _show_piece(at: int, state: int) -> void:
+func _show_piece(at: int, state: int) -> bool:
 	var colour: Color = IsoAtlas.state_colour(
 		state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
 	)
@@ -860,7 +919,7 @@ func _show_piece(at: int, state: int) -> void:
 		colour = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 	elif at < _high.size() and _high[at] == SHADE:
 		colour = Color.WHITE
-	_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
+	return _pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
 
 
 func _on_painted(cells: PackedInt32Array) -> void:
@@ -869,4 +928,9 @@ func _on_painted(cells: PackedInt32Array) -> void:
 	for cell: int in cells:
 		if cell < _drawn.size() and _drawn[cell] != 0:
 			_set_state(cell, _fog_state(cell))
+	for cell: int in cells:  # Once every state is written: a face reads its neighbours' too.
+		if cell < _drawn.size() and _drawn[cell] != 0:
+			_close_face(cell)
+			_close_face(cell - 1 if cell % _cols > 0 else -1)
+			_close_face(cell - _cols)
 	_flush_mask()
