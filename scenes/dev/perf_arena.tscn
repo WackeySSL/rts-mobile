@@ -27,6 +27,8 @@
 [ext_resource type="Script" path="res://game/view/BuildingLayer.gd" id="31_buildings"]
 [ext_resource type="Script" path="res://game/view/GhostMemoryLayer.gd" id="32_ghosts"]
 [ext_resource type="Script" path="res://game/view/MineLayer.gd" id="34_mines"]
+[ext_resource type="Script" path="res://game/view/LifeFx.gd" id="35_life"]
+[ext_resource type="Script" path="res://game/view/StrikeMarkerLayer.gd" id="36_marks"]
 [ext_resource type="Resource" path="res://assets/art/terrain/kit.tres" id="33_kit"]
 
 [node name="PerfArena" type="Node2D" node_paths=PackedStringArray("runner", "map_view", "world_sort", "unit_layer", "air_layer", "building_layer", "mine_layer", "wall_layer", "bar_layer", "projectile_layer", "effects_layer", "fog_layer", "camera", "hud", "back_button", "layers_button", "layout", "bar")]
@@ -79,6 +81,14 @@ script = ExtResource("34_mines")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 
+[node name="LifeFx" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "building_layer", "unit_layer")]
+script = ExtResource("35_life")
+runner = NodePath("../MatchRunner")
+camera = NodePath("../Camera")
+building_layer = NodePath("../BuildingLayer")
+unit_layer = NodePath("../UnitLayer")
+reveal_enemies = true
+
 [node name="WorldSort" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
 y_sort_enabled = true
 z_index = 10
@@ -95,21 +105,23 @@ walls = NodePath("../WallLayer")
 reveal_enemies = true
 stagger = true
 
-[node name="BuildingLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "world_sort", "decals")]
+[node name="BuildingLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "camera", "world_sort", "decals", "unit_layer")]
 script = ExtResource("31_buildings")
 runner = NodePath("../MatchRunner")
 camera = NodePath("../Camera")
 world_sort = NodePath("../WorldSort")
 decals = NodePath("../DecalLayer")
+unit_layer = NodePath("../UnitLayer")
 reveal_enemies = true
 
-[node name="HealthBarLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer", "building_layer")]
+[node name="HealthBarLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "unit_layer", "building_layer", "air_layer")]
 z_index = 30
 z_as_relative = false
 script = ExtResource("6_bars")
 runner = NodePath("../MatchRunner")
 unit_layer = NodePath("../UnitLayer")
 building_layer = NodePath("../BuildingLayer")
+air_layer = NodePath("../AirLayer")
 
 [node name="ProjectileLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "unit_layer")]
 z_index = 40
@@ -137,13 +149,14 @@ z_as_relative = false
 script = ExtResource("9_fog")
 runner = NodePath("../MatchRunner")
 
-[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "fog")]
+[node name="GhostMemoryLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "building_layer", "fog")]
 y_sort_enabled = true
 z_index = 12
 z_as_relative = false
 script = ExtResource("32_ghosts")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
+building_layer = NodePath("../BuildingLayer")
 reveal_enemies = true
 fog = NodePath("../FogLayer")
 
@@ -155,14 +168,21 @@ world_sort = NodePath("../WorldSort")
 fog = NodePath("../FogLayer")
 walls_enabled = true
 
-[node name="AirLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "effects")]
+[node name="AirLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_sort", "effects", "walls")]
 z_index = 20
 z_as_relative = false
 script = ExtResource("93_air")
 runner = NodePath("../MatchRunner")
 world_sort = NodePath("../WorldSort")
 effects = NodePath("../EffectsLayer")
+walls = NodePath("../WallLayer")
 reveal_enemies = true
+
+[node name="StrikeMarkerLayer" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
+z_index = 65
+z_as_relative = false
+script = ExtResource("36_marks")
+runner = NodePath("../MatchRunner")
 
 [node name="BattleSounds" type="Node" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("96_battle_sounds")

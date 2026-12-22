@@ -1,0 +1,91 @@
+extends GdUnitTestSuite
+## The perf arena scene draws what a real match draws (ROADMAP Phase 4b's performance row): every
+## view node of `scenes/main.tscn` (a node whose script lies in `game/view/`) stands in
+## `scenes/dev/perf_arena.tscn` under the same name, with the same script and the same saved
+## properties, node paths included. What differs on purpose is listed below with its reason; a new
+## layer or a new wire in the match scene fails here until the perf scene has it or the list says
+## why not. An entry that no longer differs fails too, so the lists cannot go stale. It reads the
+## scene files only (`SceneState`): nothing is instantiated.
+
+const MATCH_SCENE: String = "res://scenes/main.tscn"
+const PERF_SCENE: String = "res://scenes/dev/perf_arena.tscn"
+const VIEW_DIR: String = "res://game/view/"
+## View nodes the perf scene leaves out, by name.
+const MISSING: Dictionary[String, String] = {
+	"Main": "the match scene's own root; perf_arena.gd is this scene's",
+	"MarkerLayer": "marks an order the player gave; nobody plays here",
+	"RallyLayer": "draws a rally point the player set; nobody plays here",
+	"GhostLayer": "the placement ghost; nobody plays here",
+	"DeployMarkerLayer": "marks a deploy order; no arena has an HQ vehicle",
+	"CarryMarkLayer": "the Board, Unload and Mine aims; nobody plays here",
+	"MissionMarkers": "draws a mission's areas; no arena is a mission",
+	"MissionObjects": "draws a mission's objects; no arena is a mission",
+	"UiSounds": "sounds of the player's taps; nobody plays here",
+	"UnitVoices": "answers to the player's orders; nobody plays here",
+	"CommanderVoice": "lines for the player; nobody plays here",
+}
+## Properties that differ, as "Node.property".
+const DIFFERENT: Dictionary[String, String] = {
+	"LifeFx.reveal_enemies": "every enemy is drawn, so the load does not hang on the fog",
+	"UnitLayer.reveal_enemies": "as LifeFx",
+	"BuildingLayer.reveal_enemies": "as LifeFx",
+	"ProjectileLayer.reveal_enemies": "as LifeFx",
+	"EffectsLayer.reveal_enemies": "as LifeFx",
+	"AirLayer.reveal_enemies": "as LifeFx",
+	"GhostMemoryLayer.reveal_enemies": "as LifeFx",
+	"BattleSounds.reveal_enemies": "as LifeFx",
+	"WallLayer.relief_only": "flat arenas raise their rock walls too: heavier than a match",
+	"StrikeMarkerLayer.aim": "nobody aims here; the warning of a strike in the air needs no aim",
+}
+
+
+func test_every_view_node_of_the_match_scene_is_in_the_perf_scene() -> void:
+	var play: Dictionary[String, Dictionary] = _view_nodes(MATCH_SCENE)
+	var perf: Dictionary[String, Dictionary] = _view_nodes(PERF_SCENE)
+	assert_int(play.size()).is_greater(20)
+	var missing: Array[String] = []
+	for node: String in play:
+		if not perf.has(node):
+			missing.append(node)
+	missing.sort()
+	var allowed: Array[String] = MISSING.keys()
+	allowed.sort()
+	assert_array(missing).is_equal(allowed)
+	for node: String in perf:
+		assert_bool(play.has(node)).override_failure_message("%s: perf only" % node).is_true()
+
+
+func test_the_shared_view_nodes_are_wired_alike() -> void:
+	var play: Dictionary[String, Dictionary] = _view_nodes(MATCH_SCENE)
+	var perf: Dictionary[String, Dictionary] = _view_nodes(PERF_SCENE)
+	var different: Array[String] = []
+	for node: String in perf:
+		var ours: Dictionary = perf[node]
+		var theirs: Dictionary = play.get(node, {})
+		var names: Array = ours.keys()
+		for property: String in theirs:
+			if not names.has(property):
+				names.append(property)
+		for property: String in names:
+			if ours.get(property) != theirs.get(property):
+				different.append("%s.%s" % [node, property])
+	different.sort()
+	var allowed: Array[String] = DIFFERENT.keys()
+	allowed.sort()
+	assert_array(different).is_equal(allowed)
+
+
+## The saved properties of each view node of the scene at `path`, by node name; a resource stands as
+## its path and a value as its text, so two scenes compare by what they say.
+func _view_nodes(path: String) -> Dictionary[String, Dictionary]:
+	var state: SceneState = (load(path) as PackedScene).get_state()
+	var out: Dictionary[String, Dictionary] = {}
+	for node: int in state.get_node_count():
+		var properties: Dictionary = {}
+		for index: int in state.get_node_property_count(node):
+			var value: Variant = state.get_node_property_value(node, index)
+			var text: String = value.resource_path if value is Resource else var_to_str(value)
+			properties[String(state.get_node_property_name(node, index))] = text
+		if String(properties.get("script", "")).begins_with(VIEW_DIR):
+			out[String(state.get_node_name(node))] = properties
+	return out

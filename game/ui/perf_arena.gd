@@ -57,6 +57,11 @@ extends Node2D
 ## The support arena (P296's performance part, `arena_kind` support, `DevRoutes.open_perf_support`)
 ## is the base arena with 24 mines, medics, repair buildings and Mend at work, framed as the base
 ## arena and checked against `support_golden_*`.
+## The scene draws what a match draws: its view layers and their wires are `scenes/main.tscn`'s, and
+## `tests/ui/test_perf_scene_layers.gd` compares the two and lists what differs on purpose. Two of
+## those look like slips and are not: every layer has `reveal_enemies`, so the load does not hang on
+## what player 1 happens to see, and `WallLayer` has no `relief_only`, so a flat arena raises its
+## rock walls, which is heavier than a match. The match's HUD is not here (the card says so).
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
 ## in, and this script sets no colour, font or style.
 
