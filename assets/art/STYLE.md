@@ -2422,6 +2422,7 @@ keeps the file at 79.5 % cover (the arrow 69 %), under the 82 % bound for an ico
 | `glyph_offline.svg` | A grey lightning bolt struck through by one thick white slash from top left to bottom right. |
 | `glyph_under_attack.svg` | A fat block arrow pointing right with a stubby tail and a wide head carrying an exclamation mark. |
 | `glyph_lock.svg` | A padlock: a wide rounded body with a keyhole under a tall rounded shackle. |
+| `glyph_lock_open.svg` | The same padlock open: the shackle swung out to the right, one leg in the body and one free beside it (row 273, what a rank has opened; `glyph_lock` stands for what it will open). |
 | `glyph_check.svg` | One bold check mark, a short stroke down to the left and a long stroke up to the right. |
 | `glyph_cross.svg` | A bold X of two crossing strokes. |
 | `glyph_menu_open.svg` | One bold chevron pointing up over a row of three upright cards, each a white tile with a grey picture patch and a shaded foot. |

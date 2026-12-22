@@ -28,6 +28,14 @@ const TIME_LONG: StringName = &"RANK_TIME_LONG"
 const FASTEST: StringName = &"RANK_FASTEST"
 const NO_WIN: StringName = &"RANK_NO_WIN"
 
+# What a rank opens (row 273, `RankUnlock`).
+## Translator note: %s the level's name, as in "Hard opponent".
+const OPPONENT: StringName = &"RANK_OPPONENT"
+## Translator note: %s the map's name, as in "New map open: River Valley".
+const NEW_MAP: StringName = &"RANK_NEW_MAP"
+## Translator note: %s the level's name, as in "New opponent open: Hard".
+const NEW_OPPONENT: StringName = &"RANK_NEW_OPPONENT"
+
 const ENGLISH: Dictionary[StringName, String] = {
 	TAB_RANK: "RANK",
 	TAB_TROPHIES: "TROPHIES",
@@ -48,6 +56,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	TIME_LONG: "%d h %02d min",
 	FASTEST: "%d:%02d",
 	NO_WIN: "None yet",
+	OPPONENT: "%s opponent",
+	NEW_MAP: "New map open: %s",
+	NEW_OPPONENT: "New opponent open: %s",
 }
 
 static var _registered: bool = false
