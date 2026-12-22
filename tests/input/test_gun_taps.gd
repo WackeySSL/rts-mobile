@@ -84,6 +84,31 @@ func test_with_a_tank_selected_a_tap_on_the_gun_attacks_the_gun_behind_a_buildin
 	)
 
 
+func test_the_attack_mark_lies_on_the_gun_and_a_double_tap_attacks_it_twice() -> void:
+	await _on_every_screen(
+		func(note: String) -> void:
+			var snap: PickSnapshot = _snapshot()
+			var gun: int = snap.building_ids.find(GUN)
+			_tap(snap.building_middle(gun), true)
+			var orders: Array[int] = []
+			for command: Command in _sent:
+				assert_int(command.type).override_failure_message(note).is_equal(
+					Command.Type.ATTACK
+				)
+				orders.append(command.target_id)
+			assert_array(orders).override_failure_message(note).is_equal([GUN, GUN])
+			var ground: Vector2 = _camera.screen_to_world(snap.building_centres[gun])
+			var marks: int = 0
+			for mark: MoveMarkerLayer.Mark in _controller.marker_layer.get_children():
+				if mark.visible:
+					marks += 1
+					assert_vector(mark.position).override_failure_message(note).is_equal_approx(
+						ground, Vector2(0.05, 0.05)
+					)
+			assert_int(marks).override_failure_message(note).is_greater(0)
+	)
+
+
 func test_a_tap_on_the_building_in_front_still_attacks_that_building() -> void:
 	await _on_every_screen(
 		func(note: String) -> void:
@@ -156,10 +181,12 @@ func _assert_tap_attacks(at: Vector2, id: int, note: String) -> void:
 		assert_int(_sent[0].target_id).override_failure_message(note).is_equal(id)
 
 
-## A finger down and up at `at` (base px), then a pause past the double-tap time.
-func _tap(at: Vector2) -> void:
-	TouchEvents.press(get_viewport(), 0, at)
-	_now_ms += 50
-	_touch._process(0.0)
-	TouchEvents.release(get_viewport(), 0, at)
-	_now_ms += 1000
+## A finger down and up at `at` (base px), then a pause past the double-tap time; `twice` taps again
+## inside the double-tap time first.
+func _tap(at: Vector2, twice: bool = false) -> void:
+	for tap_count: int in 2 if twice else 1:
+		TouchEvents.press(get_viewport(), 0, at)
+		_now_ms += 50
+		_touch._process(0.0)
+		TouchEvents.release(get_viewport(), 0, at)
+		_now_ms += 100 if twice and tap_count == 0 else 1000
