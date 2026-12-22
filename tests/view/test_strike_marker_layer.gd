@@ -5,8 +5,10 @@ extends GdUnitTestSuite
 ## projection (every point of it is the radius from the centre once it is put back on the ground);
 ## the warning's radius is the first rupture type's, not the blackout's; a frame is drawn only
 ## while there is a point to aim or a rupture in the air, and one more when the last of it goes;
-## the closing ring and the blink follow the time left. The drawing itself is the engine's, so
-## the suite reads what the layer traced (`_ring`) and how often it drew (`draws`).
+## the closing ring and the blink follow the time left. The suite reads what the layer traced
+## (`_ring`), how often it drew (`draws`) and how many draw commands it sent (`sends`): one a frame
+## for any number of marks, none for none. The picture itself is `tests/render/`'s
+## `render_strike_marker.gd`, against the engine's own shapes on a real renderer.
 
 const Rig: GDScript = preload("res://tests/input/support/strike_rig.gd")
 const AT: Vector2 = Vector2(100.0, 200.0)
@@ -161,3 +163,57 @@ func test_the_time_left_at_the_first_sight_is_kept_until_the_landing() -> void:
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_dict(_layer._first).is_empty()
+
+
+## The aim and one or two strikes together are one command a frame; an empty frame sends none.
+func test_a_frame_sends_one_command_for_all_its_marks_and_none_for_none() -> void:
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_int(_layer.draws).is_greater(0)  # The engine draws a node once as it enters the tree.
+	assert_int(_layer.sends).is_equal(0)
+	_aim.point = Vector2i(7500, 8500)
+	_aim.radius = 3000
+	# Player 1's and player 2's ticks to the landing (0 for none), and whether one aims.
+	for case: Array in [[0, 0, true], [30, 0, false], [30, 20, false], [30, 20, true]]:
+		_aim.active = case[2]
+		_aim.has_point = case[2]
+		for player: int in [1, 2]:
+			var left: int = case[player - 1]
+			_world.strike_tick[player] = 0 if left == 0 else _world.tick + left
+		_runner.snapshot = Rig.snapshot(_world)
+		await await_idle_frame()
+		await await_idle_frame()
+		var drawn: int = _layer.draws
+		var sent: int = _layer.sends
+		await await_idle_frame()
+		await await_idle_frame()
+		assert_int(_layer.draws).is_greater(drawn)
+		assert_int(_layer.sends - sent).is_equal(_layer.draws - drawn)
+	_aim.active = false
+	_world.strike_tick.fill(0)
+	_runner.snapshot = Rig.snapshot(_world)
+	await await_idle_frame()
+	var last: int = _layer.sends
+	var frames: int = _layer.draws
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_int(_layer.draws).is_greater_equal(frames)
+	assert_int(_layer.sends).is_equal(last)
+
+
+## Every index points at a vertex, and the marks fill the array to the last point, hidden or not.
+func test_the_mesh_is_whole_with_the_triangle_shown_hidden_and_the_ring_closed() -> void:
+	for left: int in [1, 21, 23, 45]:
+		_world.strike_tick[1] = _world.tick + left
+		_world.strike_tick[2] = _world.tick + 45
+		_runner.snapshot = Rig.snapshot(_world)
+		_layer._first = {_world.tick + left: 45.0 * 1000.0}  # The ring is at its point, or nearly.
+		_layer.queue_redraw()
+		await await_idle_frame()
+		await await_idle_frame()
+		var mesh: StrikeMesh = _layer._mesh
+		assert_int(mesh._next).is_equal(mesh._points.size())
+		assert_int(mesh._colors.size()).is_equal(mesh._points.size())
+		var indices: Array = Array(mesh._indices)
+		assert_int(indices.min()).is_equal(0)
+		assert_int(indices.max()).is_equal(mesh._points.size() - 1)
