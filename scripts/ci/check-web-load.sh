@@ -11,19 +11,21 @@
 #                   once the menu is up (default 90). The page's load event comes long before the engine
 #                   has fetched its wasm and pack, so the watch window starts at the marker.
 # Env:   NODE_PATH  where `playwright` resolves from (default: the global npm root)
+#        WEB_LOAD_LESSON_TIMEOUT_MS  how long phase 1 waits for the lesson (default 45000; the offline test's)
 # Method: two phases in one headless Chromium (Pixel 7), details in web-load-check.js. Phase 1 boots with a
-#         fresh profile (a script that does not compile is logged here whatever the save). Phase 2 writes a
-#         minimal valid save (rank XP 500) into the IndexedDB that Godot mounts as user://, boots again, so the
-#         main menu (not the first-launch lesson) is what MenuRoot builds, and taps SKIRMISH: the screen must
-#         change. The consent form of the web preview is tapped away (Accept) at every start. The server sends
-#         no COOP/COEP headers: the build is no-threads and has to run without them, as on GitHub Pages.
+#         fresh profile (a script that does not compile is logged here whatever the save) and starts the first
+#         lesson through the menu, so the battle scene loads too. Phase 2 writes a minimal valid save (rank XP 500)
+#         into the IndexedDB that Godot mounts as user://, boots again and taps MORE: the screen
+#         must change, and name another rank than the fresh save's. The consent form of the web preview is
+#         tapped away (Accept) at every start. The server sends no COOP/COEP headers: the build is
+#         no-threads and has to run without them, as on GitHub Pages.
 # Needs: python3, node, the playwright package and a Chromium it can launch.
 # Exit:  0 both phases booted, the console shows no script error and the menu answered
 #        1 a SCRIPT ERROR / Parse Error / Compile Error / Failed to load script / boot_error line, or an
 #          uncaught page error (the lines are printed; at once, also before the boot marker)
 #        2 usage error (also a port above 65535), or DIR has no index.html
-#        4 the main menu is not what showed: the screen kept changing before the tap on SKIRMISH, or did not
-#          change after it
+#        4 the main menu is not what showed: the lesson did not start through it, the screen kept changing before
+#          the tap on MORE or did not change after it, or MORE shows the rank of an empty save
 #        3 no boot marker within the boot timeout (the engine did not start; the last console lines and the
 #          page text are printed), the seeded save is not in IndexedDB after the boot, a tool is missing, the
 #          server did not start, or the browser could not

@@ -78,7 +78,7 @@ func test_a_tap_on_resume_closes_the_menu_and_the_lesson_goes_on() -> void:
 		_free_stage()
 
 
-func test_a_tap_on_leave_tutorial_lands_on_the_tutorial_screen_and_ends_the_offer() -> void:
+func test_a_tap_on_leave_tutorial_lands_on_the_tutorial_screen() -> void:
 	for size: Vector2i in [Sizes.LANDSCAPE[0], Sizes.PORTRAIT[0]]:
 		SaveService.set_section(TutorialDirector.SECTION, {})
 		await _stage(size)
@@ -90,7 +90,6 @@ func test_a_tap_on_leave_tutorial_lands_on_the_tutorial_screen_and_ends_the_offe
 		_tap(_visible_yes().get_global_rect().get_center())
 		await await_idle_frame()
 		assert_array(_flow.left).override_failure_message(label).is_equal([&"tutorial"])
-		assert_bool(TutorialStart.first_launch_due()).override_failure_message(label).is_false()
 		_free_stage()
 
 

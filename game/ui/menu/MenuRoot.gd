@@ -5,13 +5,10 @@ extends Node
 ## menu is pushed, so each button is live at the first show, then opens the screen `MenuFlow` was
 ## asked for (a lesson's end returns to the tutorial screen), if its route is registered; a route
 ## nobody registered, or one whose factory gives nothing, is dropped with a warning.
-## On a first launch (`offer_first_launch`, set in `main_menu.tscn` only) the first lesson starts as
-## soon as the boot intro has handed the menu over (`MenuStack.back_enabled`), once (P544). Only a
-## menu the intro made (its stack waits for the hand-over) offers it: a menu loaded after a match
-## or by a test never starts a lesson.
+## The app always opens this menu, on a new installation too: no lesson starts by itself (Michael,
+## 2026-12-22, row 275; ADR 0044 section 1).
 
 @export var stack_path: NodePath = ^"../MenuStack"
-@export var offer_first_launch: bool = false
 
 ## Tests replace these before the node enters the tree.
 ## Asks for consent once more when the first try failed (`AdService.ensure_consent(true)`): once per
@@ -24,8 +21,6 @@ var take_pending: Callable = func() -> StringName: return MenuFlow.take_pending_
 ## The service that plays the menu music: the `AudioService` autoload unless a test sets another
 ## node with `play_music`.
 var audio: Node = null
-var start_lesson: Callable = func(id: StringName) -> Error:
-	return await TutorialStart.start(MenuFlow, id)
 
 
 func _ready() -> void:
@@ -47,17 +42,8 @@ func _ready() -> void:
 	main.routes = routes
 	stack.push(main)
 	var pending: StringName = take_pending.call()
-	var lesson_due: bool = (
-		pending == &""
-		and offer_first_launch
-		and not stack.back_enabled
-		and TutorialStart.first_launch_due()
-	)
-	if not lesson_due and retry_consent.is_valid():
-		retry_consent.call()  # Fire and forget; a lesson gets no form over it, its menu asks.
-	if lesson_due:
-		_start_first_lesson(stack)
-		return
+	if retry_consent.is_valid():
+		retry_consent.call()  # Fire and forget.
 	if pending == &"":
 		return
 	var screen: MenuScreen = routes.make(pending)
@@ -65,14 +51,3 @@ func _ready() -> void:
 		push_warning("MenuRoot: no screen for the pending route %s, dropped" % pending)
 		return
 	stack.push(screen)
-
-
-func _start_first_lesson(stack: MenuStack) -> void:
-	while not stack.back_enabled and is_inside_tree():  # The intro still owns the screen.
-		await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	# Offered again next launch until Basics is finished or left on purpose (`note_left`).
-	var error: Error = await start_lesson.call(TutorialStart.ORDER[0]) as Error
-	if error != OK:
-		push_warning("MenuRoot: Basics did not start (%s)" % error_string(error))

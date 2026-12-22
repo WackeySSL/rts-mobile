@@ -98,7 +98,6 @@ func test_leave_goes_to_the_tutorial_screen_in_a_lesson_and_to_the_menu_in_a_ski
 	await _open_menu()
 	_exit_through_the_question()
 	assert_array(_flow.left).is_equal([&"", &"tutorial"])
-	assert_bool(TutorialStart.first_launch_due()).is_true()  # A drill is not Basics.
 
 
 ## The question reads the lesson's words, set on each open (the label was built once before P710b).

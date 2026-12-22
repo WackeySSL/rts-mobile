@@ -5,9 +5,8 @@ extends GdUnitTestSuite
 ## perf arena) must be among them, so that a moved scene cannot make the scan pass on fewer scenes.
 ## The perf arena caps the frame rate while it is in the tree (plan P50b): the scan also asserts
 ## that every scene leaves `Engine.max_fps` as it found it. Nothing a scene starts outlives the
-## scan: the save has play history, so the main menu offers no first lesson (which would build a
-## match on `MenuFlow` in the background), and the boot scene's threaded loads are taken before it
-## is freed (a load never taken leaves its objects in the ObjectDB at exit).
+## scan: the boot scene's threaded loads are taken before it is freed (a load never taken leaves its
+## objects in the ObjectDB at exit).
 
 const FileScan: GDScript = preload("res://tests/support/file_scan.gd")
 const SCENES_DIR: String = "res://scenes"
@@ -20,8 +19,7 @@ var _consent: Dictionary[StringName, Variant] = {}
 
 func before_test() -> void:
 	_consent = AdConsentSnapshot.take()
-	PrefsRig.begin()  # A save of its own, with some play history: no first lesson starts.
-	SaveService.set_section(&"progress", {"xp": 10})
+	PrefsRig.begin()  # A save of its own.
 
 
 func after_test() -> void:
@@ -40,7 +38,6 @@ func test_every_scene_instantiates_and_survives_a_frame() -> void:
 		DevRoutes.PERF_ARENA_SCENE,
 	]
 	assert_array(scenes).contains(required)
-	assert_bool(TutorialStart.first_launch_due()).is_false()  # No lesson outlives the scan.
 	var max_fps: int = Engine.max_fps
 	var quit_on_go_back: bool = get_tree().quit_on_go_back  # The project setting: off.
 	for path: String in scenes:

@@ -3,6 +3,8 @@ extends RefCounted
 ## What the IntroPlayer suites share: a fake clock, a fake loader, a fake consent, a host for the
 ## menu and a log of the console lines. `setup` before each test, `teardown` after it.
 
+const AdConsentSnapshot: GDScript = preload("res://tests/support/ad_consent_snapshot.gd")
+
 var now: int = 0
 var loader: FakeIntroLoader
 var consent: FakeConsent
@@ -15,6 +17,8 @@ var presses: int = 0
 var hand_overs: int = 0
 
 var _quit_on_back: bool = false
+## The hand-over's real main menu asks the AdService autoload for consent; put back after.
+var _autoload_consent: Dictionary[StringName, Variant] = {}
 
 
 ## A consent that waits until `release` is emitted.
@@ -42,6 +46,7 @@ func setup(suite: GdUnitTestSuite, menu: PackedScene, size: Vector2) -> void:
 	host.size = size
 	suite.add_child(host)
 	_quit_on_back = suite.get_tree().quit_on_go_back
+	_autoload_consent = AdConsentSnapshot.take()
 
 
 func teardown(suite: GdUnitTestSuite) -> void:
@@ -52,6 +57,7 @@ func teardown(suite: GdUnitTestSuite) -> void:
 	# autoload, which would outlive the suite and free its Tween objects some real seconds later,
 	# in whatever suite runs then (B7). Same as MenuRig.end().
 	AudioService.stop_music()
+	AdConsentSnapshot.restore(_autoload_consent)
 
 
 func instant_consent() -> bool:
