@@ -57,6 +57,7 @@ func test_only_the_high_surface_is_tinted() -> void:
 	assert_bool(WallLayer.is_high_surface(high, &"house/ruin/0")).is_false()  # A house on it.
 	assert_bool(WallLayer.is_high_surface(high, &"scrub/base/0")).is_true()  # Woods' own ground.
 	assert_bool(WallLayer.is_high_surface(high, &"scrub/blend/ne")).is_true()
+	assert_bool(WallLayer.is_high_surface(high, &"rock/wall_face/s")).is_false()  # Row 267.
 	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_top/0")).is_true()
 	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_face/s")).is_false()
 	assert_bool(WallLayer.is_high_surface(cliff, &"grass/wall_rim/n")).is_false()

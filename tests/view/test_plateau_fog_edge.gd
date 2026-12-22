@@ -44,8 +44,9 @@ func test_a_high_cell_closes_toward_hidden_high_ground_and_opens_as_it_is_explor
 
 
 ## Along a whole walk, every seen or explored high or cliff cell has the face its hidden high
-## neighbours call for and no other; a ramp calls for none and has none. A face lies in its
-## diagonal's row, over the cell, from the sorted page. The mask and the walls are as without it.
+## neighbours call for and no other; a ramp calls for none and has none. A cliff's
+## face hangs in its diagonal's row and a high cell's with its ground, under a building on it (B33),
+## over the cell, from the sorted page. The mask and the walls are as without it.
 func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 	_build()
 	var bare: int = _walls.piece_count()
@@ -70,7 +71,11 @@ func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 				continue
 			shown[_walls.drawn_at(cell)] += 1
 			var face: Dictionary = _walls.pieces_of(cell)[-1]
-			assert_object(face["row"]).is_same(_walls.row_node(at.x + at.y))
+			var row: Node2D = _walls.row_node(at.x + at.y)
+			var sink: int = (
+				0 if _walls.drawn_at(cell) == WallLayer.DRAWN_CLIFF else WallLayer.GROUND_SINK_PX
+			)
+			assert_float(face["row"].position.y).is_equal(row.position.y - sink)
 			var point: Vector2 = face["row"].position + face["position"]
 			assert_that(point).is_equal(IsoProjection.cell_centre_px(at.x, at.y))
 			assert_that(face["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(face["key"])))
@@ -81,6 +86,21 @@ func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 	assert_bool(both).is_true()
 	# The faces that went serve the next ones: far fewer pieces than the cells that had one.
 	assert_int(_walls.piece_count() - bare).is_between(most, 3 * most)
+
+
+## Ground that is all explored at the build, or explored at once, makes no face, not even for a
+## moment: a face reads its neighbours only once every state is written.
+func test_ground_explored_at_once_makes_no_piece() -> void:
+	_build()
+	var bare: int = _walls.piece_count()
+	_flip(_circle(Vector3i(7, 7, 8)), true)  # The whole of plateau A.
+	assert_int(_walls.piece_count()).is_equal(bare)
+	var snap: MatchSnapshot = _snapshot(2)
+	snap.fog.explored.fill(1)
+	_runner.snapshot = snap
+	_runner.ticked.emit(0)
+	_walls._process(0.0)
+	assert_int(_walls.piece_count()).is_equal(bare)
 
 
 func test_a_new_match_starts_with_no_face_of_the_last_one() -> void:

@@ -668,6 +668,8 @@ func _build(map_rows: int) -> void:
 		if _drawn[cell] != 0:
 			_state[cell] = 255  # Unset, so the first write happens.
 			_set_state(cell, _fog_state(cell))
+	for cell: int in _drawn.size():
+		_close_face(cell)
 	_flush_mask()
 	if perf_show != PerfShow.ALL:
 		_apply_perf_show()
@@ -745,11 +747,12 @@ func _add_piece(cell: int, d: int, key: StringName, at: Vector2, holder: Node2D 
 
 ## Whether piece `key` of a cell drawn as `kind` is the high ground's surface (row 254): every
 ## piece of a high cell but its props (by piece kind: a woods cell's ground and blends are surface,
-## its trees and a house are not), and a cliff cell's top (not its face or its crest).
+## its trees and a house are not) and its closing face (row 267), and a cliff cell's top (not its
+## face or its crest).
 static func is_high_surface(kind: int, key: StringName) -> bool:
 	var piece_kind: String = String(key).get_slice("/", 1)
 	if kind == DRAWN_HIGH:
-		return piece_kind != String(PropKit.TREE) and piece_kind != String(PropKit.RUIN)
+		return not piece_kind in [String(PropKit.TREE), String(PropKit.RUIN), String(WallKit.FACE)]
 	return kind == DRAWN_CLIFF and piece_kind == String(WallKit.TOP)
 
 
@@ -861,6 +864,7 @@ func _close_plateau(cell: int) -> void:
 			_pieces.hide(_fronts[cell])
 			_spare.append(_fronts[cell])
 			_fronts.erase(cell)
+			_writes += 1
 		return
 	var col: int = cell % _cols
 	var row: int = cell / _cols
@@ -869,7 +873,8 @@ func _close_plateau(cell: int) -> void:
 		var size: Vector2i = _atlas.wall_region(key).size
 		if size == Vector2i.ZERO:
 			return
-		var holder: Node2D = _rows[col + row]
+		# With its own ground, under what stands on the plateau (B33); a cliff's in the row, as its face.
+		var holder: Node2D = _grounds[col + row] if _drawn[cell] == DRAWN_HIGH else _rows[col + row]
 		var at: Vector2 = IsoProjection.cell_centre_px(col, row) - holder.position
 		if _spare.is_empty():
 			_fronts[cell] = _pieces.add(holder, key, at, -Vector2(WallKit.origin(key, size)))
@@ -879,15 +884,14 @@ func _close_plateau(cell: int) -> void:
 			_spare.resize(_spare.size() - 1)
 			_pieces.reuse(_fronts[cell], holder, key, at)
 	_pieces.rekey(_fronts[cell], key)
-	_show_piece(_fronts[cell], _state[cell])
+	_writes += int(_show_piece(_fronts[cell], _state[cell]))
 
 
-## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it. The
-## ground behind it closes or opens its face when the cell is hidden or explored (`_close_face`).
+## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it. Its
+## closing face is `_close_face`'s, called once the states around it are written.
 func _set_state(cell: int, state: int) -> void:
 	if _state[cell] == state:
 		return
-	var uncovers: bool = _state[cell] != State.DIM and _state[cell] != State.LIT
 	_state[cell] = state
 	if _drawn[cell] != DRAWN_RAMP and _drawn[cell] != DRAWN_PROP:  # Not in the raised mask (A7).
 		_mask[cell] = 0 if state == State.HIDDEN else 255
@@ -898,13 +902,9 @@ func _set_state(cell: int, state: int) -> void:
 		elif at != _closing[cell]:
 			_show_piece(at, state)
 		_writes += 1
-	_close_face(cell)
-	if (_drawn[cell] == DRAWN_ROCK or _is_high(cell)) and (uncovers or state == State.HIDDEN):
-		_close_face(cell - 1 if cell % _cols > 0 else -1)
-		_close_face(cell - _cols)
 
 
-func _show_piece(at: int, state: int) -> void:
+func _show_piece(at: int, state: int) -> bool:
 	var colour: Color = IsoAtlas.state_colour(
 		state == State.DIM, world_sort.wall_shade, fog.fog_rgb if fog != null else Color.BLACK
 	)
@@ -913,7 +913,7 @@ func _show_piece(at: int, state: int) -> void:
 		colour = Color(colour.r * tint.r, colour.g * tint.g, colour.b * tint.b, colour.a)
 	elif at < _high.size() and _high[at] == SHADE:
 		colour = Color.WHITE
-	_pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
+	return _pieces.show_region(at, Rect2(_atlas.wall_region(_pieces.key(at))), colour)
 
 
 func _on_painted(cells: PackedInt32Array) -> void:
@@ -922,4 +922,9 @@ func _on_painted(cells: PackedInt32Array) -> void:
 	for cell: int in cells:
 		if cell < _drawn.size() and _drawn[cell] != 0:
 			_set_state(cell, _fog_state(cell))
+	for cell: int in cells:  # Once every state is written: a face reads its neighbours' too.
+		if cell < _drawn.size() and _drawn[cell] != 0:
+			_close_face(cell)
+			_close_face(cell - 1 if cell % _cols > 0 else -1)
+			_close_face(cell - _cols)
 	_flush_mask()

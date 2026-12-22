@@ -67,10 +67,10 @@ func add(row: Node2D, key: StringName, at: Vector2, offset: Vector2) -> int:
 
 
 ## Shows piece `piece` with `region` of the page drawn in `colour`; the same pair again writes
-## nothing.
-func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> void:
+## nothing. Whether it wrote.
+func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> bool:
 	if _shown[piece] == 1 and _region[piece] == region and _colour[piece] == colour:
-		return
+		return false
 	var item: RID = _items[piece]
 	if _region[piece] != region or _colour[piece] != colour:
 		RenderingServer.canvas_item_clear(item)
@@ -83,6 +83,7 @@ func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> void
 	if _shown[piece] == 0:
 		RenderingServer.canvas_item_set_visible(item, true)
 		_shown[piece] = 1
+	return true
 
 
 ## Hidden piece `piece` becomes piece `key` in `row` at `at`, over what the row holds; its canvas
