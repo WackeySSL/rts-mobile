@@ -12,15 +12,15 @@ extends GdUnitTestSuite
 ## Phase 4b (ROADMAP Phase 4b AI row, audit row 259, plan row P4B-2): the same proof on the shipped
 ## Kestrel Flats skirmish with the shipped defs at Normal and Hard, long enough for the Phase 4b
 ## duties to fire. Each case plays ONE match with two sets of controllers (same seeds): the clean
-## set drives the World and the poisoned set thinks on poisoned views of the same ticks, so the
-## sim steps once. The clean play must emit the Phase 4b Commands of `P4B_TYPES`
-## (mines and Hold), reach contact and a wave (no strike building stands by then; the strike search
-## is reached by the `perf_ai` case), and the poisoned set's Commands must be byte-equal to the
-## clean set's. No `perf_ai_4b` case: its frozen `ai_4b` defs switch the Phase 4b duties off (no
-## mine layer, no drone, air or tech types) and make no contact at Hard within 900 ticks, so it
-## proves nothing beyond `perf_ai`. REPAIR and MEND first fire at Hard at ticks 7955 and 8205, too
-## long for this suite: `test_ai_fairness_hidden.gd`'s mend case covers them. A change of shipped
-## AI data can move the tick counts and types; re-read them, never relax the equality.
+## set drives the World and the poisoned set thinks on poisoned views of the same ticks, so the sim
+## steps once. The clean play must emit the Phase 4b Commands of `P4B_TYPES` (mines and Hold), at
+## Hard of `P4B_TYPES_HARD` (REPAIR and MEND too), and reach contact and a wave (the `perf_ai` case
+## covers the strike search), and the poisoned set's Commands must be byte-equal to the clean set's.
+## No `perf_ai_4b` case: its frozen `ai_4b` defs switch the Phase 4b duties off (no mine layer, no
+## drone, air or tech types) and make no contact at Hard within 900 ticks, so it proves nothing
+## beyond `perf_ai`. The Normal run ends before any REPAIR or MEND, and neither run builds anti-air
+## (no aircraft is seen; `test_ai_air_tech.gd` covers it). A change of shipped AI data can move the
+## tick counts and types; re-read them, never relax the equality.
 
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const PATH: String = "res://data/scenarios/perf_ai.tres"
@@ -33,12 +33,16 @@ const SEED: int = 42
 const TICKS: int = 420
 const POISON_TYPE: int = 0x7FFFFFFF
 ## Kestrel Flats with the shipped defs, seed 42: Normal first lays a mine at tick 4346 and holds at
-## 5886; Hard lays at 5351 and holds at 7086 (run to 7500 for margin; repairs at 7955, mends at
-## 8205: not run).
+## 5886; Hard lays at 5351, holds at 7086, repairs at 7955 and mends at 8205 (run to 8700 for
+## margin).
 const TICKS_NORMAL: int = 6000
-const TICKS_HARD: int = 7500
+const TICKS_HARD: int = 8700
 ## The Phase 4b Commands the clean play must emit at both levels: a mine laid and a stance (Hold).
 const P4B_TYPES: Array[int] = [Command.Type.LAY_MINE, Command.Type.STANCE]
+## The same at Hard, whose run also reaches the repair of a vehicle and the mend of a building.
+const P4B_TYPES_HARD: Array[int] = [
+	Command.Type.LAY_MINE, Command.Type.STANCE, Command.Type.REPAIR, Command.Type.MEND
+]
 
 
 ## What a run leaves: the Commands as encoded ints, the final hash, the thinks made, the hidden rows
@@ -81,7 +85,7 @@ func test_poisoned_hidden_rows_change_nothing_in_the_shipped_skirmish_at_normal(
 
 
 func test_poisoned_hidden_rows_change_nothing_in_the_shipped_skirmish_at_hard() -> void:
-	_judge_shipped("hard", TICKS_HARD, P4B_TYPES)
+	_judge_shipped("hard", TICKS_HARD, P4B_TYPES_HARD)
 
 
 ## The poison itself: a hidden row of the copies reads as poison, a visible one as the World's.

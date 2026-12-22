@@ -148,15 +148,14 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   Met, 2026-12-22 (P4B-2 #1298, after the row 259 audit): the AI builds and uses AA, radar, the Weld
   Shed and Drone Dock (`Command.repair`), Patchers and Menders, minelayers (`AiMines`), scout tanks,
   Hold (`Command.stance`) and Mend, all through Commands. `test_ai_poisoned_view.gd` plays the
-  shipped Kestrel Flats skirmish at Normal (6,000 ticks) and Hard (7,500 ticks): with every hidden
-  row poisoned the AI sends byte-equal Commands, mine laying and Hold among them.
-  `test_ai_fairness_hidden.gd` (Hard: hidden mines, loaded carriers, the enemy's mend switches and
-  hold stances) and `test_ai_blackout_fairness.gd` (a cut view) hold too, and an unseen aircraft is
-  not counted for AA (`test_ai_air_tech.gd`). Limits: REPAIR and MEND fire in neither poisoned run
-  (at Hard first at ticks 7955 and 8205), so they rest on unit tests: REPAIR goes to the own repair
-  building (`test_ai_support.gd`), MEND never to an enemy building (`test_ai_economy_mend.gd`). The
-  audit's `perf_ai_4b` case became the shipped skirmish, because that arena's frozen defs switch the
-  Phase 4b duties off and make no contact at Hard within 900 ticks.
+  shipped Kestrel Flats skirmish at Normal (6,000 ticks) and Hard (8,700 ticks): with every hidden
+  row poisoned the AI sends byte-equal Commands, with mine laying and Hold at both levels and REPAIR
+  and MEND at Hard. `test_ai_fairness_hidden.gd` (Hard: hidden mines, loaded carriers, the enemy's
+  mend switches and hold stances) and `test_ai_blackout_fairness.gd` (a cut view) hold too. Limits:
+  the Normal run ends before any REPAIR or MEND, and AA is never built in either run (no aircraft is
+  seen), so it rests on `test_ai_air_tech.gd` (an unseen aircraft is not counted). The audit's
+  `perf_ai_4b` case became the shipped skirmish, because that arena's frozen defs switch the Phase
+  4b duties off and make no contact at Hard within 900 ticks.
 - [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: every
   gated type (the AI's types: all but the HQ vehicles, `owned_max`, and the player-only set above,
   Michael, 2026-12-21), each built in at least 50 of 100 matches; no Normal-Normal match lasts over
