@@ -516,8 +516,8 @@ Status note (2026-12-22, row 269; the text above stays as accepted): with own un
 rules change for an **armed** enemy building the sim takes an `ATTACK` on (its type has a weapon,
 `PickSnapshot.is_armed`). Hit on its silhouette or its 48 dp box, it wins over an unarmed enemy
 building in front of it, except where that one's picture really is: the opaque texels of the frames
-it shows now, its damage and its moving element included (`BuildingMasks`, each read from its PNG by
-the first tap that asks). And between it and an enemy ground unit that is also hit, the closer
+it shows now, its damage and its moving element included (`BuildingMasks`, a bit for each 2 world px,
+made in the atlas bake from the rasters it packs; a frame with no mask counts as its whole box). And between it and an enemy ground unit that is also hit, the closer
 middle wins (`Picker.building_over_unit`); any other building still loses to a unit, and an aircraft
 still wins over every building (P244). Measured on the 6-inch phone with the shipped pictures: a gun behind a
 building it touches was attacked on 30 % of its visible picture and is now on all of it at zoom 0.75

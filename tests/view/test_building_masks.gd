@@ -1,9 +1,10 @@
 extends GdUnitTestSuite
-## Where a building's picture really is (row 269): `BuildingLayer` answers `PickSnapshot.is_picture`
-## from `BuildingMasks`, and the answer is the alpha of the sprites it draws, at every point of a
-## grid over the building and round it: an intact vehicle factory (3x3), a radar with its moving
-## dish at two frames of its loop (2x2), and a space centre at critical health, whose body is cut
-## and patched (3x3). The same on the screen at every zoom.
+## Where a building's picture really is (row 269): `BuildingLayer` answers
+## `PickSnapshot.is_picture` from the `BuildingMasks` of its atlas, and the answer is the alpha of
+## the sprites it draws, at the points of a grid over the building and round it that are not within
+## 2 px of an edge of the picture (a mask's cell): an intact vehicle factory (3x3), a radar with
+## its moving dish at two frames of its loop (2x2), and a space centre at critical health, whose
+## body is cut and patched (3x3). The same on the screen at every zoom.
 
 const Rig: GDScript = preload("res://tests/view/support/building_rig.gd")
 const FACTORY: int = 1
@@ -67,6 +68,27 @@ func test_the_pick_snapshot_asks_the_picture_on_the_screen_at_every_zoom() -> vo
 		assert_bool(_snap.is_picture(0, air)).override_failure_message(note).is_false()
 
 
+func test_the_masks_are_small_shared_by_the_players_and_a_frame_without_one_is_its_box() -> void:
+	var masks: BuildingMasks = _layer.world_sort.atlas.masks
+	# Three buildings with their loops and patches; a match of all 26 is measured in the PR.
+	assert_int(masks.bytes()).is_between(1, 32 * 1024)
+	var none: BuildingMasks = BuildingMasks.new()
+	assert_bool(none.covers(7, Vector2(3, 3), Vector2(10, 10))).is_true()
+	assert_bool(none.covers(7, Vector2(11, 3), Vector2(10, 10))).is_false()
+	var image: Image = Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(4, 0, 4, 8), Color.WHITE)
+	none.read(&"a", image)
+	none.read(&"b", null)  # A frame that did not rasterise.
+	none.put(7, &"a")
+	none.put(9, &"a")
+	none.put(8, &"b")
+	assert_int(none.bytes()).is_equal(1)
+	for index: int in [7, 9]:
+		assert_bool(none.covers(index, Vector2(1, 1), Vector2(8, 8))).is_false()
+		assert_bool(none.covers(index, Vector2(7, 7), Vector2(8, 8))).is_true()
+	assert_bool(none.covers(8, Vector2(1, 1), Vector2(8, 8))).is_true()
+
+
 ## `is_picture` of building `id` at zoom 1 against the alpha of its visible sprites, on a grid.
 func _assert_as_drawn(id: int, note: String) -> void:
 	_layer.fill_pick_snapshot(_snap, _camera)
@@ -77,22 +99,31 @@ func _assert_as_drawn(id: int, note: String) -> void:
 	for y: int in range(-190, 60, 5):
 		for x: int in range(-110, 111, 5):
 			var at: Vector2 = Vector2(x, y) + Vector2(0.2, 0.2)  # Off the texel borders.
-			var alpha: float = 0.0
-			for child: Node in _layer.building(id).get_children():
-				var sprite: Sprite2D = child as Sprite2D
-				if sprite == null or not sprite.visible:
-					continue
-				var texel: Vector2 = at / sprite.scale - sprite.offset
-				if Rect2(Vector2.ZERO, sprite.region_rect.size).has_point(texel):
-					var pixel: Vector2i = Vector2i(sprite.region_rect.position + texel)
-					alpha = maxf(alpha, page.get_pixelv(pixel).a)
-			if absf(alpha - BuildingMasks.OPAQUE) < 0.02:
-				continue  # On the threshold: either answer is right.
-			var drawn: bool = alpha > BuildingMasks.OPAQUE
+			var drawn: bool = _is_drawn(id, page, at)
+			var edge: bool = false
+			for dy: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+				for dx: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+					edge = edge or _is_drawn(id, page, at + Vector2(dx, dy)) != drawn
+			if edge:
+				continue
 			picture += int(drawn)
 			air += int(not drawn)
 			if _snap.is_picture(id - 1, _snap.building_centres[id - 1] + at) != drawn:
 				wrong.append(at)
 	assert_array(wrong).override_failure_message("%s: %s" % [note, wrong]).is_empty()
-	assert_int(picture).override_failure_message(note).is_greater(200)
-	assert_int(air).override_failure_message(note).is_greater(200)
+	assert_int(picture).override_failure_message(note).is_greater(80)
+	assert_int(air).override_failure_message(note).is_greater(80)
+
+
+## Whether a visible sprite of building `id` is opaque at `at`, world px from its centre.
+func _is_drawn(id: int, page: Image, at: Vector2) -> bool:
+	for child: Node in _layer.building(id).get_children():
+		var sprite: Sprite2D = child as Sprite2D
+		if sprite == null or not sprite.visible:
+			continue
+		var texel: Vector2 = at / sprite.scale - sprite.offset
+		if Rect2(Vector2.ZERO, sprite.region_rect.size).has_point(texel):
+			var pixel: Vector2i = Vector2i(sprite.region_rect.position + texel)
+			if page.get_pixelv(pixel).a >= BuildingMasks.OPAQUE:
+				return true
+	return false
