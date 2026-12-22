@@ -140,19 +140,22 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   Ticked 2026-12-21 (row 259 audit): #442, #450, #547, #1178; `test_stance.gd`,
   `test_command_bar_hold.gd`, `native/test_targeting_lockstep_hold.gd` (no chase; twin and kernel
   match with random stances).
-- [ ] The AI uses every unit and building it builds through Commands only, with no target it has
+- [x] The AI uses every unit and building it builds through Commands only, with no target it has
   not seen, on Normal and Hard; the fairness suite proves it headless. Player-only before release
   (Michael, 2026-12-21: "kun for spilleren"): aircraft (fighters, bombers), drone squads,
   transports, the Bunk Wagon and the Linecar, engineering research and the satellite, and selling;
   the AI builds no airfield, engineering centre or space centre (AI1a #881, `test_ai_air_tech.gd`)
-  Not met, 2026-12-21 (row 259 audit, after the player-only decision): the AI builds and uses AA,
-  radar, the Weld Shed and Drone Dock (`Command.repair`), Patchers and Menders, minelayers
-  (`AiMines`), scout tanks, Hold (`Command.stance`) and Mend, all through Commands. No unseen target
-  is proven by `test_ai_fairness_hidden.gd` (Hard: hidden mines, loaded carriers, mend switches,
-  hold stances), `test_ai_poisoned_view.gd` (Normal) and `test_ai_blackout_fairness.gd`. Missing:
-  the poisoned-view proof runs on `perf_ai` (the Phase 4 arena, no Phase 4b unit) at Normal only; a
-  poisoned-view case on `perf_ai_4b` (minelayers, medics, repair buildings) at Normal and Hard would
-  close the row (a test-only row).
+  Met, 2026-12-22 (P4B-2 #1298, after the row 259 audit): the AI builds and uses AA, radar, the Weld
+  Shed and Drone Dock (`Command.repair`), Patchers and Menders, minelayers (`AiMines`), scout tanks,
+  Hold (`Command.stance`) and Mend, all through Commands. `test_ai_poisoned_view.gd` plays the
+  shipped Kestrel Flats skirmish at Normal (6,000 ticks) and Hard (8,700 ticks): with every hidden
+  row poisoned the AI sends byte-equal Commands, with mine laying and Hold at both levels and REPAIR
+  and MEND at Hard. `test_ai_fairness_hidden.gd` (Hard: hidden mines, loaded carriers, the enemy's
+  mend switches and hold stances) and `test_ai_blackout_fairness.gd` (a cut view) hold too. Limits:
+  the Normal run ends before any REPAIR or MEND, and AA is never built in either run (no aircraft is
+  seen), so it rests on `test_ai_air_tech.gd` (an unseen aircraft is not counted). The audit's
+  `perf_ai_4b` case became the shipped skirmish, because that arena's frozen defs switch the Phase
+  4b duties off and make no contact at Hard within 900 ticks.
 - [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: every
   gated type (the AI's types: all but the HQ vehicles, `owned_max`, and the player-only set above,
   Michael, 2026-12-21), each built in at least 50 of 100 matches; no Normal-Normal match lasts over
@@ -162,10 +165,9 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   normal-normal, seeds 1-100): 30 timeouts at 15 minutes and factions 650/350 per-mille (outside
   400-600) are the open clauses. The ladders (20 matches each) show Hard over Normal (750) but
   Easy-Normal with 15 of 20 timeouts; ADR 0031 has no coded "beats" check. Note:
-  `balance_summary.PLAYER_ONLY` holds only the two transports today, so the gate still counts
-  fighters, bombers, drone squads and the two ground carriers as gated types built 0 times; the
-  player-only set must be added there (a tests/smoke code row) before the gate can pass without the
-  AI building them. Proof: a `balance.yml` run of suite `balance` on main.
+  since #1297 `balance_summary.PLAYER_ONLY` holds the whole player-only set (fighters,
+  bombers, drone squads, transports and the two ground carriers), so the gate no longer counts them
+  as gated types built 0 times. Proof: a `balance.yml` run of suite `balance` on main.
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
   Not met, 2026-12-21 (row 259 audit): `perf_air` has its golden and counted bounds in CI
