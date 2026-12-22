@@ -1,7 +1,7 @@
 # ADR 0069: Easy and Normal hold back to the player's level; Hard plays to win
 
 **In short, for Michael:** on Easy and Normal the computer keeps its army at a share of yours
-(Easy about 40 % and Normal about 85 % since 2026-12-22; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
+(Easy about 25 % and Normal about 85 % since 2026-12-22; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
 always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
 three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
 itself back. The player is not told. Michael answered the six questions on 2026-12-16 (end).
@@ -109,6 +109,7 @@ Plan: `docs/plans/2026-12-16-adaptive-ai-difficulty.md` (rows ADAPT0 to ADAPT7).
 - **Between matches only:** simpler in-match code, but cannot react to a player who changes pace
   within a match. Kept as phase 2.
 - **Income bonus or penalty:** changes the rules, not the play. Rejected; ADR 0030 §8 stays.
+  (Row 276 takes the penalty for Easy after all: note of 2026-12-22 at the end.)
 
 ## Questions for Michael
 
@@ -153,3 +154,25 @@ finales keep their own file.
   wave a match instead of three.
 - **Numbers:** `docs/balance/2026-12-22-gentler-easy.md`.
 - **Limit:** a scripted player, one map, few seeds. Felt difficulty is Michael's playtest.
+
+Note (2026-12-22, row 276): **Easy earns 25 % of what its tankers unload** (`income_percent`, 100
+before), and its army share goes from 40 to 25 %. Data only. The wave cap (2,500) of row 268 stays. Normal, Hard, the
+campaign finales and the frozen perf files do not change.
+- **Why:** Michael won on row 268's Easy at 24:18 and said "Easy er stadig alt for svært". The
+  computer built 153 units and lost 141. The cap limits the army Easy holds at one moment, not how
+  fast it replaces losses: under the cap it saved its income, and every kill came back.
+- **Changes an alternative rejected above** (an income penalty), because a cap cannot limit the
+  total. It is a handicap, never a bonus, so "the AI gets nothing a player cannot" (ADR 0030 §8)
+  still holds. The player is still not told.
+- **Measured:** against scripted players that attack head-on and lose many units, today's Easy was
+  beaten in 0 of 64 matches within 30 minutes and had built about 205 units. At 25 % it is beaten in
+  64 of 64, in about 15 minutes, with about 34 units. The income does almost all of it. A weak player wins 32 of 32 (before: 21, and
+  5 of 16 as the Lumen Accord).
+- **Why not 40 % income:** Michael first approved 40/25. The bank is gone there, but the income still
+  replaces most losses: one scripted Derrick League player won 0 of 8. Michael then approved 25/25 the
+  same day.
+- **The price:** Easy's base of seven buildings stands at about 7:00 instead of 2:30, and a player
+  who attacks from about 8:00 on is not attacked back. One who builds up first still meets a wave.
+- **Known gap:** without its bank, an Easy that loses its only tanker cannot buy a new one and stops.
+- **Numbers and limits:** `docs/balance/2026-12-22-easy-income.md`. Felt difficulty is Michael's
+  playtest.

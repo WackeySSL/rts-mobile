@@ -106,8 +106,9 @@ const _LEVEL_FIELDS: Array[String] = [
 const _LEVELS: Dictionary[String, Array] = {
 	# Row 242 (Michael, E2-E4): jitter 450 -> 2700, all-in 12600 -> 0, retreat 0/0 -> 50/150.
 	# Row 253 (Michael, P1): the first wave 6300 -> 10800 (12:00).
+	# Row 276: the income 100 -> 25, a handicap on Skirmish Easy only.
 	"easy":
-	[0, 90, 1, 1, 1, 1, 0, 0, 10800, 2000, 10, 2700, 0, 50, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 100],
+	[0, 90, 1, 1, 1, 1, 0, 0, 10800, 2000, 10, 2700, 0, 50, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 25],
 	"normal":
 	[
 		1,
@@ -181,12 +182,15 @@ func test_each_level_file_has_the_numbers_of_the_adr(
 	assert_array(found).is_equal(_LEVELS[level])
 
 
+## No level earns more than a player (ADR 0030 section 8); Easy earns less (its note, row 276).
 func test_easy_never_uses_the_strike_and_no_level_gets_a_money_bonus() -> void:
 	assert_array([Rig.level_of("easy").uses_strike, Rig.level_of("normal").uses_strike]).is_equal(
 		[0, 1]
 	)
-	for level: String in Rig.LEVELS:
-		assert_int(Rig.level_of(level).income_percent).is_equal(100)
+	(
+		assert_array(Rig.LEVELS.map(func(l: String) -> int: return Rig.level_of(l).income_percent))
+		. is_equal([25, 100, 100])
+	)
 
 
 func test_the_script_defaults_of_a_level_are_normals_file() -> void:

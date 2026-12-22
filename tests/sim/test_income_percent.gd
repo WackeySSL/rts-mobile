@@ -152,8 +152,8 @@ func test_a_format_1_replay_is_refused() -> void:
 
 
 ## The balance harness puts each level file's `income_percent` on its seat, before the loop records
-## the setup; a dummy seat keeps 100. The shipped files all say 100 until P183b, so the test writes
-## a level file at 120 into a temporary folder and points the harness at it.
+## the setup; a dummy seat keeps 100. The shipped files hold no raise (Easy earns less, row 276),
+## so the test writes a level file at 120 into a temporary folder and points the harness at it.
 func test_the_harness_seats_the_income_percent_of_a_level_file() -> void:
 	var dir: String = RunDir.make("income_percent")
 	var raised: AiDifficultyDef = AiDifficultyDef.new()
@@ -166,7 +166,7 @@ func test_the_harness_seats_the_income_percent_of_a_level_file() -> void:
 	var loop: MatchLoop = Smoke.loop_of(world, 1)
 	assert_array(loop.replay.income_percent).is_equal([100, 100, RAISED])
 	RunDir.remove(dir)
-	# The shipped files keep 100 (P183b changes that), seated as they are read.
+	# A shipped file is seated as it is read (Easy: its handicap, row 276).
 	var easy: AiDifficultyDef = load("res://data/ai/difficulty/easy.tres") as AiDifficultyDef
 	var shipped: World = Smoke.world_of(1)
 	var easy_seat: Array[String] = ["easy"]
