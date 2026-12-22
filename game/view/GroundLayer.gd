@@ -24,9 +24,10 @@ extends TileMapLayer
 ## the edge layer hold each bridge cell's pier and deck (`PropKit.bridge_pieces`: the axis and one
 ## variant per whole bridge); they are rewritten only where a map change touches a bridge.
 ## Raised rock (row 265): where `walls` draws the rock cells as raised pieces, their ground is grass
-## (`PropKit.RAISED_ROCK_GROUND`) and their neighbours read them so. The raised pieces of a cell the
-## fog still hides are not drawn, so its flat rock showed through the fog's soft edge at the foot of
-## the ridge. Rock that stays flat keeps its rock pieces. `Shade` still follows the rock.
+## (`PropKit.RAISED_ROCK_GROUND`) and the land beside them reads them so; a water cell keeps the
+## shore it has at rock. The raised pieces of a cell the fog still hides are not drawn, so its flat
+## rock showed through the fog's soft edge at the foot of the ridge. Rock that stays flat keeps its
+## rock pieces. `Shade` still follows the rock.
 ## Roads (P656f, ADR 0053 question 4) are a look's decoration, `<look>/decor.tres` beside its kit:
 ## a road cell's base piece is the road piece of its terrain instead (`TerrainKit.road_key`), the
 ## same one write; a cell whose terrain has no road piece keeps its base. Only the look; the sim has
@@ -402,10 +403,11 @@ func _edge_coords(terrain: PackedByteArray, at: Vector2i) -> Vector2i:
 	var edges: Array[StringName] = []
 	var diagonals: Array[StringName] = []
 	var differs: bool = false
+	var shore: bool = own == _water
 	for step: Vector2i in TerrainKit.EDGE_STEPS:
-		edges.append(_id_at(terrain, at + step))
+		edges.append(_id_at(terrain, at + step, shore))
 	for step: Vector2i in TerrainKit.DIAGONAL_STEPS:
-		diagonals.append(_id_at(terrain, at + step))
+		diagonals.append(_id_at(terrain, at + step, shore))
 	for id: StringName in edges + diagonals:
 		differs = differs or (id != &"" and id != _ids[own])
 	if not differs:
@@ -476,11 +478,13 @@ func _is_cliff(at: Vector2i) -> bool:
 	)
 
 
-## The terrain id on a cell, "" off the map.
-func _id_at(terrain: PackedByteArray, at: Vector2i) -> StringName:
+## The id of the ground a cell draws, "" off the map; with `rock_as_is` rock is rock though it is
+## raised.
+func _id_at(terrain: PackedByteArray, at: Vector2i, rock_as_is: bool) -> StringName:
 	if at.x < 0 or at.x >= _cols or at.y < 0 or at.y * _cols >= terrain.size():
 		return &""
-	return _ids[_ground[terrain[at.y * _cols + at.x]]]
+	var kind: int = terrain[at.y * _cols + at.x]
+	return _ids[kind if rock_as_is and kind == _rock else _ground[kind]]
 
 
 ## Sets `at` of `layer` to the tile `coords` (NO_COORDS erases); false when it already was.
