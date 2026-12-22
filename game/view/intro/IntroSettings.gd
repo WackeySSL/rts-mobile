@@ -48,6 +48,9 @@ extends Resource
 ## filling. A tap or Back skips both.
 @export var bar_min_fill_ms: int = 1200
 @export var bar_hold_ms: int = 200
+## No consent form opens within this time of the last tap, so a player tapping to skip the intro
+## never answers it by accident (row 275).
+@export var form_quiet_ms: int = 600
 ## The bar fills from Ironward orange to Facet cyan with the load's progress.
 @export var bar_from_color: Color = Color8(232, 132, 52)
 @export var bar_to_color: Color = Color8(64, 196, 222)

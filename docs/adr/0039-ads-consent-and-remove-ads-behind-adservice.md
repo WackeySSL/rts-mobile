@@ -179,6 +179,13 @@ Note (2026-11-17, P400d docs; P405/P405b findings):
   `--export-release`. Registering Michael's phone as an AdMob test device is his manual step M8,
   and it must be done before real units ship in Phase 7.
 
+Note (2026-12-22, row 275): at the start of the app the form's show waits for the loading bar.
+`AdService.consent_form_held` (set by `IntroPlayer`) is asked once a frame after the form has loaded,
+and the form opens at its first "no", or when nobody holds it (an unset or freed holder). The info
+update and the form load run at once and `consent_timeout_ms` covers them as before; the wait for the
+bar is outside it. `ensure_consent` still always finishes, and no ad is requested before the answer.
+This holds for the real UMP form and the fake alike, because the wait is in `ConsentGate`.
+
 ### 4. Caps and placements (`data/ads_settings.tres`)
 | Field | Value (answer 2 A for the caps) | Rule |
 | --- | --- | --- |

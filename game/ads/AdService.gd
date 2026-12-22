@@ -56,6 +56,11 @@ var debug_geography_eea: bool = false
 ## as in `settle_fullscreen`, ADR 0042 section 5). Invalid means no match.
 var match_on_screen: Callable = Callable()
 
+## Whether the consent form must still wait; the boot intro sets it, so the form opens only once the
+## loading bar is full (row 275). The info update and the form load never wait for it, and a start
+## with no form does not either. Invalid (also once the intro is freed) means the form may open.
+var consent_form_held: Callable = Callable()
+
 ## Consent's answer: whether ads may be requested at all. Only `_set_can_request` writes it.
 var _can_request_ads: bool = false
 var _consent_known: bool = false
@@ -147,9 +152,9 @@ func _notification(what: int) -> void:
 
 
 ## Awaitable; always finishes. True means ads may be requested. Runs the consent info update and
-## the form load within `consent_timeout_ms`, waits for the form once it shows, then sets the
-## gate and emits `consent_finished`. Offline, an error or the timeout give false. A call while
-## a consent or privacy options flow runs waits for it.
+## the form load within `consent_timeout_ms`, waits while `consent_form_held` says so, then for
+## the form once it shows, then sets the gate and emits `consent_finished`. Offline, an error or
+## the timeout give false. A call while a consent or privacy options flow runs waits for it.
 ## `only_if_due` is the main menu's retry (MenuRoot only): it runs the flow only when consent never
 ## answered or the last run ended without UMP's answer (an error, offline, the timeout, a form that
 ## did not show), else it returns the standing answer at once. A "no" UMP gave, and a success, are
@@ -164,7 +169,7 @@ func ensure_consent(only_if_due: bool = false) -> bool:
 		may_show = func() -> bool:
 			return not (match_on_screen.is_valid() and bool(match_on_screen.call()))
 	return await _consent.run_consent(
-		_now_ms, _settings.consent_timeout_ms, debug_geography_eea, may_show
+		_now_ms, _settings.consent_timeout_ms, debug_geography_eea, may_show, consent_form_held
 	)
 
 

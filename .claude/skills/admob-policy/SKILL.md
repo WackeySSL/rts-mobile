@@ -41,6 +41,7 @@ closes, and the Remove ads purchase removes it.
 
 ## Consent (EEA and UK)
 - Show Google's UMP consent form at first launch; request ads only after consent info is updated.
+  At app start it opens once the loading bar is full, never over a running bar (row 275).
 - Settings shows "Privacy options" when UMP says it is required.
 - The game is not child-directed. Set the maximum ad content rating in AdMob to match the
   game's age rating.

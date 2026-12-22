@@ -38,9 +38,14 @@ func retry_due(known: bool) -> bool:
 	return not known or last_incomplete
 
 
-## Awaitable; always finishes. `debug_eea` is honoured only in a debug build.
+## Awaitable; always finishes. `debug_eea` is honoured only in a debug build. `may_show` and
+## `form_held` are the gate's.
 func run_consent(
-	now_ms: Callable, timeout_ms: int, debug_eea: bool, may_show: Callable = Callable()
+	now_ms: Callable,
+	timeout_ms: int,
+	debug_eea: bool,
+	may_show: Callable = Callable(),
+	form_held: Callable = Callable()
 ) -> bool:
 	var waited: bool = false
 	while _busy:
@@ -54,6 +59,7 @@ func run_consent(
 		backend, now_ms, timeout_ms, debug_eea and bool(_is_debug_build.call())
 	)
 	gate.may_show = may_show
+	gate.form_held = form_held
 	var allowed: bool = await gate.execute()
 	last_incomplete = gate.incomplete
 	return _finish(allowed)
