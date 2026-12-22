@@ -92,6 +92,8 @@ var _serial: int = -1  ## match_serial the entries were made for.
 var _rows_version: int = -1  ## rows_version they follow.
 var _fog_version: int = -1  ## The local player's fog version their visibility was written for.
 var _redraws: int = 0
+var _top_id: int = 0  ## The highest unit id merged: a building with a lower one has its entry.
+var _row_walks: int = 0  ## Merges that walked every row, for a new id.
 var _relief_version: int = 0  ## The `WorldSort.relief_version` the entries are lifted for.
 var _rig_life: RigLife = RigLife.new()  ## The kicks that run now (P136).
 var _shot_check: Callable = _shot_seen  ## What `note_shots` asks, made once.
@@ -500,6 +502,7 @@ func _clear() -> void:
 		entry.node.queue_free()
 	_entries.clear()
 	_entry_list.clear()
+	_top_id = 0
 	_selected.clear()
 	_heads.clear()
 	_anims.clear()
@@ -521,7 +524,19 @@ func _merge(snap: MatchSnapshot) -> void:
 	_redraws += 1
 	var types: PackedInt32Array = snap.type_index
 	var ids: PackedInt32Array = snap.unit_id
-	for row: int in ids.size():
+	# Ids ascend and are never given twice, and only a squad comes back with an old one (a carrier's):
+	# without a higher id there is no new building, and the entries find their rows themselves.
+	var top: int = ids[-1] if not ids.is_empty() else 0
+	var fresh: bool = top > _top_id
+	_top_id = maxi(top, _top_id)
+	if not fresh:
+		for entry: Entry in _entry_list:
+			var at: int = snap.index_of(entry.id)
+			if at >= 0:
+				entry.row = at
+				entry.stamp = _redraws
+	_row_walks += int(fresh)
+	for row: int in ids.size() if fresh else 0:
 		if not WorldSort.is_building(snap, types[row]):
 			continue
 		var entry: Entry = _entries.get(ids[row])

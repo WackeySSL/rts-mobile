@@ -85,6 +85,7 @@ var clock: Callable = Time.get_ticks_msec
 var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
 var rig_passes: int = 0  ## Full `_update_rigs` passes so far.
+var row_walks: int = 0  ## Merges so far that walked every row: not the deaths alone (`_cut_rows`).
 ## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
 var sink: PhaseMarks = PhaseMarks.new()
 var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
@@ -337,9 +338,11 @@ func _sync_rigs() -> MatchSnapshot:
 			_clear_rigs()
 		_serial = snap.match_serial
 		_rows_version = snap.rows_version
-		_merge(snap)
+		if not _cut_rows(snap):
+			_merge(snap)
+			row_walks += 1
+			_cargo_rows = TankerCargo.rows_of(_rigs)  # The rigs moved: list the tankers' again.
 		_merged = true
-		_cargo_rows = TankerCargo.rows_of(_rigs)  # The rigs moved: list the tankers' again.
 	if _framing:
 		sink.mark(PhaseMarks.UNIT_HITS)
 	if snap.tick != _hp_tick:
@@ -370,6 +373,17 @@ func _clear_rigs() -> void:
 	_hit_ms.clear()
 	_hp_tick = -1
 	_flips.clear()
+
+
+## When rows only went (`RowDrops`), takes them out in place and says so: what `_merge` would leave.
+func _cut_rows(snap: MatchSnapshot) -> bool:
+	var gone: PackedInt32Array = RowDrops.find(_ids, _owners, snap)
+	if gone.is_empty():
+		return false
+	for row: int in gone:
+		_drop_rig(row)
+	RowDrops.cut_units(self, gone)
+	return true
 
 
 ## Makes the rigs the rows of `snap` by a merge walk over the ascending ids: a unit still there
