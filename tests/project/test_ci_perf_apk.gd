@@ -16,6 +16,7 @@ const INSTALL_SCRIPT: String = "res://scripts/ci/install-godot.sh"
 const APK_PATH: String = "build/android/rts-mobile-perf-release.apk"
 const NOTICE_PATH: String = "build/android/THIRD_PARTY_LICENSES.txt"
 const ARTIFACT: String = "rts-mobile-perf-release-apk-${{ github.sha }}"
+const PACKAGE: String = "dk.appcode.rts.perf"
 const KEYSTORE_FILE: String = '"$RUNNER_TEMP/perf.keystore"'
 
 const NDK_STEP: String = "Install the Android NDK (install-ndk.sh)"
@@ -277,11 +278,30 @@ func test_perf_preset_keeps_dev_menu_and_native_library_and_no_signing_values() 
 	assert_bool(config.get_value(options, "architectures/arm64-v8a")).is_true()
 	for abi: String in ["armeabi-v7a", "x86", "x86_64"]:
 		assert_bool(config.get_value(options, "architectures/" + abi)).is_false()
-	assert_str(config.get_value(options, "package/unique_name")).is_equal("dk.appcode.rts.dev")
+	assert_str(config.get_value(options, "package/unique_name")).is_equal(PACKAGE)
 	assert_bool(config.get_value(options, "package/signed")).is_true()
 	for key: String in config.get_section_keys(options):
 		assert_bool(key.begins_with("keystore/")).is_false()
 	assert_str(config.get_value("preset.1", "custom_features")).is_equal("sim_kernels")
+
+
+## The perf APK has its own package (ADR 0006), so it installs beside the game and never costs a
+## player the progress: no two Android presets share one, and the scripts and the summary name it.
+func test_perf_apk_has_its_own_package_everywhere() -> void:
+	var config: ConfigFile = ConfigFile.new()
+	assert_int(config.load("res://export_presets.cfg")).is_equal(OK)
+	var packages: Array[String] = []
+	for preset: String in ["preset.1", "preset.2", "preset.3"]:
+		packages.append(config.get_value(preset + ".options", "package/unique_name"))
+	assert_array(packages).is_equal(["dk.appcode.rts.dev", PACKAGE, "dk.appcode.rts"])
+	var assignment: String = 'PACKAGE="([^"]*)"'
+	var export_script: String = FileAccess.get_file_as_string(EXPORT_SCRIPT)
+	assert_array(_all(export_script, assignment)).is_equal(packages)
+	var publish_script: String = FileAccess.get_file_as_string(PUBLISH_SCRIPT)
+	assert_array(_all(publish_script, assignment)).is_equal(["dk.appcode.rts.dev", PACKAGE])
+	var summary: String = "\n".join(_step(_job(PERF_JOB), "Job summary"))
+	assert_str(summary).contains('package %s"' % PACKAGE)
+	assert_str(summary).contains("Installs beside the game")
 
 
 func test_install_godot_fetches_the_release_template_only_on_request() -> void:

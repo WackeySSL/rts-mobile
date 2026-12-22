@@ -15,6 +15,14 @@ of Derrick League and Lumen Accord. Michael also runs the free EUIPO/TMview and 
 "Treadline", "Nordværn" and "Facet" himself (ADR 0049, answer 8). The title, the store
 title and `dk.appcode.rts` do not change. No accepted text changed.
 
+Status note (2026-12-22, row 272): a third id, **`dk.appcode.rts.perf`** (launcher label "Treadline
+perf"), for the release-template perf APK of the gate (ADR 0012 section 4), which used the dev id
+until now. Each perf APK is signed with a key generated for its run, so under the dev id a player had
+to uninstall the dev build, and lose its progress, to measure. Now it installs beside the dev and
+Play builds, with its own save; only an older "Treadline perf" must be uninstalled first. Godot names
+the manifest's provider authorities after the package, so the installed builds share none. The id is
+never uploaded to a store. The two ids below do not change.
+
 ## Context
 Google Play locks the applicationId at the first upload of an app, including an upload to
 internal testing. That upload happens in Phase 6, before the Phase 7 naming step in the

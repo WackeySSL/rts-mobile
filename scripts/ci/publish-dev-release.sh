@@ -38,6 +38,7 @@ case "$profile" in
   dev)
     TAG="android-dev-latest"
     APK_NAME="rts-mobile-debug.apk"
+    PACKAGE="dk.appcode.rts.dev"
     TITLE="Android dev build (latest main)"
     intro="Rolling debug build of \`main\`. Every push to \`main\` replaces this pre-release (ADR 0005)."
     build="debug build"
@@ -45,6 +46,7 @@ case "$profile" in
   perf)
     TAG="android-perf-release"
     APK_NAME="rts-mobile-perf-release.apk"
+    PACKAGE="dk.appcode.rts.perf"
     TITLE="Android perf build (release template, latest main)"
     intro="Rolling release-template build of \`main\` for the perf gate (ADR 0012 section 4), with the dev menu. Every push to \`main\` replaces this pre-release. It is no store build: no real ad ID and no store key."
     build="release template with the dev menu"
@@ -74,7 +76,9 @@ download_url="$repo_url/releases/download/$TAG/$APK_NAME"
 work="$(mktemp -d)"
 trap 'rm -rf "${work:?}"' EXIT
 
-if [ "$key_kind" = stable ]; then
+if [ "$profile" = perf ]; then
+  key_note="key generated for this run. Installs beside the game, which keeps its progress: uninstall only an older \"Treadline perf\" first."
+elif [ "$key_kind" = stable ]; then
   key_note="stable debug key: installs over an earlier android-dev-latest build signed with the same key; uninstall a PR or generated-key build first."
 else
   key_note="key generated for this run: uninstall the previous rts-mobile build before installing."
@@ -84,7 +88,7 @@ $intro
 
 - Commit: [\`$GITHUB_SHA\`]($repo_url/commit/$GITHUB_SHA)
 - Run: $repo_url/actions/runs/$GITHUB_RUN_ID
-- Package \`dk.appcode.rts.dev\`, arm64, $build. SHA-256 of $APK_NAME: \`$sha256\`
+- Package \`$PACKAGE\`, arm64, $build. SHA-256 of $APK_NAME: \`$sha256\`
 - Signing: $key_note
 - $NOTICE_NAME lists the licences of the bundled engine and must stay with the APK.
 - Download: $download_url

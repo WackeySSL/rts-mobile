@@ -1215,8 +1215,8 @@ jobs:
           {
             echo "Godot cache hit: ${CACHE_HIT:-false}"
             if [ -s "$apk" ]; then
-              echo "- Perf APK (release template, dev menu): $(stat -c %s "$apk") bytes, SHA-256 \`$(sha256sum "$apk" | cut -d' ' -f1)\`, package dk.appcode.rts.dev"
-              echo "- Signed with a key generated for this run: uninstall the old rts-mobile build first."
+              echo "- Perf APK (release template, dev menu): $(stat -c %s "$apk") bytes, SHA-256 \`$(sha256sum "$apk" | cut -d' ' -f1)\`, package dk.appcode.rts.perf"
+              echo "- Signed with a key generated for this run. Installs beside the game: uninstall only an older Treadline perf first."
               echo "- On the phone: Dev, Perf arena; the card shows build: release."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
