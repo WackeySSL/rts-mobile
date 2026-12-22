@@ -158,18 +158,21 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   4b duties off and make no contact at Hard within 900 ticks.
 - [ ] The balance run (seeds 1-100) passes the ADR 0031 gate thresholds with the new units: every
   gated type (the AI's types: all but the HQ vehicles, `owned_max`, and the player-only set above,
-  Michael, 2026-12-21), each built in at least 50 of 100 matches; no Normal-Normal match lasts over
-  15 minutes (moved from Phase 4's gate, Michael, 2026-11-10); Hard beats Normal and Normal beats
-  Easy
+  Michael, 2026-12-21), each built in at least 50 of 100 matches; at most 5 of 100 Normal-Normal
+  matches are undecided at 20 minutes (Michael, 2026-12-22, ADR 0031's note of that day; it replaces
+  "no match lasts over 15 minutes", moved from Phase 4's gate, 2026-11-10); Hard beats Normal and
+  Normal beats Easy
   Not met, 2026-12-22, balance run 50797776073 on 873494f85 (tuning set normal-normal, seeds 1-100):
-  30 timeouts at 15 minutes and factions 650/350 per-mille (outside 400-600) are the open clauses. A
-  second run on seeds 2001-2200 (50933518111) agrees: 663/338 and 33 timeouts of 200. The ladders
-  (20 matches each) show Hard over Normal (750) but Easy-Normal with 15 of 20 timeouts; ADR 0031 has
-  no coded "beats" check. Since #1297 `balance_summary.PLAYER_ONLY` holds the whole player-only set
-  (fighters, bombers, drone squads, transports and the two ground carriers), so the gate no longer
-  counts them as gated types built 0 times. Causes, the measured Linemen candidate and two decisions
-  that wait for Michael: `docs/balance/2026-12-22-phase-4b.md`. Proof: a `balance.yml` run of suite
-  `balance` on main.
+  factions 650/350 per-mille (outside 400-600) are the open clause, and the undecided matches wait
+  for a 20-minute run (that one had 30 timeouts at 15 minutes). A second run on seeds 2001-2200
+  (50933518111) agrees: 663/338 and 33 timeouts of 200; the same seeds at 20 minutes (50987296558)
+  give 680/320, 12 timeouts and 3 of them undecided. The ladders (20 matches each) show Hard over
+  Normal (750) but Easy-Normal with 15 of 20 timeouts; ADR 0031 has no coded "beats" check. Since
+  #1297 `balance_summary.PLAYER_ONLY` holds the whole player-only set (fighters, bombers, drone
+  squads, transports and the two ground carriers), so the gate no longer counts them as gated types
+  built 0 times. Causes, the measured Linemen candidate and one decision that waits for Michael
+  (surrender): `docs/balance/2026-12-22-phase-4b.md`. Proof: a `balance.yml` run of suite `balance`
+  on main.
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
   Not met, 2026-12-22: both arenas have a golden (`test_golden_hashes.gd`) and counted bounds in CI
@@ -183,7 +186,8 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   flies a raid, drops squads over a cliff, repairs, sells, lays and finds mines and holds position
   Not met, 2026-12-22: gate run 50932544296 on 6caf9fda8 (seeds 1001-1100) is a FAIL: 11 timeouts
   against 0 (7 unfinished, 4 stalemate) and a faction share of 605/395 ("rerun"); every other check
-  passes. The rerun was not played, since the timeouts fail anyway. Details:
+  passes. The rerun was not played, since the timeouts fail anyway. That run judged the 15-minute
+  rule; the next one plays 20 minutes and allows 5 undecided matches (row 263). Details:
   `docs/balance/2026-12-22-phase-4b.md`. Proof: `balance.yml` `workflow_dispatch` suite `gate` on
   main (normal-normal, cross, seeds 1001-1100, kestrel, native), with one rerun on seeds 1101-1200
   if a share lands in 350-399 or 601-650; then Michael's phone check (raid, cliff drop, repair,

@@ -14,9 +14,10 @@ Token budget). In a session, read the latest comment on the `balance` issue or t
 artifact instead of running step 1.
 
 1. Per set, run `bash scripts/run-sim-smoke.sh --matches N --seed-start S --levels A,B
-   --scenarios KIND --report build/balance/<set>-<A>-<B>-<S>.json` for each shard, then
+   --scenarios KIND --ticks 18000 --report build/balance/<set>-<A>-<B>-<S>.json` for each shard, then
    `bash scripts/balance-summary.sh --out build/balance/<set>.json <the set's shard reports>`
-   (ADR 0031 §2, §4). `--map kestrel|heron|curlew|all` picks the map (Kestrel Flats, Heron Fords,
+   (ADR 0031 §2, §4). `--ticks 18000` is the balance run's 20-minute cap; the script's own default
+   is 15 minutes, and reports of two caps do not merge. `--map kestrel|heron|curlew|all` picks the map (Kestrel Flats, Heron Fords,
    Curlew Crags; `all` rotates by seed). `balance.yml` suite `maps` plays Heron Fords and Curlew
    Crags as the sets `heron-fords` and `curlew-crags`; a custom run takes the `map` input.
 2. Write `docs/balance/<yyyy-mm-dd>.md` with:

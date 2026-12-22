@@ -4,6 +4,7 @@ extends RefCounted
 ## `flags` and `gate` with its own `_type_order` of the unit types. Not a test suite.
 
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
+const Classes: GDScript = preload("res://tests/smoke/timeout_class_summary.gd")
 
 ## The skill's and the gate's limits (ADR 0031 sections 4 and 6), per-mille unless named.
 const SHARE_MIN: int = 400
@@ -23,6 +24,10 @@ const GATE_MATCHES: int = 100
 const GATE_RERUN_MATCHES: int = 200
 const GATE_LEVELS: String = "normal,normal"
 const GATE_SCENARIOS: String = "cross"
+## A gate match's cap, 20 minutes, and how many of 100 matches may end there undecided (Michael,
+## 2026-12-22, row 263). scripts/ci/balance-plan.sh plays the cap.
+const GATE_TICKS: int = 18000
+const UNDECIDED_MAX_PERCENT: int = 5
 
 
 ## The flags, one text each, in a fixed order: the skill's, then the three of section 4. The type
@@ -83,11 +88,12 @@ static func flags(summary: Dictionary, type_order: Array[String]) -> Array[Strin
 ## The gate block (ADR 0031 section 6): `matches` and `verdict` ("pass", "rerun" or "fail") and the
 ## `checks`, each with `id`, `name`, `value`, `min`, `max` (the limits, ints), `detail` and its own
 ## verdict. `set` comes first and fails unless this is a gate set: 100 matches of seeds 1001-1100 or
-## 200 of 1001-1200, Normal against Normal on `cross`, every unit type of both rosters (16). Checks
-## `3a` and `3b` together are section 6's check 3. A faction or seat share of 350-399 or 601-650
-## asks for the one rerun at exactly 100 matches; the 200 together decide against 400-600, and
-## checks 3 to 7 are judged on all of them with the same proportions (half built, 95 percent
-## distinct). Any failing check makes the verdict `fail`, whatever order the checks come in.
+## 200 of 1001-1200, Normal against Normal on `cross`, at the cap `GATE_TICKS`, every unit type of
+## both rosters (16). Checks `3a` and `3b` together are section 6's check 3. A faction or seat share
+## of 350-399 or 601-650 asks for the one rerun at exactly 100 matches; the 200 together decide
+## against 400-600, and checks 3 to 7 are judged on all of them with the same proportions (5 percent
+## undecided, half built, 95 percent distinct). Any failing check makes the verdict `fail`, whatever
+## order the checks come in.
 static func gate(
 	summary: Dictionary,
 	report: Dictionary,
@@ -100,8 +106,8 @@ static func gate(
 		_set_check(summary, report, rosters),
 		_share_check("1", "faction win share", summary.get("by_faction", {}), count),
 		_share_check("2", "top seat win share", top, count),
-		_check("3a", "timeouts", summary["timeouts"], 0, 0, ""),
-		_check("3b", "longest match (ticks)", summary["length_ticks"]["max"], 0, Smoke.TICKS, ""),
+		_undecided_check(summary),
+		_check("3b", "longest match (ticks)", summary["length_ticks"]["max"], 0, GATE_TICKS, ""),
 	]
 	var least: int = 0
 	var least_type: String = ""
@@ -160,6 +166,8 @@ static func _set_check(
 		)
 	if ",".join(_strings(report["levels"])) != GATE_LEVELS:
 		problems.append("levels %s, not %s" % [",".join(_strings(report["levels"])), GATE_LEVELS])
+	if int(report["ticks_per_match"]) != GATE_TICKS:
+		problems.append("a cap of %d ticks, not %d" % [report["ticks_per_match"], GATE_TICKS])
 	if report["scenarios"] != GATE_SCENARIOS:
 		problems.append("scenarios %s, not %s" % [report["scenarios"], GATE_SCENARIOS])
 	# The types of the gate are the rosters' (a roster that grows is judged without a new constant).
@@ -170,6 +178,26 @@ static func _set_check(
 		problems.append("%d unit types, not %d" % [summary["types"].size(), wanted])
 	var detail: String = "; ".join(problems)
 	return _check("set", "a gate set", 0 if problems else 1, 1, 1, detail)
+
+
+## Check 3a: the timeouts that nobody was winning, starved and stalemate, against 5 in 100. The
+## unfinished ones, where one side is clearly ahead, stand in the detail and are not judged. A
+## timeout with no class (a report without the closeout facts) is judged as undecided.
+static func _undecided_check(summary: Dictionary) -> Dictionary:
+	var timeouts: int = summary["timeouts"]
+	var classes: Dictionary = summary["timeout_classes"].get("classes", {})
+	var starved: int = classes.get(Classes.STARVED, 0)
+	var unfinished: int = classes.get(Classes.UNFINISHED, 0)
+	var stalemate: int = classes.get(Classes.STALEMATE, 0)
+	var detail: String = (
+		"%d timeouts: %d starved, %d stalemate, %d unfinished (not judged)"
+		% [timeouts, starved, stalemate, unfinished]
+	)
+	var unclassed: int = timeouts - starved - unfinished - stalemate
+	if unclassed > 0:
+		detail += ", %d without a class (judged)" % unclassed
+	var most: int = UNDECIDED_MAX_PERCENT * int(summary["matches"]) / 100
+	return _check("3a", "undecided timeouts", timeouts - unfinished, 0, most, detail)
 
 
 ## Check 1 or 2: the share farthest from 500 among `shares`, against 400-600 with the rerun band (at

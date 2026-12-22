@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## The timeout classes of the balance summary (row 252, report only): the class of a timed-out
+## The timeout classes of the balance summary (row 252): the class of a timed-out
 ## match (starved, unfinished, stalemate) from its closeout facts, the "ended by 15:00" count of a
 ## set run with a longer cap, and the block they add to the summary and the markdown.
 
@@ -76,7 +76,7 @@ func test_a_longer_cap_counts_the_matches_ended_by_15_minutes() -> void:
 	var lines: PackedStringArray = PackedStringArray()
 	Classes.append_lines(built, lines)
 	var text: String = "\n".join(lines)
-	assert_str(text).contains("### Timeouts by class (report only)")
+	assert_str(text).contains("### Timeouts by class\n")
 	assert_str(text).contains(
 		"Ended by 15:00 (tick 13500): 2 of 6; by the cap (tick 18000): 4 of 6."
 	)

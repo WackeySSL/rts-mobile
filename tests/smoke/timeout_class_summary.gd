@@ -1,9 +1,10 @@
 extends RefCounted
-## The timeout classes of the balance summary (row 252; report only). Two parts:
-## - Ended by 15:00: when a set ran with a cap above `BASE_TICKS` (the generated suite plays 20
-##   minutes), the matches that ended by tick `BASE_TICKS`, read from `match_end_tick`. The sim
-##   never reads the cap, so those are exactly the matches a 15-minute run ends: the figure stays
-##   comparable with the other suites and with older runs.
+## The timeout classes of the balance summary (row 252). The gate's check 3a judges starved and
+## stalemate (`balance_checks.gd`, row 263); everywhere else they are report only. Two parts:
+## - Ended by 15:00: when a set ran with a cap above `BASE_TICKS` (every suite of the balance run
+##   plays 20 minutes since row 263), the matches that ended by tick `BASE_TICKS`, read from
+##   `match_end_tick`. The sim never reads the cap, so those are exactly the matches a 15-minute
+##   run ends: the figure stays comparable with older runs.
 ## - The class of each timeout at the cap, from the closeout facts of `smoke_run.gd`, first match
 ##   wins:
 ##   - "starved": neither player had its second refinery done by `STARVED_REFINERY_TICK`;
@@ -11,7 +12,7 @@ extends RefCounted
 ##     `UNFINISHED_ARMY_RATIO` times the other's and at least `UNFINISHED_ARMY_FLOOR`, or its base
 ##     plus army value is at least `UNFINISHED_TOTAL_RATIO` times the other's;
 ##   - "stalemate": every other timeout.
-## The limits are a reading aid for the report, not game numbers: nothing in the game reads them.
+## The limits are for the report and the gate, not game numbers: nothing in the game reads them.
 ## A record without `end_value` or `refinery_ticks` (an older report) is not classed.
 
 ## run-sim-smoke.sh's default cap: 15 minutes at 15 ticks a second.
@@ -111,7 +112,7 @@ static func append_lines(classes: Dictionary, lines: PackedStringArray) -> void:
 		return
 	var count: int = int(classes["matches"])
 	lines.append("")
-	lines.append("### Timeouts by class (report only)")
+	lines.append("### Timeouts by class")
 	lines.append("")
 	if classes.has("ended_by_base"):
 		(
@@ -154,6 +155,7 @@ static func append_lines(classes: Dictionary, lines: PackedStringArray) -> void:
 				(
 					"Starved: neither side had a second refinery by tick %d. Unfinished: one side's army"
 					+ " is %dx the other's and at least %d, or its base plus army %dx. Stalemate: the rest."
+					+ " The gate judges starved and stalemate (check 3a)."
 				)
 				% [
 					STARVED_REFINERY_TICK,
