@@ -22,7 +22,7 @@ const XP_GAINED: StringName = &"RESULT_XP_GAINED"
 ## Translator note: %d the rank number, then %s the rank title (upper-cased in code, from data).
 const RANK_LINE: StringName = &"RESULT_RANK_LINE"
 const XP_TOTAL: StringName = &"RESULT_XP_TOTAL"
-## Translator note: the first %d is the current XP, the second the XP the next rank needs.
+## Translator note: the first %d is the XP earned in this rank, the second the XP it takes.
 const XP_PROGRESS: StringName = &"RESULT_XP_PROGRESS"
 ## A mission's result (P712).
 const NEXT_MISSION: StringName = &"RESULT_NEXT_MISSION"

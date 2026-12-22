@@ -95,7 +95,7 @@ func test_the_xp_block_shows_the_gain_and_the_bar_fills_to_the_new_xp() -> void:
 	screen.settle()
 	assert_float(bar.value).is_equal(130.0)
 	assert_bool(screen.find_child("RankUp", true, false).visible).is_false()
-	assert_str(_texts(box)[2]).is_equal("130 / 250 XP")
+	assert_str(_texts(box)[2]).is_equal("30 / 150 XP")
 
 
 func test_a_rank_up_is_shown_and_the_bar_restarts_in_the_new_rank() -> void:

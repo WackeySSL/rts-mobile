@@ -371,10 +371,9 @@ func _show_xp() -> void:
 	_xp_box.modulate.a = float(_xp_box.visible)  # 1: shown.
 	_gained.text = tr(ResultText.XP_GAINED) % award.base_xp
 	_rank_up.visible = false
-	_set_range(_xp_view["from_floor"], _xp_view["from_next"])
+	var line_xp: int = _xp_view["old"] if _xp_view["rank_up"] else _xp_view["total"]
+	_show_rank(_xp_view["old_rank"], _xp_view["from_floor"], _xp_view["from_next"], line_xp)
 	_xp_bar.value = _xp_view["old"]
-	_rank_label.text = _rank_text(_xp_view["old_rank"])
-	_xp_text.text = _xp_line()
 	if _fill != null:
 		_fill.kill()
 	_fill = create_tween()
@@ -394,11 +393,6 @@ func _on_xp_changed() -> void:
 	var gained: int = progression.xp() - int(_xp_view["old"])
 	_xp_view = xp_view(progression.xp(), gained, table)
 	_gained.text = tr(ResultText.XP_GAINED) % gained
-	_xp_text.text = _xp_line()
-	_set_range(_xp_view["from_floor"], _xp_view["from_next"])
-	_rank_label.text = _rank_text(_xp_view["old_rank"])
-	if _fill != null:
-		_fill.kill()
 	settle()
 
 
@@ -413,27 +407,23 @@ func settle() -> void:
 
 
 func _enter_new_rank() -> void:
-	_set_range(_xp_view["floor"], _xp_view["next"])
+	_show_rank(_xp_view["new_rank"], _xp_view["floor"], _xp_view["next"], _xp_view["total"])
 	_xp_bar.value = _xp_view["floor"]
-	_rank_label.text = _rank_text(_xp_view["new_rank"])
 	_rank_up.visible = _xp_view["rank_up"]
 
 
-## The bar's range: a top rank (no next) is a full bar.
-func _set_range(floor_xp: int, next_xp: int) -> void:
+## Shows rank `rank`, which runs from `floor_xp` to `next_xp`: its name, the bar's range and the
+## line of `xp` counted inside the rank, always together, so the three never disagree (row 271). A
+## top rank (no next) is a full bar and the plain total.
+func _show_rank(rank: int, floor_xp: int, next_xp: int, xp: int) -> void:
 	_xp_bar.min_value = floor_xp
 	_xp_bar.max_value = maxi(next_xp, floor_xp + 1)
-
-
-func _rank_text(rank: int) -> String:
-	return tr(ResultText.RANK_LINE) % [rank, progression.title(rank).to_upper()]
-
-
-func _xp_line() -> String:
-	var total: int = _xp_view["total"]
-	if _xp_view["top"]:
-		return tr(ResultText.XP_TOTAL) % total
-	return tr(ResultText.XP_PROGRESS) % [total, _xp_view["next"]]
+	_rank_label.text = tr(ResultText.RANK_LINE) % [rank, progression.title(rank).to_upper()]
+	_xp_text.text = (
+		tr(ResultText.XP_TOTAL) % xp
+		if next_xp <= floor_xp
+		else tr(ResultText.XP_PROGRESS) % [xp - floor_xp, next_xp - floor_xp]
+	)
 
 
 func _table() -> PackedInt32Array:
