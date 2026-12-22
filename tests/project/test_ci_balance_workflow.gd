@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 ## gdlint's 20 public methods.
 
 const WORKFLOWS: String = "res://.github/workflows/"
+const Checks: GDScript = preload("res://tests/smoke/balance_checks.gd")
 const RunDir: GDScript = preload("res://tests/support/run_dir.gd")
 ## P190 (ADR 0031 section 5): balance.yml and its shard table (scripts/ci/balance-plan.sh).
 const BALANCE: String = "balance.yml"
@@ -367,17 +368,20 @@ func test_balance_plan_is_the_shard_table_and_keeps_the_gate_seeds_unplayed() ->
 		assert_int(_plan(refused, "matrix")["code"]).override_failure_message(refused).is_equal(2)
 
 
-## Row 252: every shard row names its cap. The balance, gate and maps suites always play 13500 ticks
-## (15 minutes), whatever TICKS says, so their baselines stay; a custom run takes TICKS (default
-## 13500) and refuses one that is not 1 to 54000.
+## Rows 252 and 263: every shard row names its cap. The balance, gate and maps suites always play
+## the gate's 18000 ticks (20 minutes), whatever TICKS says; a custom run takes TICKS (the same
+## default, since the gate's rerun is a custom run) and refuses one that is not 1 to 54000.
 func test_every_row_names_its_cap_and_only_custom_and_generated_take_ticks() -> void:
+	assert_int(Checks.GATE_TICKS).is_equal(18000)
 	for suite: String in ["balance", "gate", "maps"]:
 		for assignments: String in ["SUITE=" + suite, "SUITE=%s TICKS=27000" % suite]:
 			var plan: Dictionary = _plan(assignments, "matrix")
 			assert_int(plan["code"]).is_equal(0)
 			for row: Dictionary in _plan_rows(plan["out"]):
-				assert_int(int(row["ticks"])).override_failure_message(assignments).is_equal(13500)
+				assert_int(int(row["ticks"])).override_failure_message(assignments).is_equal(18000)
 	for row: Dictionary in _plan_rows(_plan("SUITE=custom MATCHES=30", "matrix")["out"]):
+		assert_int(int(row["ticks"])).is_equal(18000)
+	for row: Dictionary in _plan_rows(_plan("SUITE=custom TICKS=13500", "matrix")["out"]):
 		assert_int(int(row["ticks"])).is_equal(13500)
 	for row: Dictionary in _plan_rows(_plan("SUITE=custom TICKS=54000", "matrix")["out"]):
 		assert_int(int(row["ticks"])).is_equal(54000)

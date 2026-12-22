@@ -1,7 +1,7 @@
 # ADR 0031: The AI-vs-AI harness, the balance report JSON, the balance run and the Phase 4 gate run
 
 **In short, for Michael:** `run-sim-smoke.sh` plays real computer-against-computer matches to the
-end (at most 15 minutes of game each), counts what every unit type did and writes one JSON file.
+end (at most 20 minutes of game each since 2026-12-22, 15 before), counts what every unit type did and writes one JSON file.
 GitHub runs about 190 such matches after each merge that changes AI, balance or sim files, or when
 the lead starts it, adds them up and posts the result on an issue labelled `balance`. Balance
 changes are one number in `data/` per pull request, checked on the same seeds before and after. The
@@ -593,3 +593,30 @@ gate to Phase 4b's balance run on 2026-11-10. At Phase 4's gate, §6's check 3 (
 match at most 13 500 ticks) is read and reported but not judged; the gate issue records the waiver.
 `balance-summary.sh --gate` stays as it is. The ladder's order (Hard beats Normal) is also read
 there and judged in Phase 4b, because Hard is tuned in that run.
+
+Note (2026-12-22, row 263): Michael set the balance run's time limit and the gate's rule for
+undecided matches: "måske skal tiden sættes op til 20 min?" and "Brug 20 min og 5". This replaces
+§6's check 3 and the 15 minutes of §1 wherever the balance run plays.
+- **The cap is 18 000 ticks (20 minutes)** in every suite of `balance.yml` (`balance-plan.sh`), so
+  the tuning set and the gate judge the same thing, and a `custom` run's default is the gate's cap,
+  because the gate's rerun is a `custom` run and reports of two caps do not merge. `custom` and
+  `generated` still take `ticks`: 13500 repeats an old run. `run-sim-smoke.sh`'s own default stays
+  13 500, and so does the control of `ai-maps.yml`. The game does not change.
+- **Check 3** is now: at most 5 of the 100 matches end at the cap undecided, that is as timeouts
+  classed starved or stalemate (`timeout_class_summary.gd`), and the longest match is at most
+  18 000 ticks. On the rerun's 200 matches the limit is 10 (the same proportion, as for the other
+  checks). An unfinished timeout, where one side is clearly ahead, is named in the check's row and
+  not judged. A timeout without a class (a report that lacks the closeout facts) is judged.
+- **The `set` check** fails on any other cap, so a 15-minute gate report cannot pass.
+- **Timeouts as draws** stays rejected: every timeout is still flagged and still counts half to
+  each side in the win shares only.
+- **What was measured:** Normal against Normal, `cross`, Kestrel Flats, seeds 2001-2200, with
+  20 minutes (run 50987296558, main 5238a8b27) against 15 minutes (run 50933518111, 6f74e1e9).
+  Timeouts fall from 33 to 12: unfinished 25 to 9, stalemate 8 to 3, starved 0 in both. All 167 matches decided by
+  15:00 have the same final hash in both runs. The Derrick League won 116 of the 167 and 130 of the
+  188 decided matches; its win share is 663 and then 680 per-mille, so the faction share stays open.
+- **How sure the limit is:** 3 undecided matches of 200 is 1.5 %, from one map, and the limit was
+  chosen after seeing that run. At a true rate of 1.5 % a 100-match gate fails check 3 by luck about
+  0.4 % of the time; at 4.5 %, the rate measured at 15 minutes, about 30 %.
+- **Not caught:** matches that only get longer. The unfinished count and the "Ended by 15:00" line
+  show them in every report, and that line is what compares with the 15-minute runs before today.
