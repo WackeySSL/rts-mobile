@@ -8,6 +8,19 @@ extends GdUnitTestSuite
 ## hidden row would send other Commands or end on another state hash. After every think the
 ## poisoned copies still equal the World at the visible rows, and the World's own state is the one
 ## it was before the think (the hash): a manager wrote through no column.
+##
+## Phase 4b (ROADMAP Phase 4b AI row, audit row 259, plan row P4B-2): the same proof on the shipped
+## Kestrel Flats skirmish with the shipped defs at Normal and Hard, long enough for the Phase 4b
+## duties to fire. Each case plays ONE match with two sets of controllers (same seeds): the clean
+## set drives the World and the poisoned set thinks on poisoned views of the same ticks, so the
+## sim steps once. The clean play must emit the Phase 4b Commands of `P4B_TYPES`
+## (mines and Hold), reach contact and a wave (no strike building stands by then; the strike search
+## is reached by the `perf_ai` case), and the poisoned set's Commands must be byte-equal to the
+## clean set's. No `perf_ai_4b` case: its frozen `ai_4b` defs switch the Phase 4b duties off (no
+## mine layer, no drone, air or tech types) and make no contact at Hard within 900 ticks, so it
+## proves nothing beyond `perf_ai`. REPAIR and MEND first fire at Hard at ticks 7955 and 8205, too
+## long for this suite: `test_ai_fairness_hidden.gd`'s mend case covers them. A change of shipped
+## AI data can move the tick counts and types; re-read them, never relax the equality.
 
 const SmokeRun: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const PATH: String = "res://data/scenarios/perf_ai.tres"
@@ -19,6 +32,13 @@ const SEED: int = 42
 ## Long enough for both scouts, the first contact and a wave launch (tick 300 of the frozen defs).
 const TICKS: int = 420
 const POISON_TYPE: int = 0x7FFFFFFF
+## Kestrel Flats with the shipped defs, seed 42: Normal first lays a mine at tick 4346 and holds at
+## 5886; Hard lays at 5351 and holds at 7086 (run to 7500 for margin; repairs at 7955, mends at
+## 8205: not run).
+const TICKS_NORMAL: int = 6000
+const TICKS_HARD: int = 7500
+## The Phase 4b Commands the clean play must emit at both levels: a mine laid and a stance (Hold).
+const P4B_TYPES: Array[int] = [Command.Type.LAY_MINE, Command.Type.STANCE]
 
 
 ## What a run leaves: the Commands as encoded ints, the final hash, the thinks made, the hidden rows
@@ -33,6 +53,8 @@ class Result:
 	var enemy_rows: int = 0
 	var waves: int = 0
 	var strike_tests: int = 0
+	## Commands emitted by type (Command.Type value to count).
+	var by_type: Dictionary[int, int] = {}
 
 
 func test_poisoned_hidden_rows_change_neither_the_commands_nor_the_state() -> void:
@@ -52,6 +74,14 @@ func test_poisoned_hidden_rows_change_neither_the_commands_nor_the_state() -> vo
 	assert_int(clean.encoded.size()).is_greater(0)
 	assert_array(poisoned.encoded).is_equal(clean.encoded)
 	assert_int(poisoned.final_hash).is_equal(clean.final_hash)
+
+
+func test_poisoned_hidden_rows_change_nothing_in_the_shipped_skirmish_at_normal() -> void:
+	_judge_shipped("normal", TICKS_NORMAL, P4B_TYPES)
+
+
+func test_poisoned_hidden_rows_change_nothing_in_the_shipped_skirmish_at_hard() -> void:
+	_judge_shipped("hard", TICKS_HARD, P4B_TYPES)
 
 
 ## The poison itself: a hidden row of the copies reads as poison, a visible one as the World's.
@@ -79,6 +109,82 @@ func test_the_poison_covers_exactly_the_hidden_rows() -> void:
 			assert_int(got[PlayerView.Column.HP]).is_equal(PlayerView.MISSING)
 
 
+## The shipped skirmish at `level`: the Phase 4b Command types `required` are seen in the clean
+## play, which reached contact and a wave, and the poisoned set sent the same.
+func _judge_shipped(level: String, ticks: int, required: Array[int]) -> void:
+	var pair: Array[Result] = _play_pair(level, ticks)
+	var clean: Result = pair[0]
+	var poisoned: Result = pair[1]
+	print("P4B-2 shipped %s %d ticks Commands by type: %s" % [level, ticks, clean.by_type])
+	for type: int in required:
+		(
+			assert_int(clean.by_type.get(type, 0))
+			. override_failure_message("no Command of type %d in the clean play" % type)
+			. is_greater(0)
+		)
+	assert_array(poisoned.problems).is_empty()
+	assert_int(clean.thinks).is_greater(100)
+	assert_int(poisoned.thinks).is_equal(clean.thinks)
+	assert_int(poisoned.poisoned_rows).is_greater(0)
+	assert_int(clean.enemy_rows).is_greater(0)
+	assert_bool(clean.contact).is_true()
+	assert_int(clean.waves).is_greater(0)
+	assert_int(clean.encoded.size()).is_greater(0)
+	assert_array(poisoned.encoded).is_equal(clean.encoded)
+
+
+## One shipped match; [clean, poisoned] results. The clean controllers' Commands drive the World.
+func _play_pair(level: String, ticks: int) -> Array[Result]:
+	var clean: Result = Result.new()
+	var poisoned: Result = Result.new()
+	var world: World = SmokeRun.world_of(SEED, SmokeRun.FLATS)
+	for problem: String in SmokeRun.attach_impl(world):
+		poisoned.problems.append("sim impl: " + problem)
+	var levels: Array[String] = [level, level]
+	SmokeRun.seat_income(world, levels)
+	var set_a: Array[AiController] = SmokeRun.controllers_of(SEED, SmokeRun.FLATS, levels)
+	var set_b: Array[AiController] = SmokeRun.controllers_of(SEED, SmokeRun.FLATS, levels)
+	var loop: MatchLoop = SmokeRun.loop_of(world, SEED, SmokeRun.FLATS)
+	for tick: int in ticks:
+		var commands: Array[Command] = []
+		var shadow: Array[Command] = []
+		for index: int in set_a.size():
+			var ai: AiController = set_a[index]
+			if (tick + ai.think_offset) % maxi(ai.think_period, 1) != 0:
+				continue
+			_think(ai, world, tick, false, clean, commands)
+			_think(set_b[index], world, tick, true, poisoned, shadow)
+		for command: Command in commands:
+			command.encode(clean.encoded)
+			clean.by_type[command.type] = clean.by_type.get(command.type, 0) + 1
+		for command: Command in shadow:
+			command.encode(poisoned.encoded)
+		loop.step(world, commands)
+	clean.final_hash = world.state_hash()
+	poisoned.final_hash = clean.final_hash
+	return [clean, poisoned]
+
+
+## One think of `ai` on a view of `world`, poisoned or not, and the facts it adds to `result`.
+func _think(
+	ai: AiController, world: World, tick: int, poison: bool, result: Result, out: Array[Command]
+) -> void:
+	var view: PlayerView = PlayerView.of(world, ai.player_id)
+	var before: int = world.state_hash()
+	if poison:
+		result.poisoned_rows += _poison(view)
+	else:
+		result.enemy_rows += _hidden_enemies(view)
+	ai.think(view, out)
+	result.thinks += 1
+	var opponent: OpponentAi = ai as OpponentAi
+	result.waves = maxi(result.waves, opponent.army.waves)
+	result.strike_tests = maxi(result.strike_tests, opponent.striker.tests)
+	result.contact = result.contact or opponent.memory.seen_unit_id.size() > 0
+	if poison:
+		_judge(world, view, before, tick, result)
+
+
 ## One match of TICKS ticks. With `poison` each think gets a view whose hidden rows are poisoned.
 func _play(poison: bool) -> Result:
 	var result: Result = Result.new()
@@ -98,20 +204,7 @@ func _play(poison: bool) -> Result:
 		for ai: AiController in controllers:
 			if (tick + ai.think_offset) % maxi(ai.think_period, 1) != 0:
 				continue
-			var view: PlayerView = PlayerView.of(world, ai.player_id)
-			var before: int = world.state_hash()
-			if not poison:
-				result.enemy_rows += _hidden_enemies(view)
-			if poison:
-				result.poisoned_rows += _poison(view)
-			ai.think(view, commands)
-			result.thinks += 1
-			var opponent: OpponentAi = ai as OpponentAi
-			result.waves = maxi(result.waves, opponent.army.waves)
-			result.strike_tests = maxi(result.strike_tests, opponent.striker.tests)
-			result.contact = result.contact or (ai as OpponentAi).memory.seen_unit_id.size() > 0
-			if poison:
-				_judge(world, view, before, tick, result)
+			_think(ai, world, tick, poison, result, commands)
 		for command: Command in commands:
 			command.encode(result.encoded)
 		loop.step(world, commands)
