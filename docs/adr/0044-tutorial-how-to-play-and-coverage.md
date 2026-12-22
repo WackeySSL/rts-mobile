@@ -34,6 +34,13 @@ the plan are this ADR's.
 
 ## Decision
 ### 1. Lessons
+Note (Michael, 2026-12-22, row 275: "Men en ny installation skal ikke starte i toturial"): no lesson
+starts by itself any more. The app always opens the main menu, on a new installation too, and Basics
+is started from the Tutorial button under Play (or Replay tutorial in Settings). This replaces
+"first launch" in this section and the "First launch" sentence in §2, and the save no longer writes
+"Basics offered"; an older save that holds the key `offered` loads as before. The lessons are
+unchanged. The text below stays as accepted.
+
 - **Basics** (about 3 minutes, first launch): camera, select, move, box select, attack, build and
   place, power, harvest, train, groups, win. **Drills** (about 1 minute each): superweapon and the
   satellite; aircraft, Home and carriers; repair, sale, mines and Hold (question 3, option A,

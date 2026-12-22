@@ -22,11 +22,8 @@ func before() -> void:
 
 
 func before_test() -> void:
-	# A save with some play history: no first-launch lesson starts from the menu (as in the exit
-	# suite).
 	PrefsRig.begin()
 	_consent = AdConsentSnapshot.take()
-	SaveService.set_section(&"progress", {"xp": 10})
 
 
 func after_test() -> void:

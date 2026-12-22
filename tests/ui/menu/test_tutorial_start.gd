@@ -1,7 +1,6 @@
 extends GdUnitTestSuite
 ## The tutorial's shared start helpers (plan row P544, ADR 0044 sections 1 and 2): the lessons in
-## order, a lesson's setup from its file alone, the next lesson and the first-launch flag in the
-## save (next to the director's `done`).
+## order, a lesson's setup from its file alone and the next lesson.
 
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
 const FakeFlow: GDScript = preload("res://tests/ui/support/fake_start_flow.gd")
@@ -45,44 +44,6 @@ func test_the_next_lesson_is_the_first_one_not_done() -> void:
 	TutorialDirector.mark_done(&"strikes")
 	TutorialDirector.mark_done(&"support")
 	assert_str(String(TutorialStart.next_lesson())).is_equal("")
-
-
-func test_the_first_launch_is_due_until_basics_is_finished_or_left_on_purpose() -> void:
-	assert_bool(TutorialStart.first_launch_due()).is_true()
-	assert_bool(TutorialStart.mark_offered()).is_true()
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-	assert_bool(SaveService.get_section(TutorialDirector.SECTION).get("offered")).is_true()
-	SaveService.set_section(TutorialDirector.SECTION, {})
-	TutorialStart.note_left(&"strikes")  # A drill says nothing about Basics.
-	assert_bool(TutorialStart.first_launch_due()).is_true()
-	TutorialDirector.mark_done(&"air")
-	assert_bool(TutorialStart.first_launch_due()).is_true()
-	TutorialStart.note_left(&"basics")  # Skip lesson or Leave tutorial.
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-	SaveService.set_section(TutorialDirector.SECTION, {})
-	TutorialDirector.mark_done(&"basics")  # Finished.
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-
-
-func test_a_player_with_play_history_is_never_a_first_launch() -> void:
-	assert_bool(TutorialStart.has_play_history()).is_false()
-	SaveService.set_section(&"progress", {"xp": 40})
-	assert_bool(TutorialStart.has_play_history()).is_true()
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-	SaveService.set_section(&"progress", {"awards": [{"id": "a"}]})
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-	SaveService.set_section(&"progress", {})
-	assert_bool(TutorialStart.first_launch_due()).is_true()
-	SaveService.set_section(&"ads", {"completed_matches": 3})
-	assert_bool(TutorialStart.first_launch_due()).is_false()
-	SaveService.set_section(&"ads", {})
-	assert_bool(TutorialStart.first_launch_due()).is_true()  # A new player: nothing played.
-
-
-func test_offering_keeps_the_done_marks() -> void:
-	TutorialDirector.mark_done(&"air")
-	TutorialStart.mark_offered()
-	assert_bool(TutorialDirector.is_done(&"air")).is_true()
 
 
 func test_start_hands_the_lessons_setup_to_the_flow_and_a_missing_lesson_warns() -> void:

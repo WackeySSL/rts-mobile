@@ -16,11 +16,16 @@ trap 'rm -rf "${root:?}"' EXIT
 mkdir -p "$root/site" "$root/mods/playwright"
 echo '<html></html>' >"$root/site/index.html"
 # The stub plays the part of the browser. On every load of index.html it replays the lines of FAKE_CONSOLE (one per
-# line) as console messages, and throws FAKE_PAGEERROR as an uncaught page error. The screen is static until a
-# tap, then changes; FAKE_MENU=dead keeps it static after the tap, FAKE_MENU=animated changes it all the time.
-# FAKE_LATE_ERROR is a console line the tap produces. FAKE_SEED_FAIL makes the evaluate that writes the save throw.
+# line) as console messages, and throws FAKE_PAGEERROR as an uncaught page error. In phase 1 the fifth tap (MORE,
+# back, PLAY, TUTORIAL, BASICS) starts the lesson (a moving screen); FAKE_LESSON=none never starts it,
+# FAKE_LESSON_ERROR is a console line it produces.
+# In phase 2 the screen is static until a tap, then changes; FAKE_MENU=dead keeps it static after the tap,
+# FAKE_MENU=animated changes it all the time, FAKE_MENU=empty shows phase 1's MORE after it.
+# FAKE_LATE_ERROR is a console line the tap in phase 2 produces.
+# FAKE_SEED_FAIL makes the evaluate that writes the save throw.
 # FAKE_SAVE_READ is what the save reads back as (default: a save with xp=500).
 cat >"$root/mods/playwright/index.js" <<'JS'
+let boots = 0;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.min(ms, 20)));
 module.exports = {
   devices: { 'Pixel 7': {} },
@@ -32,20 +37,29 @@ module.exports = {
           const handlers = [];
           const errHandlers = [];
           let shots = 0;
-          let tapped = false;
+          let taps = 0;
+          let phase = 0;
           return {
             on: (ev, fn) => { (ev === 'console' ? handlers : errHandlers).push(fn); },
             close: async () => {},
             viewportSize: () => ({ width: 412, height: 839 }),
             touchscreen: {
               tap: async () => {
-                tapped = true;
-                if (process.env.FAKE_LATE_ERROR) handlers.forEach((fn) => fn({ text: () => process.env.FAKE_LATE_ERROR }));
+                taps++;
+                if (phase === 1 && taps === 5 && process.env.FAKE_LESSON_ERROR) {
+                  handlers.forEach((fn) => fn({ text: () => process.env.FAKE_LESSON_ERROR }));
+                }
+                if (phase === 2 && process.env.FAKE_LATE_ERROR) handlers.forEach((fn) => fn({ text: () => process.env.FAKE_LATE_ERROR }));
               },
             },
             screenshot: async () => {
+              if (phase === 1) {
+                if (taps < 5 || process.env.FAKE_LESSON === 'none') return Buffer.from('screen ' + taps);
+                return Buffer.from('frame' + shots++);
+              }
               if (process.env.FAKE_MENU === 'animated') return Buffer.from('frame' + shots++);
-              return Buffer.from(tapped && process.env.FAKE_MENU !== 'dead' ? 'next screen' : 'main menu');
+              if (process.env.FAKE_MENU === 'empty') return Buffer.from('screen ' + taps);
+              return Buffer.from(taps > 0 && process.env.FAKE_MENU !== 'dead' ? 'next screen' : 'main menu');
             },
             evaluate: async (fn, arg) => {
               if (arg && arg.dir) {
@@ -57,6 +71,7 @@ module.exports = {
             },
             goto: async (url) => {
               if (!/index\.html$/.test(url)) return;
+              phase = ++boots;
               if (process.env.FAKE_PAGEERROR) errHandlers.forEach((fn) => fn(new Error(process.env.FAKE_PAGEERROR)));
               for (const text of (process.env.FAKE_CONSOLE || '').split('\n').filter(Boolean)) {
                 handlers.forEach((fn) => fn({ text: () => text }));
@@ -91,7 +106,7 @@ printed() { # what the last run must have printed
   }
 }
 check="$repo/scripts/ci/check-web-load.sh"
-export NODE_PATH="$root/mods"
+export NODE_PATH="$root/mods" WEB_LOAD_LESSON_TIMEOUT_MS=1000
 expect "no directory" 2 bash "$check"
 expect "missing directory" 2 bash "$check" "$root/nowhere"
 expect "bad port" 2 bash "$check" --port x "$root/site"
@@ -118,6 +133,16 @@ FAKE_PAGEERROR='RuntimeError: abort' expect "page error" 1 $run
 # An "at:" line that does not follow a hit is not collected.
 # shellcheck disable=SC2086
 FAKE_CONSOLE=$'boot_ms=5000\n   at: stray (res://b.gd:1)' expect "stray at: line" 0 $run
+# Phase 1: the lesson never starts, or its scene logs a script error.
+# shellcheck disable=SC2086
+FAKE_LESSON=none FAKE_CONSOLE='boot_ms=5000' expect "lesson does not start" 4 $run
+printed 'did not start after taps on PLAY, TUTORIAL, BASICS'
+# shellcheck disable=SC2086
+FAKE_LESSON_ERROR='SCRIPT ERROR: Compile Error in main.' FAKE_CONSOLE='boot_ms=5000' expect "error in the lesson" 1 $run
+printed 'while the first lesson loaded'
+# shellcheck disable=SC2086
+FAKE_MENU=empty FAKE_CONSOLE='boot_ms=5000' expect "rank of an empty save" 4 $run
+printed 'did not read the save'
 # Phase 2: the menu does not answer the tap, a screen that never stops changing, an error after the tap, and the
 # save that cannot be written or is not there after the boot.
 # shellcheck disable=SC2086
@@ -128,7 +153,7 @@ FAKE_MENU=animated FAKE_CONSOLE='boot_ms=5000' expect "animated screen, no main 
 printed 'kept changing'
 # shellcheck disable=SC2086
 FAKE_LATE_ERROR='SCRIPT ERROR: Invalid call. Nonexistent function.' FAKE_CONSOLE='boot_ms=5000' expect "error after the tap" 1 $run
-printed 'after the tap on SKIRMISH'
+printed 'after the tap on MORE'
 # shellcheck disable=SC2086
 FAKE_SAVE_READ='' FAKE_CONSOLE='boot_ms=5000' expect "save not read back" 3 $run
 printed 'not in IndexedDB'

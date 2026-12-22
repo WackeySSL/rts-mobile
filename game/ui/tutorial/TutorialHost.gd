@@ -97,12 +97,10 @@ static func _find(root: Node, type_name: String) -> Node:
 
 
 func _finish(id: StringName) -> void:
-	TutorialStart.note_left(id)
 	if flow != null and flow.has_method(&"finish_lesson"):
 		flow.call_deferred(&"finish_lesson", TutorialStart.finish_screen(id))
 
 
-func _leave(id: StringName) -> void:
-	TutorialStart.note_left(id)  # Only Skip reaches here for an unfinished lesson (done is saved).
+func _leave(_id: StringName) -> void:
 	if flow != null and flow.has_method(&"return_to_menu"):
 		flow.call_deferred(&"return_to_menu", TutorialStart.RETURN_SCREEN)

@@ -22,10 +22,7 @@ func before() -> void:
 
 
 func before_test() -> void:
-	# The hand-over opens the real main menu, whose first-launch offer would start Basics on a save
-	# with no play history (P544): this save has some, so no lesson and no match scene starts.
 	PrefsRig.begin()
-	SaveService.set_section(&"progress", {"xp": 10})
 	var profile: UiMetrics = _profile_with_window(Vector2i(_size))
 	UiScale.set_override(profile)
 	get_window().size = profile.window_size
