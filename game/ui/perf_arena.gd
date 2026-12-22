@@ -59,16 +59,17 @@ extends Node2D
 ## arena and checked against `support_golden_*`.
 ## The scene draws what a match draws: its view layers and their wires are `scenes/main.tscn`'s, and
 ## `tests/ui/test_perf_scene_layers.gd` compares the two and lists what differs on purpose. Two of
-## those look like slips and are not: every layer has `reveal_enemies`, so the load does not hang on
-## what player 1 happens to see, and `WallLayer` has no `relief_only`, so a flat arena raises its
-## rock walls, which is heavier than a match. The match's HUD is not here (the card says so).
+## those look like slips and are not: every layer that knows `reveal_enemies` has it on, so the load
+## does not hang on what player 1 happens to see, and `WallLayer` has no `relief_only`, so a flat
+## arena raises its rock walls, which is heavier than a match. The match's HUD is not here.
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
 ## in, and this script sets no colour, font or style.
 
 const MODE_ALL: String = "all"
 const MODE_NO_FOG: String = "no fog"
 const MODE_NO_BARS: String = "no bars"
-## Hides the projectile layer, the effects layer and `LifeFx` (dust, strikes, smoke).
+## Hides the projectile layer, the effects layer and `LifeFx` (dust, strikes, smoke); the strike's
+## warning is a mark and stays.
 const MODE_NO_EFFECTS: String = "no effects"
 const MODE_RIGS_ONLY: String = "rigs only"
 ## P893c: the relief's trees and houses held back (`WallLayer.PerfShow.NO_PROPS`), or every piece

@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## `scenes/dev/perf_arena.tscn` under the same name, with the same script and the same saved
 ## properties, node paths included. What differs on purpose is listed below with its reason; a new
 ## layer or a new wire in the match scene fails here until the perf scene has it or the list says
-## why not. An entry that no longer differs fails too, so the lists cannot go stale. It reads the
-## scene files only (`SceneState`): nothing is instantiated.
+## why not. An entry that no longer differs fails too, so the lists cannot go stale. The layers
+## stand in the same order, and every wire of the perf scene holds a node once it is instantiated: a
+## path missing from its node's `node_paths` reads the same in the file and is null in the scene.
 
 const MATCH_SCENE: String = "res://scenes/main.tscn"
 const PERF_SCENE: String = "res://scenes/dev/perf_arena.tscn"
@@ -14,9 +15,9 @@ const VIEW_DIR: String = "res://game/view/"
 const MISSING: Dictionary[String, String] = {
 	"Main": "the match scene's own root; perf_arena.gd is this scene's",
 	"MarkerLayer": "marks an order the player gave; nobody plays here",
-	"RallyLayer": "draws a rally point the player set; nobody plays here",
+	"RallyLayer": "player 1's rally flags: a few at most, and only where an AI plays it",
 	"GhostLayer": "the placement ghost; nobody plays here",
-	"DeployMarkerLayer": "marks a deploy order; no arena has an HQ vehicle",
+	"DeployMarkerLayer": "marks an HQ vehicle's deploy order; no arena starts with one",
 	"CarryMarkLayer": "the Board, Unload and Mine aims; nobody plays here",
 	"MissionMarkers": "draws a mission's areas; no arena is a mission",
 	"MissionObjects": "draws a mission's objects; no arena is a mission",
@@ -24,6 +25,8 @@ const MISSING: Dictionary[String, String] = {
 	"UnitVoices": "answers to the player's orders; nobody plays here",
 	"CommanderVoice": "lines for the player; nobody plays here",
 }
+## `GhostMemoryLayer` stands elsewhere: it is alone at its z, and with `reveal_enemies` draws nothing.
+const ELSEWHERE: String = "GhostMemoryLayer"
 ## Properties that differ, as "Node.property".
 const DIFFERENT: Dictionary[String, String] = {
 	"LifeFx.reveal_enemies": "every enemy is drawn, so the load does not hang on the fog",
@@ -73,6 +76,35 @@ func test_the_shared_view_nodes_are_wired_alike() -> void:
 	var allowed: Array[String] = DIFFERENT.keys()
 	allowed.sort()
 	assert_array(different).is_equal(allowed)
+
+
+func test_the_shared_view_nodes_stand_in_the_same_order() -> void:
+	var perf: Array[String] = _view_nodes(PERF_SCENE).keys()
+	var play: Array[String] = _view_nodes(MATCH_SCENE).keys()
+	play = play.filter(func(node: String) -> bool: return perf.has(node))
+	play.erase(ELSEWHERE)
+	perf.erase(ELSEWHERE)
+	assert_array(perf).is_equal(play)
+
+
+func test_every_wire_of_the_perf_scene_holds_a_node() -> void:
+	var packed: PackedScene = load(PERF_SCENE)
+	var state: SceneState = packed.get_state()
+	var scene: Node = auto_free(packed.instantiate())
+	var wires: int = 0
+	for index: int in state.get_node_count():
+		var node: Node = scene.get_node(state.get_node_path(index))
+		for property: int in state.get_node_property_count(index):
+			if not state.get_node_property_value(index, property) is NodePath:
+				continue
+			var wire: StringName = state.get_node_property_name(index, property)
+			wires += 1
+			(
+				assert_bool(node.get(wire) is Node)
+				. override_failure_message("%s.%s is null" % [node.name, wire])
+				. is_true()
+			)
+	assert_int(wires).is_greater(40)
 
 
 ## The saved properties of each view node of the scene at `path`, by node name; a resource stands as
