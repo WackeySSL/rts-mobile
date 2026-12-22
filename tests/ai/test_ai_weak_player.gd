@@ -15,7 +15,7 @@ extends GdUnitTestSuite
 ## its Headquarters alone) is not defeated by 18:00 (before: 9:41 on seed 3), and a builder at
 ## 20 % income keeps its base too. On Easy the builder also leads in army value at 15:00.
 ## Row 268 (Michael 2026-12-22, "Easy is still too hard, it is at Normal's level"): Easy matched a
-## player who builds up with 70 % of his army plus half his armed buildings (about 17,000 at 12:00).
+## player who builds up with 70 % of the army plus half the armed buildings (about 17,000 at 12:00).
 ## Its share is 40 % of the army alone and a wave takes at most 2,500, on Easy only.
 ## Felt difficulty stays Michael's playtest.
 
@@ -74,7 +74,7 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 
 
 ## Row 268: a player at full income who builds an army and four defences at home. Easy's army stays
-## under half of the most he had (its share is 40 %; at the old 70 % it held about 70 %), and it
+## under half of the most the player had (its share is 40 %; at the old 70 % it held about 70 %), and it
 ## still attacks, with a wave of at most 2,500.
 func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> void:
 	var world: World = Smoke.world_of(3, Smoke.FLATS)
@@ -99,7 +99,7 @@ func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> vo
 		if world.tick % 150 == 0:
 			most = maxi(most, SideStrength.of(world, 1).army_value)
 			worst = maxi(worst, SideStrength.of(world, 2).army_value)
-	assert_int(most).is_greater(15000)  # He did build up.
+	assert_int(most).is_greater(15000)  # The player did build up.
 	assert_int(SideStrength.of(world, 1).defence_value).is_greater(0)
 	var share: String = "Easy held %d against %d" % [worst, most]
 	assert_int(worst * 100).override_failure_message(share).is_less(most * 50)

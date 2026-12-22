@@ -141,11 +141,11 @@ Note (2026-12-22, row 268): **Easy's shares go from 70/50 to 40/0**, and its wav
 (`wave_max_value`) from 5,000 to 2,500. Data only; Normal and Hard do not change, and the campaign
 finales keep their own file.
 - **Why:** Michael won an Easy match (19:23) but called it Normal's level: "Easy er stadig for
-  svært". He approved the three numbers the same day ("Ja"). He lost 60 units to the computer's 51 with four times its income. The share made Easy
-  answer every unit he built, and his own defences raised it too.
+  svært". Michael approved the three numbers the same day ("Ja"). They lost 60 units to the computer's 51 with four times its income. The share made Easy
+  answer every unit the player built, and the player's own defences raised it too.
 - **Measured:** 80 matches of a scripted player who builds up and attacks (run 51005712649, seeds
   3-6, both factions, native). Against the player at full income, 8 matches a row: Easy's army at
-  12:00 falls from 16,500 to 9,600, the player's losses from 107 to 33 units, his wins within 30
+  12:00 falls from 16,500 to 9,600, the player's losses from 107 to 33 units, the player's wins within 30
   minutes rise from 5 to 8. The army share does most of it. The wave cap alone does not help: Easy's
   army stays home and the match drags on.
 - **Still attacks:** the first wave comes from 12:00 as before, but a strong player meets about one

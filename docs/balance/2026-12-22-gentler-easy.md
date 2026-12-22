@@ -1,13 +1,13 @@
 # A gentler Easy (row 268), 2026-12-22
 
 Michael won an Easy match on the 5238a8b27 build (Derrick League against Lumen Accord, 19:23) and
-said Easy is at Normal's level. He built 91 units against 55, lost 60 against 51, lost 0 buildings
-against 7 and harvested 63,500 against 15,300. He approved the three numbers below the same day.
+said Easy is at Normal's level. They built 91 units against 55, lost 60 against 51, lost 0 buildings
+against 7 and harvested 63,500 against 15,300. Michael approved the three numbers below the same day.
 
 | Easy (`data/ai/difficulty/easy.tres`) | Before | Now |
 | --- | --- | --- |
-| E1 `adapt_army_percent`: the share of his army it may match | 70 | 40 |
-| E2 `adapt_defence_percent`: the share of his armed buildings counted | 50 | 0 |
+| E1 `adapt_army_percent`: the share of the player's army it may match | 70 | 40 |
+| E2 `adapt_defence_percent`: the share of the player's armed buildings counted | 50 | 0 |
 | E3 `wave_max_value`: the most one wave takes | 5000 | 2500 |
 
 ## The run
@@ -37,9 +37,9 @@ strong player, "35 %" a weak one. Averages per match, 8 matches a row.
 | E3 | 0 of 8 | 149 / 120 | 1,150 / 2,790 |
 | **all three** | 4 of 8 | 104 / 90 | 500 / 930 |
 
-- E1 carries the effect: Easy answered every unit he built. E2 stops his defences from raising
+- E1 carries the effect: Easy answered every unit the player built. E2 stops the player's defences from raising
   Easy's army. E3 alone makes a match longer, because the army stays home; with E1 it halves the
-  wave he meets.
+  wave the player meets.
 - Easy still attacks: the first wave leaves between 12:02 and 15:33 with every setting. In 1 of 8
   matches the strong player won before it came.
 - No match was lost to Easy.
@@ -47,7 +47,7 @@ strong player, "35 %" a weak one. Averages per match, 8 matches a row.
 ## How far to trust it
 
 Trust the direction, not the figures. The player is a script, the map is one, and the seeds are few
-and from the tuning range (1-100), not the candidate range (2001-2200). He out-harvests Easy about 2
+and from the tuning range (1-100), not the candidate range (2001-2200). The script out-harvests Easy about 2
 to 1, where Michael did 4 to 1, and loses fewer units than Easy, where Michael lost more. Felt
 difficulty is Michael's playtest.
 

@@ -190,7 +190,7 @@ and START plays the map its picture shows:
   Michael's answer 6 A).
 - Easy and Normal hold back to the player's level in a Skirmish (ADR 0069, Michael's answers of
   2026-12-16): the computer queues no more army once its army would pass a share of the player's
-  strength (Easy 40 % of his army, his defences not counted; Normal 85 % of his army and half his
+  strength (Easy 40 % of the army, defences not counted; Normal 85 % of the army and half the
   defences; peak of the last minute, with a floor: Easy 500, Normal 2000; rows 242, 253 and 268), so
   it never plays above its level and better play always pays. Hard does not hold back. The player is
   not told. Missions and lessons do not adapt.
