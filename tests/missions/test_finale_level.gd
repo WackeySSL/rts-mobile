@@ -24,7 +24,7 @@ const BEFORE_ROW_242: Dictionary[String, int] = {
 	"income_percent": 100,
 }
 ## Skirmish-only fields that are not the finales' business (the refinery rescue, plan row 238).
-const SKIRMISH_ONLY: Array[String] = ["refinery_rescue"]
+const SKIRMISH_ONLY: Array[String] = ["refinery_rescue", "tanker_reserve"]
 
 
 func test_both_finales_play_the_finale_level() -> void:
