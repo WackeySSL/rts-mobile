@@ -25,7 +25,7 @@ const MISSING: Dictionary[String, String] = {
 	"UnitVoices": "answers to the player's orders; nobody plays here",
 	"CommanderVoice": "lines for the player; nobody plays here",
 }
-## `GhostMemoryLayer` stands elsewhere: it is alone at its z, and with `reveal_enemies` draws nothing.
+## `GhostMemoryLayer` stands elsewhere: alone at its z, and with `reveal_enemies` it draws nothing.
 const ELSEWHERE: String = "GhostMemoryLayer"
 ## Properties that differ, as "Node.property".
 const DIFFERENT: Dictionary[String, String] = {
