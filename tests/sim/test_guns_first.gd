@@ -89,6 +89,40 @@ func test_a_gun_out_of_weapon_range_counts_only_on_the_way_to_it(
 	assert_int(Rig.target_of(far, 1)).is_equal(near)
 
 
+## A drone squad flies over buildings, so it chases one: an anti-air building in its acquire range
+## counts wherever its order leads, and it goes for it.
+func test_an_aircraft_takes_a_gun_in_its_whole_reach(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _world("fossil_drone", ATTACK_MOVE, impl)
+	world.goal_y[0] = 2500
+	_building(world, "power_plant", 12, 10)
+	var flak: int = _building(world, "fossil_aa", 10, 14)
+	world.pos_y[0] = 10000  # 4.5 tiles from the flak: past its range of 4, inside its reach of 5.
+	assert_int(Rig.target_of(world, 1)).is_equal(flak)
+	world.prepare()
+	world.tick = Rig.due_tick_for(world, 1)
+	Rig.acquire(world)
+	assert_int(world.nav_mode[0]).is_equal(World.NavMode.CHASE)
+
+
+## A tank on its way to the turret is ordered elsewhere: it lets go of the turret it cannot hit and
+## fires at the plant beside it; one that has the turret in weapon range keeps it.
+func test_a_redirected_unit_lets_go_of_a_gun_it_cannot_hit(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for line: int in [15, 14]:
+		var world: World = _world("light_tank", ATTACK_MOVE, impl)
+		world.goal_y[0] = 13500
+		var plant: int = _building(world, "power_plant", 12, 10)
+		var turret: int = _building(world, "defence_turret", 10, line)
+		assert_int(Rig.target_of(world, 1)).is_equal(turret)
+		world.goal_y[0] = 2500
+		var want: int = plant if line == 15 else turret
+		for _turn: int in 3:
+			assert_int(Rig.retarget(world, 1)).override_failure_message(str(line)).is_equal(want)
+
+
 func test_a_gun_is_one_whose_weapon_hits_the_choosers_layer(
 	impl: int, _test_parameters := _both()
 ) -> void:

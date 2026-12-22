@@ -203,27 +203,28 @@ accepted and as dated). The fog rules as merged in both `Targeting` versions and
 
 Status note (2026-12-22, row 270, Michael's yes of the same day; the text and the notes above stay
 as accepted): **guns first**. Among buildings, one whose weapon can hit the choosing row's layer (a
-gun to that row, by `type_foot_w`, `type_weapon`, `weapon_targets` and `type_layer_bit`) comes before
-one that cannot, at the same damage percent. It is a second step on the order above and not a new
-sort key: the scan picks as before, and only a pick that is a building and no gun is replaced, by
-the best gun in the same reach. A gun out of weapon range counts only when the row's goal is within
-weapon range of it: no unit chases a building (its own tiles block the line), so the row would stop
-firing at what it can hit and drive past. So units against buildings are decided as before, whatever stands
-round them, and an anti-air building is a gun to an aircraft and none to a tank. A row that holds a
-building that is no gun to it, taken by itself, now scans on its turn as well, and lets go of it for
-such a gun only; a gun is kept like any target, so a row changes from a building to a gun and never
-back while the gun is in reach and in sight. An `ATTACK` lock is untouched, and the reach is not
-longer: a gun past the acquire range (the weapon range for an idle or held row) is not looked for.
-The rule reads the type data alone, so a gun that is a site or has no power counts as one. A gun
-with buildings on all 8 tiles round it still takes no `ATTACK` order (ADR 0017 section 1, unchanged),
-but a unit in reach now picks it by itself. The cost: a row that holds a harmless building scans once
-in `retarget_period_ticks` where it only tested its target before, on its own `stagger` turn. At
-worst, 150 units that all shoot at harmless buildings, that is 30 more scans a tick than before (150
-over a period of 5), the same number as 150 units with nobody in reach have always cost, in both
-twins (the lockstep compares the counts). Measured,
-5 light tanks, until the gun is dead: idle beside a 3x3 with the gun in range 69 to 24 s,
-attack-moving diagonally at a gun behind a 3x3 76 to 38 s; straight at it 73 s both ways, because
-the tanks stop to fire at the 3x3 with the gun out of their reach.
+gun to that row, by `type_foot_w`, `type_weapon`, `weapon_targets` and `type_layer_bit`) comes
+before one that cannot, at the same damage percent. It is a second step on the order above and not a
+new sort key: the scan picks as before, and only a pick that is a building and no gun is replaced,
+by the best gun in the same reach. A gun out of weapon range counts only when the row's goal is
+within weapon range of it, or when the row flies: no ground unit chases a building (its own tiles
+block the line), so the row would stop firing at what it can hit and drive past. So units against
+buildings are decided as before, whatever stands round them, and an anti-air building is a gun to an
+aircraft and none to a tank. A row that holds a building that is no gun to it, taken by itself, now
+scans on its turn as well, and lets go of it for such a gun only; a gun is kept like any target as
+long as it counts in that sense (a row ordered elsewhere picks afresh), so a row changes from a
+building to a gun and not back on the same order. An `ATTACK` lock is untouched, and the reach is
+not longer: a gun past the acquire range (the weapon range for an idle or held row) is not looked
+for. The rule reads the type data alone, so a gun that is a site or has no power counts as one. A
+gun with buildings on all 8 tiles round it still takes no `ATTACK` order (ADR 0017 section 1,
+unchanged), but a unit in reach now picks it by itself. The cost: a row that holds a harmless
+building scans once in `retarget_period_ticks` where it only tested its target before, on its own
+`stagger` turn. At worst, 150 units that all shoot at harmless buildings, that is 30 more scans a
+tick than before (150 over a period of 5), the same number as 150 units with nobody in reach have
+always cost, in both twins (the lockstep compares the counts). Measured, 5 light tanks, until the
+gun is dead: idle beside a 3x3 with the gun in range 69 to 24 s, attack-moving diagonally at a gun
+behind a 3x3 76 to 38 s; straight at it 73 s both ways, because the tanks stop to fire at the 3x3
+with the gun out of their reach.
 
 ### 3. Engagement
 - With a valid target inside weapon range (`min_range <= d <= range`), the unit's `nav_mode` is

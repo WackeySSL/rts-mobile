@@ -107,13 +107,14 @@ const HOLD_STANCE: int = 1
 ##   tables) comes before one that cannot. When the scan's best is a building that is no gun to the
 ##   row, the best gun building in reach with the same damage percent is taken instead (by `d2`,
 ##   then the lowest row). A gun out of weapon range counts only when the row's goal is within
-##   weapon range of it: a unit never chases a building (its own tiles block the line), so it would
-##   stop firing at what it can hit and drive past; on its way to such a goal it gets the gun. A
-##   mobile best is never replaced, so the order of units and buildings is what it was. A row that
-##   holds a building that is no gun to it (its own pick: an `ATTACK` lock does not come here) scans
-##   on its turn too, and lets go of it only for such a gun; else it keeps it. A gun it holds is
-##   kept like any target, so a row changes from a building to a gun and never back while the gun is
-##   in reach and in sight: no flipping. The reach is not longer than before.
+##   weapon range of it, or when the row flies: a ground unit never chases a building (its own tiles
+##   block the line), so it would stop firing at what it can hit and drive past; on its way to such
+##   a goal it gets the gun. A mobile best is never replaced, so the order of units and buildings is
+##   what it was. A row that holds a building that is no gun to it (its own pick: an `ATTACK` lock
+##   does not come here) scans on its turn too, and lets go of it only for such a gun; else it keeps
+##   it. A gun it holds is kept like any target as long as it counts (a row ordered elsewhere picks
+##   afresh), so a row changes from a building to a gun and not back on the same order: no flipping.
+##   The reach is not longer than before.
 ## - An empty map has no cells: the clear above still runs, and a due row that keeps no target
 ##   writes 0 without a scan. So does a grid with no rows of cells or a cell side below 1 (P41n:
 ##   the kernel cannot divide by the side, and `SpatialGrid.configure` never makes such a grid).
@@ -151,6 +152,7 @@ static func run(world: World) -> void:
 	var weapon_hits: PackedInt32Array = world.weapon_targets
 	var layer_bit: PackedInt32Array = world.type_layer_bit
 	var type_foot: PackedInt32Array = world.type_foot_w
+	var type_class: PackedInt32Array = world.type_move_class
 	var heads: PackedInt32Array = grid.head
 	var links: PackedInt32Array = grid.next
 	var lines: int = grid.rows
@@ -260,6 +262,7 @@ static func run(world: World) -> void:
 		var vs_base: int = weapon * armour_classes
 		var hits: int = weapon_hits[weapon]
 		var layer: int = layer_bit[type]
+		var flies: bool = type_class[type] == World.MoveClass.AIR
 		var x: int = pos_x[row]
 		var y: int = pos_y[row]
 		var held: int = targets[row]
@@ -294,17 +297,24 @@ static func run(world: World) -> void:
 					if held_seen:
 						var held_type: int = types[at]
 						var held_gun: int = type_weapon[held_type]
-						if (
-							not cells
-							or type_foot[held_type] <= 0
-							or (
-								held_gun >= 0
-								and held_gun < weapons
-								and (weapon_hits[held_gun] & layer) != 0
-							)
-						):
+						if not cells or type_foot[held_type] <= 0:
 							continue
-						kept_percent = weapon_vs[vs_base + type_armour[held_type]]
+						if (
+							held_gun >= 0
+							and held_gun < weapons
+							and (weapon_hits[held_gun] & layer) != 0
+						):
+							var ahead_x: int = pos_x[at] - goal_x[row]
+							var ahead_y: int = pos_y[at] - goal_y[row]
+							if (
+								flies
+								or held_d2 <= range2
+								or ahead_x * ahead_x + ahead_y * ahead_y <= range2
+							):
+								continue
+							# A gun it cannot hit and no longer drives to: it picks afresh.
+						else:
+							kept_percent = weapon_vs[vs_base + type_armour[held_type]]
 		if not cells:
 			targets[row] = 0  # An empty map: no cells, so no candidate and no target.
 			continue
@@ -367,7 +377,7 @@ static func run(world: World) -> void:
 					var other_type: int = types[other]
 					if type_foot[other_type] <= 0:
 						continue
-					if d2 > range2:  # Out of weapon range: only one the order's own goal can hit.
+					if d2 > range2 and not flies:  # Only one that the order's own goal can hit.
 						var ahead_x: int = pos_x[other] - goal_x[row]
 						var ahead_y: int = pos_y[other] - goal_y[row]
 						if ahead_x * ahead_x + ahead_y * ahead_y > range2:

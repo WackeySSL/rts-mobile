@@ -260,12 +260,17 @@ func count() -> void:
 					and (hits & layer_bit[types[at]]) != 0
 				):
 					if _sees(own, pos_x[at], pos_y[at]):
+						var is_gun: bool = _is_building(types[at]) and _shoots(types[at], type)
 						var stays: bool = not cells or not _is_building(types[at])
-						if stays or _shoots(types[at], type):
+						if (
+							stays
+							or (is_gun and _counts(row, at, want_goal_x[row], want_goal_y[row]))
+						):
 							tally[&"kept"] += 1
 							continue
-						plain = at
-					tally[&"sight_drops"] += 1
+						plain = -1 if is_gun else at
+					else:
+						tally[&"sight_drops"] += 1
 		if not cells:
 			want_target[row] = 0
 			continue
@@ -304,17 +309,10 @@ func count() -> void:
 							tally[&"unseen"] += 1
 						elif in_reach:
 							tally[&"cands"] += 1
-							var gun_at: Vector2i = Vector2i(other_x, other_y)
-							var in_range: bool = (
-								_within(gun_at, x, y, weapon_range[weapon])
-								or _within(
-									gun_at, want_goal_x[row], want_goal_y[row], weapon_range[weapon]
-								)
-							)
 							if (
-								in_range
-								and _is_building(types[other])
+								_is_building(types[other])
 								and _shoots(types[other], type)
+								and _counts(row, other, want_goal_x[row], want_goal_y[row])
 							):
 								guns.append([-percent, d2, other])
 							var on_edge: bool = (
@@ -364,11 +362,19 @@ func count() -> void:
 	_count_engagement()
 
 
-## Whether (x, y) is at most `reach` from `at` (row 270: the row, or its goal, from a gun).
-func _within(at: Vector2i, x: int, y: int, reach: int) -> bool:
-	var dx: int = at.x - x
-	var dy: int = at.y - y
-	return dx * dx + dy * dy <= reach * reach
+## Whether the gun in row `at` counts for `row` with its goal at (goal_x, goal_y): the row flies, or
+## the gun is in weapon range of the row or of that goal (row 270).
+func _counts(row: int, at: int, goal_x: int, goal_y: int) -> bool:
+	var type: int = world.type_index[row]
+	if world.type_move_class[type] == World.MoveClass.AIR:
+		return true
+	var reach: int = world.weapon_range[world.type_weapon[type]]
+	for from: Vector2i in [Vector2i(world.pos_x[row], world.pos_y[row]), Vector2i(goal_x, goal_y)]:
+		var dx: int = world.pos_x[at] - from.x
+		var dy: int = world.pos_y[at] - from.y
+		if dx * dx + dy * dy <= reach * reach:
+			return true
+	return false
 
 
 ## Whether type `type` has a footprint (row 270).

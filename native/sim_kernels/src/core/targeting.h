@@ -27,7 +27,8 @@
 // Guns first (row 270): of the buildings in reach (`type_foot_w` above 0), one whose weapon can hit the chooser's layer comes
 // before one that cannot. When the scan's best is a building that cannot, the best building that can, at the same percent, is
 // taken instead; a mobile best is never replaced. A gun out of weapon range counts only when the row's goal is within weapon range
-// of it (no unit chases a building, so it would stop firing and drive past). A row that holds a building that cannot shoot at it scans on its turn and
+// of it (no ground unit chases a building, whose tiles block the line, so it would stop firing and drive past; an aircraft does);
+// a held gun that fails that test is let go of and the row scans afresh. A row that holds a building that cannot shoot at it scans on its turn and
 // lets go of it for such a gun only; a gun it holds is kept like any target, so a row never changes back while it is in reach.
 // Twin: game/sim/Targeting.gd (run, sees, _engage) and game/sim/Movement.gd (reset_row), in the twin's row order, so that the
 // full state matches after every call. Tests: tests/sim/test_targeting*.gd and test_engagement*.gd under both implementations,
