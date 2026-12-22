@@ -25,10 +25,10 @@ const SECONDS_PER_MINUTE: int = 60
 var error_sink: Callable = Callable()
 ## The missions' stars, unlocks and last side (ADR 0056 section 13); null until `bind` succeeds.
 var missions: MissionBook = null
-## The numbers in use, for a screen that explains them (null while the tuning is unusable).
+## The numbers in use, for a screen that explains them (the defaults while the tuning is unusable).
 var tuning: ProgressionDef:
 	get:
-		return _def
+		return _def if _def != null else ProgressionDef.new()
 
 var _def: ProgressionDef = null
 var _save: SaveServiceScript = null

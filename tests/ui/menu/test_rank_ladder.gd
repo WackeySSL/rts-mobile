@@ -115,6 +115,23 @@ func test_the_box_reads_the_tuning() -> void:
 	)
 
 
+## `bind` refuses an unusable tuning and the service answers without one: the tab still opens whole.
+func test_the_screen_opens_on_a_service_without_a_usable_tuning() -> void:
+	_progression.free()
+	_progression = ProgressionScript.new()
+	var errors: Array[String] = []
+	_progression.error_sink = func(text: String) -> void: errors.append(text)
+	var broken: ProgressionDef = ProgressionDef.new()
+	broken.rank_titles = PackedStringArray(["One"])  # Not as many as the ranks.
+	assert_bool(_progression.bind(_save, broken)).is_false()
+	assert_array(errors).has_size(1)
+	await _open(UiProfiles.review_phone()[&"review_phone"])
+	assert_int(_screen.ladder.badges.size()).is_equal(1)
+	assert_str(_screen.ladder.numbers.text).is_equal("0 XP")
+	assert_int(_screen.earn.grid.get_child_count()).is_equal(7)
+	assert_array(Cases.find(_screen)).is_empty()
+
+
 ## A note filled before it is in the tree has its padlock's colour once it is there.
 func test_a_note_filled_outside_the_tree_takes_the_themes_colour() -> void:
 	var note: UnlockNote = auto_free(UnlockNote.new())
