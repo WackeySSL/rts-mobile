@@ -3,9 +3,11 @@ extends GdUnitTestSuite
 ## (the footprint's diamond plus the rectangle between its side corners up to the picture's top),
 ## the box a shape under 48 dp grows to, the building drawn in front wins an overlap, and with own
 ## units selected an enemy building wins over an own one, if the sim would take an attack on it
-## (`PickSnapshot.is_targetable`). The shapes are those of the real layer in
-## test_building_picking.gd. A 3x3 Headquarters at zoom 1 is half 96 x 48 and 140 px tall above the
-## corners, so its box is 192 wide and 188 high; MIN is a tenth of that, which grows nothing.
+## (`PickSnapshot.is_targetable`); and an armed one over an unarmed one in front whose picture is
+## not there, and over a ground unit further from the tap (row 269). The shapes are those of the
+## real layer in test_building_picking.gd. A 3x3 Headquarters at zoom 1 is half 96 x 48 and 140 px
+## tall above the corners, so its box is 192 wide and 188 high; MIN is a tenth of that, which grows
+## nothing.
 
 const MIN: float = 10.0
 const HQ_HALF: Vector2 = Vector2(96, 48)
@@ -147,6 +149,79 @@ func test_a_building_with_no_targetable_entry_is_targetable() -> void:
 	assert_bool(snap.is_targetable(2)).is_true()
 
 
+func test_with_units_selected_a_gun_is_hit_where_the_picture_in_front_is_not() -> void:
+	# A 1x1 gun (id 4) behind a Headquarters (id 9) whose silhouette holds all of it (row 269), and
+	# whose picture is the lower half of it: under the line 30 px above its centre.
+	var gun_at: Vector2 = AT + Vector2(64, -32)
+	var gun: Array = _row(4, 2, gun_at, Vector2(32, 16), 36.0, 368.0)
+	var hq: Array = _hq(9, 2, AT, 400.0)
+	var seen: Vector2 = AT + Vector2(70, -40)
+	var hidden: Vector2 = AT + Vector2(70, -25)
+	for order: Array in [[gun, hq], [hq, gun]]:
+		var snap: PickSnapshot = _with_picture(_armed(_snap(order), 4), 9)
+		assert_int(_id_at(snap, seen, true, MIN)).is_equal(4)
+		assert_int(_id_at(snap, hidden, true, MIN)).is_equal(9)  # The picture in front.
+		assert_int(_id_at(snap, seen, false, MIN)).is_equal(9)  # Nothing selected: the front one.
+		# The box 48 dp make (84 px) is the gun's too, but never the picture in front.
+		assert_int(_id_at(snap, gun_at + Vector2(-41, -10), true, 42.0)).is_equal(4)
+		assert_int(_id_at(snap, gun_at + Vector2(-41, 10), true, 42.0)).is_equal(9)
+		assert_int(_id_at(snap, gun_at + Vector2(-43, -10), true, 42.0)).is_equal(9)
+	# Unarmed, it is any other building; and one the sim would not attack does not win.
+	assert_int(_id_at(_with_picture(_snap([gun, hq]), 9), seen, true, MIN)).is_equal(9)
+	var fogged: PickSnapshot = _with_picture(_armed(_snap([_untargetable(gun), hq]), 4), 9)
+	assert_int(_id_at(fogged, seen, true, MIN)).is_equal(9)
+	# A snapshot that knows no picture: the whole silhouette in front counts as picture.
+	assert_int(_id_at(_armed(_snap([gun, hq]), 4), seen, true, MIN)).is_equal(9)
+	# An own gun behind an own building is no target: the front one is selected, as ever.
+	gun[1] = 1
+	var own: PickSnapshot = _with_picture(_armed(_snap([gun, _hq(9, 1, AT, 400.0)]), 4), 9)
+	assert_int(_id_at(own, seen, true, MIN)).is_equal(9)
+
+
+func test_a_gun_behind_a_covered_gun_or_an_own_building_keeps_the_rules() -> void:
+	# Two buildings in front of the gun: the one whose picture is there keeps the tap, whichever of
+	# them is the front-most; an own one in front never hides an enemy.
+	var gun: Array = _row(4, 2, AT, Vector2(32, 16), 36.0, 380.0)
+	var solid: Array = _hq(7, 2, AT, 390.0)
+	var airy: Array = _hq(9, 2, AT, 400.0)
+	var at: Vector2 = AT + Vector2(0, -35)  # Above the line of `airy`'s picture.
+	for order: Array in [[gun, solid, airy], [airy, solid, gun]]:
+		var snap: PickSnapshot = _with_picture(_armed(_snap(order), 4), 9)
+		assert_int(_id_at(snap, at, true, MIN)).is_equal(9)  # `solid` hides the gun: the front one.
+	var own: PickSnapshot = _armed(_snap([gun, _hq(9, 1, AT, 400.0)]), 4)
+	assert_int(_id_at(own, at, true, MIN)).is_equal(4)
+
+
+func test_of_two_armed_enemy_buildings_the_one_in_front_wins() -> void:
+	var back: Array = _row(4, 2, AT, Vector2(32, 16), 36.0, 400.0)
+	var front: Array = _row(9, 2, AT + Vector2(32, 16), Vector2(32, 16), 36.0, 416.0)
+	for order: Array in [[back, front], [front, back]]:
+		var snap: PickSnapshot = _armed(_armed(_snap(order), 4), 9)
+		assert_int(_id_at(snap, AT + Vector2(10, 0), true, MIN)).is_equal(9)
+
+
+func test_an_armed_enemy_building_takes_the_tap_from_a_unit_whose_centre_is_further() -> void:
+	# The gun's middle is 10 px above its centre; the enemy unit's centre is 30 px to its right.
+	var gun: Array = _row(4, 2, AT, Vector2(32, 16), 36.0, 400.0)
+	var middle: Vector2 = AT + Vector2(0, -10)
+	var snap: PickSnapshot = _armed(_snap([gun, _hq(9, 2, AT, 390.0)]), 4)
+	assert_vector(snap.building_middle(0)).is_equal(middle)
+	snap.screen_pos = PackedVector2Array([middle + Vector2(30, 0)])
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(14, 0), 1)).is_true()
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(16, 0), 1)).is_false()
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(15, 0), 1)).is_false()
+	snap.flyer = PackedByteArray([1])  # An aircraft over the gun keeps the tap.
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 1)).is_false()
+	snap.flyer = PackedByteArray([0])
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 1)).is_true()
+	# No building hit, an unarmed one, an own one and one the sim would not attack: the unit's.
+	assert_bool(Picker.building_over_unit(snap, -1, 0, middle, 1)).is_false()
+	assert_bool(Picker.building_over_unit(snap, 1, 0, snap.building_middle(1), 1)).is_false()
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 2)).is_false()
+	snap.building_targetable[0] = 0
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 1)).is_false()
+
+
 ## A 3x3 Headquarters row: id, owner, centre and sort key.
 func _hq(id: int, owner_id: int, centre: Vector2, key: float) -> Array:
 	return _row(id, owner_id, centre, HQ_HALF, HQ_RISE, key)
@@ -172,4 +247,24 @@ func _snap(rows: Array) -> PickSnapshot:
 		snap.building_half.append(row[3])
 		snap.building_rise.append(row[4])
 		snap.building_keys.append(row[5])
+	return snap
+
+
+## `snap` with building `id` armed, the others as they were.
+func _armed(snap: PickSnapshot, id: int) -> PickSnapshot:
+	snap.building_armed.resize(snap.building_count())
+	snap.building_armed[snap.building_ids.find(id)] = 1
+	return snap
+
+
+## The id of the building player 1 hits at `at`.
+func _id_at(snap: PickSnapshot, at: Vector2, has_units: bool, min_half: float) -> int:
+	return snap.building_ids[Picker.pick_building(snap, at, 1, has_units, min_half)]
+
+
+## `snap` where the picture of building `id` is under the line 30 px above its centre (0.625 of a
+## Headquarters' half height), and that of every other building is its silhouette.
+func _with_picture(snap: PickSnapshot, id: int) -> PickSnapshot:
+	snap.building_picture = func(shape_id: int, at: Vector2) -> bool:
+		return shape_id != id or at.y > -0.625
 	return snap

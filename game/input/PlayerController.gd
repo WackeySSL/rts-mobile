@@ -20,9 +20,11 @@ extends Node
 ## follow `selection_changed`. A building never joins a box, a double-tap or "All army". With own
 ## units selected a tap on an enemy building attacks it, if the sim would take that attack
 ## (`PickSnapshot.is_targetable`: the view draws an enemy building for any seen cell of its
-## footprint, the sim sees it at the cell under its position) and is a ground tap if not. With a
-## building selected enemy units do not count (`Picker.pick`), so a tap on one is a tap on the
-## ground (ADR 0019 section 3's note of P26ak).
+## footprint, the sim sees it at the cell under its position) and is a ground tap if not. An armed
+## enemy building wins over an unarmed one in front of it where that one's picture is not, and over
+## an enemy ground unit whose centre is further from the tap (row 269, `Picker.building_over_unit`).
+## With a building selected enemy units do not count (`Picker.pick`), so a tap on one is a tap on
+## the ground (ADR 0019 section 3's note of P26ak).
 ## With own units selected a tap on the ground moves them, and tankers alone (P87) HARVEST when the
 ## tap is on or near an oil or gas field (`OrderRules.near_field`, a fingertip of reach) and the
 ## sim would take the order (`OrderRules.ore_within`: ore left within the rules'
@@ -252,7 +254,14 @@ func _tap(pos: Vector2, second: bool = false) -> void:
 	_moved = PackedInt32Array()
 	var units: bool = _units_selected()
 	var hit: int = _pick(pos, units)
-	var own: bool = hit >= 0 and _snap.owners[hit] == _local_player()
+	var player: int = _local_player()
+	var own: bool = hit >= 0 and _snap.owners[hit] == player
+	var shape: int = -1
+	if not own:
+		var min_half: float = UiScale.dp(settings.hit_radius_dp)
+		shape = Picker.pick_building(_snap, pos, player, units, min_half)
+		if hit >= 0 and Picker.building_over_unit(_snap, shape, hit, pos, player):
+			hit = -1  # The enemy gun beside the unit, not the unit.
 	unit_tapped.emit(_snap.ids[hit] if own and not second else -1)
 	if own:
 		selection.set_ids(PackedInt32Array([_snap.ids[hit]]))
@@ -263,9 +272,7 @@ func _tap(pos: Vector2, second: bool = false) -> void:
 			_snap.type_index[hit]
 		)
 	else:
-		var min_half: float = UiScale.dp(settings.hit_radius_dp)
-		var shape: int = Picker.pick_building(_snap, pos, _local_player(), units, min_half)
-		var hostile: bool = shape >= 0 and units and _snap.building_owners[shape] != _local_player()
+		var hostile: bool = shape >= 0 and units and _snap.building_owners[shape] != player
 		if hostile and _snap.is_targetable(shape):
 			_attack(
 				_snap.building_ids[shape],
