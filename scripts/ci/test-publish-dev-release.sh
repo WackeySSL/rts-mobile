@@ -165,6 +165,9 @@ run_case "empty directory" 1 'missing or empty' "$root/empty"
 NEVER='release delete|-X DELETE .*refs/tags' # row 221: neither the release nor its tag is ever deleted
 reset
 run_case "first publish" 0 'api -X POST .*git/refs -f ref=refs/tags/android-dev-latest -f sha=b+' "$root/apk"
+grep -Fq 'Package `dk.appcode.rts.dev`, arm64' "$root/state/notes" || { echo "FAIL: first publish: the notes name the wrong package"; failures=$((failures + 1)); }
+grep -Fq 'key generated for this run: uninstall the previous rts-mobile build' "$root/state/notes" ||
+  { echo "FAIL: first publish: the notes do not say that the key is generated"; failures=$((failures + 1)); }
 grep -Eq 'release create android-dev-latest .*--verify-tag' "$root/state/log" ||
   { echo "FAIL: first publish: no release create on the tag"; failures=$((failures + 1)); }
 not_in_log "$NEVER" "first publish deleted something"
@@ -224,8 +227,10 @@ apk_name="rts-mobile-perf-release.apk"
 reset
 run_case "perf: first publish" 0 'release create android-perf-release .*rts-mobile-perf-release\.apk .*--title Android perf build \(release template, latest main\)' "$root/apk"
 grep -Fq 'release template with the dev menu' "$root/state/notes" || { echo "FAIL: perf: the notes do not name the build"; failures=$((failures + 1)); }
-grep -Fq 'key generated for this run: uninstall the previous rts-mobile build' "$root/state/notes" ||
-  { echo "FAIL: perf: the notes do not say that the key is generated"; failures=$((failures + 1)); }
+grep -Fq 'key generated for this run. Installs beside the game' "$root/state/notes" &&
+  grep -Fq 'uninstall only an older "Treadline perf" first' "$root/state/notes" ||
+  { echo "FAIL: perf: the notes do not say what the generated key means for the install"; failures=$((failures + 1)); }
+grep -Fq 'Package `dk.appcode.rts.perf`, arm64' "$root/state/notes" || { echo "FAIL: perf: the notes name the wrong package"; failures=$((failures + 1)); }
 grep -Fq 'no store key' "$root/state/notes" || { echo "FAIL: perf: the notes do not say that it is no store build"; failures=$((failures + 1)); }
 not_in_log 'android-dev-latest' "perf: the dev tag was touched"
 reset release "$other"

@@ -82,13 +82,16 @@ echo 'openjdk version "17.0.12" 2024-07-16' >&2
 STUB
 cat >"$root/sdk/build-tools/36.0.0/aapt2" <<'STUB'
 #!/usr/bin/env bash
+# The package of the APK it is asked about (the last argument), or STUB_PACKAGE.
+case "${!#}" in *perf-release.apk) package=dk.appcode.rts.perf ;; *) package=dk.appcode.rts.dev ;; esac
+package="${STUB_PACKAGE:-$package}"
 if [ "$2" = badging ]; then
-  echo "package: name='dk.appcode.rts.dev' versionCode='1' versionName=''"
+  echo "package: name='$package' versionCode='1' versionName=''"
   case "$STUB_DEBUGGABLE" in badging | all) echo "application-debuggable" ;; esac
   exit 0
 fi
 case "$STUB_DEBUGGABLE" in xmltree | all) echo 'A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true' ;; esac
-echo 'A: package="dk.appcode.rts.dev"'
+echo "A: package=\"$package\""
 echo "A: http://schemas.android.com/apk/res/android:screenOrientation(0x0101001e)=${STUB_ORIENTATION:-13}"
 echo 'A: http://schemas.android.com/apk/res/android:name="android.permission.VIBRATE"'
 STUB
@@ -217,7 +220,7 @@ run() {
   fi
   out="$(cd "$root/$1" && env -i PATH="$root/bin:$PATH" HOME="${STUB_HOME:-$root/home}" TMPDIR="$root/tmp" GODOT="$root/bin/godot" \
     JAVA_HOME="$root/jdk" ANDROID_HOME="$root/sdk" STUB_APK="${STUB_APK:-$apk}" STUB_ALIGN="${STUB_ALIGN:-0x4000}" \
-    STUB_PCK_EXTRA="${STUB_PCK_EXTRA:-}" STUB_NO_OFL="${STUB_NO_OFL:-}" STUB_DEBUGGABLE="${STUB_DEBUGGABLE:-}" STUB_ORIENTATION="${STUB_ORIENTATION:-}" STUB_LOG="$root/$1.stub.log" \
+    STUB_PCK_EXTRA="${STUB_PCK_EXTRA:-}" STUB_NO_OFL="${STUB_NO_OFL:-}" STUB_DEBUGGABLE="${STUB_DEBUGGABLE:-}" STUB_ORIENTATION="${STUB_ORIENTATION:-}" STUB_PACKAGE="${STUB_PACKAGE:-}" STUB_LOG="$root/$1.stub.log" \
     GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$root/keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER=u \
     GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=p ${keys[@]+"${keys[@]}"} bash "scripts/export-$script.sh" $args 2>&1)" || rc=$?
 }
@@ -419,7 +422,7 @@ fi
 
 # (6) P51r: export-android.sh --release exports the preset "Android perf" with the release template, the release keystore
 # and the library entry android.release.arm64, and then runs the checks of that mode. Each case changes one thing.
-release_case() { # TREE WANTED-EXIT WANTED-TEXT, with STUB_APK, STUB_DEBUGGABLE, STUB_HOME or NO_RELEASE_KEYS in the environment
+release_case() { # TREE WANTED-EXIT WANTED-TEXT, with STUB_APK, STUB_DEBUGGABLE, STUB_PACKAGE, STUB_HOME or NO_RELEASE_KEYS in the environment
   tree "$1"
   run "$1" release
   if [ "$rc" = "$2" ] && grep -Fq -- "$3" <<<"$out"; then
@@ -443,6 +446,7 @@ else
 fi
 STUB_DEBUGGABLE=badging release_case "a debuggable badging fails" 1 "the APK is debuggable"
 STUB_DEBUGGABLE=xmltree release_case "a debuggable manifest dump fails" 1 "the manifest is debuggable"
+STUB_PACKAGE=dk.appcode.rts.dev release_case "the debug APK's package fails" 1 "the manifest package is not dk.appcode.rts.perf"
 STUB_APK="$root/release-no-feature.apk" release_case "a pack without the dev_menu feature fails" 1 "the APK lacks the dev_menu custom feature"
 STUB_APK="$root/release-list-no-dev-menu.apk" release_case "a feature list without dev_menu fails" 1 "the APK lacks the dev_menu custom feature"
 STUB_APK="$root/release-wrong-engine.apk" release_case "an engine library that is not the release template's fails" 1 "is not the one of the release template"
@@ -458,6 +462,7 @@ else
   fail "release: wanted exit 4 and the template_release build command, got exit $rc: $(tail -n 1 <<<"$out")"
 fi
 # The debug export runs none of those checks: the dev APK is debuggable and has no dev_menu feature in its pack.
+STUB_PACKAGE=dk.appcode.rts.perf native_case "the perf APK's package fails the debug export" 1 "the manifest package is not dk.appcode.rts.dev"
 STUB_DEBUGGABLE=all native_case "the debug export does not run the release checks" 0 "export-android: OK build/android/rts-mobile-debug.apk"
 
 # (7) P118b: the font folders. The rule has no list of families: a folder under assets/art/fonts/ that holds a font file is

@@ -41,7 +41,8 @@ Status: pre-alpha. See [docs/ROADMAP.md](docs/ROADMAP.md).
   `bash scripts/ci/install-godot.sh --android-source` and the Android SDK; Google's Maven is blocked in cloud
   sessions, so only CI runs it.
 - `bash scripts/export-android.sh --release` builds the perf APK of the gate into `build/android`: the release
-  template with the dev menu (preset "Android perf"), signed with a key that CI generates for each run and
+  template with the dev menu (preset "Android perf", package `dk.appcode.rts.perf`, so it installs beside the
+  debug APK), signed with a key that CI generates for each run and
   checked for debuggability, the `dev_menu` feature and the release engine library. CI builds it after
   `verify` on a push to `main` and on a manual run; `android-perf-release` is its rolling pre-release. It
   needs the release keystore variables (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`) and

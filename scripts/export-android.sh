@@ -6,7 +6,8 @@
 #              feature dev_menu), --export-release, the release template and the release keystore variables,
 #              the library entry android.release.arm64 and build/android/rts-mobile-perf-release.apk. Three
 #              more checks: aapt2 dump badging shows no application-debuggable, the pack holds the dev_menu
-#              feature and the engine library is the release template's. Nothing else changes.
+#              feature and the engine library is the release template's. Its package is dk.appcode.rts.perf, so it
+#              installs beside the debug APK (ADR 0006). Nothing else changes.
 #   --aab      the Play bundle instead (P410c, ADR 0040 sections 1, 2 and 4): preset "Android internal" (Gradle build,
 #              AAB, package dk.appcode.rts, custom feature play, the AdMob plugin), --export-release, the release
 #              template's library and keystore variables, build/android/rts-mobile-internal.aab. It runs
@@ -90,6 +91,7 @@ while [ $# -gt 0 ]; do
       RELEASE_FLAG=1
       PRESET="Android perf"
       BUILD_LABEL="perf (release template)"
+      PACKAGE="dk.appcode.rts.perf"
       APK_NAME="rts-mobile-perf-release.apk"
       shift
       ;;
