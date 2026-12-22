@@ -13,6 +13,8 @@ const ROWS: int = 38
 const INSIDE: Vector2i = Vector2i(6, 6)
 const EAST: Vector2i = Vector2i(7, 6)
 const WEST: Vector2i = Vector2i(6, 7)
+## Woods on plateau A's east cliff, with high ground to the sw.
+const WOODED_CLIFF: Vector2i = Vector2i(11, 4)
 ## A walk over plateau A, off it, and over plateau B: circles of sight, centre and radius.
 const WALK: Array[Vector3i] = [
 	Vector3i(7, 13, 3), Vector3i(7, 9, 3), Vector3i(5, 5, 3), Vector3i(12, 6, 4), Vector3i(20, 8, 4)
@@ -44,9 +46,9 @@ func test_a_high_cell_closes_toward_hidden_high_ground_and_opens_as_it_is_explor
 
 
 ## Along a whole walk, every seen or explored high or cliff cell has the face its hidden high
-## neighbours call for and no other; a ramp calls for none and has none. A cliff's
-## face hangs in its diagonal's row and a high cell's with its ground, under a building on it (B33),
-## over the cell, from the sorted page. The mask and the walls are as without it.
+## neighbours call for and no other; a ramp calls for none and has none. A face hangs with its
+## diagonal's ground, so the trees of its cell and a building on the plateau draw over it (B33), and
+## lies over the cell, from the sorted page. The mask and the walls are as without it.
 func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 	_build()
 	var bare: int = _walls.piece_count()
@@ -72,10 +74,8 @@ func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 			shown[_walls.drawn_at(cell)] += 1
 			var face: Dictionary = _walls.pieces_of(cell)[-1]
 			var row: Node2D = _walls.row_node(at.x + at.y)
-			var sink: int = (
-				0 if _walls.drawn_at(cell) == WallLayer.DRAWN_CLIFF else WallLayer.GROUND_SINK_PX
-			)
-			assert_float(face["row"].position.y).is_equal(row.position.y - sink)
+			var y: float = row.position.y - WallLayer.GROUND_SINK_PX
+			assert_float(face["row"].position.y).is_equal(y)
 			var point: Vector2 = face["row"].position + face["position"]
 			assert_that(point).is_equal(IsoProjection.cell_centre_px(at.x, at.y))
 			assert_that(face["region_rect"]).is_equal(Rect2(_sort.atlas.wall_region(face["key"])))
@@ -86,6 +86,22 @@ func test_every_step_of_a_walk_closes_exactly_the_cut_cells() -> void:
 	assert_bool(both).is_true()
 	# The faces that went serve the next ones: far fewer pieces than the cells that had one.
 	assert_int(_walls.piece_count() - bare).is_between(most, 3 * most)
+
+
+## Woods on a cliff cell: its trees stand before its closing face, not behind it.
+func test_the_trees_of_a_cut_cliff_cell_draw_over_its_closing_face() -> void:
+	_build()
+	assert_int(_walls.drawn_at(_cell(WOODED_CLIFF))).is_equal(WallLayer.DRAWN_CLIFF)
+	_flip([WOODED_CLIFF], true)
+	assert_str(_face(WOODED_CLIFF)).is_equal("sw")
+	var pieces: Array[Dictionary] = _walls.pieces_of(_cell(WOODED_CLIFF))
+	var face: float = pieces[-1]["row"].position.y
+	var trees: int = 0
+	for piece: Dictionary in pieces:
+		if String(piece["key"]).begins_with("scrub/tree/"):
+			trees += 1
+			assert_float(piece["row"].position.y).is_greater(face)
+	assert_int(trees).is_greater(0)
 
 
 ## Ground that is all explored at the build, or explored at once, makes no face, not even for a

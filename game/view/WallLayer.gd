@@ -676,15 +676,21 @@ func _build(map_rows: int) -> void:
 	_writes = 0
 
 
+## The ground node of diagonal `d` (B33), made on demand.
+func _ground_node(d: int) -> Node2D:
+	if not _grounds.has(d):
+		var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
+		_grounds[d] = _new_row("Ground%d" % d, y)
+	return _grounds[d]
+
+
 func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 	if not _rows.has(d):
 		_rows[d] = _new_row("Row%d" % d, (d + 1) * IsoProjection.HALF_H)
 	var centre: Vector2 = IsoProjection.cell_centre_px(col, row) - _rows[d].position
 	_first[cell] = _pieces.count()
 	if _drawn[cell] == DRAWN_HIGH:
-		if not _grounds.has(d):
-			var y: int = (d + 1) * IsoProjection.HALF_H - GROUND_SINK_PX
-			_grounds[d] = _new_row("Ground%d" % d, y)
+		_ground_node(d)
 		var top: Vector2 = IsoProjection.cell_centre_px(col, row) - Vector2(0.0, Relief.LIFT_PX)
 		for key: StringName in _cell_keys(cell, col, row):
 			_add_piece(cell, d, key, top - _grounds[d].position, _grounds[d])
@@ -854,9 +860,9 @@ func _close_face(cell: int) -> void:
 	_show_piece(_closing[cell], _state[cell])
 
 
-## The closing face of high or cliff cell `cell`, over its own pieces: shown while the cell is seen
+## The closing face of high or cliff cell `cell`: shown while the cell is seen
 ## or explored and high ground before it is hidden, handed to `_spare` when that ends. It has only
-## the hidden edges: a cliff's own face keeps the ragged lip of its top.
+## the hidden edges: a cliff's own face stays as it is.
 func _close_plateau(cell: int) -> void:
 	var mask: int = _joined_front(cell, true) if _state[cell] != State.HIDDEN else 0
 	if mask == 0:
@@ -873,8 +879,8 @@ func _close_plateau(cell: int) -> void:
 		var size: Vector2i = _atlas.wall_region(key).size
 		if size == Vector2i.ZERO:
 			return
-		# With its own ground, under what stands on the plateau (B33); a cliff's in the row, as its face.
-		var holder: Node2D = _grounds[col + row] if _drawn[cell] == DRAWN_HIGH else _rows[col + row]
+		# With the ground: under the trees and the buildings on the plateau (B33) and a cliff's top.
+		var holder: Node2D = _ground_node(col + row)
 		var at: Vector2 = IsoProjection.cell_centre_px(col, row) - holder.position
 		if _spare.is_empty():
 			_fronts[cell] = _pieces.add(holder, key, at, -Vector2(WallKit.origin(key, size)))
