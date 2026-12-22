@@ -65,7 +65,7 @@ func _play(arg: String) -> void:
 	foe.production.army_gap = int(o.get("gap", 0))
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = AiRig.loop_of(world, seed)
-	var r: Dictionary = {"arg": arg, "bank12": -1, "army12": -1, "bld12": -1, "built12": -1, "hit": 0, "bankhit": -1, "builthit": -1, "bankend": 0, "wave1": 0, "peak": 0}
+	var r: Dictionary = {"arg": arg, "bank12": -1, "army12": -1, "bld12": -1, "built12": -1, "hit": 0, "bankhit": -1, "builthit": -1, "bankend": 0, "wave1": 0, "peak": 0, "full": 0}
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
 		var sent: Array[Command] = []
 		AiDriver.think_all(world, cs, sent)
@@ -78,6 +78,13 @@ func _play(arg: String) -> void:
 			r.builthit = world.stat_built[2]
 		if world.tick % 150 == 0:
 			r.peak = maxi(r.peak, SideStrength.of(world, 2).army_value)
+		if r.full == 0 and world.tick % 15 == 0:
+			var sites: int = 0
+			for row: int in world.unit_count():
+				if world.owner[row] == 2 and world.type_foot_w[world.type_index[row]] > 0:
+					sites += 1
+			if sites >= 7:
+				r.full = world.tick
 		if world.tick == 10800:
 			r.bank12 = world.credits[2]
 			r.army12 = SideStrength.of(world, 2).army_value
