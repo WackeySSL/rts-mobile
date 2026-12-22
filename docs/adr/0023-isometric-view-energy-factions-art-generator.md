@@ -520,8 +520,8 @@ it shows now, its damage and its moving element included (`BuildingMasks`, a bit
 made in the atlas bake from the rasters it packs; a frame with no mask counts as its whole box). And between it and an enemy ground unit that is also hit, the closer
 middle wins (`Picker.building_over_unit`); any other building still loses to a unit, and an aircraft
 still wins over every building (P244). Measured on the 6-inch phone with the shipped pictures: a gun behind a
-building it touches was attacked on 30 % of its visible picture and is now on all of it at zoom 0.75
-and 1, and the building in front keeps all of its own; with an enemy unit on the next tile a gun
+building it touches was attacked on 30 % of its visible picture and is now on 99 % of it at zoom 0.75
+and 1, and the building in front keeps 99 % of its own; with an enemy unit on the next tile a gun
 went from 27 % to 92 % at zoom 0.75. Two rejected rules: letting the gun win over the front picture
 too took taps from a building whose gun behind it can hardly be seen, and the closer middle between
 two buildings left the gun about half at zoom 2. With no own unit selected, and for own buildings,
