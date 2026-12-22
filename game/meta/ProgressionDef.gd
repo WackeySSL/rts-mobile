@@ -36,3 +36,20 @@ extends Resource
 	{&"rank": 3, &"kind": &"level", &"id": &"hard"},
 	{&"rank": 4, &"kind": &"map", &"id": &"map_3"},
 ]
+
+
+## What rank `rank` opens: its row of `unlocks`, or {} when it opens nothing.
+func unlock_at(rank: int) -> Dictionary:
+	for row: Dictionary in unlocks:
+		if int(row[&"rank"]) == rank:
+			return row
+	return {}
+
+
+## The highest unlock an award opened on its way from rank `from` to rank `to`, or {}.
+func highest_unlock(from: int, to: int) -> Dictionary:
+	for rank: int in range(to, from, -1):
+		var row: Dictionary = unlock_at(rank)
+		if not row.is_empty():
+			return row
+	return {}

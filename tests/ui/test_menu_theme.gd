@@ -37,6 +37,11 @@ const LABELS: Dictionary[StringName, StringName] = {
 	&"MenuOptionNameLocked": &"MenuMapCardLocked",
 	&"MenuLockNote": &"MenuMapCardLocked",
 	&"MenuTag": &"",
+	&"RankName": &"HudPanel",
+	&"RankNameDim": &"HudPanel",
+	&"RankNote": &"HudPanel",
+	&"RankNoteOpen": &"HudPanel",
+	&"ResultRankUp": &"HudPanel",
 }
 
 
@@ -123,6 +128,14 @@ func test_every_look_exists_with_the_base_the_screens_rely_on() -> void:
 		&"MenuRankBadge": &"PanelContainer",
 		&"MenuRankLabel": &"CapsTitle",
 		&"MenuXpBar": &"ProgressBar",
+		&"RankBadge": &"PanelContainer",
+		&"RankBadgeOn": &"RankBadge",
+		&"RankName": &"Label",
+		&"RankNameDim": &"RankName",
+		&"RankNumber": &"NumberLabel",
+		&"RankNote": &"Label",
+		&"RankNoteOpen": &"RankNote",
+		&"ResultRankUp": &"CapsTitle",
 	}
 	for look: StringName in LABELS:
 		assert_bool(bases.has(look)).override_failure_message(str(look)).is_true()

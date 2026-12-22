@@ -1,0 +1,14 @@
+<!-- Open lock glyph: white and grey only, tinted at run time (what a rank has opened). -->
+<!-- Shape: a padlock whose shackle is swung out to the right, one leg in the body and one free. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- shackle: edge grey under, white over; the right leg hangs free beside the body -->
+  <path d="M68 58 V36 A22 22 0 0 1 112 36 V60" fill="none" stroke="#4D4D4D" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M68 58 V36 A22 22 0 0 1 112 36 V56" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+  <!-- body -->
+  <rect x="8" y="56" width="82" height="64" rx="12" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="12" y="100" width="74" height="16" rx="8" fill="#BFBFBF"/>
+  <rect x="8" y="56" width="82" height="64" rx="12" fill="none" stroke="#4D4D4D" stroke-width="4" stroke-linejoin="round"/>
+  <!-- keyhole -->
+  <circle cx="49" cy="82" r="9" fill="#4D4D4D"/>
+  <polygon points="43,86 55,86 58,104 40,104" fill="#4D4D4D"/>
+</svg>

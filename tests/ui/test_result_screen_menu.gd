@@ -89,13 +89,13 @@ func test_the_xp_block_shows_the_gain_and_the_bar_fills_to_the_new_xp() -> void:
 	var bar: ProgressBar = screen.find_child("XpBar", true, false)
 	assert_bool(box.visible).is_true()
 	assert_str(_texts(box)[0]).is_equal("+30 XP")
-	assert_str(_texts(box)[1]).is_equal("RANK 2  RANK2")
+	assert_array(_texts(box).slice(2, 4)).is_equal(["RANK2", "RANK3"])
 	assert_float(bar.value).is_equal(100.0)  # Starts at the old XP.
 	assert_array([bar.min_value, bar.max_value]).is_equal([100.0, 250.0])
 	screen.settle()
 	assert_float(bar.value).is_equal(130.0)
 	assert_bool(screen.find_child("RankUp", true, false).visible).is_false()
-	assert_str(_texts(box)[2]).is_equal("30 / 150 XP")
+	assert_str(_texts(box)[1]).is_equal("30 / 150 XP")
 
 
 func test_a_rank_up_is_shown_and_the_bar_restarts_in_the_new_rank() -> void:
@@ -108,7 +108,7 @@ func test_a_rank_up_is_shown_and_the_bar_restarts_in_the_new_rank() -> void:
 	screen.settle()
 	assert_array([bar.min_value, bar.max_value, bar.value]).is_equal([100.0, 250.0, 110.0])
 	assert_bool(screen.find_child("RankUp", true, false).visible).is_true()
-	assert_str(_texts(screen.find_child("XpBox", true, false))[1]).is_equal("RANK 2  RANK2")
+	assert_str(_texts(screen.find_child("XpBox", true, false))[2]).is_equal("RANK2")
 
 
 func test_the_top_rank_shows_a_full_bar_and_the_plain_total() -> void:
@@ -118,7 +118,7 @@ func test_the_top_rank_shows_a_full_bar_and_the_plain_total() -> void:
 	screen.settle()
 	var bar: ProgressBar = screen.find_child("XpBar", true, false)
 	assert_float(bar.value).is_equal(bar.max_value)
-	assert_str(_texts(screen.find_child("XpBox", true, false))[2]).is_equal("600 XP")
+	assert_str(_texts(screen.find_child("XpBox", true, false))[1]).is_equal("600 XP")
 
 
 func test_a_match_that_paid_no_xp_shows_no_block() -> void:
@@ -391,9 +391,8 @@ func _screen() -> ResultScreen:
 	return _main.get_node("Hud/ResultScreen")
 
 
-## The text of every visible label directly in `box`, in order.
-## The shown labels of the XP box in reading order (NS21: the gain and the rank share their rows
-## with RANK UP and the numbers), RANK UP left out: gain, rank, numbers.
+## The shown labels of the XP box in reading order, RANK UP left out: the gain, the numbers, the
+## rank's name, the next rank's name and the line on what a rank opens (row 273).
 func _texts(box: Node) -> Array[String]:
 	var out: Array[String] = []
 	for child: Node in box.find_children("*", "Label", true, false):
