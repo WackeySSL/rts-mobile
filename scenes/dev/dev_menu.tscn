@@ -112,7 +112,7 @@ text = "Skirmish (Ironward)"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/SkirmishDerrickButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="SkirmishLumenButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -121,7 +121,7 @@ text = "Skirmish (Facet)"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/SkirmishLumenButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="TestMapButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -130,7 +130,7 @@ text = "Test map"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/TestMapButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="StrikeTestButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -139,7 +139,7 @@ text = "Strike test"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/StrikeTestButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="GalleryButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -148,7 +148,7 @@ text = "Art gallery"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/GalleryButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="TouchProbeButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -157,7 +157,7 @@ text = "Touch probe"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/TouchProbeButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="PerfArenaButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -166,7 +166,7 @@ text = "Perf arena"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfArenaButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="PerfBasesButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -175,7 +175,7 @@ text = "Perf bases"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfBasesButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="PerfAiButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -184,7 +184,7 @@ text = "Perf AI"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfAiButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="PerfAirButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -193,7 +193,16 @@ text = "Perf air"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfAirButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
+
+[node name="PerfSupportButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Perf support"
+
+[node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfSupportButton"]
+script = ExtResource("5_dp")
+min_dp = Vector2(160, 48)
 
 [node name="PerfAiBaseButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -202,7 +211,7 @@ text = "Perf AI base"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfAiBaseButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)
 
 [node name="PerfShowcaseButton" type="Button" parent="SafeArea/Scroll/Center/Column/Grid"]
 unique_name_in_owner = true
@@ -211,4 +220,4 @@ text = "Perf showcase"
 
 [node name="DpMinSize" type="Node" parent="SafeArea/Scroll/Center/Column/Grid/PerfShowcaseButton"]
 script = ExtResource("5_dp")
-min_dp = Vector2(240, 48)
+min_dp = Vector2(160, 48)

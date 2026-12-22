@@ -198,7 +198,7 @@ func card_lines() -> PackedStringArray:
 	lines.append(_impl_line(s, lockstep))
 	for row: Array in CARD_ROWS:
 		lines.append(row[0] % row.slice(1).map(func(key: String) -> Variant: return s[key]))
-	if hud.arena_kind == PerfBases.ARENA_BASES:
+	if PerfBases.is_bases_map(hud.arena_kind):
 		lines.append(PerfBases.calls_line(s["draw_calls_p95"]))
 	if PerfBases.is_ai(hud.arena_kind):
 		lines.append(

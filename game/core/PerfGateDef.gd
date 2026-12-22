@@ -77,3 +77,8 @@ extends Resource
 ## tests/perf/test_golden_hashes.gd.
 @export var air_golden_ticks: PackedInt32Array = PackedInt32Array()
 @export var air_golden_hex: PackedStringArray = PackedStringArray()
+## The same for the support arena (P296's performance part): the checkpoints of the seed-42 run of
+## data/scenarios/perf_support.tres, pinned in data/dev/perf_gate.tres by
+## tests/perf/test_golden_hashes.gd.
+@export var support_golden_ticks: PackedInt32Array = PackedInt32Array()
+@export var support_golden_hex: PackedStringArray = PackedStringArray()

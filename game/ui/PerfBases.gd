@@ -16,6 +16,9 @@ const ARENA_AI_4B: String = "ai_4b"
 ## The air arena (plan P253): `perf_air.tres`, 16 aircraft among 150 units; its pair is the gate's
 ## `air_golden_*`.
 const ARENA_AIR: String = "air"
+## The support arena (P296's performance part): `perf_support.tres`, the base arena with 24 mines,
+## medics, repair buildings and Mend at work; its pair is the gate's `support_golden_*`.
+const ARENA_SUPPORT: String = "support"
 ## The relief showcase (plan P692, ADR 0055): the Highland showcase map (P691) with a Normal
 ## computer on each seat, so the card measures a relief map in play. No golden pair; it has the AI
 ## line (its computers think) and the relief line.
@@ -23,6 +26,7 @@ const ARENA_SHOWCASE: String = "showcase"
 ## The gate fields of the base arena's pair, named in a mismatch so a re-pin goes to the right one.
 const FIELDS: String = " (bases_golden_ticks, bases_golden_hex)"
 const AIR_FIELDS: String = " (air_golden_ticks, air_golden_hex)"
+const SUPPORT_FIELDS: String = " (support_golden_ticks, support_golden_hex)"
 ## ADR 0023 section 2's draw-call forecast of the base arena, HUD left out: 16 (14 + `GroundFx` +
 ## `AirFx`, note of 2026-11-02, P132), `MineLayer` (P293: 17) and the ground's edge layer (P656d1:
 ## 18), 24 in the worst moment before the silhouettes, and
@@ -58,6 +62,11 @@ static func has_golden(kind: String) -> bool:
 	return not is_ai(kind)
 
 
+## Whether `kind` plays on the base arena's map: framed on every sprite, with the draw-call line.
+static func is_bases_map(kind: String) -> bool:
+	return kind == ARENA_BASES or kind == ARENA_SUPPORT
+
+
 ## Whether `kind` is one of the arenas the computers play (the two AI arenas and the showcase): they
 ## share the card's AI line and have no pair.
 static func is_ai(kind: String) -> bool:
@@ -79,12 +88,16 @@ static func ai_line(
 static func ticks(gate: PerfGateDef, kind: String) -> PackedInt32Array:
 	if kind == ARENA_AIR:
 		return gate.air_golden_ticks
+	if kind == ARENA_SUPPORT:
+		return gate.support_golden_ticks
 	return gate.bases_golden_ticks if kind == ARENA_BASES else gate.golden_ticks
 
 
 static func hexes(gate: PerfGateDef, kind: String) -> PackedStringArray:
 	if kind == ARENA_AIR:
 		return gate.air_golden_hex
+	if kind == ARENA_SUPPORT:
+		return gate.support_golden_hex
 	return gate.bases_golden_hex if kind == ARENA_BASES else gate.golden_hex
 
 
@@ -92,10 +105,12 @@ static func hexes(gate: PerfGateDef, kind: String) -> PackedStringArray:
 static func fields(kind: String) -> String:
 	if kind == ARENA_AIR:
 		return AIR_FIELDS
+	if kind == ARENA_SUPPORT:
+		return SUPPORT_FIELDS
 	return FIELDS if kind == ARENA_BASES else ""
 
 
-## The card's draw-call line of the base arena for the measured p95.
+## The card's draw-call line of the base and the support arena for the measured p95.
 static func calls_line(p95: int) -> String:
 	return CALLS_LINE % [p95, CALLS_FORECAST, CALLS_STRIKE, CALLS_WORST]
 

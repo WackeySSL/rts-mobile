@@ -11,8 +11,9 @@ extends Node
 ## effects, as the menu does before a match.
 ##   xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x720 --path . \
 ##     res://tools/capture/draw_calls.tscn -- --report --arena=bases [--reduced] [--frames=600]
-## Arenas: units (the seed-42 arena), bases, air. Without `--report` it does nothing, so the scene
-## scan can open it. Not part of the game: `tools/capture/` is left out of every export preset.
+## Arenas: units (the seed-42 arena), bases, air, support. Without `--report` it does nothing, so
+## the scene scan can open it. Not part of the game: `tools/capture/` is left out of every export
+## preset.
 
 const ARENA_SCENE: String = "res://scenes/dev/perf_arena.tscn"
 const LIFE: String = "res://data/life_settings.tres"
@@ -26,6 +27,7 @@ const ARENAS: Dictionary[String, String] = {
 	"units": PerfBases.ARENA_UNITS,
 	"bases": PerfBases.ARENA_BASES,
 	"air": PerfBases.ARENA_AIR,
+	"support": PerfBases.ARENA_SUPPORT,
 }
 
 var _arena: String = "units"
@@ -49,7 +51,7 @@ func _ready() -> void:
 		elif arg == REDUCED_ARG:
 			_reduced = true
 	if not ARENAS.has(_arena):
-		print("draw_calls: unknown arena %s (units, bases or air)" % _arena)
+		print("draw_calls: unknown arena %s (units, bases, air or support)" % _arena)
 		get_tree().quit(2)
 		return
 	(load(LIFE) as LifeSettings).reduced = _reduced  # The shared look, as the menu sets it.

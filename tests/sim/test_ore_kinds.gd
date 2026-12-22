@@ -28,6 +28,7 @@ const CROSS: Dictionary[String, String] = {
 	"perf_bases": "left_right",
 	"perf_ai": "left_right",
 	"perf_ai_4b": "left_right",
+	"perf_support": "left_right",
 	"tutorial_basics": "",
 	"tutorial_strikes": "",
 	"tutorial_support": "",

@@ -4,16 +4,16 @@ extends GdUnitTestSuite
 ## plan P90, test map, strike test, art gallery, touch probe, perf arena, perf bases, perf AI) lie
 ## inside the safe rect, every button is at least dp(48) on each axis with text of 14 sp or more,
 ## and nothing overlaps. The same holds on the phone browsers (the buttons are 48 dp tall and stand
-## in three columns sideways, two where three do not fit, and one upright, so that they fit a phone
+## in four columns sideways, three where four do not fit, and one upright, so that they fit a phone
 ## browser held sideways without a scroll), with the cutouts of Michael's phone and of the ADR's
 ## portrait phone, and after a turn. A window that is too short for them scrolls, so no button is
-## out of reach: upright, the twelve buttons of P692 (the perf showcase joined) are taller than a
+## out of reach: upright, the thirteen buttons (P296's perf support joined) are taller than a
 ## phone browser, so the column scrolls there and each button is checked scrolled into view.
 ## Which scene a button opens is test_dev_routes.gd's.
 
 const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
-## A 640 dp wide safe area sideways (a 16:9 phone at 320 dpi): three columns do not fit it.
+## A 640 dp wide safe area sideways (a 16:9 phone at 320 dpi): four columns do not fit it.
 const NARROW_CUTOUT: Rect2i = Rect2i(360, 0, 1680, 1080)
 const MIN_DP: float = 48.0
 const TOLERANCE_PX: float = 0.5
@@ -32,6 +32,7 @@ const BUTTONS: Array[String] = [
 	"PerfAiButton",
 	"PerfAirButton",
 	"PerfAiBaseButton",
+	"PerfSupportButton",
 	"PerfShowcaseButton"
 ]
 ## Michael's phone in landscape (a cutout on the left) and the ADR's phone in portrait (a cutout at
@@ -76,16 +77,16 @@ func test_the_phone_browsers_and_the_cutouts_keep_every_control_inside() -> void
 		await _check_layout(cases[label], label)
 
 
-## A sideways window too narrow for three columns gets two, and every button lies inside the safe
+## A sideways window too narrow for four columns gets three, and every button lies inside the safe
 ## width (horizontal scroll is off, so nothing could be reached otherwise).
-func test_a_640_dp_wide_window_gets_two_columns_inside_the_safe_width() -> void:
+func test_a_640_dp_wide_window_gets_three_columns_inside_the_safe_width() -> void:
 	var profile: UiMetrics = UiProfiles.with_safe_area(
 		UiProfiles.by_name(&"android_6in"), NARROW_CUTOUT
 	)
 	var menu: Control = await _open(profile)
 	var safe: Rect2 = UiScale.safe_rect_base()
 	assert_float(safe.size.x / UiScale.dp(1.0)).is_equal_approx(640.0, 1.0)
-	assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(2)
+	assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(3)
 	for button_name: String in BUTTONS:
 		var rect: Rect2 = _control(menu, button_name).get_global_rect()
 		(
@@ -96,13 +97,13 @@ func test_a_640_dp_wide_window_gets_two_columns_inside_the_safe_width() -> void:
 
 
 ## A one-sided cutout narrows the room by its inset on both sides (the margin is symmetric), so
-## three columns that fit the plain width must still give way to two.
-func test_a_one_sided_cutout_gets_two_columns_inside_the_safe_width() -> void:
+## four columns that fit the plain width must still give way to three.
+func test_a_one_sided_cutout_gets_three_columns_inside_the_safe_width() -> void:
 	var small: UiMetrics = UiProfiles.by_name(&"web_phone_small")
 	var cut: Rect2i = Rect2i(120, 0, small.window_size.x - 120, small.window_size.y)  # 40 dp left.
 	var menu: Control = await _open(UiProfiles.with_safe_area(small, cut))
 	var safe: Rect2 = UiScale.safe_rect_base()
-	assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(2)
+	assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(3)
 	for button_name: String in BUTTONS:
 		var rect: Rect2 = _control(menu, button_name).get_global_rect()
 		(
@@ -147,6 +148,7 @@ func test_a_window_too_short_for_the_column_scrolls_to_every_button() -> void:
 			"PerfAiButton": true,
 			"PerfAirButton": true,
 			"PerfAiBaseButton": true,
+			"PerfSupportButton": true,
 			"PerfShowcaseButton": true
 		}
 	)
@@ -178,7 +180,7 @@ func test_the_menu_follows_a_turn_of_the_window() -> void:
 		assert_int(grid.get_theme_constant("h_separation")).is_equal(gap)
 		var row_gap: int = roundi(UiScale.dp(4.0)) if size.y > size.x else gap
 		assert_int(grid.get_theme_constant("v_separation")).is_equal(row_gap)
-		assert_int(grid.columns).is_equal(1 if size.y > size.x else 3)  # The turn changes it.
+		assert_int(grid.columns).is_equal(1 if size.y > size.x else 4)  # The turn changes it.
 		assert_float(grid.get_global_rect().get_center().x).is_equal_approx(
 			visible_rect.get_center().x, 1.0
 		)  # The block stays in the middle of the turn.
@@ -195,21 +197,23 @@ func test_the_menu_follows_a_turn_of_the_window() -> void:
 	_close(menu)
 
 
-## The hand-over of P112d, widened by P185, P304 and P692: twelve 48 dp buttons do not fit a phone
-## browser held sideways in one column (the menu has 331 dp there), nor in two (six rows), so they
-## stand in three, and nothing scrolls at web_phone; upright there is one column (its rows 4 dp
-## apart), which scrolls at web_phone_portrait since P692's twelfth button (about 43 dp short).
-func test_the_twelve_buttons_stand_in_three_columns_sideways_and_in_one_upright() -> void:
+## The hand-over of P112d, widened by P185, P304, P692 and P296: thirteen 48 dp buttons do not fit
+## a phone browser held sideways in three columns (five rows; the menu has 331 dp there), so they
+## stand in four, and nothing scrolls at web_phone; upright there is one column (its rows 4 dp
+## apart), which scrolls at web_phone_portrait since P692's twelfth button.
+func test_the_thirteen_buttons_stand_in_four_columns_sideways_and_in_one_upright() -> void:
 	for profile_name: StringName in [&"web_phone", &"android_6in", &"web_tablet", &"desktop"]:
 		var menu: Control = await _open(UiProfiles.by_name(profile_name))
 		var label: String = str(profile_name)
-		assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(3)
+		assert_int((_control(menu, "Grid") as GridContainer).columns).is_equal(4)
 		var left: float = _control(menu, "SkirmishDerrickButton").get_global_rect().position.x
 		var middle: float = _control(menu, "SkirmishLumenButton").get_global_rect().position.x
 		var right: float = _control(menu, "TestMapButton").get_global_rect().position.x
-		var below: float = _control(menu, "StrikeTestButton").get_global_rect().position.x
+		var last: float = _control(menu, "StrikeTestButton").get_global_rect().position.x
+		var below: float = _control(menu, "GalleryButton").get_global_rect().position.x
 		assert_float(middle).override_failure_message(label).is_greater(left)
 		assert_float(right).override_failure_message(label).is_greater(middle)
+		assert_float(last).override_failure_message(label).is_greater(right)
 		assert_float(below).override_failure_message(label).is_equal_approx(left, 0.5)
 		var bar: VScrollBar = (_control(menu, "Scroll") as ScrollContainer).get_v_scroll_bar()
 		assert_float(bar.max_value).override_failure_message(label).is_less_equal(bar.page + 0.5)

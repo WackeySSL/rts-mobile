@@ -4,12 +4,12 @@ extends Control
 ## strike test, the art gallery, the touch probe, the perf arena, the perf bases (the same scene
 ## with the base arena), the perf AI (the same scene with two computer players, plan P185, on Phase
 ## 4b's arena since P304), the perf AI base (the same on the base arena), the perf air (16
-## aircraft, P253) or the perf showcase (the Highland showcase's relief, two computers, P692). When
-## the dev menu is not enabled (a release export without the `dev_menu` feature) it opens the main
-## scene instead. Buttons of at least 48 dp in the safe area, in either orientation (ADR 0015
-## section 5): one column upright, three sideways where they fit the width (else two), so the twelve
-## fit a phone browser held sideways; a window too short for them scrolls. The level row is three
-## across in both orientations, its choice named in "Level: ..." beside the title. The look is the
+## aircraft, P253), the perf support (24 mines and repairs, P296) or the perf showcase (the Highland
+## showcase's relief, two computers, P692). When the dev menu is not enabled (a release export
+## without the `dev_menu` feature) it opens the main scene instead. Buttons of at least 48 dp in the safe area, in either orientation (ADR 0015
+## section 5): one column upright, four sideways where they fit the width (else three or two), so
+## the thirteen fit a phone browser held sideways; a window too short for them scrolls. The level
+## row is three across in both orientations, its choice named in "Level: ..." beside the title. The look is the
 ## theme's, sized in dp by `HudTheme`; the gap is dp here.
 
 const GAP_DP: float = 12.0
@@ -51,6 +51,7 @@ var _level_index: int = START_LEVEL
 @onready var _ai_button: Button = %PerfAiButton
 @onready var _ai_base_button: Button = %PerfAiBaseButton
 @onready var _air_button: Button = %PerfAirButton
+@onready var _support_button: Button = %PerfSupportButton
 @onready var _showcase_button: Button = %PerfShowcaseButton
 
 
@@ -93,6 +94,10 @@ func _ready() -> void:
 		not ResourceLoader.exists(DevRoutes.PERF_ARENA_SCENE)
 		or not ResourceLoader.exists(DevRoutes.PERF_AIR_SCENARIO)
 	)
+	_support_button.disabled = (
+		not ResourceLoader.exists(DevRoutes.PERF_ARENA_SCENE)
+		or not ResourceLoader.exists(DevRoutes.PERF_SUPPORT_SCENARIO)
+	)
 	_showcase_button.disabled = (
 		not ResourceLoader.exists(DevRoutes.PERF_ARENA_SCENE)
 		or not ResourceLoader.exists(DevRoutes.PERF_SHOWCASE_SCENARIO)
@@ -120,6 +125,7 @@ func _ready() -> void:
 	_ai_button.pressed.connect(_on_ai_pressed)
 	_ai_base_button.pressed.connect(_on_ai_base_pressed)
 	_air_button.pressed.connect(_on_air_pressed)
+	_support_button.pressed.connect(_on_support_pressed)
 	_showcase_button.pressed.connect(_on_showcase_pressed)
 	get_viewport().size_changed.connect(_apply_dp)
 	_apply_dp()
@@ -138,9 +144,9 @@ func _apply_dp() -> void:
 	_grid.columns = 1 if upright else _sideways_columns(gap)
 
 
-## Three columns sideways where three of the widest button and the gaps fit the room inside the
-## safe margin (both sides take the larger inset; no scroll at web_phone), else two (a 640 dp
-## phone); horizontal scroll is off, so a wider block would put buttons out of reach.
+## Four columns sideways where four of the widest button and the gaps fit the room inside the safe
+## margin (both sides take the larger inset; four rows, so no scroll at web_phone), else three,
+## else two; horizontal scroll is off, so a wider block would put buttons out of reach.
 func _sideways_columns(gap: int) -> int:
 	var widest: float = 0.0
 	for button: Control in _grid.get_children():
@@ -148,7 +154,10 @@ func _sideways_columns(gap: int) -> int:
 	var room: Rect2 = SafeAreaMargin.rect_inside(
 		get_viewport().get_visible_rect(), _safe_area.margin_dp
 	)
-	return 3 if 3.0 * widest + 2.0 * gap <= room.size.x else 2
+	for columns: int in [4, 3]:
+		if columns * widest + (columns - 1) * gap <= room.size.x:
+			return columns
+	return 2
 
 
 func _open_main() -> void:
@@ -204,6 +213,10 @@ func _on_ai_base_pressed() -> void:
 
 func _on_air_pressed() -> void:
 	DevRoutes.open_perf_air(get_tree())
+
+
+func _on_support_pressed() -> void:
+	DevRoutes.open_perf_support(get_tree())
 
 
 func _on_showcase_pressed() -> void:
