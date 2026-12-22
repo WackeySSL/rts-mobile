@@ -37,6 +37,13 @@ static func age_ms(now_ms: float, born_ms: float) -> float:
 	return maxf(now_ms - born_ms, 0.0)
 
 
+## Whether a cycle of `every` ms that began `phase` ms before tick 0 turned over in `tick` (1 or
+## later): its number (`AirFx.cycle`) differs from the tick before's exactly when what is left of
+## the division is under the ms of one tick. Integers only.
+static func turned(tick: int, phase: int, every: int) -> bool:
+	return (tick * 1000 + phase * Sim.TICK_RATE) % (every * Sim.TICK_RATE) < 1000
+
+
 ## A 31-bit integer mix of an entity id and a salt (a cycle number, a kind): the same for the same
 ## pair in every run and on every device, spread evenly over 0 to 2^31 - 1. Integer only, so no
 ## platform can differ. The inputs are masked to 31 bits and every product to 32 bits, so nothing

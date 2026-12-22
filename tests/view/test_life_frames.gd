@@ -49,6 +49,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"_add",
 		"_empty",
 		"_follow_match",
+		"_read_life",
 		"_read_numbers",
 		"cycle",
 		"phase_ms",
@@ -63,6 +64,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 		"coded_rect",
 	],
 	"res://game/view/FxUber.gd": ["_draw", "follow"],
+	"res://game/view/FxRows.gd": ["walk"],  # Its `sync` makes the lists, when the rows change.
 	# P148: the damage particles' ring and rules, and the ambient emitters beside them.
 	"res://game/view/FxRing.gd":
 	[
@@ -220,7 +222,7 @@ const FRAME_PATH: Dictionary[String, Array] = {
 	"res://game/view/RigSilhouette.gd": ["step", "_copy", "_hide"],
 	"res://game/view/UnitRig.gd": ["lift_to", "lift_between"],
 	"res://game/view/ReliefField.gd": ["lift_at", "lift_between"],
-	"res://game/view/LifeClock.gd": ["ms", "tick_ms", "age_ms", "mix", "pick"],
+	"res://game/view/LifeClock.gd": ["ms", "tick_ms", "age_ms", "turned", "mix", "pick"],
 	"res://game/view/TurretSight.gd": ["seen"],  # The SHOT kick test, moved from UnitLayer.
 	"res://game/view/UnitLayer.gd":
 	[

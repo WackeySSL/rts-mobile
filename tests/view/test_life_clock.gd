@@ -116,6 +116,23 @@ func test_pick_is_the_mix_as_one_of_count_slots() -> void:
 	assert_int(LifeClock.pick(7, 3, 0)).is_equal(0)  # No window: slot 0, not a division by zero.
 
 
+## `turned` is one division for the two of a cycle number and the one before it (row 274): the same
+## answer at every tick from 1, for cycles shorter than a tick, of whole ticks and of odd ms.
+func test_a_cycle_turns_over_when_its_number_is_not_the_tick_befores() -> void:
+	var wrong: int = 0
+	var turns: int = 0
+	for every: int in [1, 40, 66, 67, 500, 533, 700, 1001, 2400]:
+		for phase: int in [0, 1, 66, 67, every - 1]:
+			for tick: int in range(1, 400):
+				var want: bool = (
+					AirFx.cycle(tick, phase, every) != AirFx.cycle(tick - 1, phase, every)
+				)
+				turns += int(want)
+				wrong += int(LifeClock.turned(tick, phase, every) != want)
+	assert_int(wrong).is_equal(0)
+	assert_int(turns).is_greater(1000)
+
+
 ## How many of the ids 1 to 1000 fall in each of `count` windows by `salt`.
 func _windows(salt: int, count: int) -> Array[int]:
 	var found: Array[int] = []
