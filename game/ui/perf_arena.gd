@@ -57,13 +57,19 @@ extends Node2D
 ## The support arena (P296's performance part, `arena_kind` support, `DevRoutes.open_perf_support`)
 ## is the base arena with 24 mines, medics, repair buildings and Mend at work, framed as the base
 ## arena and checked against `support_golden_*`.
+## The scene draws what a match draws: its view layers and their wires are `scenes/main.tscn`'s, and
+## `tests/ui/test_perf_scene_layers.gd` compares the two and lists what differs on purpose. Two of
+## those look like slips and are not: every layer that knows `reveal_enemies` has it on, so the load
+## does not hang on what player 1 happens to see, and `WallLayer` has no `relief_only`, so a flat
+## arena raises its rock walls, which is heavier than a match. The match's HUD is not here.
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
 ## in, and this script sets no colour, font or style.
 
 const MODE_ALL: String = "all"
 const MODE_NO_FOG: String = "no fog"
 const MODE_NO_BARS: String = "no bars"
-## Hides the projectile layer and the effects layer.
+## Hides the projectile layer, the effects layer and `LifeFx` (dust, strikes, smoke); the strike's
+## warning is a mark and stays.
 const MODE_NO_EFFECTS: String = "no effects"
 const MODE_RIGS_ONLY: String = "rigs only"
 ## P893c: the relief's trees and houses held back (`WallLayer.PerfShow.NO_PROPS`), or every piece
@@ -112,6 +118,8 @@ const SHOWCASE_ZOOM: float = 1.0
 @export var bar_layer: HealthBarLayer
 @export var projectile_layer: ProjectileLayer
 @export var effects_layer: EffectsLayer
+@export var life_fx: LifeFx
+@export var strike_layer: StrikeMarkerLayer  ## The warning of a strike in the air.
 @export var fog_layer: FogLayer
 @export var building_layer: BuildingLayer
 @export var mine_layer: MineLayer  ## Draws nothing in an arena without mines.
@@ -295,6 +303,8 @@ func set_layer_mode(mode: String) -> void:
 	var shots: bool = mode != MODE_NO_EFFECTS and not rigs_only
 	projectile_layer.visible = shots
 	effects_layer.visible = shots
+	life_fx.visible = shots
+	strike_layer.visible = not rigs_only
 	if wall_layer != null:
 		var show: int = WallLayer.PerfShow.ALL
 		if mode == MODE_NO_PROPS:
