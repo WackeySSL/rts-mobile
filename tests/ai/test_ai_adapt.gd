@@ -34,8 +34,8 @@ func test_the_cap_follows_the_windows_peak_with_a_floor() -> void:
 	assert_int(adapt.cap).is_equal(2000)  # Out of the window: the floor.
 	assert_int(adapt.wave_value).is_equal(1600)  # 80 % of the floored cap: reachable under it.
 	var easy: AiAdapt = AiAdapt.create(Rig.level_of("easy"), 5)
-	easy.update(_strength(10000, 0, 10))
-	assert_int(easy.cap).is_equal(7000)
+	easy.update(_strength(10000, 6000, 10))
+	assert_int(easy.cap).is_equal(4000)  # Row 268: 40 % of the army, and no building counts.
 
 
 ## No cap: Hard (all 0), a level with `adapt_army_percent` 0, and a seat with no strength handed.

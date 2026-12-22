@@ -1,7 +1,7 @@
 # ADR 0069: Easy and Normal hold back to the player's level; Hard plays to win
 
 **In short, for Michael:** on Easy and Normal the computer keeps its army at a share of yours
-(Easy about 70 %, Normal about 105 %). It never gets stronger than it is today, so playing better
+(Easy about 40 % and Normal about 85 % since 2026-12-22; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
 always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
 three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
 itself back. The player is not told. Michael answered the six questions on 2026-12-16 (end).
@@ -136,3 +136,20 @@ Answered by Michael on 2026-12-16: yes to 1, 2, 3, 5 and 6; no to 4.
    yes,** with the guards in §2. B (fog-bound only) keeps the vision rule fully, but Easy would be
    blind (no scout) and a hidden army would not count, so the cap would often be wrong.
    **Answer: A, yes. The fog-free read is used only to hold back, with the guards in §2.**
+
+Note (2026-12-22, row 268): **Easy's shares go from 70/50 to 40/0**, and its wave cap
+(`wave_max_value`) from 5,000 to 2,500. Data only; Normal and Hard do not change, and the campaign
+finales keep their own file.
+- **Why:** Michael won an Easy match (19:23) but called it Normal's level: "Easy er stadig for
+  svært". Michael approved the three numbers the same day ("Ja"). They lost 60 units to the
+  computer's 51 with four times its income. The share made Easy answer every unit the player built,
+  and the player's own defences raised it too.
+- **Measured:** 80 matches of a scripted player who builds up and attacks (run 51005712649, seeds
+  3-6, both factions, native). Against the player at full income, 8 matches a row: Easy's army at
+  12:00 falls from 16,500 to 9,600, the player's losses from 107 to 33 units, the player's wins
+  within 30 minutes rise from 5 to 8. The army share does most of it. The wave cap alone does not
+  help: Easy's army stays home and the match drags on.
+- **Still attacks:** the first wave comes from 12:00 as before, but a strong player meets about one
+  wave a match instead of three.
+- **Numbers:** `docs/balance/2026-12-22-gentler-easy.md`.
+- **Limit:** a scripted player, one map, few seeds. Felt difficulty is Michael's playtest.

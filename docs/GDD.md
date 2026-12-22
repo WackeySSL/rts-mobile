@@ -190,14 +190,16 @@ and START plays the map its picture shows:
   Michael's answer 6 A).
 - Easy and Normal hold back to the player's level in a Skirmish (ADR 0069, Michael's answers of
   2026-12-16): the computer queues no more army once its army would pass a share of the player's
-  strength (Easy 70 %, Normal 85 %, peak of the last minute, with a floor: Easy 500, Normal 2000;
-  rows 242 and 253), so it never plays above its level and better play always pays. Hard does
-  not hold back. The player is not told. Missions and lessons do not adapt.
-- Room to build up (row 242, Michael 2026-12-16: "the attacks are too big and too frequent"):
-  after each wave Easy waits up to 3 minutes and Normal up to 90 seconds before the next; an Easy
-  wave goes home once it has lost half its strength or is outnumbered, and Easy never makes an
-  all-in push. Easy's first wave waits until 12 minutes (row 253, Michael 2026-12-17: "smashed in
-  10 minutes"). Skirmish only: the campaign finales keep the earlier Easy (easy_finale).
+  strength (Easy 40 % of the army, defences not counted; Normal 85 % of the army and half the
+  defences; peak of the last minute, with a floor: Easy 500, Normal 2000; rows 242, 253 and 268), so
+  it never plays above its level and better play always pays. Hard does not hold back. The player is
+  not told. Missions and lessons do not adapt.
+- Room to build up (row 242, Michael 2026-12-16: "the attacks are too big and too frequent"): after
+  each wave Easy waits up to 3 minutes and Normal up to 90 seconds before the next; an Easy wave
+  goes home once it has lost half its strength or is outnumbered, and Easy never makes an all-in
+  push. Easy's first wave waits until 12 minutes (row 253, Michael 2026-12-17: "smashed in 10
+  minutes"). An Easy wave takes at most 2,500 credits of units (row 268, Michael 2026-12-22: "Easy
+  is still too hard"). Skirmish only: the campaign finales keep the earlier Easy (easy_finale).
 - **Read only to hold back** (ADR 0069 §2): to know the player's strength, Easy and Normal read
   three totals of the human (army value, armed buildings, harvesters), fog or not. They use them
   only to lower their own output, never to find, scout or counter the player. That is the one
