@@ -43,8 +43,21 @@ const KEYS: Array[String] = [
 	"scenarios",
 	"matches",
 ]
-## No AI builds these (P266); the drones left in row 218 PR 1, named by the AI (0 until 218a).
-const PLAYER_ONLY: Array[String] = ["fossil_transport", "renew_transport"]
+## The types no AI builds, reported and never gated. Michael, 2026-12-21: "kun for spilleren"
+## (ADR 0030, status note of 2026-12-21, row P4B-1): aircraft, drone squads, transports and the two
+## ground carriers are the player's alone before release (P266 put the transports here first).
+const PLAYER_ONLY: Array[String] = [
+	"fossil_bomber",
+	"fossil_bunk_wagon",
+	"fossil_drone",
+	"fossil_fighter",
+	"fossil_transport",
+	"renew_bomber",
+	"renew_drone",
+	"renew_fighter",
+	"renew_linecar",
+	"renew_transport",
+]
 ## Ticks per minute (15 Hz).
 const TICKS_PER_MINUTE: int = 900
 ## The fields every shard of one set must share (`levels` as an unordered pair); `map` (P554; an
