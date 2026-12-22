@@ -26,6 +26,9 @@ const TREE_SPREAD: int = 300  ## Milli-tiles a tree may stand off its cell's cen
 const TREE_SPILL: int = 250  ## Milli-tiles more toward a neighbour that is not woods.
 const TREES_MAX: int = 3
 const GROUND_OF: Dictionary[StringName, StringName] = {&"house": &"grass", &"bridge": &"water"}
+## What lies under a raised rock cell (row 265): the shipped maps' ridges stand in grass, and the
+## grass takes its own blend toward sand or woods beside it.
+const RAISED_ROCK_GROUND: StringName = &"grass"
 ## Each axis, its run step and its two sides (edge name, step).
 const AXES: Dictionary[StringName, Array] = {
 	&"ne_sw": [Vector2i(0, 1), [&"nw", Vector2i(-1, 0)], [&"se", Vector2i(1, 0)]],
@@ -34,8 +37,10 @@ const AXES: Dictionary[StringName, Array] = {
 
 
 ## The terrain whose ground a cell of `id` draws under its props: a house stands on grass, a bridge
-## spans water; any other terrain its own.
-static func ground_of(id: StringName) -> StringName:
+## spans water; any other terrain its own. With `rock_lifted` raised rock stands on grass too.
+static func ground_of(id: StringName, rock_lifted: bool = false) -> StringName:
+	if rock_lifted and id == WallKit.TERRAIN:
+		return RAISED_ROCK_GROUND
 	return GROUND_OF.get(id, id)
 
 

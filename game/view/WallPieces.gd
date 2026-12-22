@@ -85,6 +85,11 @@ func show_region(piece: int, region: Rect2, colour: Color = Color.WHITE) -> void
 		_shown[piece] = 1
 
 
+## Makes piece `piece` another key of the same canvas size; it draws at its next `show_region`.
+func rekey(piece: int, to: StringName) -> void:
+	_keys[piece] = to
+
+
 func hide(piece: int) -> void:
 	if _shown[piece] == 1:
 		RenderingServer.canvas_item_set_visible(_items[piece], false)

@@ -512,6 +512,21 @@ units selected, an enemy building counts only when the sim takes an `ATTACK` on 
 `Targeting.sees` asks); one shown only for another cell of its footprint does not win, and a tap
 on it is a tap on the ground (a move). HOW_TO_PLAY's Selection and Orders rows say the same.
 
+Status note (2026-12-22, row 269; the text above stays as accepted): with own units selected two
+rules change for an **armed** enemy building the sim takes an `ATTACK` on (its type has a weapon,
+`PickSnapshot.is_armed`). Hit on its silhouette or its 48 dp box, it wins over an unarmed enemy
+building in front of it, except where that one's picture really is: the opaque texels of the frames
+it shows now, its damage and its moving element included (`BuildingMasks`, a bit for each 2 world px,
+made in the atlas bake from the rasters it packs; a frame with no mask counts as its whole box). And between it and an enemy ground unit that is also hit, the closer
+middle wins (`Picker.building_over_unit`); any other building still loses to a unit, and an aircraft
+still wins over every building (P244). Measured on the 6-inch phone with the shipped pictures: a gun behind a
+building it touches was attacked on 30 % of its visible picture and is now on 99 % of it at zoom 0.75
+and 1, and the building in front keeps 99 % of its own; with an enemy unit on the next tile a gun
+went from 27 % to 92 % at zoom 0.75. Two rejected rules: letting the gun win over the front picture
+too took taps from a building whose gun behind it can hardly be seen, and the closer middle between
+two buildings left the gun about half at zoom 2. With no own unit selected, and for own buildings,
+nothing changes.
+
 ### 4. Camera, portrait and minimap
 - **Clamp to the diamond** (amends ADR 0004 §6 as `RtsCamera` implements it): after every move or
   zoom the view centre's ground point is clamped into `[0, map_w] x [0, map_h]` milli and projected

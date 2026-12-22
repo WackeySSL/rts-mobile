@@ -125,6 +125,7 @@ static var _blob_origins: Dictionary[String, Vector2i] = {}  ## Each blob's orig
 ## Footprint -> the canvas (2x art px) of its blob (P687e), set at the bake; empty without blobs.
 ## What a sprite showing a blob is sized by (`BuildingLayer._dress_blob`). Read it, never write it.
 var blob_canvases: Dictionary[int, Vector2i] = {}
+var masks: BuildingMasks = BuildingMasks.new()  ## The buildings' pictures, for a tap (row 269).
 var _pages: Array[RuntimeAtlas] = []  ## By page; filled in `_init`.
 var _page_textures: Array[ImageTexture] = []  ## By page, set at the bake: one lookup per frame.
 var _table_page: PackedByteArray = PackedByteArray()  ## Parallel to `_table`: the entry's page.
@@ -759,6 +760,8 @@ static func _collect_sheet(
 				plan.parts[slot] = part
 				plan.pages[slot] = page_of(part, sheet.flies())
 				plan.slots.append(slot)
+				if sheet.footprint > 0 and part in BuildingMasks.PARTS:
+					plan.masked[slot] = StringName(plan.pngs.get(slot, slot))
 
 
 ## The slot of an SVG frame, its recoloured text in `plan`; `&""` for a file with no text.
@@ -886,9 +889,11 @@ func _bake(
 		var order: Array[StringName] = _packing_order(plan, page)
 		if not order.is_empty() or (page == PAGE_SORTED and not band.is_empty()):
 			var page_band: Dictionary[StringName, Image] = band if page == PAGE_SORTED else no_band
-			_pages[page] = RuntimeAtlas.build_images(
-				_rasterise(plan, order, scale, decoded), PAGE_MAX_PX, keep_image, page_band
-			)
+			var rasters: Dictionary[StringName, Image] = _rasterise(plan, order, scale, decoded)
+			for slot: StringName in order:
+				if plan.masked.has(slot):
+					masks.read(plan.masked[slot], rasters[slot])
+			_pages[page] = RuntimeAtlas.build_images(rasters, PAGE_MAX_PX, keep_image, page_band)
 	_scale = scale if texture() != null else 0.0
 	for page: int in PAGES:
 		_page_textures[page] = texture(page)
@@ -903,6 +908,8 @@ func _bake(
 			_spans.append(span if frame == 0 else 0)
 			var slot: StringName = plan.slots[at + frame]
 			var page: int = plan.pages[slot] if slot != &"" else PAGE_SORTED
+			if plan.masked.has(slot):
+				masks.put(_table.size(), plan.masked[slot])
 			_table_page.append(page)
 			_table.append(_pages[page].region(slot))
 			_offsets.append(offsets.get(slot, Vector2.ZERO))
@@ -966,6 +973,7 @@ class Plan:
 	var pngs: Dictionary[StringName, String] = {}  ## A PNG slot -> its file.
 	var images: Dictionary[StringName, Image] = {}  ## A slot made in memory (a blob) -> its image.
 	var blob_feet: Dictionary[StringName, int] = {}  ## A blob's slot -> its footprint (P687e).
+	var masked: Dictionary[StringName, StringName] = {}  ## A slot with a mask -> its file.
 	var owners: Dictionary[StringName, int] = {}  ## A PNG slot -> its player, -1 when shared.
 	var sizes: Dictionary[StringName, Vector2i] = {}
 	var parts: Dictionary[StringName, StringName] = {}  ## Slot -> the part it is a frame of.
