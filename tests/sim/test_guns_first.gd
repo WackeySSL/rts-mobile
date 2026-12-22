@@ -49,6 +49,13 @@ func test_a_gun_is_taken_before_a_nearer_harmless_building(
 		for line: int in lines:
 			guns.append(_building(world, "defence_turret", 10, line))
 		assert_int(Rig.target_of(world, 1)).is_equal(guns[lines.find(7)])
+	# Two guns at the same distance: the lower id, in whichever cell of the grid it stands.
+	for lines: Array in [[14, 6], [6, 14]]:
+		var world: World = _world("light_tank", IDLE, impl)
+		_building(world, "power_plant", 12, 10)
+		var first: int = _building(world, "defence_turret", 10, lines[0])
+		_building(world, "defence_turret", 10, lines[1])
+		assert_int(Rig.target_of(world, 1)).is_equal(first)
 
 
 func test_the_reach_is_the_same_as_before(impl: int, _test_parameters := _both()) -> void:
