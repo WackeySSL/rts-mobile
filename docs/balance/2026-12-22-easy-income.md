@@ -68,8 +68,16 @@ difficulty is Michael's playtest.
 ## Known gaps
 
 - **Easy stops for good if it loses its only tanker while poor.** A new one costs 1,200, Easy holds
-  a few hundred at most, and production waits for the tanker's price. In a probe (seed 3, tanker
-  removed at 8:00 with 56 credits left) it built nothing for the next 12 minutes. At 100 % the bank
-  paid for the replacement. No scripted match hit this, but a player who hunts the tanker will.
+  a few hundred at most, and production waits for the tanker's price. At 100 % the bank paid for the
+  replacement. Counted in run 51181134369 (income 25, share 25, 128 matches, all won): Easy lost its
+  tanker in 94 and never bought it back. Mostly that is the final assault, half a minute before the
+  end (median); in 9 matches it stood without one for over 3 minutes, at most 7.9. A player who
+  hunts the tanker early gets a base that builds nothing more.
+  - *Accepted (the lead, 2026-12-22):* a raid that decides the match is a fair reward on Easy.
+  - *Tried and dropped:* a reserve, unit production leaving one tanker's price unspent (same run). It
+    paid for a replacement only when the tanker died at 10:00, not at 6:00 or 8:00, and Easy built 28
+    units a match instead of 40 even when nobody touched the tanker.
+  - *Left open,* if Easy turns out to just stand there: a rescue price for the last tanker, like the
+    human's refinery rescue (row 238).
 - The result card's "Credits harvested" counts the ore before the percent, so Easy's figure there
   does not fall with its income.
