@@ -439,6 +439,9 @@ ADR 0037, accepted 2026-11-09 (answers 1 A, 2 A, 3 A, 4 B, 5 A). Plan:
 - **Hold:** a toggle for selected units. Holding units fire at what comes in range but never leave
   their path to chase, and stop where they are when their attack target is gone (answer 4 B).
   Ranks, patrol and hold fire come in later updates.
+- **Guns first:** units without a direct order, yours and the enemy's, shoot at a building that can
+  shoot at them before one that cannot, when both are in reach. Enemy units still come before
+  buildings for the weapons that hurt them more.
 
 **Buildings (13 per faction with the repair building)**
 
