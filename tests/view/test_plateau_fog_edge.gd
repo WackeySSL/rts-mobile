@@ -99,6 +99,20 @@ func test_a_new_match_starts_with_no_face_of_the_last_one() -> void:
 	assert_int(_walls.piece_count()).is_equal(bare + 1)  # Its own piece, none taken over.
 
 
+## The walls may be built for a new match before the fog has painted it: the last match's faces are
+## gone with their pieces then too.
+func test_a_match_built_before_its_fog_takes_over_no_old_piece() -> void:
+	_build()
+	_flip(_circle(WALK[1]), true)
+	_runner.snapshot = _snapshot(2)
+	_walls._process(0.0)
+	_runner.ticked.emit(0)
+	for cell: int in COLS * ROWS:
+		assert_str(_face(Vector2i(cell % COLS, cell / COLS))).is_empty()
+	_flip([INSIDE], true)
+	assert_str(_face(INSIDE)).is_equal("s")
+
+
 # --- helpers ---------------------------------------------------------------------------------
 
 
@@ -107,26 +121,19 @@ func test_a_new_match_starts_with_no_face_of_the_last_one() -> void:
 func _wanted(cell: int) -> String:
 	if not _is_high(cell) or _runner.snapshot.fog.explored[cell] == 0:
 		return ""
-	var open: Array[bool] = []
-	var cut: bool = false
+	var cut: Array[bool] = []
 	for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
 		var at: Vector2i = Vector2i(cell % COLS, cell / COLS) + step
 		var on_map: bool = at.x < COLS and at.y < ROWS
 		var next: int = _cell(at)
-		var hidden: bool = on_map and _is_high(next) and _runner.snapshot.fog.explored[next] == 0
-		cut = cut or hidden
-		open.append(hidden or not on_map or not _raised(next) and not _is_ramp(next))
-	if not cut:
+		cut.append(on_map and _is_high(next) and _runner.snapshot.fog.explored[next] == 0)
+	if not cut[0] and not cut[1]:
 		return ""
-	return "s" if open[0] and open[1] else ("se" if open[0] else "sw")
+	return "s" if cut[0] and cut[1] else ("se" if cut[0] else "sw")
 
 
 func _is_high(cell: int) -> bool:
 	return _walls.drawn_at(cell) in [WallLayer.DRAWN_HIGH, WallLayer.DRAWN_CLIFF]
-
-
-func _is_ramp(cell: int) -> bool:
-	return _walls.drawn_at(cell) == WallLayer.DRAWN_RAMP
 
 
 func _raised(cell: int) -> bool:
@@ -141,6 +148,8 @@ func _face(at: Vector2i) -> String:
 		return ""
 	var last: Dictionary = pieces[-1]
 	if not String(last["key"]).begins_with("rock/wall_face/") or not last["visible"]:
+		return ""
+	if _walls.drawn_at(_cell(at)) == WallLayer.DRAWN_CLIFF and last == pieces[0]:
 		return ""
 	return String(last["key"]).get_file()
 

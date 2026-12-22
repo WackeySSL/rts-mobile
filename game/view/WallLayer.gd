@@ -852,7 +852,8 @@ func _close_face(cell: int) -> void:
 
 
 ## The closing face of high or cliff cell `cell`, over its own pieces: shown while the cell is seen
-## or explored and high ground before it is hidden, handed to `_spare` when that ends.
+## or explored and high ground before it is hidden, handed to `_spare` when that ends. It has only
+## the hidden edges: a cliff's own face keeps the ragged lip of its top.
 func _close_plateau(cell: int) -> void:
 	var mask: int = _joined_front(cell, true) if _state[cell] != State.HIDDEN else 0
 	if mask == 0:
@@ -863,7 +864,7 @@ func _close_plateau(cell: int) -> void:
 		return
 	var col: int = cell % _cols
 	var row: int = cell / _cols
-	var key: StringName = WallKit.face_key(mask | WallKit.front_mask(_solid, _cols, col, row))
+	var key: StringName = WallKit.face_key(mask)
 	if not _fronts.has(cell):
 		var size: Vector2i = _atlas.wall_region(key).size
 		if size == Vector2i.ZERO:
