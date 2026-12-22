@@ -101,6 +101,8 @@ func _same(kind: String, veiled: bool = false) -> void:
 func _play(kind: String, old: bool, veiled: bool) -> Array[PackedByteArray]:
 	_arena = ArenaRig.make(_calls)
 	_arena.arena_kind = kind
+	# No sounds: the audio server frees one that is cut off later, in the next suite's object count.
+	_arena.get_node(^"BattleSounds").free()
 	add_child(_arena)
 	var runner: MatchRunner = _arena.runner
 	runner.paused = true
