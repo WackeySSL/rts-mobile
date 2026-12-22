@@ -8,8 +8,9 @@ extends GdUnitTestSuite
 
 const FINALE: String = "res://data/missions/ai/easy_finale.tres"
 const EASY: String = "res://data/ai/difficulty/easy.tres"
-## The fields rows 242 and 253 changed on Easy, with the values before them, which the finales
-## keep (row 253, P1: the first wave at 12:00; P2's floor is row 242's field again).
+## The fields rows 242, 253 and 268 changed on Easy, with the values before them, which the finales
+## keep (row 253, P1: the first wave at 12:00; P2's floor is row 242's field again;
+## row 268: the wave cap and the two shares).
 const BEFORE_ROW_242: Dictionary[String, int] = {
 	"wave_first_tick": 6300,
 	"adapt_floor": 2000,
@@ -17,6 +18,9 @@ const BEFORE_ROW_242: Dictionary[String, int] = {
 	"retreat_percent": 0,
 	"retreat_ratio_percent": 0,
 	"all_in_tick": 12600,
+	"wave_max_value": 5000,
+	"adapt_army_percent": 70,
+	"adapt_defence_percent": 50,
 }
 ## Skirmish-only fields that are not the finales' business (the refinery rescue, plan row 238).
 const SKIRMISH_ONLY: Array[String] = ["refinery_rescue"]

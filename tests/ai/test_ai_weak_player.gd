@@ -14,6 +14,9 @@ extends GdUnitTestSuite
 ## first wave waits to 12:00 (P1) and its floor is 500 (P2), so an idle player (no controller:
 ## its Headquarters alone) is not defeated by 18:00 (before: 9:41 on seed 3), and a builder at
 ## 20 % income keeps its base too. On Easy the builder also leads in army value at 15:00.
+## Row 268 (Michael 2026-12-22, "Easy is still too hard, it is at Normal's level"): Easy matched a
+## player who builds up with 70 % of his army plus half his armed buildings (about 17,000 at 12:00).
+## Its share is 40 % of the army alone and a wave takes at most 2,500, on Easy only.
 ## Felt difficulty stays Michael's playtest.
 
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
@@ -23,6 +26,7 @@ const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const TICKS: int = 13500  # 15 minutes.
 const BUILT_BY: int = 5400  # 6:00: the weak player's base stands.
 const INCOME: int = 35
+const BUILDER_TICKS: int = 12600  # 14:00: Easy's first wave has left (12:00 plus its jitter).
 const IDLE_TICKS: int = 16200  # 18 minutes.
 ## The army the weak player ends with at least: Easy's waves pause longer and turn back (E2, E3).
 const ARMY_MIN: Dictionary[String, int] = {"easy": 2000, "normal": 1200}
@@ -69,6 +73,41 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 		assert_int(army).override_failure_message(label + ": army lead").is_greater(lead)
 
 
+## Row 268: a player at full income who builds an army and four defences at home. Easy's army stays
+## under half of the most he had (its share is 40 %; at the old 70 % it held about 70 %), and it
+## still attacks, with a wave of at most 2,500.
+func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> void:
+	var world: World = Smoke.world_of(3, Smoke.FLATS)
+	var opponent: OpponentAi = Rig.opponent("renew", "easy", 2, 3)
+	opponent.adapt_target = 1
+	var level: AiDifficultyDef = _home_level()
+	level.refineries_max = 2
+	level.harvesters_per_refinery = 2
+	level.defences_max = 4
+	level.reaction_ticks = 30
+	level.commands_per_think_max = 8
+	var controllers: Array[AiController] = [_player(level, 3), opponent]
+	var loop: MatchLoop = AiRig.loop_of(world, 3)
+	var most: int = 0
+	var worst: int = 0
+	var wave: int = 0
+	for _step: int in BUILDER_TICKS:
+		var sent: Array[Command] = []
+		AiDriver.think_all(world, controllers, sent)
+		loop.step(world, sent)
+		wave = maxi(wave, opponent.memory.squad_launch_value[AiArmy.WAVE])
+		if world.tick % 150 == 0:
+			most = maxi(most, SideStrength.of(world, 1).army_value)
+			worst = maxi(worst, SideStrength.of(world, 2).army_value)
+	assert_int(most).is_greater(15000)  # He did build up.
+	assert_int(SideStrength.of(world, 1).defence_value).is_greater(0)
+	var share: String = "Easy held %d against %d" % [worst, most]
+	assert_int(worst * 100).override_failure_message(share).is_less(most * 50)
+	assert_int(opponent.army.waves).is_greater(0)
+	assert_int(wave).is_between(1, 2500)
+	assert_int(world.stat_lost_buildings[1]).is_equal(0)
+
+
 ## Row 253: a player who does nothing (its Headquarters alone, no controller) is not defeated on
 ## Easy by 18:00. Before the row Easy's one floor-sized wave levelled it at 9:41.
 func test_an_idle_player_survives_easy_to_eighteen_minutes() -> void:
@@ -88,10 +127,18 @@ func test_an_idle_player_survives_easy_to_eighteen_minutes() -> void:
 
 ## Player 1: the Fossil Union opponent at Easy that never launches a wave and has no all-in or cap.
 func _weak_player(seed: int) -> OpponentAi:
+	return _player(_home_level(), seed)
+
+
+func _home_level() -> AiDifficultyDef:
 	var level: AiDifficultyDef = Rig.level_of("easy").duplicate() as AiDifficultyDef
 	level.wave_first_tick = TICKS * 100
 	level.all_in_tick = 0
 	level.adapt_army_percent = 0
+	return level
+
+
+func _player(level: AiDifficultyDef, seed: int) -> OpponentAi:
 	var stream: DetRandom = DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 1)
 	return OpponentAi.create(Rig.def_of("fossil"), level, 1, stream)
 
