@@ -494,7 +494,7 @@ entries = Array[ExtResource("3_ent")]([SubResource("e48"), SubResource("e173"), 
 script = ExtResource("3_ent")
 id = &"combat-basics"
 title = "Fighting"
-body = "Units shoot enemies in range on their own, until the enemy is destroyed or out of range. Units on a move order do not fire until they arrive. Keep hurt units back and repair them."
+body = "Units shoot enemies in range on their own, until the enemy is destroyed or out of range. Of the enemy buildings in range, they shoot at the guns first. Units on a move order do not fire until they arrive. Keep hurt units back and repair them."
 
 [sub_resource type="Resource" id="e63"]
 script = ExtResource("3_ent")
