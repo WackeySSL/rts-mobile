@@ -30,4 +30,5 @@ Balance work:
   efficiency per unit from that run's report.
 - Change one variable at a time, only in `data/*.tres`, and show before/after numbers from the
   same seeds.
-- Targets: Normal vs mirror AI wins 40-60%, no match over 15 minutes, every unit type used.
+- Targets: Normal vs mirror AI wins 40-60%, at most 5 of 100 matches undecided at 20
+  minutes (ADR 0031, note of 2026-12-22), every unit type used.

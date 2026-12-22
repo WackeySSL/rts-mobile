@@ -1,6 +1,6 @@
 ## Balance summary
 
-Commit `abc123`, impl `native`, levels `normal,normal`, scenarios `cross`, at most 13500 ticks a match, seeds 1001-1004.
+Commit `abc123`, impl `native`, levels `normal,normal`, scenarios `cross`, at most 18000 ticks a match, seeds 1001-1004.
 
 | Matches | Victories | Draws | Timeouts | Dropped | Expired | Stale | Flow full (total, most) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -69,6 +69,15 @@ Kills are an estimate, credited in this order: a shot at the row in the tick it 
 Upgrades owned at the end (player-matches): none.
 Kills by layer are all credited kills, structures included, by the dead row's layer.
 
+
+### Timeouts by class
+
+Ended by 15:00 (tick 13500): 4 of 4; by the cap (tick 18000): 4 of 4.
+
+0 timeouts at the cap classed: 0 starved, 0 unfinished, 0 stalemate.
+
+Starved: neither side had a second refinery by tick 8000. Unfinished: one side's army is 3x the other's and at least 3000, or its base plus army 3x. Stalemate: the rest. The gate judges starved and stalemate (check 3a).
+
 ### Flags
 
 - the flow cache was full in 1 ticks
@@ -82,8 +91,8 @@ Distinct final hashes: 4.
 | set | a gate set | 0 | 1-1 | fail | 4 matches are not seeds 1001-1100 or 1001-1200 |
 | 1 | faction win share | 500 | 400-600 | pass | fossil 500, renew 500 |
 | 2 | top seat win share | 500 | 400-600 | pass | top 500 |
-| 3a | timeouts | 0 | 0-0 | pass |  |
-| 3b | longest match (ticks) | 8000 | 0-13500 | pass |  |
+| 3a | undecided timeouts | 0 | 0-0 | pass | 0 timeouts: 0 starved, 0 stalemate, 0 unfinished (not judged) |
+| 3b | longest match (ticks) | 8000 | 0-18000 | pass |  |
 | 4 | least built unit type (matches) | 4 | 2-4 | pass | artillery in 4 of 4 |
 | 5 | matches over the stale-drop bound | 0 | 0-0 | pass |  |
 | 6 | distinct final hashes | 4 | 4-4 | pass |  |

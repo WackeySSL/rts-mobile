@@ -6,9 +6,9 @@
 # Env:   SUITE   balance (default), gate, maps, generated or custom
 #        custom only: LEVELS (default normal,normal), SCENARIOS (default cross), MATCHES (default 20),
 #        SEED_START (default 1), MAP (kestrel, heron, curlew or all; default kestrel)
-#        custom and generated only: TICKS, the cap per match (1 to 54000; default the suite's)
+#        custom and generated only: TICKS, the cap per match (1 to 54000; default 18000)
 # Output: matrix  one line of JSON, {"include":[{set, levels, scenarios, map, seed_start, matches, ticks,
-#                 name}, ...]}; ticks is the cap per match, 13500 (15 minutes) in every suite but generated;
+#                 name}, ...]}; ticks is the cap per match, 18000 (20 minutes) in every suite;
 #                 a generated row also has landscape and size, and map "" (run-sim-smoke.sh refuses both)
 #         sets    the set names, space separated; a set's shard reports are build/balance/<set>-*.json
 # Sets:  maps (P554) runs the two later maps, one set each: heron-fords (Heron Fords, map_2) and
@@ -17,8 +17,9 @@
 #        generated (P696) is the seed sweep on generated maps: one set per landscape type and size
 #        (gen-<type>-<size>: kestrel, heron, curlew x 48, 56, 64), Normal against Normal on `cross`,
 #        seeds 1-20, which are map seeds 1-10 each from both seats (run-sim-smoke.sh --landscape). 180
-#        matches, dispatch only. Its cap is 18000 ticks (20 minutes, row 252): the summary still
-#        counts the matches that ended by 15:00, so the figure stays comparable with the other suites.
+#        matches, dispatch only.
+#        Every suite plays 18000 ticks (Michael, 2026-12-22, row 263; the generated one since row 252). The
+#        summary still counts the matches that ended by 15:00, for a comparison with the older 13500-tick runs.
 #        balance runs the five sets of the table below. gate runs the held-out set, seeds 1001-1100. custom
 #        plays one set in shards of at most 25 matches and refuses a seed range that reaches 1000-1100 (1000
 #        bounds the balance sets and the gate plays 1001-1100, which stay unplayed, section 6; the rerun's
@@ -40,9 +41,8 @@ fi
 suite="${SUITE:-balance}"
 rows=()
 sets=()
-# The cap per match: run-sim-smoke.sh's default, and the generated suite's (row 252).
-CAP_DEFAULT=13500
-CAP_GENERATED=18000
+# The cap per match, 20 minutes: `GATE_TICKS` of tests/smoke/balance_checks.gd, which the gate insists on.
+CAP_DEFAULT=18000
 cap="$CAP_DEFAULT"
 
 # add SET LEVELS SCENARIOS SEED_START MATCHES [MAP]: one shard; its report is <SET>-<A>-<B>-<SEED_START>.json.
@@ -61,9 +61,9 @@ bad() {
   exit 2
 }
 
-# TICKS: a custom or generated run's cap; the other suites keep the default so their baselines stay.
+# TICKS: a custom or generated run's cap; the other suites always play the default, the gate's cap.
 cap_of() {
-  local ticks="${TICKS:-$1}"
+  local ticks="${TICKS:-$CAP_DEFAULT}"
   [[ "$ticks" =~ ^[1-9][0-9]{0,4}$ ]] && [ "$ticks" -le 54000 ] || bad "TICKS must be 1 to 54000"
   cap="$ticks"
 }
@@ -93,7 +93,7 @@ case "$suite" in
     done
     ;;
   generated)
-    cap_of "$CAP_GENERATED"
+    cap_of
     for landscape in kestrel heron curlew; do
       for size in 48 56 64; do
         sets+=("gen-$landscape-$size")
@@ -108,7 +108,7 @@ case "$suite" in
     matches="${MATCHES:-20}"
     seed_start="${SEED_START:-1}"
     map="${MAP:-kestrel}"
-    cap_of "$CAP_DEFAULT"
+    cap_of
     [[ "$levels" =~ ^(easy|normal|hard|dummy),(easy|normal|hard|dummy)$ ]] ||
       bad "LEVELS must be two of easy, normal, hard, dummy, like normal,hard"
     case "$scenarios" in

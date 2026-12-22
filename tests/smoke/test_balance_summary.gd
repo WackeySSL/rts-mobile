@@ -300,11 +300,11 @@ func test_the_gate_passes_a_gate_set_and_each_check_fails_alone() -> void:
 		assert_str(check["verdict"]).is_equal("pass")
 	# Exactly the cap is no failure of 3b (a match at the cap is a timeout, which 3a judges).
 	var cap: Array[Dictionary] = _balanced(100)
-	cap[0]["ticks"] = 13500
+	cap[0]["ticks"] = 18000
 	assert_str(_verdict_of(_gate(cap), "3b")).is_equal("pass")
 	var failing: Dictionary[String, Callable] = {
-		"3a": func(m: Array[Dictionary]) -> void: m[0]["end"] = "timeout",
-		"3b": func(m: Array[Dictionary]) -> void: m[0]["ticks"] = 13501,
+		"3a": func(m: Array[Dictionary]) -> void: _time_out(m, 6),
+		"3b": func(m: Array[Dictionary]) -> void: m[0]["ticks"] = 18001,
 		"5": func(m: Array[Dictionary]) -> void: m[2]["dropped_commands"] = 1,
 		"6": func(m: Array[Dictionary]) -> void: _dupe_hashes(m, 1, 7),
 	}
@@ -370,6 +370,11 @@ func test_the_gate_set_check_fails_on_anything_that_is_not_a_gate_set() -> void:
 	var mirror: Dictionary = _gate(_balanced(100), {"scenarios": "fossil-mirror"})
 	assert_str(_check_of(mirror, "set")["detail"]).contains("scenarios fossil-mirror")
 	assert_str(mirror["verdict"]).is_equal("fail")
+	# Another cap: a 15-minute set would hide matches that need more, a 25-minute one adds time.
+	for cap: int in [13500, 17999, 18001, 22500]:
+		var other_cap: Dictionary = _gate(_balanced(100), {"ticks_per_match": cap})
+		assert_str(_check_of(other_cap, "set")["detail"]).contains("a cap of %d ticks" % cap)
+		assert_str(other_cap["verdict"]).is_equal("fail")
 	# An empty roster: no types, so the set and check 4 fail (it must not pass on nothing).
 	var none: Dictionary[String, Array] = {"fossil": [], "renew": []}
 	var report: Dictionary = _report(_balanced(100))
@@ -432,7 +437,7 @@ func test_gate_checks_1_and_2_have_the_rerun_band() -> void:
 	assert_str(_verdict_of(_gate(_split(150, 93)), "1")).is_equal("fail")
 	# A fail elsewhere wins over a rerun.
 	var both: Array[Dictionary] = _split(100, 62)
-	both[0]["end"] = "timeout"
+	_time_out(both, 6)
 	assert_str(_gate(both)["verdict"]).is_equal("fail")
 	# A fail in check 1 (340) before a rerun in check 2 (380) is a fail too.
 	var early: Dictionary = _gate(_cross(11, 23))
@@ -718,7 +723,7 @@ func _report(matches: Array[Dictionary], options: Dictionary = {}) -> Dictionary
 		"status": "ok",
 		"commit": "abc123",
 		"impl": "native",
-		"ticks_per_match": 13500,
+		"ticks_per_match": 18000,
 		"seed_start": 1,
 		"matches_requested": matches.size(),
 		"levels": ["normal", "normal"],
@@ -746,6 +751,12 @@ func _summary(matches: Array[Dictionary], levels: Array = ["normal", "normal"]) 
 func _gate(matches: Array[Dictionary], options: Dictionary = {}) -> Dictionary:
 	var report: Dictionary = _report(matches, options)
 	return Summary.summarize(report, _roster, true)["gate"]
+
+
+## Makes the first `count` matches timeouts with no closeout facts: check 3a judges them.
+func _time_out(matches: Array[Dictionary], count: int) -> void:
+	for index: int in count:
+		matches[index]["end"] = "timeout"
 
 
 ## Gives the matches `first` to `last - 1` of `matches` the final hash of the first one.
