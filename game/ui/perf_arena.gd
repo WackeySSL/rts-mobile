@@ -68,7 +68,7 @@ extends Node2D
 const MODE_ALL: String = "all"
 const MODE_NO_FOG: String = "no fog"
 const MODE_NO_BARS: String = "no bars"
-## Hides the projectile layer and the effects layer.
+## Hides the projectile layer, the effects layer and `LifeFx` (dust, strikes, smoke).
 const MODE_NO_EFFECTS: String = "no effects"
 const MODE_RIGS_ONLY: String = "rigs only"
 ## P893c: the relief's trees and houses held back (`WallLayer.PerfShow.NO_PROPS`), or every piece
@@ -117,6 +117,8 @@ const SHOWCASE_ZOOM: float = 1.0
 @export var bar_layer: HealthBarLayer
 @export var projectile_layer: ProjectileLayer
 @export var effects_layer: EffectsLayer
+@export var life_fx: LifeFx
+@export var strike_layer: StrikeMarkerLayer  ## The warning of a strike in the air.
 @export var fog_layer: FogLayer
 @export var building_layer: BuildingLayer
 @export var mine_layer: MineLayer  ## Draws nothing in an arena without mines.
@@ -300,6 +302,8 @@ func set_layer_mode(mode: String) -> void:
 	var shots: bool = mode != MODE_NO_EFFECTS and not rigs_only
 	projectile_layer.visible = shots
 	effects_layer.visible = shots
+	life_fx.visible = shots
+	strike_layer.visible = not rigs_only
 	if wall_layer != null:
 		var show: int = WallLayer.PerfShow.ALL
 		if mode == MODE_NO_PROPS:

@@ -14,15 +14,16 @@ const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const AUTO_MODE: int = MatchRunner.TickMode.AUTO
 const AUTO_IMPL: int = MatchRunner.SimImpl.AUTO
 const OTHER_FPS: int = 144
-## The layers a mode shows, in the order fog, bars, projectiles, effects.
+## The layers a mode shows, in the order fog, bars, projectiles, effects, life effects
+## and the strike warning.
 const SHOWN: Dictionary[String, Array] = {
-	"all": [true, true, true, true],
-	"no fog": [false, true, true, true],
-	"no bars": [true, false, true, true],
-	"no effects": [true, true, false, false],
-	"rigs only": [false, false, false, false],
-	"no props": [true, true, true, true],
-	"no relief": [true, true, true, true],
+	"all": [true, true, true, true, true, true],
+	"no fog": [false, true, true, true, true, true],
+	"no bars": [true, false, true, true, true, true],
+	"no effects": [true, true, false, false, false, true],
+	"rigs only": [false, false, false, false, false, false],
+	"no props": [true, true, true, true, true, true],
+	"no relief": [true, true, true, true, true, true],
 }
 ## P893c: what each mode lets the wall layer draw.
 const WALLS: Dictionary[String, int] = {
@@ -227,7 +228,12 @@ func test_the_layer_mode_selector_switches_layers_without_touching_the_hash() ->
 	var arena: Node2D = _open()
 	var runner: MatchRunner = arena.runner
 	var layers: Array[CanvasItem] = [
-		arena.fog_layer, arena.bar_layer, arena.projectile_layer, arena.effects_layer
+		arena.fog_layer,
+		arena.bar_layer,
+		arena.projectile_layer,
+		arena.effects_layer,
+		arena.life_fx,
+		arena.strike_layer,
 	]
 	var modes: Array = SHOWN.keys()
 	for mode: String in modes:  # Seven modes, two ticks each, then one: the 15th is the checkpoint.

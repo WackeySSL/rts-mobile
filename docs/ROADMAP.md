@@ -172,11 +172,12 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   `balance` on main.
 - [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
-  Not met, 2026-12-21 (row 259 audit): `perf_air` has its golden and counted bounds in CI
-  (`test_air_perf.gd`), but `perf_bases` holds no mines or repairers (P296's variant was never
-  built), and 60 fps and the phone draw calls come only from Michael's Perf card (the last air pass,
-  on 4456e53b, 2026-11-15, is stale). Proof: a mines-and-repairers `perf_bases` variant with a
-  golden and bounds, then fresh Perf air and Perf bases cards on the reference phone.
+  Not met, 2026-12-22: both arenas have their golden and counted bounds in CI (`test_air_perf.gd`,
+  and `test_support_perf.gd` for "Perf support", P296's variant with mines and repairers). 60 fps and
+  the phone draw calls come only from Michael's Perf cards. The last air pass, on 4456e53b,
+  2026-11-15, is stale, and no card from before 2026-12-22 compares with a new one: the arenas now
+  draw a match's dust, smoke, strike effects and strike warning too. Proof: fresh Perf air and Perf
+  support cards on the reference phone.
 - [ ] Gate: the ADR 0031 gate run on held-out seeds passes with every gated type (the player-only
   set above is not gated, Michael, 2026-12-21), and on Michael's phone, upright and sideways, he
   flies a raid, drops squads over a cliff, repairs, sells, lays and finds mines and holds position
