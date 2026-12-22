@@ -62,6 +62,7 @@ func _play(arg: String) -> void:
 	var human: OpponentAi = OpponentAi.create(def, me, 1, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 1))
 	var foe: OpponentAi = OpponentAi.create(Rig.def_of("renew" if o.human == "fossil" else "fossil"), easy, 2, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 2))
 	foe.adapt_target = 1
+	foe.production.army_gap = int(o.get("gap", 0))
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = AiRig.loop_of(world, seed)
 	var r: Dictionary = {"arg": arg, "bank12": -1, "army12": -1, "bld12": -1, "built12": -1, "hit": 0, "bankhit": -1, "builthit": -1, "bankend": 0, "wave1": 0, "peak": 0}

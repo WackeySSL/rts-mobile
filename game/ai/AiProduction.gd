@@ -63,6 +63,8 @@ var role_queued: PackedInt32Array = PackedInt32Array()
 ## unit (a drawn role or an aircraft; `DummyDefence.is_combat`) is queued while the own army value,
 ## what is queued and its cost would pass it. Scouts, medics, mine layers and drones are not held.
 var adapt_cap: int = -1
+var army_gap: int = 0
+var _last_army: int = -100000
 ## The own built combat units' value at the start of the last run (no queue), for the wave
 ## (`AiWaveSize.adapt_total`); 0 with no cap.
 var army_built: int = 0
@@ -582,6 +584,8 @@ func _queueable(view: PlayerView, type: int, priced: bool) -> bool:
 func _under_cap(view: PlayerView, type: int) -> bool:
 	if adapt_cap < 0 or not DummyDefence.is_combat(view, type):
 		return true
+	if army_gap > 0 and view.tick - _last_army < army_gap:
+		return false
 	return _army_value + view.type_cost[type] <= adapt_cap
 
 
@@ -617,6 +621,7 @@ func _send(view: PlayerView, memory: AiMemory, out: Array[Command], type: int) -
 	_added[view.type_tab[type]] += 1
 	if adapt_cap >= 0 and DummyDefence.is_combat(view, type):
 		_army_value += view.type_cost[type]
+		_last_army = view.tick
 	queued += 1
 	out.append(Command.queue(_player, type))
 
