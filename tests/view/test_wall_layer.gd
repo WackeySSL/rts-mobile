@@ -62,10 +62,12 @@ func test_one_row_node_per_diagonal_at_its_centre_y_under_the_sorted_world() -> 
 
 func test_a_cells_pieces_stand_at_its_centre_in_the_order_face_top_rim() -> void:
 	_make(true)
-	var inner: Array[Dictionary] = _layer.pieces_of(9)  # (1, 1): no face, a top, the rim `n`.
-	assert_int(inner.size()).is_equal(2)
-	assert_str(_key_of(inner[0])).contains("wall_top")
-	assert_str(_key_of(inner[1])).is_equal("rock/wall_rim/n")
+	# (1, 1): a closing face, hidden while its rock neighbours are explored, a top, the rim `n`.
+	var inner: Array[Dictionary] = _layer.pieces_of(9)
+	assert_int(inner.size()).is_equal(3)
+	assert_bool(inner[0]["visible"]).is_false()
+	assert_str(_key_of(inner[1])).contains("wall_top")
+	assert_str(_key_of(inner[2])).is_equal("rock/wall_rim/n")
 	var front: Array[Dictionary] = _layer.pieces_of(18)  # (2, 2): the face `s`, a top, no rim.
 	assert_int(front.size()).is_equal(2)
 	assert_str(_key_of(front[0])).is_equal("rock/wall_face/s")
@@ -95,6 +97,8 @@ func test_every_wall_sprite_shows_a_region_of_the_sorted_page_and_has_no_materia
 	for cell: int in BLOCK + [32, 36]:
 		for sprite: Dictionary in _layer.pieces_of(cell):
 			assert_object(sprite["texture"]).is_same(atlas.texture(IsoAtlas.PAGE_SORTED))
+			if cell == 9 and sprite["key"].contains("wall_face"):
+				continue  # The closing face of a cell inside the block: hidden, all is explored.
 			assert_bool(sprite["region_rect"].has_area()).is_true()
 			assert_bool(sprite["visible"]).is_true()  # The fog sees every cell: all lit.
 
