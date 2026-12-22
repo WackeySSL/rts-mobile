@@ -12,8 +12,15 @@ const TOKENS: StringName = &"HudTokens"
 const GLYPH_DP: float = 16.0
 const GAP_DP: float = 6.0
 
+## True: the words stand on as many lines as they have words, so the note is narrow.
+var wrapped: bool = false:
+	set(value):
+		wrapped = value
+		label.text = _shown()
 var label: Label = Label.new()
 var glyph: TextureRect = TextureRect.new()
+
+var _words: String = ""
 
 
 func _init() -> void:
@@ -37,8 +44,25 @@ func apply_dp() -> void:
 
 func show_note(words: String, look: Look) -> void:
 	var open: bool = look == Look.OPEN
-	label.text = words
+	_words = words
+	label.text = _shown()
 	label.theme_type_variation = &"RankNoteOpen" if open else &"RankNote"
 	glyph.visible = words != "" and look != Look.PLAIN
 	glyph.texture = OPEN_ART if open else LOCK_ART
+	_tint()
+
+
+func _shown() -> String:
+	return "\n".join(_words.split(" ", false)) if wrapped else _words
+
+
+## The padlock's colour is the words' token; read again when the theme arrives (a note filled before
+## it is in the tree has none).
+func _tint() -> void:
+	var open: bool = glyph.texture == OPEN_ART
 	glyph.modulate = get_theme_color(&"ok" if open else &"text_dim", TOKENS)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED:
+		_tint()
