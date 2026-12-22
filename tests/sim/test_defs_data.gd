@@ -420,7 +420,7 @@ func test_every_scenario_file_sets_the_shared_rules_resource_and_has_a_valid_map
 		)
 		# The pinned scenarios play the frozen copy (P171), the rest the shipped file.
 		var expected: String = FROZEN_RULES_PATH if path in FROZEN_SCENARIOS else RULES_PATH
-		if path.ends_with("perf_ai_4b.tres"):
+		if path.ends_with("perf_ai_4b.tres") or path.ends_with("perf_support.tres"):
 			expected = ARENA_4B_RULES_PATH
 		assert_str(rules_path).override_failure_message(path).is_equal(expected)
 		if scenario.map != null:

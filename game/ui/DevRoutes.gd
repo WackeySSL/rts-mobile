@@ -18,6 +18,9 @@ const PERF_BASES_SCENARIO: String = "res://data/scenarios/perf_bases.tres"
 ## The air arena of the perf arena scene (plan P253): 16 aircraft among 150 units, checked against
 ## `air_golden_*`.
 const PERF_AIR_SCENARIO: String = "res://data/scenarios/perf_air.tres"
+## The support arena of the perf arena scene (P296's performance part): the base arena with 24 mines
+## and repairs at work, checked against `support_golden_*`.
+const PERF_SUPPORT_SCENARIO: String = "res://data/scenarios/perf_support.tres"
 ## The relief showcase of the perf arena scene (plan P692): P691's Highland showcase skirmish, with
 ## a computer on each seat, no golden pair.
 const PERF_SHOWCASE_SCENARIO: String = "res://data/scenarios/skirmish_highland_showcase.tres"
@@ -106,6 +109,19 @@ static func open_perf_air(tree: SceneTree) -> Error:
 		return ERR_FILE_NOT_FOUND
 	var arena: Node = (load(PERF_ARENA_SCENE) as PackedScene).instantiate()
 	arena.arena_kind = PerfHud.ARENA_AIR
+	return tree.change_scene_to_node(arena)
+
+
+## Changes to the perf arena scene with the support arena, as `open_perf_bases` does.
+static func open_perf_support(tree: SceneTree) -> Error:
+	if (
+		not ResourceLoader.exists(PERF_ARENA_SCENE)
+		or not ResourceLoader.exists(PERF_SUPPORT_SCENARIO)
+	):
+		push_error("DevRoutes: perf arena scene or support scenario not found")
+		return ERR_FILE_NOT_FOUND
+	var arena: Node = (load(PERF_ARENA_SCENE) as PackedScene).instantiate()
+	arena.arena_kind = PerfHud.ARENA_SUPPORT
 	return tree.change_scene_to_node(arena)
 
 

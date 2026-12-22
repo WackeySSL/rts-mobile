@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/sim/defs/RulesDef.gd" id="1_rules"]
 
-; Frozen copy of data/dev/arena/rules.tres plus the rules that data/rules.tres added since (sell, mend, carry and mine, sweep), as of 2026-11-15 (main a2204d2f, P304, review round 1). Used by perf_ai_4b only; flow_cache_size stays 8 as in perf_ai, so the workloads compare. Without them the carriers, mending and mines are inert (script default 0).
+; Frozen copy of data/dev/arena/rules.tres plus the rules that data/rules.tres added since (sell, mend, carry and mine, sweep), as of 2026-11-15 (main a2204d2f, P304, review round 1). Used by perf_ai_4b and perf_support only; flow_cache_size stays 8 as in perf_ai, so the workloads compare. Without them the carriers, mending and mines are inert (script default 0).
 [resource]
 script = ExtResource("1_rules")
 retarget_period_ticks = 5

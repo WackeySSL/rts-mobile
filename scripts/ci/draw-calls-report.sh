@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The draw-call lines of CI's report (plan row P780, ADR 0059 section 4), report only: the perf
 # arena's draw calls on a real renderer (xvfb-run, the Compatibility renderer on the machine's Mesa),
-# p95 and max over FRAMES frames, the card hidden, for the seed-42 arena, the base arena and the air
-# arena, each with effects full and reduced (tools/capture/draw_calls.tscn), beside PerfBases'
+# p95 and max over FRAMES frames, the card hidden, for the seed-42 arena, the base arena, the
+# air arena and the support arena, each with effects full and reduced (tools/capture/draw_calls.tscn), beside PerfBases'
 # forecast. A count, not a timing. Mesa is not the phone's driver: the phone card is the gate.
 # Printed as markdown, and appended to $GITHUB_STEP_SUMMARY when set.
 # Usage: bash scripts/ci/draw-calls-report.sh
@@ -31,7 +31,7 @@ bash scripts/seed-extension-list.sh >/dev/null
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 lines=()
-for arena in units bases air; do
+for arena in units bases air support; do
   for look in full reduced; do
     flag=()
     if [ "$look" = reduced ]; then

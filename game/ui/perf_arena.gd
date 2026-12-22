@@ -54,6 +54,9 @@ extends Node2D
 ## zoom 1 on its central plateau (`SHOWCASE_CELL`). On a relief
 ## map the card prints the relief line (`PerfRelief`): the relief sprites the `WallLayer` made and
 ## `mapgen_ms`, one generation timed while the scene loads, before the preflight.
+## The support arena (P296's performance part, `arena_kind` support, `DevRoutes.open_perf_support`)
+## is the base arena with 24 mines, medics, repair buildings and Mend at work, framed as the base
+## arena and checked against `support_golden_*`.
 ## The look is the theme's (`game/ui/theme.tres`): the scene sets it on the margin the controls sit
 ## in, and this script sets no colour, font or style.
 
@@ -111,12 +114,14 @@ const SHOWCASE_ZOOM: float = 1.0
 @export var effects_layer: EffectsLayer
 @export var fog_layer: FogLayer
 @export var building_layer: BuildingLayer
+@export var mine_layer: MineLayer  ## Draws nothing in an arena without mines.
 @export var wall_layer: WallLayer  ## Its relief sprites go on the card (P692).
 @export var camera: RtsCamera
 @export var hud: PerfHud
 ## `PerfHud.ARENA_UNITS` (the scene's scenario), `PerfHud.ARENA_BASES` (P80's) or
 ## `PerfHud.ARENA_AI` (P174's, with its computers) or `PerfHud.ARENA_AI_4B` (P304's, the same with
-## Phase 4b's rows) or `PerfHud.ARENA_SHOWCASE` (P692's relief showcase); loaded in `_ready`.
+## Phase 4b's rows), `PerfHud.ARENA_SUPPORT` (the base arena with mines and repairs) or
+## `PerfHud.ARENA_SHOWCASE` (P692's relief showcase); loaded in `_ready`.
 @export var arena_kind: String = PerfHud.ARENA_UNITS
 @export var back_button: Button
 @export var layers_button: Button
@@ -189,6 +194,8 @@ func _ready() -> void:
 		scenario = load(DevRoutes.PERF_BASES_SCENARIO) as ScenarioDef
 	elif arena_kind == PerfHud.ARENA_AIR:
 		scenario = load(DevRoutes.PERF_AIR_SCENARIO) as ScenarioDef
+	elif arena_kind == PerfHud.ARENA_SUPPORT:
+		scenario = load(DevRoutes.PERF_SUPPORT_SCENARIO) as ScenarioDef
 	elif arena_kind == PerfHud.ARENA_SHOWCASE:
 		scenario = load(DevRoutes.PERF_SHOWCASE_SCENARIO) as ScenarioDef
 		_seat_showcase_computers()
@@ -283,6 +290,8 @@ func set_layer_mode(mode: String) -> void:
 	var rigs_only: bool = mode == MODE_RIGS_ONLY
 	fog_layer.visible = mode != MODE_NO_FOG and not rigs_only
 	bar_layer.visible = mode != MODE_NO_BARS and not rigs_only
+	if mine_layer != null:
+		mine_layer.visible = not rigs_only
 	var shots: bool = mode != MODE_NO_EFFECTS and not rigs_only
 	projectile_layer.visible = shots
 	effects_layer.visible = shots
@@ -300,7 +309,7 @@ func set_layer_mode(mode: String) -> void:
 ## here (`_ready` and `PerfHud.before_restart`), wherever a finger left the camera.
 func frame_camera() -> void:
 	camera.set_map_rect(map_view.map_diamond_px())
-	if arena_kind == PerfHud.ARENA_BASES:
+	if PerfBases.is_bases_map(arena_kind):
 		_frame_sprites()
 		return
 	if arena_kind == PerfHud.ARENA_SHOWCASE:

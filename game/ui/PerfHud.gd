@@ -79,6 +79,7 @@ const ARENA_BASES: String = PerfBases.ARENA_BASES
 const ARENA_AI: String = PerfBases.ARENA_AI
 const ARENA_AI_4B: String = PerfBases.ARENA_AI_4B
 const ARENA_AIR: String = PerfBases.ARENA_AIR
+const ARENA_SUPPORT: String = PerfBases.ARENA_SUPPORT
 const ARENA_SHOWCASE: String = PerfBases.ARENA_SHOWCASE
 
 static var _phase_col_names: Array[StringName] = []

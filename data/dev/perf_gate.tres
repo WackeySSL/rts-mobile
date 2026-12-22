@@ -181,3 +181,7 @@ bases_golden_hex = PackedStringArray("6d2e62df00b1d4fd", "46b06fa1ee2f688b", "1f
 ; Before: c3667432bf007dd6 90ba900ad3ce022b 025bdb69d4df7fdf c777d6e4afd87f82 15a657a6b1fc7e3c 54a73ccbb998660a
 air_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
 air_golden_hex = PackedStringArray("0e15a72aebd67c3e", "7ffb404c52893237", "e3a1c9f51e5ebcde", "b26e49eb4304f7cb", "a42de396069e7a29", "882b75e60f126a7c")
+; The support arena (P296's performance part, 2026-12-22): perf_support.tres on its frozen defs, perf_bases with 24 mines, medics, repair
+; buildings and Mend at work. Twin and kernel end on the same hashes.
+support_golden_ticks = PackedInt32Array(150, 300, 450, 600, 750, 900)
+support_golden_hex = PackedStringArray("f9e92da91f1d51e7", "642da18aa1c947d7", "00c754578ba63c41", "b113976559b7ba18", "e8b29fc4618b5b4b", "82415141aa22887e")

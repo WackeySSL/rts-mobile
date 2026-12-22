@@ -40,6 +40,7 @@ func test_the_pinned_scenarios_reach_only_frozen_maps_and_terrain_files() -> voi
 				scenario_path.ends_with("perf_bases.tres")
 				or scenario_path.ends_with("perf_ai.tres")
 				or scenario_path.ends_with("perf_ai_4b.tres")
+				or scenario_path.ends_with("perf_support.tres")
 			)
 			else 10 if scenario_path.ends_with("perf_air.tres") else 1
 		)
