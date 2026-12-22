@@ -245,7 +245,7 @@ func count() -> void:
 		var x: int = pos_x[row]
 		var y: int = pos_y[row]
 		var plain: int = -1  # Row 270: the held building that cannot shoot at this row.
-		var guns: Array[Array] = []  # [-percent, d2, row] of each building in reach that can.
+		var guns: Array[Array] = []  # [-percent, d2, row] of each that counts.
 		if held != 0:
 			var at: int = ids.bsearch(held)
 			if at < rows and ids[at] == held and owners[at] != own and owners[at] != 0:
@@ -304,7 +304,18 @@ func count() -> void:
 							tally[&"unseen"] += 1
 						elif in_reach:
 							tally[&"cands"] += 1
-							if _is_building(types[other]) and _shoots(types[other], type):
+							var gun_at: Vector2i = Vector2i(other_x, other_y)
+							var in_range: bool = (
+								_within(gun_at, x, y, weapon_range[weapon])
+								or _within(
+									gun_at, want_goal_x[row], want_goal_y[row], weapon_range[weapon]
+								)
+							)
+							if (
+								in_range
+								and _is_building(types[other])
+								and _shoots(types[other], type)
+							):
 								guns.append([-percent, d2, other])
 							var on_edge: bool = (
 								(other_x == x + reach and (x + reach) % side == 0)
@@ -351,6 +362,13 @@ func count() -> void:
 	_compare(&"goal_x", want_goal_x, world.goal_x)
 	_compare(&"goal_y", want_goal_y, world.goal_y)
 	_count_engagement()
+
+
+## Whether (x, y) is at most `reach` from `at` (row 270: the row, or its goal, from a gun).
+func _within(at: Vector2i, x: int, y: int, reach: int) -> bool:
+	var dx: int = at.x - x
+	var dy: int = at.y - y
+	return dx * dx + dy * dy <= reach * reach
 
 
 ## Whether type `type` has a footprint (row 270).

@@ -106,11 +106,14 @@ const HOLD_STANCE: int = 1
 ##   chooser's layer (a gun to this row: `weapon_targets & type_layer_bit`, read from the type
 ##   tables) comes before one that cannot. When the scan's best is a building that is no gun to the
 ##   row, the best gun building in reach with the same damage percent is taken instead (by `d2`,
-##   then the lowest row). A mobile best is never replaced, so the order of units and buildings is
-##   what it was. A row that holds a building that is no gun to it (its own pick: an `ATTACK` lock
-##   does not come here) scans on its turn too, and lets go of it only for such a gun; else it keeps
-##   it. A gun it holds is kept like any target, so a row changes from a building to a gun and never
-##   back while the gun is in reach and in sight: no flipping. The reach is not longer than before.
+##   then the lowest row). A gun out of weapon range counts only when the row's goal is within
+##   weapon range of it: a unit never chases a building (its own tiles block the line), so it would
+##   stop firing at what it can hit and drive past; on its way to such a goal it gets the gun. A
+##   mobile best is never replaced, so the order of units and buildings is what it was. A row that
+##   holds a building that is no gun to it (its own pick: an `ATTACK` lock does not come here) scans
+##   on its turn too, and lets go of it only for such a gun; else it keeps it. A gun it holds is
+##   kept like any target, so a row changes from a building to a gun and never back while the gun is
+##   in reach and in sight: no flipping. The reach is not longer than before.
 ## - An empty map has no cells: the clear above still runs, and a due row that keeps no target
 ##   writes 0 without a scan. So does a grid with no rows of cells or a cell side below 1 (P41n:
 ##   the kernel cannot divide by the side, and `SpatialGrid.configure` never makes such a grid).
@@ -252,6 +255,7 @@ static func run(world: World) -> void:
 		if order == ATTACK_MOVE and stances[row] != HOLD_STANCE:
 			reach = type_acquire[type]
 		var reach2: int = reach * reach
+		var range2: int = weapon_range[weapon] * weapon_range[weapon]
 		var min2: int = weapon_min_range[weapon] * weapon_min_range[weapon]
 		var vs_base: int = weapon * armour_classes
 		var hits: int = weapon_hits[weapon]
@@ -363,6 +367,11 @@ static func run(world: World) -> void:
 					var other_type: int = types[other]
 					if type_foot[other_type] <= 0:
 						continue
+					if d2 > range2:  # Out of weapon range: only one the order's own goal can hit.
+						var ahead_x: int = pos_x[other] - goal_x[row]
+						var ahead_y: int = pos_y[other] - goal_y[row]
+						if ahead_x * ahead_x + ahead_y * ahead_y > range2:
+							continue
 					var other_weapon: int = type_weapon[other_type]
 					if (
 						other_weapon >= 0

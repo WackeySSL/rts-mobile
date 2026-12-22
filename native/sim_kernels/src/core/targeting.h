@@ -26,7 +26,8 @@
 // of every other row's scan. Its order, `order_target`, goal and navigation columns are left as they are.
 // Guns first (row 270): of the buildings in reach (`type_foot_w` above 0), one whose weapon can hit the chooser's layer comes
 // before one that cannot. When the scan's best is a building that cannot, the best building that can, at the same percent, is
-// taken instead; a mobile best is never replaced. A row that holds a building that cannot shoot at it scans on its turn and
+// taken instead; a mobile best is never replaced. A gun out of weapon range counts only when the row's goal is within weapon range
+// of it (no unit chases a building, so it would stop firing and drive past). A row that holds a building that cannot shoot at it scans on its turn and
 // lets go of it for such a gun only; a gun it holds is kept like any target, so a row never changes back while it is in reach.
 // Twin: game/sim/Targeting.gd (run, sees, _engage) and game/sim/Movement.gd (reset_row), in the twin's row order, so that the
 // full state matches after every call. Tests: tests/sim/test_targeting*.gd and test_engagement*.gd under both implementations,
@@ -40,7 +41,7 @@
 // implementations and tests/sim/native/test_targeting_lockstep_layers.gd; hold position (P298): tests/sim/test_stance.gd and
 // tests/sim/native/test_targeting_lockstep_hold.gd. MIT.
 //
-// Range. The pass is exact in int64 while the positions stay within 10^9 milli-tiles of the origin in both axes (a million
+// Range. The pass is exact in int64 while the positions and goals stay within 10^9 milli-tiles of the origin in both axes (a million
 // tiles; a map is a few hundred), so that d2 = dx*dx + dy*dy of any two units stays below 2^63 (at most 8 * 10^18), and while
 // a reach, an acquire range or a minimum range is below 2^31 (an int32 element, whose square is below 2^62), and while
 // `tick + id` and `tick + stagger` stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that

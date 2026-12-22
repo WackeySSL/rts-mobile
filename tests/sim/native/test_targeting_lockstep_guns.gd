@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## worked out another way. The cases of the rule itself are in tests/sim/test_guns_first.gd.
 ## - 400 seeded states of LayerWorlds' roster, where three of the eight types count as buildings (a
 ##   footprint of 1: the gun, the flak and the unarmed scout), one phase each.
-## - 8 seeded towns of the frozen units and buildings, 90 ticks under random waves.
+## - 32 seeded towns of the frozen units and buildings, 90 ticks under random waves.
 ## The floors are measured on the twin and set at about two thirds of the figure.
 
 const Rig: GDScript = preload("res://tests/sim/support/targeting_lockstep_rig.gd")
@@ -14,14 +14,14 @@ const Layers: GDScript = preload("res://tests/sim/support/layer_worlds.gd")
 const BuildingWorlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
 const TargetingWorlds: GDScript = preload("res://tests/sim/support/targeting_worlds.gd")
 const STATES: int = 400
-const TOWNS: int = 8
+const TOWNS: int = 32
 const TOWN_TICKS: int = 90
-## The 400 states, measured: 1,218 picks the rule changed, 98 of them from a held building.
-const FLOOR_GUNS: int = 810
-const FLOOR_SWAPS: int = 65
-## The 8 towns, measured: 23 and 7.
-const FLOOR_TOWN_GUNS: int = 15
-const FLOOR_TOWN_SWAPS: int = 4
+## The 400 states, measured: 1,088 picks the rule changed, 91 of them from a held building.
+const FLOOR_GUNS: int = 725
+const FLOOR_SWAPS: int = 60
+## The 32 towns, measured: 62 and 8.
+const FLOOR_TOWN_GUNS: int = 41
+const FLOOR_TOWN_SWAPS: int = 5
 
 
 func test_states_where_some_types_are_buildings_match_after_one_phase() -> void:

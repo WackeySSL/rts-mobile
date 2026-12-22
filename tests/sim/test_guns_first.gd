@@ -58,17 +58,32 @@ func test_a_gun_is_taken_before_a_nearer_harmless_building(
 		assert_int(Rig.target_of(world, 1)).is_equal(first)
 
 
-func test_the_reach_is_the_same_as_before(impl: int, _test_parameters := _both()) -> void:
-	# The turret 5 tiles off: past the cannon's range (4.5), inside the acquire range (5.5).
-	for case: Array in [[IDLE, 0, false], [ATTACK_MOVE, 0, true], [ATTACK_MOVE, 1, false]]:
+## The turret 5 tiles off: past the cannon's range (4.5), inside the acquire range (5.5). No unit
+## chases a building, so it is taken only on the way to a goal within weapon range of it; a unit
+## that drives elsewhere stays on the plant it can hit.
+func test_a_gun_out_of_weapon_range_counts_only_on_the_way_to_it(
+	impl: int, _test_parameters := _both()
+) -> void:
+	# Order, stance (1 holds position: weapon range only), goal line, whether the gun is taken.
+	for case: Array in [
+		[IDLE, 0, AT, false],
+		[ATTACK_MOVE, 0, 13500, true],
+		[ATTACK_MOVE, 0, 11000, true],  # Exactly the weapon range from the turret's middle.
+		[ATTACK_MOVE, 0, 10999, false],
+		[ATTACK_MOVE, 0, 2500, false],
+		[ATTACK_MOVE, 1, 13500, false],
+	]:
 		var world: World = _world("light_tank", case[0], impl)
-		world.stance[0] = case[1]  # Hold position acquires at weapon range.
+		world.stance[0] = case[1]
+		world.goal_y[0] = case[2]
 		var plant: int = _building(world, "power_plant", 12, 10)
 		var turret: int = _building(world, "defence_turret", 10, 15)
-		assert_int(Rig.target_of(world, 1)).override_failure_message(str(case)).is_equal(
-			turret if case[2] else plant
-		)
+		var want: int = turret if case[3] else plant
+		assert_int(Rig.target_of(world, 1)).override_failure_message(str(case)).is_equal(want)
+		world.target[0] = plant  # The same from the building it holds.
+		assert_int(Rig.retarget(world, 1)).override_failure_message(str(case)).is_equal(want)
 	var far: World = _world("light_tank", ATTACK_MOVE, impl)
+	far.goal_y[0] = 16500
 	var near: int = _building(far, "power_plant", 12, 10)
 	_building(far, "defence_turret", 10, 16)  # 6 tiles: past the acquire range.
 	assert_int(Rig.target_of(far, 1)).is_equal(near)

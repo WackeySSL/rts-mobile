@@ -206,7 +206,9 @@ as accepted): **guns first**. Among buildings, one whose weapon can hit the choo
 gun to that row, by `type_foot_w`, `type_weapon`, `weapon_targets` and `type_layer_bit`) comes before
 one that cannot, at the same damage percent. It is a second step on the order above and not a new
 sort key: the scan picks as before, and only a pick that is a building and no gun is replaced, by
-the best gun in the same reach. So units against buildings are decided as before, whatever stands
+the best gun in the same reach. A gun out of weapon range counts only when the row's goal is within
+weapon range of it: no unit chases a building (its own tiles block the line), so the row would stop
+firing at what it can hit and drive past. So units against buildings are decided as before, whatever stands
 round them, and an anti-air building is a gun to an aircraft and none to a tank. A row that holds a
 building that is no gun to it, taken by itself, now scans on its turn as well, and lets go of it for
 such a gun only; a gun is kept like any target, so a row changes from a building to a gun and never

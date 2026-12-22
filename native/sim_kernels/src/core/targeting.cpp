@@ -193,6 +193,7 @@ int64_t Pass::acquire() {
 		// An idle row, or a held one (stance 1), acquires at weapon range only.
 		const int64_t reach = order == ATTACK_MOVE && stances.get(row) != HOLD_STANCE ? type_acquire.get(type) : weapon_range.get(weapon);
 		const int64_t reach2 = reach * reach;
+		const int64_t range2 = weapon_range.get(weapon) * weapon_range.get(weapon);
 		const int64_t min2 = weapon_min_range.get(weapon) * weapon_min_range.get(weapon);
 		const int64_t vs_base = weapon * ARMOUR_CLASSES;
 		const int64_t hits = weapon_hits.get(weapon);
@@ -269,6 +270,13 @@ int64_t Pass::acquire() {
 					const int64_t other_type = types.get(other);
 					if (type_foot.get(other_type) <= 0) {
 						continue;
+					}
+					if (d2 > range2) { // Out of weapon range: only one the order's own goal can hit.
+						const int64_t ahead_x = pos_x.get(other) - goal_x.get(row);
+						const int64_t ahead_y = pos_y.get(other) - goal_y.get(row);
+						if (ahead_x * ahead_x + ahead_y * ahead_y > range2) {
+							continue;
+						}
 					}
 					const int64_t other_weapon = type_weapon.get(other_type);
 					if (other_weapon >= 0 && other_weapon < weapons && (weapon_hits.get(other_weapon) & layer) != 0 && (percent > gun_percent || (percent == gun_percent && (d2 < gun_d2 || (d2 == gun_d2 && other < gun))))) {
