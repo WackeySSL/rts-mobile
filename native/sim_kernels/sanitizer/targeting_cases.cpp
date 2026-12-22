@@ -42,7 +42,7 @@ struct State {
 	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall, stance, stagger;
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P794, format 9): a row above 0 is no shooter
 	std::vector<int32_t> field_best, field_stall, field_near; // the field yield's columns (P697f), which reset_row clears
-	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, range, min_range, vs_armour, targets;
+	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot, range, min_range, vs_armour, targets;
 	std::vector<uint8_t> move_cost;
 	std::vector<int32_t> head, next;
 	targeting::Fog fog; // the sides and the player count of World.fog; `visible` is the vector below
@@ -109,6 +109,7 @@ targeting::Counts call(State &state) {
 	types.weapon = cview(state.weapon);
 	types.move_class = cview(state.move_class);
 	types.layer_bit = cview(state.layer_bit);
+	types.foot = cview(state.foot);
 	targeting::Weapons weapons;
 	weapons.range = cview(state.range);
 	weapons.min_range = cview(state.min_range);
@@ -199,6 +200,8 @@ State from_dump(const Dump &dump) {
 	}
 	// The layer tables (P238) are in the dumps of format 6 on; an older dump gets ground masks, like a padded weapon.
 	state.layer_bit = dump.has_ints("world.type_layer_bit") ? dump.ints("world.type_layer_bit") : std::vector<int32_t>(state.armour.size(), LAYER_GROUND);
+	// The footprint (row 270) is read from the dumps that hold it; without it no type is a building.
+	state.foot = dump.has_ints("world.type_foot_w") ? dump.ints("world.type_foot_w") : std::vector<int32_t>(state.armour.size(), 0);
 	state.targets = dump.has_ints("world.weapon_targets") ? dump.ints("world.weapon_targets") : std::vector<int32_t>(state.range.size(), LAYER_GROUND);
 	// The stance column (P298, ADR 0037 section 15) is a record of format 7 on; formats 1 to 6 have no such column and hold nobody.
 	state.stance = dump.format >= 7 ? dump.ints("world.stance") : std::vector<int32_t>(state.unit_id.size(), 0);
@@ -227,7 +230,7 @@ State from_dump(const Dump &dump) {
 		}
 	}
 	const size_t types = state.armour.size();
-	if (state.speed.size() != types || state.acquire.size() != types || state.weapon.size() != types || state.move_class.size() != types || state.layer_bit.size() != types) {
+	if (state.speed.size() != types || state.acquire.size() != types || state.weapon.size() != types || state.move_class.size() != types || state.layer_bit.size() != types || state.foot.size() != types) {
 		throw std::runtime_error("a type table of the dump does not have one entry per type");
 	}
 	if (state.min_range.size() != state.range.size() || state.targets.size() != state.range.size() || state.vs_armour.size() != state.range.size() * static_cast<size_t>(ARMOUR_COUNT)) {
@@ -392,6 +395,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t units) {
 	state.weapon = { 0, 1, 2, -1 };
 	state.move_class = { 0, 1, 2, 3 };
 	state.layer_bit = { LAYER_GROUND, LAYER_GROUND, LAYER_GROUND, LAYER_AIR }; // the AIR type is an aircraft
+	state.foot = { 0, 1, 3, 0 }; // an armed building of speed 0 and one more, of another weapon (row 270)
 	state.range = { 4000, 5000, 4500 };
 	state.targets = { LAYER_GROUND, LAYER_GROUND, LAYER_GROUND | LAYER_AIR }; // weapon 2 may also hit aircraft
 	state.min_range = { 0, 1000, 2000 };
@@ -496,6 +500,7 @@ void range_edges(Tally &tally) {
 	corners.weapon = { 0 };
 	corners.move_class = { 0 };
 	corners.layer_bit = { LAYER_GROUND };
+	corners.foot = { 1 }; // every row is a gun, so that both distances are compared over the range
 	corners.targets = { LAYER_GROUND };
 	corners.range = { static_cast<int32_t>(TOP) };
 	corners.min_range = { static_cast<int32_t>(EDGE) };
@@ -569,6 +574,7 @@ void hostile_references(Tally &tally) {
 			state.speed[type] = hostile[(type + 6 * shift) % std::size(hostile)];
 			state.move_class[type] = hostile[(type + 4 * shift) % std::size(hostile)];
 			state.layer_bit[type] = hostile[(type + 7 * shift) % std::size(hostile)];
+			state.foot[type] = hostile[(type + 5 * shift) % std::size(hostile)];
 		}
 		for (size_t weapon = 0; weapon < state.targets.size(); weapon++) {
 			state.targets[weapon] = hostile[(weapon + 3 * shift) % std::size(hostile)];

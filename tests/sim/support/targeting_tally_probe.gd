@@ -39,6 +39,8 @@ const NAMES: Array[StringName] = [
 	&"empty",
 	&"looks",
 	&"cands",
+	&"guns",
+	&"gun_swaps",
 	&"unseen",
 	&"sight_lost",
 	&"sight_drops",
@@ -242,6 +244,8 @@ func count() -> void:
 		var own: int = owners[row]
 		var x: int = pos_x[row]
 		var y: int = pos_y[row]
+		var plain: int = -1  # Row 270: the held building that cannot shoot at this row.
+		var guns: Array[Array] = []  # [-percent, d2, row] of each building in reach that can.
 		if held != 0:
 			var at: int = ids.bsearch(held)
 			if at < rows and ids[at] == held and owners[at] != own and owners[at] != 0:
@@ -256,8 +260,11 @@ func count() -> void:
 					and (hits & layer_bit[types[at]]) != 0
 				):
 					if _sees(own, pos_x[at], pos_y[at]):
-						tally[&"kept"] += 1
-						continue
+						var stays: bool = not cells or not _is_building(types[at])
+						if stays or _shoots(types[at], type):
+							tally[&"kept"] += 1
+							continue
+						plain = at
 					tally[&"sight_drops"] += 1
 		if not cells:
 			want_target[row] = 0
@@ -297,6 +304,8 @@ func count() -> void:
 							tally[&"unseen"] += 1
 						elif in_reach:
 							tally[&"cands"] += 1
+							if _is_building(types[other]) and _shoots(types[other], type):
+								guns.append([-percent, d2, other])
 							var on_edge: bool = (
 								(other_x == x + reach and (x + reach) % side == 0)
 								or (other_y == y + reach and (y + reach) % side == 0)
@@ -321,6 +330,15 @@ func count() -> void:
 								best_percent = percent
 								best_d2 = d2
 					other = next
+		guns.sort()
+		if plain >= 0:
+			best = plain
+			best_percent = weapon_vs[vs_base + type_armour[types[plain]]]
+		if not guns.is_empty() and _is_building(types[best]) and best != int(guns[0][2]):
+			if -int(guns[0][0]) >= best_percent:
+				best = guns[0][2]
+				tally[&"guns"] += 1
+				tally[&"gun_swaps"] += int(plain >= 0)
 		tally[&"found" if best >= 0 else &"empty"] += 1
 		want_target[row] = ids[best] if best >= 0 else 0
 	tally[&"looks"] += looked
@@ -333,6 +351,19 @@ func count() -> void:
 	_compare(&"goal_x", want_goal_x, world.goal_x)
 	_compare(&"goal_y", want_goal_y, world.goal_y)
 	_count_engagement()
+
+
+## Whether type `type` has a footprint (row 270).
+func _is_building(type: int) -> bool:
+	return world.type_foot_w[type] > 0
+
+
+## Whether the weapon of type `from` reaches the layer of type `at` (row 270).
+func _shoots(from: int, at: int) -> bool:
+	var weapon: int = world.type_weapon[from]
+	if weapon < 0 or weapon >= world.weapon_targets.size():
+		return false
+	return (world.weapon_targets[weapon] & world.type_layer_bit[at]) != 0
 
 
 ## Whether `player` sees the point (x, y): the cell of the map that holds it is visible in the

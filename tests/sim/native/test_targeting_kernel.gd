@@ -77,6 +77,7 @@ const TARGETING_NAMES: Array[String] = [
 	"WORLD.type_acquire",
 	"WORLD.type_weapon",
 	"WORLD.type_layer_bit",
+	"WORLD.type_foot_w",
 	"WORLD.weapon_range",
 	"WORLD.weapon_min_range",
 	"WORLD.weapon_vs_armour",

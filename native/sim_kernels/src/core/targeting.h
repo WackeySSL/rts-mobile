@@ -24,6 +24,10 @@
 // Leaving rows (P794, ADR 0060 section 5): a row whose `exit_left` is above 0 is no shooter. Acquisition writes its `target` 0
 // and moves on (no lock, no scan, no fall-back) and engagement skips it (no HOLD or CHASE, no reset_row); it stays a candidate
 // of every other row's scan. Its order, `order_target`, goal and navigation columns are left as they are.
+// Guns first (row 270): of the buildings in reach (`type_foot_w` above 0), one whose weapon can hit the chooser's layer comes
+// before one that cannot. When the scan's best is a building that cannot, the best building that can, at the same percent, is
+// taken instead; a mobile best is never replaced. A row that holds a building that cannot shoot at it scans on its turn and
+// lets go of it for such a gun only; a gun it holds is kept like any target, so a row never changes back while it is in reach.
 // Twin: game/sim/Targeting.gd (run, sees, _engage) and game/sim/Movement.gd (reset_row), in the twin's row order, so that the
 // full state matches after every call. Tests: tests/sim/test_targeting*.gd and test_engagement*.gd under both implementations,
 // tests/sim/test_fog_rules.gd (the vision rule), tests/sim/native/test_targeting_kernel.gd (the names, the in-place writes, the
@@ -64,9 +68,9 @@ struct Rows {
 
 // The per-type tables (World.type_*): the speed (a target of speed 0 keeps the goal an ATTACK gave the row: P71b), the armour
 // class, the acquire range, the weapon index (negative for none), the movement class and the layer bit (World.Layer: 1 ground,
-// 2 air, 4 low air; P238).
+// 2 air, 4 low air; P238) and the footprint's width in tiles (above 0 for a building; row 270).
 struct Types {
-	ArrayView<const int32_t> speed, armour, acquire, weapon, move_class, layer_bit;
+	ArrayView<const int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot;
 };
 
 // The weapon tables (World.weapon_*): the range and minimum range per weapon, and four percents per weapon, one for each

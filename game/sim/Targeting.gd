@@ -102,6 +102,15 @@ const HOLD_STANCE: int = 1
 ##   writes 0. A candidate must also be seen (P46b, above): the test comes last, after the damage
 ##   percent, and an enemy that is in reach but unseen counts in `stats[TARGET_CANDIDATES]` as any
 ##   row the scan looked at does.
+## - Guns first (row 270, ADR 0009's note): among buildings alone, one whose weapon can hit the
+##   chooser's layer (a gun to this row: `weapon_targets & type_layer_bit`, read from the type
+##   tables) comes before one that cannot. When the scan's best is a building that is no gun to the
+##   row, the best gun building in reach with the same damage percent is taken instead (by `d2`,
+##   then the lowest row). A mobile best is never replaced, so the order of units and buildings is
+##   what it was. A row that holds a building that is no gun to it (its own pick: an `ATTACK` lock
+##   does not come here) scans on its turn too, and lets go of it only for such a gun; else it keeps
+##   it. A gun it holds is kept like any target, so a row changes from a building to a gun and never
+##   back while the gun is in reach and in sight: no flipping. The reach is not longer than before.
 ## - An empty map has no cells: the clear above still runs, and a due row that keeps no target
 ##   writes 0 without a scan. So does a grid with no rows of cells or a cell side below 1 (P41n:
 ##   the kernel cannot divide by the side, and `SpatialGrid.configure` never makes such a grid).
@@ -138,6 +147,7 @@ static func run(world: World) -> void:
 	var weapon_vs: PackedInt32Array = world.weapon_vs_armour
 	var weapon_hits: PackedInt32Array = world.weapon_targets
 	var layer_bit: PackedInt32Array = world.type_layer_bit
+	var type_foot: PackedInt32Array = world.type_foot_w
 	var heads: PackedInt32Array = grid.head
 	var links: PackedInt32Array = grid.next
 	var lines: int = grid.rows
@@ -245,9 +255,11 @@ static func run(world: World) -> void:
 		var min2: int = weapon_min_range[weapon] * weapon_min_range[weapon]
 		var vs_base: int = weapon * armour_classes
 		var hits: int = weapon_hits[weapon]
+		var layer: int = layer_bit[type]
 		var x: int = pos_x[row]
 		var y: int = pos_y[row]
 		var held: int = targets[row]
+		var kept_percent: int = 0  # Above 0: the held building is no gun and may give way to one.
 		if held != 0:
 			var at: int = ids.bsearch(held)
 			if at < count and ids[at] == held and owners[at] != own and owners[at] != 0:
@@ -276,13 +288,28 @@ static func run(world: World) -> void:
 						)
 						held_seen = seen[veil + held_cell] > 0
 					if held_seen:
-						continue
+						var held_type: int = types[at]
+						var held_gun: int = type_weapon[held_type]
+						if (
+							not cells
+							or type_foot[held_type] <= 0
+							or (
+								held_gun >= 0
+								and held_gun < weapons
+								and (weapon_hits[held_gun] & layer) != 0
+							)
+						):
+							continue
+						kept_percent = weapon_vs[vs_base + type_armour[held_type]]
 		if not cells:
 			targets[row] = 0  # An empty map: no cells, so no candidate and no target.
 			continue
 		var best: int = -1
 		var best_percent: int = 0
 		var best_d2: int = 0
+		var gun: int = -1  # The best building with a weapon for this row's layer.
+		var gun_percent: int = 0
+		var gun_d2: int = 0
 		# Clamped, so a point the grid put in an edge cell (outside the map) still finds that cell.
 		var first_column: int = clampi((x - reach) / side, 0, cols - 1)
 		var last_column: int = clampi((x + reach) / side, 0, cols - 1)
@@ -333,6 +360,30 @@ static func run(world: World) -> void:
 						best = other
 						best_percent = percent
 						best_d2 = d2
+					var other_type: int = types[other]
+					var other_weapon: int = type_weapon[other_type]
+					if (
+						type_foot[other_type] > 0
+						and other_weapon >= 0
+						and other_weapon < weapons
+						and (weapon_hits[other_weapon] & layer) != 0
+						and (
+							percent > gun_percent
+							or (
+								percent == gun_percent
+								and (d2 < gun_d2 or (d2 == gun_d2 and other < gun))
+							)
+						)
+					):
+						gun = other
+						gun_percent = percent
+						gun_d2 = d2
+		if kept_percent > 0:
+			if gun >= 0 and gun_percent >= kept_percent:
+				targets[row] = ids[gun]
+			continue  # No such gun in reach: the building it held.
+		if gun >= 0 and gun_percent == best_percent and type_foot[types[best]] > 0:
+			best = gun
 		targets[row] = ids[best] if best >= 0 else 0
 	world.stats[World.Stat.TARGET_CANDIDATES] += looked
 	_engage(world)

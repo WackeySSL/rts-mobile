@@ -126,6 +126,7 @@ int64_t Pass::acquire() {
 	const ArrayView<const int32_t> weapon_vs = weapons_.vs_armour;
 	const ArrayView<const int32_t> weapon_hits = weapons_.targets;
 	const ArrayView<const int32_t> layer_bit = types_.layer_bit;
+	const ArrayView<const int32_t> type_foot = types_.foot;
 	const ArrayView<const int32_t> heads = grid_.head;
 	const ArrayView<const int32_t> links = grid_.next;
 	const int64_t cols = grid_.cols;
@@ -195,9 +196,11 @@ int64_t Pass::acquire() {
 		const int64_t min2 = weapon_min_range.get(weapon) * weapon_min_range.get(weapon);
 		const int64_t vs_base = weapon * ARMOUR_CLASSES;
 		const int64_t hits = weapon_hits.get(weapon);
+		const int64_t layer = layer_bit.get(type);
 		const int64_t x = pos_x.get(row);
 		const int64_t y = pos_y.get(row);
 		const int64_t held = targets.get(row);
+		int64_t kept_percent = 0; // Above 0: the held building is no gun and may give way to one.
 		if (held != 0) {
 			const int64_t at = bsearch(ids, held);
 			if (at < count && ids.get(at) == held && owners.get(at) != own && owners.get(at) != 0) {
@@ -206,7 +209,12 @@ int64_t Pass::acquire() {
 				const int64_t held_d2 = held_x * held_x + held_y * held_y;
 				if (held_d2 <= reach2 && held_d2 >= min2 && weapon_vs.get(vs_base + type_armour.get(types.get(at))) > 0 && (hits & layer_bit.get(types.get(at))) != 0) {
 					if (veil < 0 || seen(veil, pos_x.get(at), pos_y.get(at))) {
-						continue;
+						const int64_t held_type = types.get(at);
+						const int64_t held_gun = type_weapon.get(held_type);
+						if (!cells || type_foot.get(held_type) <= 0 || (held_gun >= 0 && held_gun < weapons && (weapon_hits.get(held_gun) & layer) != 0)) {
+							continue;
+						}
+						kept_percent = weapon_vs.get(vs_base + type_armour.get(held_type));
 					}
 				}
 			}
@@ -218,6 +226,9 @@ int64_t Pass::acquire() {
 		int64_t best = -1;
 		int64_t best_percent = 0;
 		int64_t best_d2 = 0;
+		int64_t gun = -1; // The best building with a weapon for this row's layer.
+		int64_t gun_percent = 0;
+		int64_t gun_d2 = 0;
 		// Clamped, so a point the grid put in an edge cell (outside the map) still finds that cell.
 		const int64_t first_column = clamp((x - reach) / side, 0, cols - 1);
 		const int64_t last_column = clamp((x + reach) / side, 0, cols - 1);
@@ -255,8 +266,24 @@ int64_t Pass::acquire() {
 						best_percent = percent;
 						best_d2 = d2;
 					}
+					const int64_t other_type = types.get(other);
+					const int64_t other_weapon = type_weapon.get(other_type);
+					if (type_foot.get(other_type) > 0 && other_weapon >= 0 && other_weapon < weapons && (weapon_hits.get(other_weapon) & layer) != 0 && (percent > gun_percent || (percent == gun_percent && (d2 < gun_d2 || (d2 == gun_d2 && other < gun))))) {
+						gun = other;
+						gun_percent = percent;
+						gun_d2 = d2;
+					}
 				}
 			}
+		}
+		if (kept_percent > 0) {
+			if (gun >= 0 && gun_percent >= kept_percent) {
+				targets.set(row, ids.get(gun));
+			}
+			continue; // No such gun in reach: the building it held.
+		}
+		if (gun >= 0 && gun_percent == best_percent && type_foot.get(types.get(best)) > 0) {
+			best = gun;
 		}
 		targets.set(row, best >= 0 ? ids.get(best) : 0);
 	}
