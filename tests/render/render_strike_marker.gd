@@ -23,16 +23,20 @@ const NOW: int = 100
 const RADIUS: int = 3000
 const AT: Vector2i = Vector2i(7500, 7500)
 const NEAR: Vector2i = Vector2i(9500, 6500)  ## Its circle overlaps the one at `AT`.
-## By name: the ticks left of player 1's and player 2's strike (0 for none) and whether one aims.
-## The triangle shows at 21 and 41 ticks left and not at 23; a ring closes from 45.
+const NONE: int = -1
+const SHOWN: int = 21  ## Ticks left with the triangle on and the closing ring wide open.
+## By name: the ticks left of player 1's and player 2's strike and whether one aims. The triangle
+## shows at 0, 21 and 41 ticks left and not at 23; the ring closes from 45 and is a point at 0.
+## Each layer first draws the same strikes at `SHOWN`, so a shape that goes must really go.
 const CASES: Dictionary[String, Array] = {
-	"empty": [0, 0, false],
-	"aim": [0, 0, true],
-	"strike-triangle": [21, 0, false],
-	"strike-blink-off": [23, 0, false],
-	"strike-landing": [1, 0, false],
+	"empty": [NONE, NONE, false],
+	"aim": [NONE, NONE, true],
+	"strike-triangle": [21, NONE, false],
+	"strike-blink-off": [23, NONE, false],
+	"strike-landing": [1, NONE, false],
+	"strike-at-its-point": [0, NONE, false],
 	"two-strikes": [21, 41, false],
-	"aim-and-strike": [0, 21, true],
+	"aim-and-strike": [NONE, 21, true],
 }
 
 var _cases: int = 0
@@ -113,15 +117,20 @@ func _ready() -> void:
 func _case(label: String, zoom: float, scale: int) -> void:
 	_cases += 1
 	var id: String = "%s-%s-%dx" % [label, zoom, scale]
-	var runner: MatchRunner = Rig.runner(_snapshot(CASES[label]))
+	var case: Array = CASES[label]
+	var before: Array[int] = []
+	for left: int in [case[0], case[1]]:
+		before.append(NONE if left == NONE else SHOWN)
+	var runner: MatchRunner = Rig.runner(null)
+	var snaps: Array[MatchSnapshot] = [_snapshot(before), _snapshot(case)]
 	var aim: StrikeAim = StrikeAim.new()
-	aim.active = CASES[label][2]
+	aim.active = case[2]
 	aim.has_point = aim.active
 	aim.point = AT
 	aim.radius = RADIUS
-	var bare: Array = await _frame(null, runner, aim, zoom, scale)
-	var old: Array = await _frame(EngineDrawn.new(), runner, aim, zoom, scale)
-	var new: Array = await _frame(StrikeMarkerLayer.new(), runner, aim, zoom, scale)
+	var bare: Array = await _frame(null, runner, snaps, aim, zoom, scale)
+	var old: Array = await _frame(EngineDrawn.new(), runner, snaps, aim, zoom, scale)
+	var new: Array = await _frame(StrikeMarkerLayer.new(), runner, snaps, aim, zoom, scale)
 	aim.free()
 	runner.free()
 	var diff: int = _largest_difference(old[0], new[0])
@@ -147,16 +156,23 @@ func _snapshot(case: Array) -> MatchSnapshot:
 	for player: int in [1, 2]:
 		var left: int = case[player - 1]
 		var at: Vector2i = AT if player == 1 else NEAR
-		world.strike_tick[player] = 0 if left == 0 else NOW + left
+		world.strike_tick[player] = 0 if left == NONE else NOW + left
 		world.strike_x[player] = at.x
 		world.strike_y[player] = at.y
 	return Rig.snapshot(world)
 
 
-## The frame with `layer` over the ground (none for null) and the draw calls it took.
+## The frame with `layer` over the ground (none for null) and the draw calls it took, at the second
+## of `snaps` after some frames of the first.
 func _frame(
-	layer: StrikeMarkerLayer, runner: MatchRunner, aim: StrikeAim, zoom: float, scale: int
+	layer: StrikeMarkerLayer,
+	runner: MatchRunner,
+	snaps: Array[MatchSnapshot],
+	aim: StrikeAim,
+	zoom: float,
+	scale: int
 ) -> Array:
+	runner.snapshot = snaps[0]
 	var view: SubViewport = SubViewport.new()
 	view.size = SIZE * scale
 	view.size_2d_override = SIZE
@@ -168,13 +184,16 @@ func _frame(
 	if layer != null:
 		layer.runner = runner
 		layer.aim = aim
-		for landing: int in runner.snapshot.strike_tick:
-			layer._first[landing] = 45.0
+		for snap: MatchSnapshot in snaps:
+			for landing: int in snap.strike_tick:
+				layer._first[landing] = 45.0
 		view.add_child(layer)
 	add_child(view)
 	view.canvas_transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, centre)
-	for frame: int in 3:
-		await RenderingServer.frame_post_draw
+	for snap: MatchSnapshot in snaps:
+		runner.snapshot = snap
+		for frame: int in 3:
+			await RenderingServer.frame_post_draw
 	var image: Image = view.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	var calls: int = RenderingServer.viewport_get_render_info(

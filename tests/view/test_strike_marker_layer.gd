@@ -207,7 +207,7 @@ func test_the_mesh_is_whole_with_the_triangle_shown_hidden_and_the_ring_closed()
 		_world.strike_tick[1] = _world.tick + left
 		_world.strike_tick[2] = _world.tick + 45
 		_runner.snapshot = Rig.snapshot(_world)
-		_layer._first = {_world.tick + left: 45.0 * 1000.0}  # The closing ring is at its point.
+		_layer._first = {_world.tick + left: 45.0 * 1000.0}  # The ring is at its point, or nearly.
 		_layer.queue_redraw()
 		await await_idle_frame()
 		await await_idle_frame()
