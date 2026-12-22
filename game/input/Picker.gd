@@ -50,25 +50,49 @@ static func pick(snap: PickSnapshot, pos: Vector2, local_player: int, has_select
 ## the box of that size about the middle of its own. Of the buildings hit the one drawn in front
 ## wins (the larger sort key, then the higher id); with `has_units` (own units selected) a hit
 ## enemy building the sim takes an attack on (`PickSnapshot.is_targetable`) wins over an own one, to
-## be attacked. Any owner but `local_player` is an enemy.
+## be attacked. Any owner but `local_player` is an enemy. An armed enemy building
+## (`PickSnapshot.is_armed`) that is hit wins over an unarmed enemy one in front of it, except where
+## that one's picture really is (row 269): a silhouette also holds the air beside a roof, which hid
+## most of a 1x1 gun behind it.
 static func pick_building(
 	snap: PickSnapshot, pos: Vector2, local_player: int, has_units: bool, min_half: float
 ) -> int:
 	var best: int = -1
 	var best_enemy: bool = false
+	var gun: int = -1  # The armed enemy building hit that is drawn in front of the other ones.
 	for i: int in snap.building_count():
 		if not _in_silhouette(snap, i, pos, min_half):
 			continue
-		var enemy: bool = (
-			has_units and snap.building_owners[i] != local_player and snap.is_targetable(i)
-		)
+		var enemy: bool = has_units and _is_target(snap, i, local_player)
 		var wins: bool = best < 0
 		if not wins:
 			wins = enemy if enemy != best_enemy else _in_front(snap, i, best)
 		if wins:
 			best = i
 			best_enemy = enemy
-	return best
+		if enemy and snap.is_armed(i) and (gun < 0 or _in_front(snap, i, gun)):
+			gun = i
+	if gun < 0 or gun == best or _is_covered(snap, gun, pos, local_player):
+		return best
+	return gun
+
+
+## Whether a tap at `pos` that hits both the enemy unit `unit` (`pick`) and building `shape`
+## (`pick_building`, -1 for none) means the building: an armed enemy one whose middle is closer than
+## the unit's centre (row 269). At zoom 0.75 the 48 dp disc of a unit beside a gun covers most of
+## the gun. Every other building loses to a unit.
+static func building_over_unit(
+	snap: PickSnapshot, shape: int, unit: int, pos: Vector2, local_player: int
+) -> bool:
+	return (
+		shape >= 0
+		and snap.is_armed(shape)
+		and _is_target(snap, shape, local_player)
+		and (
+			snap.building_middle(shape).distance_squared_to(pos)
+			< snap.screen_pos[unit].distance_squared_to(pos)
+		)
+	)
 
 
 ## Replaces `out` with the ids of `local_player`'s units whose centres lie in `rect`.
@@ -98,6 +122,25 @@ static func _collect(
 		if snap.owners[i] == local_player and wanted and rect.has_point(snap.screen_pos[i]):
 			out.append(snap.ids[i])
 	out.sort()
+
+
+## Whether building `i` is an enemy one the sim takes an attack on.
+static func _is_target(snap: PickSnapshot, i: int, local_player: int) -> bool:
+	return snap.building_owners[i] != local_player and snap.is_targetable(i)
+
+
+## Whether the picture of an enemy building in front of building `gun` covers `pos`.
+static func _is_covered(snap: PickSnapshot, gun: int, pos: Vector2, local_player: int) -> bool:
+	for i: int in snap.building_count():
+		if (
+			i != gun
+			and _in_front(snap, i, gun)
+			and _is_target(snap, i, local_player)
+			and _in_silhouette(snap, i, pos, 0.0)
+			and snap.is_picture(i, pos)
+		):
+			return true
+	return false
 
 
 static func _in_silhouette(snap: PickSnapshot, i: int, pos: Vector2, min_half: float) -> bool:

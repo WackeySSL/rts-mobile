@@ -105,6 +105,8 @@ var _anim_own_ms: float = 0.0  ## The local player's loops' clock: slowed while 
 var _anim_reach: float = 0.0  ## The highest `rise` of a building with an `Anim`, world px.
 var _collapse: BuildingCollapse = BuildingCollapse.new()
 var _deploy: DeployView = DeployView.new()  ## The Headquarters rising behind an HQ vehicle (P863).
+var _masks: BuildingMasks = BuildingMasks.new()  ## Where the pictures are, for a tap (row 269).
+var _picture_at: Callable = _is_picture  ## What a `PickSnapshot` asks, made once.
 var _stages: BuildingStages = BuildingStages.new()  ## The damage stages: queue and memory.
 
 
@@ -343,11 +345,11 @@ func frame_box(row: int) -> Rect2:
 
 
 ## Fills the building arrays of `out` for the `Picker` with the shown buildings, on the screen of
-## `view_camera` (centre, diamond, height of the picture, sort key and whether an attack on it is
-## taken; see `PickSnapshot`). The unit arrays are left alone. A building the fog hides is left
-## out, so no tap reaches it. One shown for a corner cell alone is listed, but not targetable: the
-## sim sees an enemy building at the cell under its position (`Targeting.sees`, as `UnitLayer`'s
-## `pickable`).
+## `view_camera` (centre, diamond, height of the picture, sort key, whether an attack on it is taken
+## and whether it has a weapon; see `PickSnapshot`). The unit arrays are left alone. A building the
+## fog hides is left out, so no tap reaches it. One shown for a corner cell alone is listed, but not
+## targetable: the sim sees an enemy building at the cell under its position (`Targeting.sees`, as
+## `UnitLayer`'s `pickable`).
 func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera) -> void:
 	var snap: MatchSnapshot = _sync()
 	out.building_ids.clear()
@@ -357,10 +359,14 @@ func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera) -> void:
 	out.building_rise.clear()
 	out.building_keys.clear()
 	out.building_targetable.clear()
+	out.building_armed.clear()
+	out.building_picture = _picture_at
 	if snap == null:
 		return
 	var zoom: float = view_camera.zoom.x
 	var owners: PackedInt32Array = snap.owner
+	var types: PackedInt32Array = snap.type_index
+	var weapons: PackedInt32Array = snap.type_weapon
 	var cur_x: PackedInt32Array = snap.pos_x
 	var cur_y: PackedInt32Array = snap.pos_y
 	var player: int = FogLayer.local_player_of(runner)
@@ -384,6 +390,17 @@ func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera) -> void:
 		if not targetable:
 			targetable = counts[base + snap.cell_of(cur_x[row], cur_y[row])] > 0
 		out.building_targetable.append(1 if targetable else 0)
+		out.building_armed.append(1 if weapons[types[row]] >= 0 else 0)
+
+
+## Whether the picture of building `id` covers the point `at`, in half diamonds from its footprint's
+## centre (`PickSnapshot.building_picture`).
+func _is_picture(id: int, at: Vector2) -> bool:
+	var entry: Entry = _entries.get(id)
+	if entry == null or entry.body == null or not entry.body.visible:
+		return true  # A Marker has no picture: its shape is what is drawn.
+	var half: Vector2 = Vector2(IsoProjection.HALF_W, IsoProjection.HALF_H) * entry.foot
+	return _masks.covers(entry.sheet, at * half)
 
 
 ## The footprint's cells of building row `row`: its origin tile (the position minus half the

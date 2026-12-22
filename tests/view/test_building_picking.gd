@@ -83,6 +83,7 @@ func test_the_pick_snapshot_lists_every_building_with_its_diamond_and_sort_key()
 			assert_float(_snap.building_keys[row]).override_failure_message(note).is_equal(
 				node.position.y
 			)
+	assert_array(_snap.building_armed).is_equal([0, 0, 1, 0, 1])  # The Redoubt and the defence.
 	assert_int(_snap.size()).is_equal(0)  # The unit arrays are not this layer's to fill.
 
 
@@ -175,6 +176,7 @@ func test_a_refill_replaces_the_rows_of_the_last_fill() -> void:
 	assert_int(_snap.building_centres.size()).is_equal(5)
 	assert_int(_snap.building_keys.size()).is_equal(5)
 	assert_int(_snap.building_targetable.size()).is_equal(5)
+	assert_int(_snap.building_armed.size()).is_equal(5)
 	var idle: BuildingLayer = auto_free(BuildingLayer.new())  # Its runner has no snapshot yet.
 	idle.runner = auto_free(MatchRunner.new())
 	add_child(idle)

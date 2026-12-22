@@ -40,6 +40,14 @@ var building_keys: PackedFloat32Array = PackedFloat32Array()
 ## building when any cell of its footprint is seen, the sim takes an attack on it only when the cell
 ## under its position is (`Targeting.sees`). A shape with no entry is targetable.
 var building_targetable: PackedByteArray = PackedByteArray()
+## 1 for a building whose type has a weapon (row 269): with own units selected it wins a tap over an
+## unarmed enemy building in front of it, where that one's picture is not. A shape with no entry is
+## unarmed.
+var building_armed: PackedByteArray = PackedByteArray()
+## Whether the picture of a building is at a point: `(id: int, at: Vector2) -> bool`, `at` in half
+## diamonds from the footprint's centre. Asked by a tap alone, never per frame. Unset (a snapshot
+## built by hand), the whole silhouette counts as picture.
+var building_picture: Callable = Callable()
 
 
 func size() -> int:
@@ -64,3 +72,25 @@ func building_count() -> int:
 ## Whether an ATTACK on building `shape` (an index of the building arrays) is taken by the sim.
 func is_targetable(shape: int) -> bool:
 	return shape >= building_targetable.size() or building_targetable[shape] != 0
+
+
+## Whether building `shape` (an index of the building arrays) has a weapon.
+func is_armed(shape: int) -> bool:
+	return shape < building_armed.size() and building_armed[shape] != 0
+
+
+## Whether the picture of building `shape` is at `pos` (base px), not just its silhouette.
+func is_picture(shape: int, pos: Vector2) -> bool:
+	if not building_picture.is_valid():
+		return true
+	return building_picture.call(
+		building_ids[shape], (pos - building_centres[shape]) / building_half[shape]
+	)
+
+
+## The middle of the silhouette of building `shape`, base px: half-way from the sprite's top down
+## to the diamond's bottom corner.
+func building_middle(shape: int) -> Vector2:
+	var half_y: float = building_half[shape].y
+	var rise: float = maxf(building_rise[shape], half_y)
+	return building_centres[shape] + Vector2(0.0, 0.5 * (half_y - rise))
