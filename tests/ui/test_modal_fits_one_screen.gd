@@ -7,9 +7,8 @@ extends GdUnitTestSuite
 ## quit question of the menu stack. They are built on the real battle scene, so the suite calls
 ## `MenuRig.begin()` and `end()`. The measuring, the profiles and the ratchet are
 ## `tests/ui/menu/support/menu_fit_cases.gd`'s, as in `tests/ui/menu/test_menu_fits_one_screen.gd`.
-## There is no unlock card on the result screen yet (plan row P670, NS21): the rank-up shows its
-## "RANK UP" line, and the cases that cross an unlock of `data/meta/progression.tres` (rank 2 opens
-## the second map) will show the card in that line when it lands.
+## The cases that cross an unlock of `data/meta/progression.tres` (rank 2 opens the second map) show
+## it in the line under the rank's badges (row 273).
 
 const Cases: GDScript = preload("res://tests/ui/menu/support/menu_fit_cases.gd")
 const AdBandAsserts: GDScript = preload("res://tests/ui/support/ad_band_asserts.gd")

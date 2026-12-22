@@ -8,6 +8,8 @@ extends GdUnitTestSuite
 ## whatever it says (the empty string aside).
 
 const SCREEN_PATH: String = "res://game/ui/ResultScreen.gd"
+## The rank's part of the screen (row 273), scanned too.
+const RANK_PATH: String = "res://game/ui/ResultRank.gd"
 ## Ids that are never shown, allowed anywhere.
 const IDS: PackedStringArray = [
 	"",
@@ -21,6 +23,19 @@ const IDS: PackedStringArray = [
 	"XpBox",
 	"XpBar",
 	"RankUp",
+	"ResultRankUp",
+	"MatchTime",
+	"OutcomeTitle",
+	"CurrentBadge",
+	"NextBadge",
+	"CurrentName",
+	"NextName",
+	"UnlockNote",
+	"XpNumbers",
+	"RankName",
+	"RankNameDim",
+	"RankNumber",
+	"MenuXpBar",
 	"PlayAgainButton",
 	"BackButton",
 	"NextMissionButton",
@@ -115,6 +130,7 @@ static func _strip_comment(line: String) -> String:
 
 func test_result_screen_has_no_player_facing_literal() -> void:
 	var problems: PackedStringArray = scan(FileAccess.get_file_as_string(SCREEN_PATH))
+	problems.append_array(scan(FileAccess.get_file_as_string(RANK_PATH)))
 	assert_array(problems).override_failure_message("literals: %s" % [problems]).is_empty()
 
 
@@ -151,6 +167,7 @@ func test_the_scan_passes_ids_keys_and_cut_parts() -> void:
 
 func test_every_key_has_english_text_and_the_screen_uses_it() -> void:
 	var source: String = FileAccess.get_file_as_string(SCREEN_PATH)
+	source += FileAccess.get_file_as_string(RANK_PATH)
 	for key: StringName in ResultText.ENGLISH:
 		assert_bool(ResultText.ENGLISH[key].is_empty()).is_false()
 	for name: String in [
@@ -163,7 +180,7 @@ func test_every_key_has_english_text_and_the_screen_uses_it() -> void:
 		"PLAYER_N",
 		"STAT_KEYS",
 		"XP_GAINED",
-		"RANK_LINE",
+		"XP_TO_GO",
 		"XP_TOTAL",
 		"XP_PROGRESS",
 		"title_key",
