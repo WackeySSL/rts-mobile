@@ -104,6 +104,9 @@ var _em_at: PackedVector2Array = PackedVector2Array()  ## World px from the foot
 ## The stage (1 or 2) from which the emitter goes quiet, 0 for never.
 var _em_quiet: PackedByteArray = PackedByteArray()
 var _type_pumps: PackedByteArray = PackedByteArray()  ## Per type: 1 when its sheet has a bay.
+var _rows: FxRows = FxRows.new()  ## The rows each effect may play on (row 274).
+var _life_read: LifeSettings = null  ## The settings whose numbers the effects have (`_read_life`).
+var _reads: int = 0  ## How often they were taken: once in a match.
 var _dmg: DamageFx = DamageFx.new()
 ## The other rings, planned and drawn with the ambient one: a ring is added with one line here.
 var _hit: HitFx = HitFx.new()
@@ -145,6 +148,8 @@ var _fx: FxUber = null  ## The uber material's item (ADR 0059): the flames and g
 func _init() -> void:
 	z_index = Z
 	z_as_relative = false
+	_dmg.rows = _rows
+	_puff.rows = _rows
 
 
 func _ready() -> void:
@@ -424,6 +429,22 @@ func _make_ring_if_resized() -> void:
 	_empty()
 
 
+## Gives every effect the numbers of `life`: when the layer gets its settings and at each new match,
+## not every tick. The game changes only `reduced`, which is read where it is used; a test that
+## changes another number in a running match sets `_life_read` to null after it.
+func _read_life() -> void:
+	if _life_read == life:
+		return
+	_life_read = life
+	_reads += 1
+	_read_numbers()
+	_dmg.read(life)
+	_hit.read(life)
+	_puff.read(life)
+	_repair.read(life)
+	_collapse.read(life)
+
+
 ## Reads the rate and the life of each kind from `life`, held to the rules of ADR 0027 section 3.
 func _read_numbers() -> void:
 	for kind: int in EMITTERS.size():
@@ -475,6 +496,17 @@ func _sync_types(snap: MatchSnapshot) -> bool:
 	_type_first.append(_em_kind.size())
 	_dmg.build(snap, sort)
 	_puff.build(snap, sort)
+	var uses: PackedByteArray = PackedByteArray()
+	uses.resize(snap.type_ids.size())
+	for type: int in uses.size():
+		uses[type] = (
+			(FxRows.AMBIENT if _type_first[type + 1] > _type_first[type] else 0)
+			| (FxRows.DAMAGE if _dmg.can_burn(type) else 0)
+			| (FxRows.EXHAUST if _puff.has_exhaust(type) else 0)
+			| (FxRows.BUILDING if WorldSort.is_building(snap, type) else 0)
+		)
+	_rows.set_types(uses)
+	_life_read = null
 	return true
 
 
@@ -501,38 +533,19 @@ func _on_ticked(_tick: int) -> void:
 	_make_ring_if_resized()
 	if not _sync_types(snap):
 		return
+	_rows.sync(snap)
+	_read_life()
+	var local: int = FogLayer.local_player_of(runner)
+	var to_local: Transform2D = get_global_transform().affine_inverse()
 	var view: Rect2 = Rect2()  # Without a camera nothing is in view.
 	if camera != null:
 		view = camera.visible_world_rect().grow(BuildingLayer.ANIM_MARGIN_PX)
 	if _size > 0 and not life.reduced:
-		_read_numbers()
 		_emit_ambient(snap, view)
-	_dmg.read(life)
-	_dmg.emit(
-		snap,
-		view,
-		life,
-		building_layer,
-		unit_layer,
-		get_global_transform().affine_inverse(),
-		FogLayer.local_player_of(runner)
-	)
-	_hit.read(life)
+	_dmg.emit(snap, view, life, building_layer, unit_layer, to_local, local)
 	_hit.emit(snap, life, building_layer, view)
-	_puff.read(life)
-	_puff.emit(
-		snap,
-		life,
-		view,
-		building_layer,
-		unit_layer,
-		get_global_transform().affine_inverse(),
-		FogLayer.local_player_of(runner),
-		reveal_enemies
-	)
-	_repair.read(life)
-	_repair.emit(snap, life, view, FogLayer.local_player_of(runner), reveal_enemies)
-	_collapse.read(life)
+	_puff.emit(snap, life, view, building_layer, unit_layer, to_local, local, reveal_enemies)
+	_repair.emit(snap, life, view, local, reveal_enemies)
 	_collapse.emit(snap, life, view)
 
 
@@ -545,11 +558,11 @@ func _emit_ambient(snap: MatchSnapshot, view: Rect2) -> void:
 	var offline: PackedInt32Array = snap.offline_until
 	var ids: PackedInt32Array = snap.unit_id
 	var bays: DockView = docks if docks != null else (unit_layer.docks if unit_layer else null)
-	for row: int in ids.size():
+	for row: int in _rows.walk(_rows.ambient):
+		if building[row] != 0 or offline[row] > tick:
+			continue
 		var first: int = _type_first[types[row]]
 		var last: int = _type_first[types[row] + 1]
-		if first == last or building[row] != 0 or offline[row] > tick:
-			continue
 		if not building_layer.is_shown(row):
 			continue
 		# A refinery with a tanker at its bay pumps (P804): its own rate and size.
@@ -569,7 +582,7 @@ func _emit_ambient(snap: MatchSnapshot, view: Rect2) -> void:
 				if stage >= _em_quiet[em]:
 					continue
 			var phase: int = phase_ms(ids[row], _em_index[em], every)
-			if cycle(tick, phase, every) == cycle(tick - 1, phase, every):
+			if not LifeClock.turned(tick, phase, every):
 				continue
 			var spot: Vector2 = centre + _em_at[em]
 			if view.has_point(spot):

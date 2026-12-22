@@ -272,7 +272,7 @@ func compact(now_ms: float, kind: int = -1) -> void:
 	for step: int in _count:
 		var from: int = (oldest + step) % _size
 		var style: int = _style[from]
-		if now_ms >= 0.0 and LifeClock.age_ms(now_ms, _born[from]) >= _s_life[style]:
+		if now_ms >= 0.0 and maxf(now_ms - _born[from], 0.0) >= _s_life[style]:
 			continue
 		if kind >= 0 and _s_kind[style] == kind:
 			continue
