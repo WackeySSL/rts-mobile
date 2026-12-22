@@ -114,6 +114,7 @@ const SHOWCASE_ZOOM: float = 1.0
 @export var effects_layer: EffectsLayer
 @export var fog_layer: FogLayer
 @export var building_layer: BuildingLayer
+@export var mine_layer: MineLayer  ## Draws nothing in an arena without mines.
 @export var wall_layer: WallLayer  ## Its relief sprites go on the card (P692).
 @export var camera: RtsCamera
 @export var hud: PerfHud
@@ -289,6 +290,8 @@ func set_layer_mode(mode: String) -> void:
 	var rigs_only: bool = mode == MODE_RIGS_ONLY
 	fog_layer.visible = mode != MODE_NO_FOG and not rigs_only
 	bar_layer.visible = mode != MODE_NO_BARS and not rigs_only
+	if mine_layer != null:
+		mine_layer.visible = not rigs_only
 	var shots: bool = mode != MODE_NO_EFFECTS and not rigs_only
 	projectile_layer.visible = shots
 	effects_layer.visible = shots

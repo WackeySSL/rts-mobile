@@ -22,6 +22,9 @@ const ARENA_ARG: String = "--arena="
 const FRAMES_ARG: String = "--frames="
 const REDUCED_ARG: String = "--reduced"
 const SETTLE_FRAMES: int = 120
+## The tick an arena is played on to before the frames settle (0 when not listed): the support
+## arena's mines lie from tick 275, Mend runs from 360 and the vehicles are repaired from about 500.
+const START_TICK: Dictionary[String, int] = {"support": 540}
 const FRAMES: int = 600
 const ARENAS: Dictionary[String, String] = {
 	"units": PerfBases.ARENA_UNITS,
@@ -59,6 +62,11 @@ func _ready() -> void:
 	arena.arena_kind = ARENAS[_arena]
 	add_child(arena)
 	(arena.get_node("Hud") as CanvasLayer).visible = false
+	var start: int = START_TICK.get(_arena, 0)
+	if start > 0:
+		var runner: MatchRunner = arena.runner
+		runner.run_ticks(start - runner.snapshot.tick)
+		print("draw_calls_start: arena %s at tick %d" % [_arena, runner.snapshot.tick])
 	_calls.resize(_frames)
 
 

@@ -4,13 +4,14 @@ extends Control
 ## strike test, the art gallery, the touch probe, the perf arena, the perf bases (the same scene
 ## with the base arena), the perf AI (the same scene with two computer players, plan P185, on Phase
 ## 4b's arena since P304), the perf AI base (the same on the base arena), the perf air (16
-## aircraft, P253), the perf support (24 mines and repairs, P296) or the perf showcase (the Highland
-## showcase's relief, two computers, P692). When the dev menu is not enabled (a release export
-## without the `dev_menu` feature) it opens the main scene instead. Buttons of at least 48 dp in the safe area, in either orientation (ADR 0015
-## section 5): one column upright, four sideways where they fit the width (else three or two), so
-## the thirteen fit a phone browser held sideways; a window too short for them scrolls. The level
-## row is three across in both orientations, its choice named in "Level: ..." beside the title. The look is the
-## theme's, sized in dp by `HudTheme`; the gap is dp here.
+## aircraft, P253), the perf support (24 mines and repairs, P296) or the perf showcase (the
+## Highland showcase's relief, two computers, P692). When the dev menu is not enabled (a release
+## export without the `dev_menu` feature) it opens the main scene instead. Buttons of at least 48
+## dp in the safe area, in either orientation (ADR 0015 section 5): one column upright, four
+## sideways where they fit the width (else three or two), so the thirteen fit a phone browser held
+## sideways; a window too short for them scrolls. The level row is three across in both
+## orientations, its choice named in "Level: ..." beside the title. The look is the theme's, sized
+## in dp by `HudTheme`; the gap is dp here.
 
 const GAP_DP: float = 12.0
 ## The gap between the rows of the one upright column: eleven buttons (48 dp each) fit the 360 x 700

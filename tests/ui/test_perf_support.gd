@@ -109,6 +109,22 @@ func test_the_camera_holds_every_sprite_as_on_the_base_arena() -> void:
 		assert_bool(view.encloses(box)).override_failure_message("%s in %s" % [box, view]).is_true()
 
 
+## The scene draws what the arena is for: player 1's twelve mines and the ones it has found; "rigs
+## only" hides them with the rest.
+func test_the_scene_draws_the_mines() -> void:
+	var arena: Node2D = _open(PerfHud.ARENA_SUPPORT)
+	arena.runner.paused = true
+	arena.runner.run_ticks(600)
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_int(arena.runner.snapshot.mine_count).is_equal(24)
+	assert_int(arena.mine_layer.mark_count()).is_greater(12)
+	arena.set_layer_mode(arena.MODE_RIGS_ONLY)
+	assert_bool(arena.mine_layer.visible).is_false()
+	arena.set_layer_mode(arena.MODE_ALL)
+	assert_bool(arena.mine_layer.visible).is_true()
+
+
 func _rigs_in(snap: MatchSnapshot) -> int:
 	var rigs: int = 0
 	for type: int in snap.type_index:
