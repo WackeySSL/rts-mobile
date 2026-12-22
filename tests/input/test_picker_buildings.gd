@@ -4,9 +4,10 @@ extends GdUnitTestSuite
 ## the box a shape under 48 dp grows to, the building drawn in front wins an overlap, and with own
 ## units selected an enemy building wins over an own one, if the sim would take an attack on it
 ## (`PickSnapshot.is_targetable`); and an armed one over an unarmed one in front whose picture is
-## not there, and over a unit further from the tap (row 269). The shapes are those of the real layer
-## in test_building_picking.gd. A 3x3 Headquarters at zoom 1 is half 96 x 48 and 140 px tall above the
-## corners, so its box is 192 wide and 188 high; MIN is a tenth of that, which grows nothing.
+## not there, and over a ground unit further from the tap (row 269). The shapes are those of the
+## real layer in test_building_picking.gd. A 3x3 Headquarters at zoom 1 is half 96 x 48 and 140 px
+## tall above the corners, so its box is 192 wide and 188 high; MIN is a tenth of that, which grows
+## nothing.
 
 const MIN: float = 10.0
 const HQ_HALF: Vector2 = Vector2(96, 48)
@@ -209,6 +210,10 @@ func test_an_armed_enemy_building_takes_the_tap_from_a_unit_whose_centre_is_furt
 	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(14, 0), 1)).is_true()
 	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(16, 0), 1)).is_false()
 	assert_bool(Picker.building_over_unit(snap, 0, 0, middle + Vector2(15, 0), 1)).is_false()
+	snap.flyer = PackedByteArray([1])  # An aircraft over the gun keeps the tap.
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 1)).is_false()
+	snap.flyer = PackedByteArray([0])
+	assert_bool(Picker.building_over_unit(snap, 0, 0, middle, 1)).is_true()
 	# No building hit, an unarmed one, an own one and one the sim would not attack: the unit's.
 	assert_bool(Picker.building_over_unit(snap, -1, 0, middle, 1)).is_false()
 	assert_bool(Picker.building_over_unit(snap, 1, 0, snap.building_middle(1), 1)).is_false()

@@ -22,9 +22,9 @@ extends Node
 ## (`PickSnapshot.is_targetable`: the view draws an enemy building for any seen cell of its
 ## footprint, the sim sees it at the cell under its position) and is a ground tap if not. An armed
 ## enemy building wins over an unarmed one in front of it where that one's picture is not, and over
-## an enemy unit whose centre is further from the tap (row 269, `Picker.building_over_unit`). With a
-## building selected enemy units do not count (`Picker.pick`), so a tap on one is a tap on the
-## ground (ADR 0019 section 3's note of P26ak).
+## an enemy ground unit whose centre is further from the tap (row 269, `Picker.building_over_unit`).
+## With a building selected enemy units do not count (`Picker.pick`), so a tap on one is a tap on
+## the ground (ADR 0019 section 3's note of P26ak).
 ## With own units selected a tap on the ground moves them, and tankers alone (P87) HARVEST when the
 ## tap is on or near an oil or gas field (`OrderRules.near_field`, a fingertip of reach) and the
 ## sim would take the order (`OrderRules.ore_within`: ore left within the rules'

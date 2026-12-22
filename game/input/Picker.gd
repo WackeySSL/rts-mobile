@@ -80,12 +80,14 @@ static func pick_building(
 ## Whether a tap at `pos` that hits both the enemy unit `unit` (`pick`) and building `shape`
 ## (`pick_building`, -1 for none) means the building: an armed enemy one whose middle is closer than
 ## the unit's centre (row 269). At zoom 0.75 the 48 dp disc of a unit beside a gun covers most of
-## the gun. Every other building loses to a unit.
+## the gun. Every other building loses to a unit, and every building to an aircraft, which flies
+## over it (P244).
 static func building_over_unit(
 	snap: PickSnapshot, shape: int, unit: int, pos: Vector2, local_player: int
 ) -> bool:
 	return (
 		shape >= 0
+		and not snap.is_flyer(unit)
 		and snap.is_armed(shape)
 		and _is_target(snap, shape, local_player)
 		and (

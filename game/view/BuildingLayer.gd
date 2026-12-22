@@ -393,14 +393,26 @@ func fill_pick_snapshot(out: PickSnapshot, view_camera: RtsCamera) -> void:
 		out.building_armed.append(1 if weapons[types[row]] >= 0 else 0)
 
 
-## Whether the picture of building `id` covers the point `at`, in half diamonds from its footprint's
-## centre (`PickSnapshot.building_picture`).
+## Whether the picture of building `id` as it is drawn now (the body with its damage cut, the damage
+## patch and the moving element) covers the point `at`, in half diamonds from its footprint's centre
+## (`PickSnapshot.building_picture`).
 func _is_picture(id: int, at: Vector2) -> bool:
 	var entry: Entry = _entries.get(id)
 	if entry == null or entry.body == null or not entry.body.visible:
 		return true  # A Marker has no picture: its shape is what is drawn.
-	var half: Vector2 = Vector2(IsoProjection.HALF_W, IsoProjection.HALF_H) * entry.foot
-	return _masks.covers(entry.sheet, at * half)
+	var px: Vector2 = at * Vector2(IsoProjection.HALF_W, IsoProjection.HALF_H) * entry.foot
+	var sheet: IsoSheetDef = entry.sheet
+	var body: Sprite2D = entry.body
+	if body.get_rect().has_point(px / body.scale) and _masks.covers(sheet, BODY, 0, px):
+		return true
+	if entry.patch != null and entry.patch.visible:
+		if _masks.covers(sheet, BuildingDamage.PARTS[BuildingDamage.KRITISK - 1], 0, px):
+			return true
+	return (
+		entry.anim != null
+		and entry.anim.visible
+		and _masks.covers(sheet, BuildingAnims.ANIM, entry.anim_shown, px)
+	)
 
 
 ## The footprint's cells of building row `row`: its origin tile (the position minus half the
