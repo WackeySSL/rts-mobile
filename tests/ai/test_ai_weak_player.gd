@@ -73,9 +73,9 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 		assert_int(army).override_failure_message(label + ": army lead").is_greater(lead)
 
 
-## Row 268: a player at full income who builds an army and four defences at home. Easy's army stays
-## under half of the most the player had (its share is 40 %; at the old 70 % it held about 70 %), and it
-## still attacks, with a wave of at most 2,500.
+## Row 268: a player at full income who builds an army and four defences at home. Easy's army
+## stays under half of the most the player had (its share is 40 %; at the old 70 % it held about
+## 70 %), and it still attacks, with a wave of at most 2,500.
 func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> void:
 	var world: World = Smoke.world_of(3, Smoke.FLATS)
 	var opponent: OpponentAi = Rig.opponent("renew", "easy", 2, 3)

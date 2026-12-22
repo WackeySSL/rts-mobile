@@ -2,7 +2,8 @@
 
 Michael won an Easy match on the 5238a8b27 build (Derrick League against Lumen Accord, 19:23) and
 said Easy is at Normal's level. They built 91 units against 55, lost 60 against 51, lost 0 buildings
-against 7 and harvested 63,500 against 15,300. Michael approved the three numbers below the same day.
+against 7 and harvested 63,500 against 15,300. Michael approved the three numbers below the same
+day.
 
 | Easy (`data/ai/difficulty/easy.tres`) | Before | Now |
 | --- | --- | --- |
@@ -37,9 +38,9 @@ strong player, "35 %" a weak one. Averages per match, 8 matches a row.
 | E3 | 0 of 8 | 149 / 120 | 1,150 / 2,790 |
 | **all three** | 4 of 8 | 104 / 90 | 500 / 930 |
 
-- E1 carries the effect: Easy answered every unit the player built. E2 stops the player's defences from raising
-  Easy's army. E3 alone makes a match longer, because the army stays home; with E1 it halves the
-  wave the player meets.
+- E1 carries the effect: Easy answered every unit the player built. E2 stops the player's defences
+  from raising Easy's army. E3 alone makes a match longer, because the army stays home; with E1 it
+  halves the wave the player meets.
 - Easy still attacks: the first wave leaves between 12:02 and 15:33 with every setting. In 1 of 8
   matches the strong player won before it came.
 - No match was lost to Easy.
@@ -47,9 +48,9 @@ strong player, "35 %" a weak one. Averages per match, 8 matches a row.
 ## How far to trust it
 
 Trust the direction, not the figures. The player is a script, the map is one, and the seeds are few
-and from the tuning range (1-100), not the candidate range (2001-2200). The script out-harvests Easy about 2
-to 1, where Michael did 4 to 1, and loses fewer units than Easy, where Michael lost more. Felt
-difficulty is Michael's playtest.
+and from the tuning range (1-100), not the candidate range (2001-2200). The script out-harvests Easy
+about 2 to 1, where Michael did 4 to 1, and loses fewer units than Easy, where Michael lost more.
+Felt difficulty is Michael's playtest.
 
 ## Open
 
@@ -57,5 +58,5 @@ difficulty is Michael's playtest.
   League's. It fits the gate, where the League wins 64.8 % of 200 matches. Not tuned here.
 - **Normal, the next step:** only its five `adapt_*` values act against a human alone. AI-vs-AI runs
   set no `adapt_target`, so the gate does not see them. The first two to try are the army share (85)
-  and the defence share (50). The first wave (4:30), the all-in (9:00) and the growth (25 %) move the
-  gate too.
+  and the defence share (50). The first wave (4:30), the all-in (9:00) and the growth (25 %) move
+  the gate too.
