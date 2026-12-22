@@ -15,6 +15,9 @@ extends Node
 ## hidden. `FogLayer.painted` hands over each cell it paints; a state change is a command set per
 ## piece of that cell (at most 3), a cell that is no wall costs one byte read, nothing runs per
 ## frame. The walls are rebuilt on a new match and when the set of rock cells changes.
+## Rock whose front neighbour is rock the fog still hides (row 265) shows a closing face there, or
+## the ridge would end as a slab in the air; the face goes when that cell is explored, and no
+## explored cell is hidden again. A ridge look has no such face: its pieces step with the levels.
 ## A look without wall pieces (the kit lacks any of them) draws no wall: rock stays flat.
 ## Relief (ADR 0055 section 9, plan P686): on a map whose `MapDef.relief` is set the same row nodes
 ## also hold the high ground. An interior `HIGH` cell is its ordinary base and blend piece 32 px up
@@ -76,6 +79,14 @@ var loader: Callable = Callable()
 var raises_walls: bool:
 	get:
 		return _raises(_look_of_runner()) if runner != null else walls_enabled
+## Whether this match draws its rock cells as raised pieces: it raises its walls and the sorted page
+## holds them (a kit that lacks one leaves rock flat). The ground layer lays grass under them then.
+var lifts_rock: bool:
+	get:
+		if not raises_walls or world_sort == null:
+			return false
+		world_sort.sync()
+		return world_sort.atlas != null and world_sort.atlas.wall_band_rows() > 0
 ## Perf arena only (P893c): what this layer draws, a `PerfShow`. It holds through a rebuild.
 var perf_show: int = PerfShow.ALL:
 	set = _set_perf_show
@@ -119,6 +130,8 @@ var _count: PackedByteArray = PackedByteArray()  ## Cell -> how many pieces it h
 ## cliff cell's top, which `ReliefLook.high_tint` multiplies), `SHADE` for a crest's shadow, which
 ## lies under the fog and so is drawn white (the fog dims it as the low ground it falls on).
 var _high: PackedByteArray = PackedByteArray()
+## Cell -> its face piece where a front neighbour is rock (`_close_face`), -1 for every other cell.
+var _closing: PackedInt32Array = PackedInt32Array()
 ## The pieces as canvas items under their row nodes (P741), not `Sprite2D` nodes.
 var _pieces: WallPieces = WallPieces.new()
 var _rows: Dictionary[int, Node2D] = {}  ## Diagonal -> its row node.
@@ -633,6 +646,8 @@ func _build(map_rows: int) -> void:
 	_first.fill(-1)
 	_count.resize(_drawn.size())
 	_count.fill(0)
+	_closing.resize(_drawn.size())
+	_closing.fill(-1)
 	for d: int in _cols + map_rows - 1:
 		for col: int in range(maxi(0, d - map_rows + 1), mini(d, _cols - 1) + 1):
 			var cell: int = (d - col) * _cols + col
@@ -668,7 +683,12 @@ func _add_cell(cell: int, col: int, row: int, d: int) -> void:
 			var slope: Node2D = _slopes[at]
 			_add_piece(cell, d, key, IsoProjection.cell_centre_px(col, row) - slope.position, slope)
 	elif _drawn[cell] != DRAWN_PROP:
-		for key: StringName in _cell_keys(cell, col, row):
+		var keys: Array[StringName] = _cell_keys(cell, col, row)
+		if _drawn[cell] == DRAWN_ROCK and _ridge.is_empty() and _rock_in_front(cell, false) != 0:
+			_closing[cell] = _pieces.count()
+			if keys[0] == &"":
+				keys[0] = WallKit.face_key(_rock_in_front(cell, false))
+		for key: StringName in keys:
 			_add_piece(cell, d, key, centre)
 			if _drawn[cell] == DRAWN_CLIFF and key.get_slice("/", 1) == String(WallKit.RIM):
 				var shade: String = key.replace("/%s/" % WallKit.RIM, "/%s/" % WallKit.RIM_SHADE)
@@ -782,10 +802,39 @@ func _fog_state(cell: int) -> int:
 	return State.HIDDEN if alpha >= FogLayer.UNEXPLORED_ALPHA else State.DIM
 
 
-## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it.
+## The front mask (`WallKit.front_mask`'s bits) of the neighbours of `cell` that are rock; with
+## `hidden` only of those the fog hides.
+func _rock_in_front(cell: int, hidden: bool) -> int:
+	var mask: int = 0
+	for bit: int in [1, 2]:
+		var other: int = cell + (1 if bit == 1 else _cols)
+		if other >= _drawn.size() or (bit == 1 and other % _cols == 0):
+			continue
+		if _drawn[other] == DRAWN_ROCK and (not hidden or _state[other] == State.HIDDEN):
+			mask |= bit
+	return mask
+
+
+## Gives rock cell `cell` the face its front edges call for now: the open ones, and those toward
+## rock the fog hides.
+func _close_face(cell: int) -> void:
+	if cell < 0 or _closing[cell] < 0 or _state[cell] > State.LIT:
+		return
+	var mask: int = WallKit.front_mask(_solid, _cols, cell % _cols, cell / _cols)
+	mask |= _rock_in_front(cell, true)
+	if mask == 0 or _state[cell] == State.HIDDEN:
+		_pieces.hide(_closing[cell])
+		return
+	_pieces.rekey(_closing[cell], WallKit.face_key(mask))
+	_show_piece(_closing[cell], _state[cell])
+
+
+## Shows `state` on the pieces of `cell`: one command set each, none when it already shows it. The
+## rock behind it closes or opens its face when the cell is hidden or explored (`_close_face`).
 func _set_state(cell: int, state: int) -> void:
 	if _state[cell] == state:
 		return
+	var uncovers: bool = _state[cell] != State.DIM and _state[cell] != State.LIT
 	_state[cell] = state
 	if _drawn[cell] != DRAWN_RAMP and _drawn[cell] != DRAWN_PROP:  # Not in the raised mask (A7).
 		_mask[cell] = 0 if state == State.HIDDEN else 255
@@ -793,9 +842,13 @@ func _set_state(cell: int, state: int) -> void:
 	for at: int in range(_first[cell], _first[cell] + _count[cell]):
 		if state == State.HIDDEN or (perf_show == PerfShow.NO_PROPS and _is_prop_piece(at)):
 			_pieces.hide(at)
-		else:
+		elif at != _closing[cell]:
 			_show_piece(at, state)
 		_writes += 1
+	_close_face(cell)
+	if _drawn[cell] == DRAWN_ROCK and (uncovers or state == State.HIDDEN):
+		_close_face(cell - 1 if cell % _cols > 0 else -1)
+		_close_face(cell - _cols)
 
 
 func _show_piece(at: int, state: int) -> void:

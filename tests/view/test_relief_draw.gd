@@ -19,8 +19,9 @@ const HIGH_CELLS: int = 241
 const CLIFF_CELLS: int = 102
 const ROCK_CELLS: int = 5
 ## Relief pieces, 80 ramp cells (one piece each), the woods' 21 trees (P689b) and the crests' 52
-## shadows (row 254: one per back crest, in their own group).
-const SPRITES: int = 640
+## shadows (row 254: one per back crest, in their own group), and the one closing face of the rock
+## cell with rock before it (row 265).
+const SPRITES: int = 641
 const ROW_NODES: int = 57  ## Diagonals d = c + r that hold a drawn cell.
 const BAND_ROWS_MAX: int = 640
 

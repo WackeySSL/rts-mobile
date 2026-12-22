@@ -83,10 +83,11 @@ script = ExtResource("1_map")
 runner = NodePath("../MatchRunner")
 ground = NodePath("../GroundLayer")
 
-[node name="GroundLayer" type="TileMapLayer" parent="." node_paths=PackedStringArray("runner")]
+[node name="GroundLayer" type="TileMapLayer" parent="." node_paths=PackedStringArray("runner", "walls")]
 script = ExtResource("23_ground")
 kit = ExtResource("96_kit")
 runner = NodePath("../MatchRunner")
+walls = NodePath("../WallLayer")
 
 [node name="DecalLayer" type="Node2D" parent="."]
 z_index = 1
