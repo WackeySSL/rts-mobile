@@ -209,7 +209,7 @@ func _refresh() -> void:
 	_xp_label.text = (
 		tr(MainMenuText.XP_TOP) % total
 		if next_xp <= floor_xp
-		else tr(MainMenuText.XP) % [total, next_xp]
+		else tr(MainMenuText.XP) % [total - floor_xp, next_xp - floor_xp]
 	)
 	_unlock_label.text = _unlock_text()
 	record.refresh(_progression, _maps(), TutorialDirector.lessons_done())

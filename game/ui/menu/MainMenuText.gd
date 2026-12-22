@@ -28,6 +28,7 @@ const NEXT: StringName = &"MAIN_NEXT"
 const UNLOCK_MAP: StringName = &"MAIN_UNLOCK_MAP"
 const UNLOCK_OPPONENT: StringName = &"MAIN_UNLOCK_OPPONENT"
 const UNLOCK_DONE: StringName = &"MAIN_UNLOCK_DONE"
+## Translator note: the first %d is the XP earned in this rank, the second the XP it takes.
 const XP: StringName = &"MAIN_XP"
 const XP_TOP: StringName = &"MAIN_XP_TOP"
 const VERSION: StringName = &"MAIN_VERSION"

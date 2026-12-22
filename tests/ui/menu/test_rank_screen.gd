@@ -61,9 +61,7 @@ func test_the_content_equals_progressions_numbers() -> void:
 	assert_float(_screen._xp_bar.min_value).is_equal(float(_progression.call("rank_floor_xp")))
 	assert_float(_screen._xp_bar.max_value).is_equal(float(_progression.call("next_rank_xp")))
 	assert_float(_screen._xp_bar.value).is_equal(100.0)
-	assert_str(_screen._xp_label.text).is_equal(
-		"100 / %d XP" % int(_progression.call("next_rank_xp"))
-	)
+	assert_str(_screen._xp_label.text).is_equal("0 / 150 XP")  # Inside the rank, as the bar.
 
 
 func test_the_next_unlock_names_a_map_an_opponent_then_runs_out() -> void:
@@ -87,6 +85,7 @@ func test_the_bar_at_a_rank_floor_is_empty_and_follows_xp_changed() -> void:
 	_save.call("set_section", &"progress", {"xp": 300})
 	_progression.emit_signal("xp_changed")
 	assert_float(_screen._xp_bar.value).is_equal(300.0)
+	assert_str(_screen._xp_label.text).is_equal("50 / 250 XP")
 
 
 func test_every_target_is_48_dp_and_inside_the_safe_area_at_the_six_sizes() -> void:
