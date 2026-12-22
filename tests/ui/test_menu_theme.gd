@@ -42,6 +42,7 @@ const LABELS: Dictionary[StringName, StringName] = {
 	&"RankNote": &"HudPanel",
 	&"RankNoteOpen": &"HudPanel",
 	&"ResultRankUp": &"HudPanel",
+	&"RankEarnNumber": &"RankEarnPlate",
 }
 
 
@@ -135,6 +136,9 @@ func test_every_look_exists_with_the_base_the_screens_rely_on() -> void:
 		&"RankNumber": &"NumberLabel",
 		&"RankNote": &"Label",
 		&"RankNoteOpen": &"RankNote",
+		&"RankEarnPlate": &"MenuSectionPlate",
+		&"RankEarn": &"Label",
+		&"RankEarnNumber": &"RankNumber",
 		&"ResultRankUp": &"CapsTitle",
 	}
 	for look: StringName in LABELS:

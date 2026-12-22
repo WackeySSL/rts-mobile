@@ -26,7 +26,7 @@ func _ready() -> void:
 	_bar = ProgressBar.new()
 	_bar.theme_type_variation = &"MenuXpBar"
 	_bar.show_percentage = false
-	_bar.custom_minimum_size.y = UiScale.dp(RankScreen.XP_BAR_DP)
+	_bar.custom_minimum_size.y = UiScale.dp(RankLadder.BAR_DP)
 	column.add_child(_bar)
 	flow = flow if flow != null else (MenuFlow as MenuFlowScript)
 	add_button(tr(MainMenuText.RESTORE_CANCEL), flow.cancel_restore)

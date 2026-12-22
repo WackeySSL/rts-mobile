@@ -132,7 +132,8 @@ from the measured width. NS5's mockups and Michael's look gate come before the s
     Settings. There is no Campaign or Multiplayer item.
   - Where the file has the campaign card, a **commander card**: the rank insignia and title, the
     XP bar to the next rank, and the next unlock with its rank, all from `Progression` and
-    `ProgressionDef`.
+    `ProgressionDef`. (Dated note, 2026-12-22, row 273: on the Rank screen the ladder of all ranks
+    replaced the insignia, the bar and the next unlock; each rank shows what it opens.)
   - The card stands beside the list where the measured width allows, else above it. This is
     never decided by orientation.
   - The logo is TREADLINE, with the tagline and the two side names in their accents.

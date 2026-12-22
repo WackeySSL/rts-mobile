@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
-## The Rank screen (plan P664, ADR 0052 section 3): its content equals `Progression`'s, the next
-## unlock in its three forms (a map, a computer opponent, nothing left), the XP bar following
-## `xp_changed`, 48 dp targets inside the safe area at the six sizes, BACK popping the stack, and
-## the tabs of plan row NS16 (one pane each, the pager on a paged tab with two pages or more).
+## The Rank screen (plan P664, ADR 0052 section 3): the RANK tab's ladder (row 273) equals the
+## numbers of `Progression` and follows `xp_changed` (its layout is test_rank_ladder's), 48 dp
+## targets inside the safe area at the six sizes, BACK popping the stack, and the tabs of plan row
+## NS16 (one pane each, the pager on a paged tab with two pages or more).
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const SAVE_SCRIPT: String = "res://game/meta/save_service.gd"
@@ -49,43 +49,64 @@ func after_test() -> void:
 
 
 func test_the_content_equals_progressions_numbers() -> void:
-	_save.call("set_section", &"progress", {"xp": 100})
+	_save.call("set_section", &"progress", {"xp": 110})
 	await _open(_profile_with_window(ScreenSizes.PORTRAIT[0]))
-	var texts: Array[String] = _label_texts()
-	assert_array(texts).contains(["COMMANDER", "NEXT UNLOCK"])
-	var rank: int = int(_progression.call("rank"))
-	assert_str(_screen._rank_label.text).is_equal(
-		"RANK %d  %s" % [rank, str(_progression.call("title", rank)).to_upper()]
+	var ladder: RankLadder = _screen.ladder
+	assert_array(_label_texts()).contains(["COMMANDER", "HOW YOU EARN XP"])
+	assert_str(ladder.title.text).is_equal("RANK 2  SCOUT")
+	assert_float(ladder.bar.min_value).is_equal(float(_progression.call("rank_floor_xp")))
+	assert_float(ladder.bar.max_value).is_equal(float(_progression.call("next_rank_xp")))
+	assert_float(ladder.bar.value).is_equal(110.0)
+	assert_str(ladder.numbers.text).is_equal("10 / 150 XP")  # Inside the rank, as the bar.
+	assert_str(ladder.to_next.text).is_equal("140 XP to Lancer")
+	var names: Array[String] = []
+	for index: int in ladder.names.size():
+		names.append(ladder.names[index].text)
+		assert_int(ladder.badges[index].rank).is_equal(index + 1)
+	var titles: Array = Array(
+		(load("res://data/meta/progression.tres") as ProgressionDef).rank_titles
 	)
-	assert_int(_screen._insignia.rank).is_equal(rank)
-	assert_float(_screen._xp_bar.min_value).is_equal(float(_progression.call("rank_floor_xp")))
-	assert_float(_screen._xp_bar.max_value).is_equal(float(_progression.call("next_rank_xp")))
-	assert_float(_screen._xp_bar.value).is_equal(100.0)
-	assert_str(_screen._xp_label.text).is_equal("0 / 150 XP")  # Inside the rank, as the bar.
+	assert_array(names).is_equal(titles.map(func(word: String) -> String: return word.to_upper()))
 
 
-func test_the_next_unlock_names_a_map_an_opponent_then_runs_out() -> void:
+## Each rank's badge and what it opens: the ranks below the player's earned, the ones above locked,
+## with the padlock to match; a rank that opens nothing has no words.
+func test_the_badges_and_the_padlocks_follow_the_rank() -> void:
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_str(_screen._unlock_label.text).is_equal("River Valley at rank 2")
-	_save.call("set_section", &"progress", {"xp": 100})
-	_progression.emit_signal("xp_changed")
-	assert_str(_screen._unlock_label.text).is_equal("Hard opponent at rank 3")
-	_save.call("set_section", &"progress", {"xp": 5000})
-	_progression.emit_signal("xp_changed")
-	assert_str(_screen._unlock_label.text).is_equal("Everything is open.")
-	assert_str(_screen._xp_label.text).is_equal("5000 XP")
-	assert_float(_screen._xp_bar.value).is_equal(_screen._xp_bar.max_value)
+	var ladder: RankLadder = _screen.ladder
+	for total: int in [0, 110, 600, 5000]:
+		_save.call("set_section", &"progress", {"xp": total})
+		_progression.emit_signal("xp_changed")
+		var rank: int = int(_progression.call("rank"))
+		for index: int in ladder.badges.size():
+			var at: int = index + 1
+			var state: RankBadge.State = RankBadge.State.CURRENT
+			if at != rank:
+				state = RankBadge.State.EARNED if at < rank else RankBadge.State.LOCKED
+			var label: String = "%d xp, rank %d" % [total, at]
+			assert_int(ladder.badges[index].state).override_failure_message(label).is_equal(state)
+			var note: UnlockNote = ladder.notes[index]
+			var art: Texture2D = UnlockNote.OPEN_ART if at <= rank else UnlockNote.LOCK_ART
+			assert_object(note.glyph.texture).override_failure_message(label).is_same(art)
+			assert_bool(note.glyph.visible).is_equal(note.label.text != "")
+	var opens: Array[String] = []
+	for note: UnlockNote in ladder.notes:
+		opens.append(note.label.text.replace("\n", " "))
+	assert_array(opens).is_equal(["", "River Valley", "Hard opponent", "High Ground", "", "", ""])
+	assert_str(ladder.numbers.text).is_equal("5000 XP")  # The top rank: the total, no next.
+	assert_str(ladder.to_next.text).is_empty()
 
 
 func test_the_bar_at_a_rank_floor_is_empty_and_follows_xp_changed() -> void:
 	_save.call("set_section", &"progress", {"xp": 250})
 	await _open(_profile_with_window(ScreenSizes.LANDSCAPE[0]))
-	assert_str(_screen._rank_label.text).contains("RANK 3")
-	assert_float(_screen._xp_bar.value).is_equal(_screen._xp_bar.min_value)
+	var ladder: RankLadder = _screen.ladder
+	assert_str(ladder.title.text).contains("RANK 3")
+	assert_float(ladder.bar.value).is_equal(ladder.bar.min_value)
 	_save.call("set_section", &"progress", {"xp": 300})
 	_progression.emit_signal("xp_changed")
-	assert_float(_screen._xp_bar.value).is_equal(300.0)
-	assert_str(_screen._xp_label.text).is_equal("50 / 250 XP")
+	assert_float(ladder.bar.value).is_equal(300.0)
+	assert_str(ladder.numbers.text).is_equal("50 / 250 XP")
 
 
 func test_every_target_is_48_dp_and_inside_the_safe_area_at_the_six_sizes() -> void:

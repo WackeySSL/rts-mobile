@@ -35,6 +35,21 @@ const OPPONENT: StringName = &"RANK_OPPONENT"
 const NEW_MAP: StringName = &"RANK_NEW_MAP"
 ## Translator note: %s the level's name, as in "New opponent open: Hard".
 const NEW_OPPONENT: StringName = &"RANK_NEW_OPPONENT"
+## Translator note: %d the XP still missing, then %s the next rank's title ("140 XP to Lancer").
+const TO_NEXT: StringName = &"RANK_TO_NEXT"
+# How you earn XP (row 273, `EarnXpBox`).
+const EARN: StringName = &"RANK_EARN"
+const EARN_WIN: StringName = &"RANK_EARN_WIN"
+const EARN_DRAW: StringName = &"RANK_EARN_DRAW"
+const EARN_DEFEAT: StringName = &"RANK_EARN_DEFEAT"
+const EARN_MINUTE: StringName = &"RANK_EARN_MINUTE"
+const EARN_MISSION: StringName = &"RANK_EARN_MISSION"
+const EARN_STAR: StringName = &"RANK_EARN_STAR"
+const EARN_LESSON: StringName = &"RANK_EARN_LESSON"
+const EARN_PLAIN: StringName = &"RANK_EARN_PLAIN"
+const EARN_PLUS: StringName = &"RANK_EARN_PLUS"
+## Translator note: %d the minutes that count, then the percent on Easy and on Hard.
+const EARN_NOTE: StringName = &"RANK_EARN_NOTE"
 
 const ENGLISH: Dictionary[StringName, String] = {
 	TAB_RANK: "RANK",
@@ -59,6 +74,18 @@ const ENGLISH: Dictionary[StringName, String] = {
 	OPPONENT: "%s opponent",
 	NEW_MAP: "New map open: %s",
 	NEW_OPPONENT: "New opponent open: %s",
+	TO_NEXT: "%d XP to %s",
+	EARN: "HOW YOU EARN XP",
+	EARN_WIN: "Win",
+	EARN_DRAW: "Draw",
+	EARN_DEFEAT: "Defeat",
+	EARN_MINUTE: "Each minute",
+	EARN_MISSION: "Mission won",
+	EARN_STAR: "Each new star",
+	EARN_LESSON: "Lesson",
+	EARN_PLAIN: "%d",
+	EARN_PLUS: "+%d",
+	EARN_NOTE: "Time counts for %d minutes. Easy pays %d %% for the result, Hard %d %%.",
 }
 
 static var _registered: bool = false
