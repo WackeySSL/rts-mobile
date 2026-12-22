@@ -848,12 +848,8 @@ func _surrender() -> void:
 ## Exit to menu and Leave tutorial: no XP, no ad bookkeeping (MenuFlow.return_to_menu).
 func _exit_match() -> void:
 	if _owned():
-		# A lesson's Leave tutorial lands on the Tutorial screen, where the lesson can start again;
-		# leaving Basics on purpose ends the first-launch offer.
-		var lesson: TutorialLessonDef = _lesson_def()
-		if lesson != null:
-			TutorialStart.note_left(lesson.id)
-		var screen: StringName = TutorialStart.RETURN_SCREEN if lesson != null else &""
+		# A lesson's Leave tutorial lands on the Tutorial screen, where the lesson can start again.
+		var screen: StringName = TutorialStart.RETURN_SCREEN if _lesson_def() != null else &""
 		if _mission_id() != &"":
 			screen = MenuRoutes.MISSIONS  # The try ends: no award, no resume file (P710b).
 		_flow().call(&"return_to_menu", screen)

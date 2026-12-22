@@ -182,6 +182,7 @@ func test_the_vehicle_fire_has_its_own_scale_and_reduced_drops_only_the_sparks()
 	_run(START, START + 60)
 	var wide: float = _fire_width()
 	_life.damage_vehicle_fire_scale = DATA.damage_vehicle_fire_scale * 0.5
+	_air._life_read = null  # The numbers are read once a match (row 274): read them again.
 	_air.damage().clear()
 	_run(START, START + 60)
 	assert_float(_fire_width()).is_equal_approx(wide * 0.5, 0.01)

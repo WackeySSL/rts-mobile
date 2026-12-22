@@ -19,11 +19,12 @@ const UNITS_LOST: StringName = &"RESULT_UNITS_LOST"
 const BUILDINGS_LOST: StringName = &"RESULT_BUILDINGS_LOST"
 const CREDITS_HARVESTED: StringName = &"RESULT_CREDITS_HARVESTED"
 const XP_GAINED: StringName = &"RESULT_XP_GAINED"
-## Translator note: %d the rank number, then %s the rank title (upper-cased in code, from data).
-const RANK_LINE: StringName = &"RESULT_RANK_LINE"
 const XP_TOTAL: StringName = &"RESULT_XP_TOTAL"
 ## Translator note: the first %d is the XP earned in this rank, the second the XP it takes.
 const XP_PROGRESS: StringName = &"RESULT_XP_PROGRESS"
+## Translator note: %d the XP still missing to the next rank, then %s what that rank opens, or its
+## title when it opens nothing, as in "30 XP to go: Hard opponent".
+const XP_TO_GO: StringName = &"RESULT_XP_TO_GO"
 ## A mission's result (P712).
 const NEXT_MISSION: StringName = &"RESULT_NEXT_MISSION"
 const RETRY: StringName = &"RESULT_RETRY"
@@ -64,9 +65,9 @@ const ENGLISH: Dictionary[StringName, String] = {
 	BUILDINGS_LOST: "Buildings lost",
 	CREDITS_HARVESTED: "Credits harvested",
 	XP_GAINED: "+%d XP",
-	RANK_LINE: "RANK %d  %s",
 	XP_TOTAL: "%d XP",
 	XP_PROGRESS: "%d / %d XP",
+	XP_TO_GO: "%d XP to go: %s",
 	NEXT_MISSION: "NEXT MISSION",
 	RETRY: "RETRY",
 	MISSIONS: "MISSIONS",

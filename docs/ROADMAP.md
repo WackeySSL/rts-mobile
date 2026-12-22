@@ -203,8 +203,9 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   (2026-11-24: P501 #482, P501b #494, P502 #509, P503 #510, P507 #483, P504 #568, P504b #574,
   P504c #569, P505a+b #618, music P506 #621; the Sound and Music sliders in Settings: P526 #542,
   P449 #614)
-- [x] An interactive tutorial that teaches how to play: a lesson of about 3 minutes that starts on
-  first launch, plus short drills, which together include every entry marked Teach in
+- [x] An interactive tutorial that teaches how to play: a lesson of about 3 minutes, opened with
+  the Tutorial button under Play (it started by itself on first launch until row 275, Michael,
+  2026-12-22), plus short drills, which together include every entry marked Teach in
   `docs/HOW_TO_PLAY.md`; all can be replayed from the menu (Michael, 2026-11-15; ADR 0044 §1)
   (2026-11-23: P540 #560, P541 #566, P542 #576, P543 #584, P543b #593, P543c #603, P543d #607,
   P543e #612, P544 #602, P545 #592)

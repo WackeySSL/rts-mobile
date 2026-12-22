@@ -3,9 +3,8 @@ extends MenuScreen
 ## The commander's Rank screen (ADR 0052 section 3, plan P664; tabs from plan row NS16, ADR 0066
 ## sections 5 and 6), opened by MORE's RANK row: the title COMMANDER over a `MenuTabs` row of three
 ## tabs, one pane each, so the screen never scrolls:
-## - RANK: the rank insignia with "RANK n NAME", the XP bar with "x / y XP" and NEXT UNLOCK (the
-##   next map or computer opponent and the rank that opens it, from `Progression.next_unlock()`, or
-##   "Everything is open.");
+## - RANK: every rank on one ladder with the XP bar on the stretch to the next (`RankLadder`, row
+##   273) over "HOW YOU EARN XP" (`EarnXpBox`);
 ## - TROPHIES: the earned count and every trophy as a cell of a paged grid (`RankTrophySection`);
 ## - RECORD: the wins grid and the stat lines, side by side where the width holds both, else paged
 ##   (`RankProgressSection`).
@@ -15,7 +14,7 @@ extends MenuScreen
 ## Open it with `stack.push(RankScreen.new())`; `progression` and `catalog` are for tests.
 
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
-const XP_BAR_DP: float = 12.0
+const TIGHT_GAP_DP: float = 4.0  ## The least between the ladder and the box under it.
 const TAB_RANK: int = 0
 const TAB_TROPHIES: int = 1
 const TAB_RECORD: int = 2
@@ -31,13 +30,10 @@ var panes: Array[VBoxContainer] = []
 var plates: Dictionary[int, PanelContainer] = {}
 var trophies: RankTrophySection
 var record: RankProgressSection
+var ladder: RankLadder
+var earn: EarnXpBox
 
 var _title: Label
-var _insignia: RankInsignia
-var _rank_label: Label
-var _xp_label: Label
-var _xp_bar: ProgressBar
-var _unlock_label: Label
 var _progression: ProgressionScript
 
 
@@ -63,10 +59,10 @@ func _ready() -> void:
 		pane.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 		column.add_child(pane)
 		panes.append(pane)
-	_build_rank_block(panes[TAB_RANK])
-	_label(tr(MainMenuText.NEXT), &"MenuEyebrow", panes[TAB_RANK])
-	_unlock_label = _label("", &"", panes[TAB_RANK])
-	_unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ladder = RankLadder.new()
+	panes[TAB_RANK].add_child(ladder)
+	earn = EarnXpBox.new()
+	panes[TAB_RANK].add_child(earn)
 	trophies = RankTrophySection.new()
 	trophies.progression = _progression
 	_plate(TAB_TROPHIES).add_child(trophies)
@@ -76,6 +72,7 @@ func _ready() -> void:
 		view.page_changed.connect(_on_page_changed.bind(view))
 	use_footer()
 	tabs.tab_changed.connect(_show_tab)
+	scroll.resized.connect(_fit_rank)
 	_progression.xp_changed.connect(_refresh)
 	_refresh()
 	_show_tab(TAB_RANK)
@@ -115,6 +112,21 @@ func _apply() -> void:
 	var view: PagedView = paged_view(tabs.selected)
 	if view != null:
 		view.reserved_px = _reserved_px(tabs.selected)
+	_fit_rank()
+
+
+## The RANK tab in the room: the box takes its height, the ladder closes up in what is left.
+func _fit_rank() -> void:
+	if earn == null:
+		return
+	var width: float = column_room_px()
+	# The pane's room under the tabs, less the box.
+	var room: float = page_room_px().y - _reserved_px(TAB_RANK)
+	room -= earn.fit(width)
+	var gap: float = UiScale.dp(GAP_DP)
+	ladder.fit(width, room - gap)
+	gap = clampf(room - ladder.custom_minimum_size.y, UiScale.dp(TIGHT_GAP_DP), gap)
+	panes[TAB_RANK].add_theme_constant_override("separation", floori(gap))
 
 
 ## Shows the pane of tab `index`; a paged tab takes the pager, shown while it has 2 pages or more.
@@ -175,60 +187,12 @@ func _label(text: String, variation: StringName, into: Container) -> Label:
 	return label
 
 
-func _build_rank_block(into: VBoxContainer) -> void:
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
-	into.add_child(head)
-	_insignia = RankInsignia.new()
-	head.add_child(_insignia)
-	_rank_label = Label.new()
-	_rank_label.theme_type_variation = &"MenuRankLabel"
-	_rank_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rank_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(_rank_label)
-	_xp_bar = ProgressBar.new()
-	_xp_bar.theme_type_variation = &"MenuXpBar"
-	_xp_bar.show_percentage = false
-	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
-	into.add_child(_xp_bar)
-	_xp_label = Label.new()
-	into.add_child(_xp_label)
-
-
 func _refresh() -> void:
-	var rank: int = _progression.rank()
-	var total: int = _progression.xp()
-	var floor_xp: int = _progression.rank_floor_xp()
-	var next_xp: int = _progression.next_rank_xp()
-	_insignia.rank = rank
-	_insignia.max_rank = _progression.max_rank()
-	_rank_label.text = tr(MainMenuText.RANK) % [rank, _progression.title(rank).to_upper()]
-	_xp_bar.min_value = floor_xp
-	_xp_bar.max_value = maxi(next_xp, floor_xp + 1)
-	_xp_bar.value = total
-	_xp_label.text = (
-		tr(MainMenuText.XP_TOP) % total
-		if next_xp <= floor_xp
-		else tr(MainMenuText.XP) % [total - floor_xp, next_xp - floor_xp]
-	)
-	_unlock_label.text = _unlock_text()
+	ladder.show_progress(_progression, _maps())
+	earn.show_def(_progression.tuning)
+	_fit_rank()
 	record.refresh(_progression, _maps(), TutorialDirector.lessons_done())
 
 
 func _maps() -> MapCatalog:
 	return catalog if catalog != null else load(MapCatalog.DEFAULT_PATH) as MapCatalog
-
-
-## The next unlock in words: the map's name or the computer's level, and the rank that opens it.
-func _unlock_text() -> String:
-	var next: Dictionary = _progression.next_unlock()
-	if next.is_empty():
-		return tr(MainMenuText.UNLOCK_DONE)
-	var id: StringName = next[&"id"] as StringName
-	var at: int = int(next[&"rank"])
-	if next[&"kind"] == &"map":
-		var title: String = _maps().title(id)
-		return tr(MainMenuText.UNLOCK_MAP) % [title if title != "" else str(id), at]
-	var word: StringName = MapSelect.LEVEL_TEXT.get(id, &"") as StringName
-	var level: String = tr(word).capitalize() if word != &"" else str(id)
-	return tr(MainMenuText.UNLOCK_OPPONENT) % [level, at]

@@ -432,6 +432,7 @@ func _peak_fire(id: int, percent: int) -> Array:
 ## of the ring] with a ring of `slots`, the buildings `ids` at KRITISK and the others intact.
 func _soot_log(ids: Array[int], slots: int) -> Array:
 	_life.damage_slots = slots
+	_air._life_read = null  # The numbers are read once a match (row 274): read them again.
 	for id: int in IDS:
 		_hp(id, 10 if ids.has(id) else 100)
 	_camera.position = (_centre(1) + _centre(5)) * 0.5

@@ -263,6 +263,7 @@ func test_a_flame_stays_on_its_stack_and_shrinks_and_steam_grows() -> void:
 		assert_float(grow).is_equal_approx(lerpf(1.0, 0.7, t), 0.001)
 	# Steam grows.
 	_life.emit_ms = {&"smoke": 700, &"steam": 600, &"flare": 0}
+	_air._life_read = null  # The numbers are read once a match (row 274): read them again.
 	_air._empty()
 	var steam: int = _lone(REFINERY, 450)
 	_frame(steam, 0.0)
@@ -481,9 +482,11 @@ func test_z_25_off_switches_a_new_match_and_a_pause_gap() -> void:
 	assert_int(_air.slot_count()).is_equal(0)
 	_life.emitter_slots = 80
 	_life.emit_ms = {&"smoke": 0, &"steam": 0, &"flare": 0}
+	_air._life_read = null  # The numbers are read once a match (row 274): read them again.
 	_run(START + 45, START + 90)
 	assert_int(_air.slot_count()).is_equal(0)
 	_life.emit_ms = DATA.emit_ms
+	_air._life_read = null
 	_run(START + 90, START + 93)
 	var before: int = _air.slot_count()
 	_run(START + 600, START + 601)  # A gap of 500 ticks (a pause), then one tick: no burst.

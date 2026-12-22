@@ -233,7 +233,7 @@ func test_the_body_follows_a_turn_of_the_window() -> void:
 		get_window().size = size
 		await await_idle_frame()
 		await await_idle_frame()
-		var body: BoxContainer = _grid(screen).get_parent() as BoxContainer
+		var body: BoxContainer = screen._body
 		assert_bool(body.vertical).override_failure_message(str(size)).is_equal(size.y > size.x)
 		assert_bool(screen.visible).is_true()
 		var banner: Rect2 = body.get_child(0).get_global_rect()
@@ -415,14 +415,14 @@ func _emblem(screen: ResultScreen) -> TextureRect:
 	return _first(screen, "TextureRect") as TextureRect
 
 
-## The title is the label beside the emblem: the first label of its row.
+## The title: the outcome's word beside the emblem.
 func _title(screen: ResultScreen) -> Label:
-	return _emblem(screen).get_parent().get_child(1) as Label
+	return screen.find_child("OutcomeTitle", true, false) as Label
 
 
-## The time is the label under the title's row.
+## The match time: under the title's row upright, over the table sideways (row 273).
 func _time(screen: ResultScreen) -> Label:
-	return _emblem(screen).get_parent().get_parent().get_child(1) as Label
+	return screen.find_child("MatchTime", true, false) as Label
 
 
 ## The text of every cell of `grid`, in order.

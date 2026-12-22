@@ -48,7 +48,7 @@
 ; CapsTitle, CapsBigTitle, EconomyPill, EconomyPillLow, PillWord, AttackTitle, EconomyChipLoss,
 ; EconomyChipGain, EconomyConsumer, ResultScreen, Scrim, DeployBackdrop, and the pause menu's PauseHud, PauseCard,
 ; PauseBadge, PauseBadgeFossil, PauseCheck, PauseMuted, PauseButton, PausePrimary,
-; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), RankCell (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue and MenuXpBar; P519) are set by
+; PausePrimaryFossil, PauseDanger, PauseStarting, PauseChip, PauseChipFossil, PauseChipOff, the ad banner band's AdCaption, and the menu screens' MenuTitle, SideNameRenew, SideNameFossil, MenuSideCard (Renew, Fossil, On), MenuCardTagRenew, MenuCardTagFossil, MenuStepTitle, MenuStepChoice, MenuOptionName, MenuOptionNameLocked, MenuLockNote, MenuSlider (Fossil), MenuToggleRow, MenuToggle (Fossil, Off), MenuTab, MenuTabOn, MenuMapCard (On, Locked), MissionRow (On, Locked), RankCell (On, Locked), MenuMapPreview, MenuMapPreviewDim, MenuSectionPlate, MenuRankBadge, MenuRankLabel, MenuScrollCue, MenuXpBar, RankBadge, RankBadgeOn, RankName, RankNameDim, RankNumber, RankNote, RankNoteOpen, RankEarnPlate, RankEarn, RankEarnNumber and ResultRankUp; P519) are set by
 ; theme_type_variation on the node, in main.tscn or at build in the script (the power bar's two
 ; pairs switch with the low-power state, the cost of an item tile with its money).
 ; The tabs of the build sidebar get their tints from the icon colours of SidebarTab; the glyphs of
@@ -1072,6 +1072,23 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+; The same plate with less air over and under its lines (EarnXpBox.gd): the smallest phone needs it.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_earn"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.05882353, 0.07843137, 0.09411765, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_card_renew"]
 content_margin_left = 12.0
 content_margin_top = 12.0
@@ -1349,6 +1366,40 @@ corner_radius_top_left = 0
 corner_radius_top_right = 0
 corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
+
+; A rank's badge (RankBadge.gd, row 273): ground with the plain edge; the player's rank on the action
+; wash with the money amber edge.
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_badge"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.03137255, 0.05490196, 0.07058824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.2627451, 0.29019608, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_badge_on"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.19607843, 0.15294118, 0.10196078, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="Gradient" id="Gradient_menu_thumb_renew_off"]
 offsets = PackedFloat32Array(0, 0.9, 1)
@@ -2376,6 +2427,35 @@ MenuRankLabel/font_sizes/font_size = 22
 MenuXpBar/base_type = &"ProgressBar"
 MenuXpBar/styles/background = SubResource("StyleBoxFlat_menu_xp_back")
 MenuXpBar/styles/fill = SubResource("StyleBoxFlat_menu_xp_fill")
+; The rank's parts on the result card (row 273): the badges' boxes, the ranks' names (the caps face at 14 dp; amber for a
+; rank held, text_dim for one to reach), the XP numbers over the bar, the line on what a rank opens
+; (text_dim, or ok once it is open) and the words RANK UP! in the money amber.
+RankBadge/base_type = &"PanelContainer"
+RankBadge/styles/panel = SubResource("StyleBoxFlat_rank_badge")
+RankBadgeOn/base_type = &"RankBadge"
+RankBadgeOn/styles/panel = SubResource("StyleBoxFlat_rank_badge_on")
+RankName/base_type = &"Label"
+RankName/colors/font_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+RankName/font_sizes/font_size = 14
+RankName/fonts/font = SubResource("FontVariation_pill_word")
+RankNameDim/base_type = &"RankName"
+RankNameDim/colors/font_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
+RankNumber/base_type = &"NumberLabel"
+RankNumber/font_sizes/font_size = 16
+RankNote/base_type = &"Label"
+RankNote/colors/font_color = Color(0.58039216, 0.65098039, 0.67058824, 1)
+RankNote/font_sizes/font_size = 14
+RankNoteOpen/base_type = &"RankNote"
+RankNoteOpen/colors/font_color = Color(0.68627451, 0.77254902, 0.55294118, 1)
+RankEarnPlate/base_type = &"MenuSectionPlate"
+RankEarnPlate/styles/panel = SubResource("StyleBoxFlat_rank_earn")
+RankEarn/base_type = &"Label"
+RankEarn/font_sizes/font_size = 14
+RankEarnNumber/base_type = &"RankNumber"
+RankEarnNumber/colors/font_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
+RankEarnNumber/font_sizes/font_size = 14
+ResultRankUp/base_type = &"CapsTitle"
+ResultRankUp/colors/font_color = Color(0.95686275, 0.71372549, 0.3254902, 1)
 ; Menu tokens v2 (P662). MenuItem: the menu's row button (text on ground at 50 percent, 1 dp edge, square);
 ; MenuItemOn: the same, selected (action_wash and a 2 dp amber edge); MenuPrimary: the amber action
 ; button with the ground_deep word; MenuEyebrow: the small Plex Mono label over a title, 14 sp in

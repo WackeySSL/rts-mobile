@@ -32,6 +32,14 @@ static func stage_of(hp: int, max_hp: int, percents: PackedInt32Array) -> int:
 	return stage
 
 
+## The highest of `percents`: a row whose hp is at or above it is in stage 0 (`stage_of`).
+static func top_line(percents: PackedInt32Array) -> int:
+	var top: int = 0
+	for line: int in percents:
+		top = maxi(top, line)
+	return top
+
+
 ## The picture `sheet` shows for `stage`: 0 (intact) at SKADET, KRITISK when the sheet has its patch
 ## and cut, 0 for a sheet without (it shows intact). Part lists and `cuts` stay stage-indexed.
 static func picture(sheet: IsoSheetDef, stage: int) -> int:

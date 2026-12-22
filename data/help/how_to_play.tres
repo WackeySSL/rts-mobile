@@ -1117,7 +1117,7 @@ body = "Tap Surrender in the pause menu. A question appears. Keep playing closes
 script = ExtResource("3_ent")
 id = &"winning-result"
 title = "The result screen"
-body = "When the match ends, a screen shows VICTORY, DEFEAT or DRAW and the time the match took. It lists the units built, units lost, buildings lost and credits harvested, for you and the enemy. A match from the main menu also shows the XP you earned and your rank bar filling up, with RANK UP in front of the XP when you reach a new rank. Play again starts a new match with the same setup. Back, or the phone's Back button, returns to the main menu. After a lesson it returns to the Tutorial screen, and Play again plays that lesson again."
+body = "When the match ends, a screen shows VICTORY, DEFEAT or DRAW and the time the match took. It lists the units built, units lost, buildings lost and credits harvested, for you and the enemy. A match from the main menu also shows the XP you earned, with RANK UP in front of it when you reach a new rank. The bar fills up from your rank's badge to the next one, and the line under it names what you opened or the XP you still need. Play again starts a new match with the same setup. Back, or the phone's Back button, returns to the main menu. After a lesson it returns to the Tutorial screen, and Play again plays that lesson again."
 
 [sub_resource type="Resource" id="e140"]
 script = ExtResource("3_ent")
@@ -1166,7 +1166,7 @@ body = "More on the main menu opens a list of three big buttons: Rank, with your
 script = ExtResource("3_ent")
 id = &"menus-rank"
 title = "Your rank"
-body = "Rank under More opens your commander screen with three tabs: Rank, Trophies and Record. Rank shows your rank with its stripes and title, a bar that fills as you earn XP and, under Next unlock, the next map or computer opponent you will open and the rank that opens it. At the top rank it says that everything is open. Trophies shows what you have earned: a lit badge says EARNED, a dim one says how to earn it and, where it counts, how far you are, such as 7/10. Trophies give no reward; they are kept for good. Record shows your skirmish wins for each map and level, where a map or level you have not opened yet shows a lock and the rank that opens it, then the lessons you have done, the matches you have played, your wins, the time you have played and your fastest win. Wins, time and the fastest win count from this update on. Where a tab holds more than the screen, the arrows at the foot turn its pages. The back link returns to More."
+body = "Rank under More opens your commander screen with three tabs: Rank, Trophies and Record. Rank shows every rank on one ladder, yours large and amber, with a bar that fills as you earn XP on the way to the next. A rank that opens a map or a computer opponent shows it with a padlock, open once you have it. The box under the ladder lists how you earn XP. Trophies shows what you have earned: a lit badge says EARNED, a dim one says how to earn it and, where it counts, how far you are, such as 7/10. Trophies give no reward; they are kept for good. Record shows your skirmish wins for each map and level, where a map or level you have not opened yet shows a lock and the rank that opens it, then the lessons you have done, the matches you have played, your wins, the time you have played and your fastest win. Wins, time and the fastest win count from this update on. Where a tab holds more than the screen, the arrows at the foot turn its pages. The back link returns to More."
 
 [sub_resource type="Resource" id="e144"]
 script = ExtResource("3_ent")
@@ -1240,7 +1240,7 @@ body = "In Settings, open the Account tab and tap Remove ads (the price is the s
 script = ExtResource("3_ent")
 id = &"menus-tutorial"
 title = "Tutorial"
-body = "Tap Tutorial under Play, or Replay tutorial in Settings, to see the lessons: Basics first, then three short ones. A finished lesson says DONE and the next to play says NEXT. A lesson that has not paid yet shows its reward, for example +40 XP, at the right end of its row; after you finish it the tag is gone and only DONE stays, because a lesson pays its XP once. Tap a lesson to start it, even one you have finished. The first time you start the game, Basics begins by itself. Only the first card of a lesson has Skip lesson; Leave tutorial in the pause menu ends a lesson at any time. A lesson you leave starts from the top next time. During a match Settings has no Replay tutorial; leave the match first."
+body = "Tap Tutorial under Play, or Replay tutorial in Settings, to see the lessons: Basics first, then three short ones. A finished lesson says DONE and the next to play says NEXT. A lesson that has not paid yet shows its reward, for example +40 XP, at the right end of its row; after you finish it the tag is gone and only DONE stays, because a lesson pays its XP once. Tap a lesson to start it, even one you have finished. No lesson begins by itself. Only the first card of a lesson has Skip lesson; Leave tutorial in the pause menu ends a lesson at any time. A lesson you leave starts from the top next time. During a match Settings has no Replay tutorial; leave the match first."
 
 [sub_resource type="Resource" id="e22t3"]
 script = ExtResource("3_ent")

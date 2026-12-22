@@ -8,10 +8,13 @@ extends ModalFrame
 ## `restart()`; a second tap while one runs does nothing. Started from the dev menu, "Play again"
 ## opens a new main scene for the same scenario, opponents and level, and "Back" the dev menu. The
 ## screen also shows the XP the match paid and the rank bar filling from the old XP to the new (a
-## rank-up restarts the bar in the new rank, ADR 0045), and plays the victory or defeat sting once.
+## rank-up restarts the bar in the new rank, ADR 0045) between the badges of this rank and the next
+## with what a rank opens under them (`ResultRank`, row 273), and plays the victory or defeat sting
+## once. Sideways the match time heads the table's side, upright it stands under the title; on a
+## mission's card under the outcome's word.
 ## Sideways the banner and the table stand side by side, upright one above the other; it fits one
 ## screen at the floor (plan row NS21, ADR 0066, the NS5 mockup): the buttons are one row of 48 dp,
-## NEXT MISSION in it too, "RANK UP" leads the gain's line and the XP numbers end the rank's line.
+## NEXT MISSION in it too, and "RANK UP" leads the gain's line.
 ## The `OfferSlot` under the XP in the banner's pane (game/ui/menu/OfferSlot.gd) is hidden and 0
 ## tall while it holds no visible child; its one child is the `DoubleXpOffer` (game/ui/ads/, plan
 ## P432), which owns every ad call and shows only for a scored award. This script calls no ad; it
@@ -33,13 +36,13 @@ signal back_requested
 const MenuFlowScript: GDScript = preload("res://game/ui/menu/menu_flow_service.gd")
 const ProgressionScript: GDScript = preload("res://game/meta/progression_service.gd")
 const AudioServiceScript: GDScript = preload("res://game/view/audio/audio_service.gd")
-const XP_BAR_DP: float = 12.0
 const XP_FILL_SECONDS: float = 1.2  ## The whole fill; a rank-up gives each half its share.
 const EMBLEM_ART: String = "res://assets/art/svg/icons/glyph_%s.svg"
 const EMBLEM_DP: float = 64.0
 ## Sideways a mission's objectives get a column of their own width (at most half the safe width),
 ## so their lines never take the width of the star row or wrap into a tall, narrow panel.
 const MISSION_COLUMN_DP: float = 460.0
+const TIME_GAP_DP: float = 8.0  ## Sideways, between the match time and the table under it.
 ## The buttons' floor (plan row NS21, ADR 0066): 48 dp each way, the touch floor, so the worst
 ## case (a mission won with a rank-up, the offer and NEXT MISSION) fits the floor with its three
 ## buttons in one row; each is as wide as its word, and the row shares what is left.
@@ -72,11 +75,8 @@ var retry_factory: Callable = Callable()
 
 var _xp_box: VBoxContainer
 var _gained: Label
-var _rank_label: Label
 var _rank_up: Label
-var _xp_bar: ProgressBar
-var _xp_text: Label
-var _rank_row: HBoxContainer
+var _rank: ResultRank
 var _xp_view: Dictionary = {}
 var _xp_shown: bool = false
 var _fill: Tween
@@ -86,6 +86,9 @@ var _score_seen: bool = false  ## `match_scored` fired (an award, or none for th
 var _offer_slot: OfferSlot
 var _xp_source: ProgressionScript = null
 var _body: BoxContainer
+var _words: VBoxContainer  ## The outcome's word beside the emblem.
+var _banner: VBoxContainer  ## The outcome, the XP and the offer.
+var _side: VBoxContainer  ## The table (or the mission's result), under the time sideways.
 var _emblem: TextureRect
 var _title: Label
 var _time: Label
@@ -103,18 +106,25 @@ func _ready() -> void:
 	_body = BoxContainer.new()  # Before `super()`, whose `_apply_dp` sizes them.
 	_emblem = TextureRect.new()
 	_grid = GridContainer.new()
-	_xp_bar = ProgressBar.new()
+	_rank = ResultRank.new()
 	super()
 	column.add_child(_body)
 	var banner: VBoxContainer = VBoxContainer.new()
+	_banner = banner
 	_body.add_child(banner)
 	var head: HBoxContainer = HBoxContainer.new()
 	banner.add_child(head)
 	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(_emblem)
-	_title = add_label(head, "", &"CapsBigTitle")
+	_words = VBoxContainer.new()
+	head.add_child(_words)
+	_words.alignment = BoxContainer.ALIGNMENT_CENTER
+	_words.add_theme_constant_override("separation", 0)
+	_title = add_label(_words, "", &"CapsBigTitle")
+	_title.name = &"OutcomeTitle"
 	_time = add_label(banner, "", &"NumberLabel")
+	_time.name = &"MatchTime"
 	_xp_box = VBoxContainer.new()
 	_xp_box.name = &"XpBox"
 	_xp_box.visible = false
@@ -122,27 +132,16 @@ func _ready() -> void:
 	# "RANK UP" stands at the start of the gained line (the NS5 mockup), not on a line of its own.
 	var gained_row: HBoxContainer = HBoxContainer.new()
 	_xp_box.add_child(gained_row)
-	_rank_up = add_label(gained_row, tr(ResultText.RANK_UP), &"CapsTitle")
+	_rank_up = add_label(gained_row, tr(ResultText.RANK_UP), &"ResultRankUp")
 	_rank_up.name = &"RankUp"
 	_rank_up.visible = false
 	_gained = add_label(gained_row, "", &"CapsTitle")
-	# Upright the rank and the XP numbers share one line (NS21), the numbers at its end; sideways
-	# the pane is narrow and has the height, so the numbers keep their own line under the bar.
-	var rank_row: HBoxContainer = HBoxContainer.new()
-	_rank_row = rank_row
-	_xp_box.add_child(rank_row)
-	_rank_label = add_label(rank_row, "", &"Label")
-	_rank_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rank_label.clip_text = true  # It never sets the pane's width (a long rank name trims).
-	_rank_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_xp_bar.name = &"XpBar"
-	_xp_bar.show_percentage = false
-	_xp_box.add_child(_xp_bar)
-	_xp_text = add_label(rank_row, "", &"NumberLabel")
-	_xp_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_body.add_child(_grid)
+	_xp_box.add_child(_rank)
+	_side = VBoxContainer.new()
+	_body.add_child(_side)
+	_side.add_child(_grid)
 	_mission = MissionResult.new()
-	_body.add_child(_mission)
+	_side.add_child(_mission)
 	# The offer stands under the XP in the banner's pane, beside the table sideways and above it
 	# upright (the NS5 mockup).
 	_offer_slot = OfferSlot.add_to(banner, self)
@@ -197,28 +196,51 @@ func _apply_dp() -> void:
 	_body.vertical = HudLayout.is_portrait()
 	if _gained != null:  # RANK UP and the gain, a gap apart.
 		(_gained.get_parent() as Control).add_theme_constant_override("separation", gap)
-	if _rank_row != null:
-		var home: Container = _rank_row if _body.vertical else _xp_box
-		if _xp_text.get_parent() != home:
-			_xp_text.reparent(home, false)
+	if _side != null:
+		_rank.tight = _body.vertical and _is_mission()
+		for box: VBoxContainer in [_banner, _xp_box]:
+			box.add_theme_constant_override("separation", _rank.line_gap_px())
+		_side.add_theme_constant_override("separation", roundi(UiScale.dp(TIME_GAP_DP)))
+		_place_time()
 	# Upright the panes are one column: one gap (P670's star lines need the room at the floor).
 	_body.add_theme_constant_override("separation", gap if _body.vertical else gap * 2)
 	_grid.add_theme_constant_override("h_separation", gap)
 	_emblem.custom_minimum_size = UiScale.dp_vec(EMBLEM_DP, EMBLEM_DP)
-	_xp_bar.custom_minimum_size.y = UiScale.dp(XP_BAR_DP)
+	_rank.apply_dp()
 	if _mission != null:
 		_mission.apply_dp()
 	if _mission != null and _next != null:
 		var safe: Rect2 = SafeAreaMargin.rect_inside(
 			get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
 		)
-		var column_px: float = minf(UiScale.dp(MISSION_COLUMN_DP), safe.size.x * 0.5)
+		# The rank's way and the gap keep their width beside it (the floor with a cutout).
+		var beside: float = _plate_px() + UiScale.dp(ResultRank.WIDTH_DP) + float(gap * 2)
+		var column_px: float = minf(
+			UiScale.dp(MISSION_COLUMN_DP), minf(safe.size.x * 0.5, safe.size.x - beside)
+		)
 		_mission.custom_minimum_size.x = 0.0 if _body.vertical else column_px
 		# NEXT MISSION joins RETRY and MISSIONS in their row in both orientations (NS21): its own
 		# row upright left the worst case 71 dp over the floor.
 		if _next.get_parent() != _buttons:
 			_next.reparent(_buttons, false)
 			_buttons.move_child(_next, 0)
+
+
+## The match time: upright under the title's row, sideways on top of the table. A mission's card has
+## no room for a line of it at the floor, so there it stands under the outcome's word, smaller.
+func _place_time() -> void:
+	var home: VBoxContainer = _banner if _body.vertical else _side
+	if _is_mission():
+		home = _words
+	_time.theme_type_variation = &"RankNumber" if _is_mission() else &"NumberLabel"
+	if _time.get_parent() != home:
+		_time.reparent(home, false)
+		home.move_child(_time, 0 if home == _side else 1)
+
+
+## Whether the card shows a mission's result.
+func _is_mission() -> bool:
+	return _mission != null and _mission.visible
 
 
 @warning_ignore("integer_division")
@@ -373,16 +395,16 @@ func _show_xp() -> void:
 	_rank_up.visible = false
 	var line_xp: int = _xp_view["old"] if _xp_view["rank_up"] else _xp_view["total"]
 	_show_rank(_xp_view["old_rank"], _xp_view["from_floor"], _xp_view["from_next"], line_xp)
-	_xp_bar.value = _xp_view["old"]
+	_rank.bar.value = _xp_view["old"]
 	if _fill != null:
 		_fill.kill()
 	_fill = create_tween()
 	if _xp_view["rank_up"]:
-		_fill.tween_property(_xp_bar, "value", _xp_bar.max_value, XP_FILL_SECONDS / 2.0)
+		_fill.tween_property(_rank.bar, "value", _rank.bar.max_value, XP_FILL_SECONDS / 2.0)
 		_fill.tween_callback(_enter_new_rank)
-		_fill.tween_property(_xp_bar, "value", float(_xp_view["total"]), XP_FILL_SECONDS / 2.0)
+		_fill.tween_property(_rank.bar, "value", float(_xp_view["total"]), XP_FILL_SECONDS / 2.0)
 	else:
-		_fill.tween_property(_xp_bar, "value", float(_xp_view["total"]), XP_FILL_SECONDS)
+		_fill.tween_property(_rank.bar, "value", float(_xp_view["total"]), XP_FILL_SECONDS)
 
 
 ## A bonus (Double XP) moved the total: the gain and the bar follow, settled at once.
@@ -403,32 +425,30 @@ func settle() -> void:
 	if _fill != null:
 		_fill.kill()
 	_enter_new_rank()
-	_xp_bar.value = float(_xp_view["total"])
+	_rank.bar.value = float(_xp_view["total"])
 
 
 func _enter_new_rank() -> void:
-	_show_rank(_xp_view["new_rank"], _xp_view["floor"], _xp_view["next"], _xp_view["total"])
-	_xp_bar.value = _xp_view["floor"]
+	var gained: Dictionary = _def().highest_unlock(_xp_view["old_rank"], _xp_view["new_rank"])
+	_show_rank(_xp_view["new_rank"], _xp_view["floor"], _xp_view["next"], _xp_view["total"], gained)
+	_rank.bar.value = _xp_view["floor"]
 	_rank_up.visible = _xp_view["rank_up"]
 
 
-## Shows rank `rank`, which runs from `floor_xp` to `next_xp`: its name, the bar's range and the
-## line of `xp` counted inside the rank, always together, so the three never disagree (row 271). A
-## top rank (no next) is a full bar and the plain total.
-func _show_rank(rank: int, floor_xp: int, next_xp: int, xp: int) -> void:
-	_xp_bar.min_value = floor_xp
-	_xp_bar.max_value = maxi(next_xp, floor_xp + 1)
-	_rank_label.text = tr(ResultText.RANK_LINE) % [rank, progression.title(rank).to_upper()]
-	_xp_text.text = (
-		tr(ResultText.XP_TOTAL) % xp
-		if next_xp <= floor_xp
-		else tr(ResultText.XP_PROGRESS) % [xp - floor_xp, next_xp - floor_xp]
-	)
+## Shows rank `rank`, which runs from `floor_xp` to `next_xp`, with `xp` earned and what the award
+## opened (`gained`, or {}): its badges, names, numbers, bar range and line, always together.
+func _show_rank(rank: int, floor_xp: int, next_xp: int, xp: int, gained: Dictionary = {}) -> void:
+	_rank.show_rank(rank, floor_xp, next_xp, xp, progression.title, _def(), gained)
+
+
+## The ranks' data file; an empty one when it cannot load, so the screen still shows.
+func _def() -> ProgressionDef:
+	var def: ProgressionDef = load(ProgressionScript.DEF_PATH) as ProgressionDef
+	return def if def != null else ProgressionDef.new()
 
 
 func _table() -> PackedInt32Array:
-	var def: ProgressionDef = load(ProgressionScript.DEF_PATH) as ProgressionDef
-	return PackedInt32Array(def.rank_xp) if def != null else PackedInt32Array()
+	return PackedInt32Array(_def().rank_xp)
 
 
 ## The rank (1 up) of `total` XP: the last rank whose start it has reached.
@@ -575,8 +595,7 @@ func _pin_again() -> void:
 	var inner: Rect2 = SafeAreaMargin.rect_inside(
 		get_viewport().get_visible_rect(), SafeAreaMargin.DEFAULT_MARGIN_DP
 	)
-	var plate: float = panel.get_combined_minimum_size().x - column.get_combined_minimum_size().x
-	var room: float = inner.size.x - plate
+	var room: float = inner.size.x - _plate_px()
 	var bar: VScrollBar = _scroll.get_v_scroll_bar() if _scroll != null else null
 	if bar != null and bar.visible:
 		room -= bar.get_combined_minimum_size().x
@@ -590,3 +609,8 @@ func _pin_again() -> void:
 		room -= _next.get_combined_minimum_size().x + row.get_theme_constant("separation")
 	_again.custom_minimum_size.x = clampf(wide, floor_px, maxf(floor_px, room))
 	_again.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+
+## The width of the plate round the column: its margins and border.
+func _plate_px() -> float:
+	return panel.get_combined_minimum_size().x - column.get_combined_minimum_size().x

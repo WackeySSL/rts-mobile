@@ -7,15 +7,17 @@
 // Needs: the `playwright` package resolvable (NODE_PATH) and a Chromium that chromium.launch() finds.
 //
 // Phase 1, a fresh profile: boot, then watch. A script that does not compile is logged here, whatever the save.
-// Phase 2, a non-empty save: a minimal valid save (rank XP 500, so the first-launch lesson is not offered and the
-//   main menu shows) is written into the browser's IndexedDB, which Godot mounts as user:// on the web (an IDBFS
-//   under /userfs, the file /userfs/godot/app_userdata/rts-mobile/save.cfg, format of game/meta/save_service.gd:
-//   a "; sha256=<hex of the body>" line, then the ConfigFile text). The page is loaded again, booted, watched, and
-//   the SKIRMISH button of the main menu is tapped: the screen must change (screenshots before and after).
-//   Before the tap the screen must be static (two screenshots 500 ms apart are equal): with a save that is not
-//   read, the first-launch lesson would start a match, the screen would always change, and a tap check would
-//   pass on it. The save is also read back from IndexedDB (xp=500 must still be in it). The console is checked
-//   once more after the tap. A menu that did not come up, is not static, or does not answer fails the check.
+//   Then the first lesson is started through the menu (PLAY, TUTORIAL, BASICS), because no match starts by itself
+//   (row 275): a script only the battle scene uses fails here. The lesson counts as started once the screen keeps
+//   moving, and the console is watched again while it runs.
+// Phase 2, a non-empty save: a minimal valid save (rank XP 500) is written into the browser's IndexedDB, which
+//   Godot mounts as user:// on the web (an IDBFS under /userfs, the file
+//   /userfs/godot/app_userdata/rts-mobile/save.cfg, format of game/meta/save_service.gd: a "; sha256=<hex of the
+//   body>" line, then the ConfigFile text). The page is loaded again, booted, watched, and the MORE button of the
+//   main menu is tapped: the screen must change (screenshots before and after). Before the tap the screen must be
+//   static (two screenshots 500 ms apart are equal), or a tap check would always pass. The MORE screen names the
+//   player's rank, so it must differ from phase 1's: an equal one means the save was not read. The save is also
+//   read back from IndexedDB (xp=500 must still be in it). The console is checked once more after the tap.
 //
 // The boot marker is the console line "boot_ms=<n>" that IntroPlayer prints once the intro has handed over the
 // menu (game/view/intro/IntroPlayer.gd). The page's `load` event comes long before the wasm and the pack are
@@ -32,8 +34,8 @@
 //       3 no boot marker within the boot timeout (the engine did not start: no WebGL2, a 404, a failed wasm; the
 //         last console lines and the page text are printed), the save could not be written or is not in
 //         IndexedDB after the boot, the browser could not be started, or the page could not be loaded
-//       4 the main menu is not what showed: the screen kept changing before the tap, or did not change after the tap
-//         on SKIRMISH
+//       4 the main menu is not what showed: the lesson did not start through it, the screen kept changing before the
+//         tap on MORE or did not change after it, or MORE shows the rank of an empty save
 'use strict';
 
 // What Godot prints to the browser console when a script does not compile or load. "SCRIPT ERROR" covers runtime
@@ -42,14 +44,14 @@
 const ERROR_PATTERN = /SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|^boot_error:/;
 const BOOT_PATTERN = /^boot_ms=\d+/;
 const TAIL_LINES = 15;
-// Fractions of the viewport (x, y). Accept: FakeConsentForm, measured on a 412x839 viewport. SKIRMISH: the first
-// button of the main menu.
+// Fractions of the viewport (x, y), measured on Pixel 7's 412x839 in portrait. Accept: FakeConsentForm.
 const TAP_ACCEPT = [0.5, 0.469];
-// SKIRMISH is the second button of the main menu (MainMenu._ready builds CONTINUE, SKIRMISH, TUTORIAL, HOW TO
-// PLAY, SETTINGS in that order). CONTINUE is hidden while there is no resume file, which is the case in this
-// clean profile, so SKIRMISH sits first on the screen; with CONTINUE visible this position would be CONTINUE
-// (and the check would still see the screen change). Reorder MainMenu and this fraction moves.
-const TAP_SKIRMISH = [0.5, 0.2185];
+// The main menu's second button, and the back arrow of the screen it opens.
+const TAP_MORE = [0.5, 0.31];
+const TAP_BACK = [0.12, 0.029];
+// The first button of the main menu, then the way from the PLAY level to the first lesson.
+const LESSON_TAPS = [['PLAY', 0.5, 0.237], ['TUTORIAL', 0.5, 0.341], ['BASICS', 0.5, 0.165]];
+const LESSON_TIMEOUT_MS = Number(process.env.WEB_LOAD_LESSON_TIMEOUT_MS || 45000);
 const SAVE_DIR = '/userfs/godot/app_userdata/rts-mobile';
 const SAVE_XP = 500;
 const SAVE_BODY = '[meta]\n\nversion=1\napp_version=""\n\n[progress]\n\nxp=' + SAVE_XP + '\n';
@@ -211,6 +213,48 @@ async function seedSave(page) {
   );
 }
 
+// The main menu's buttons, not the ad banner at the foot.
+function menuClip(page) {
+  const vp = page.viewportSize();
+  return { x: 0, y: 0, width: vp.width, height: Math.floor(vp.height * 0.55) };
+}
+
+// Taps MORE in the main menu and returns the screen after its slide.
+async function openMore(page) {
+  const vp = page.viewportSize();
+  await page.touchscreen.tap(vp.width * TAP_MORE[0], vp.height * TAP_MORE[1]);
+  await page.waitForTimeout(2000);
+  return page.screenshot({ clip: menuClip(page) });
+}
+
+// Starts the first lesson through the menu and watches the console while it runs. Throws Fail.
+async function startLesson(booted, watchSeconds) {
+  const label = 'phase 1 (fresh save)';
+  const page = booted.page;
+  const vp = page.viewportSize();
+  for (const [, x, y] of LESSON_TAPS) {
+    await page.touchscreen.tap(vp.width * x, vp.height * y);
+    await page.waitForTimeout(1500); // the slide to the next screen
+  }
+  // Menus are static and a match never is: three changes in a row are the lesson, not a last bit of a slide.
+  const deadline = Date.now() + LESSON_TIMEOUT_MS;
+  let moves = 0;
+  let last = await page.screenshot();
+  while (moves < 3 && booted.hits.length === 0 && Date.now() < deadline) {
+    await page.waitForTimeout(500);
+    const next = await page.screenshot();
+    moves = next.equals(last) ? 0 : moves + 1;
+    last = next;
+  }
+  failOnHits(label, booted.hits, 'while the first lesson loaded');
+  if (moves < 3) {
+    const way = LESSON_TAPS.map((tap) => tap[0]).join(', ');
+    throw new Fail(4, [label + ': the first lesson did not start after taps on ' + way]);
+  }
+  await page.waitForTimeout(watchSeconds * 1000);
+  failOnHits(label, booted.hits, 'while the first lesson ran');
+}
+
 async function main() {
   const base = (process.argv[2] || '').replace(/\/+$/, '');
   const watchSeconds = Number(process.argv[3] || 5);
@@ -234,6 +278,11 @@ async function main() {
 
     // Phase 1: a fresh profile.
     const first = await boot(context, base + '/index.html', 'phase 1 (fresh save)', watchSeconds, bootTimeoutSeconds);
+    const freshMore = await openMore(first.page);
+    const size = first.page.viewportSize();
+    await first.page.touchscreen.tap(size.width * TAP_BACK[0], size.height * TAP_BACK[1]);
+    await first.page.waitForTimeout(1500);
+    await startLesson(first, watchSeconds);
     await first.page.close();
 
     // Phase 2: a non-empty save. A 404 page of the same origin runs no engine, so the save is not overwritten.
@@ -260,31 +309,33 @@ async function main() {
         '  save.cfg: ' + (saved ? JSON.stringify(saved.slice(0, 200)) : '(none)'),
       ]);
     }
-    const vp = page.viewportSize();
-    const clip = { x: 0, y: 0, width: vp.width, height: Math.floor(vp.height * 0.55) }; // the buttons, not the ad banner
-    // The main menu is static. A screen that is still changing is something else (with a save that was not read:
-    // the first-launch lesson and its match), and a tap check would pass on it.
+    const clip = menuClip(page);
+    // The main menu is static. A screen that is still changing is something else (a match,
+    // for instance), and a tap check would pass on it.
     const still1 = await page.screenshot({ clip });
     await page.waitForTimeout(500);
     const still2 = await page.screenshot({ clip });
     if (!still1.equals(still2)) {
       throw new Fail(4, [
         'phase 2 (non-empty save): the screen kept changing before the tap, so it is not the static main menu',
-        '  (the save was probably not read, and the first-launch lesson or a match is running)',
+        '  (a match or another moving screen is showing)',
       ]);
     }
-    await page.touchscreen.tap(vp.width * TAP_SKIRMISH[0], vp.height * TAP_SKIRMISH[1]);
-    await page.waitForTimeout(2000);
-    const after = await page.screenshot({ clip });
-    failOnHits('phase 2 (non-empty save)', second.hits, 'after the tap on SKIRMISH');
+    const after = await openMore(page);
+    failOnHits('phase 2 (non-empty save)', second.hits, 'after the tap on MORE');
     if (still2.equals(after)) {
       throw new Fail(4, [
-        'phase 2 (non-empty save): the main menu did not answer: the screen did not change after a tap on SKIRMISH',
+        'phase 2 (non-empty save): the main menu did not answer: the screen did not change after a tap on MORE',
+      ]);
+    }
+    if (after.equals(freshMore)) {
+      throw new Fail(4, [
+        'phase 2 (non-empty save): the rank under MORE is the one of an empty save: the engine did not read the save',
       ]);
     }
     console.log(
       'web-load-check: OK, both phases booted (' + first.bootText + ' fresh, ' + second.bootText + ' with a save), ' +
-        'no script error within ' + watchSeconds + ' s after each, and the menu answered the tap on SKIRMISH',
+        'no script error within ' + watchSeconds + ' s after each, a lesson started, and the menu answered the tap on MORE',
     );
     return 0;
   } catch (e) {

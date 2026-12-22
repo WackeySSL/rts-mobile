@@ -73,6 +73,7 @@ const SALT_PHASE: int = 0x71000000
 const SALT_LOOK: int = 0x72000000
 
 var ring: FxRing = FxRing.new()
+var rows: FxRows = FxRows.new()  ## Which rows can burn: `AirFx`'s, synced before `emit`.
 var _first: PackedInt32Array = PackedInt32Array()  ## Per type: its points are _first[t] to [t + 1].
 var _p_type: PackedByteArray = PackedByteArray()
 var _p_at: PackedVector2Array = PackedVector2Array()  ## World px from the footprint centre.
@@ -298,7 +299,13 @@ func read(life: LifeSettings) -> void:
 	_glow(Style.GLOW_FAINT, &"ember", one, life.glow_faint_alpha)
 
 
-## One tick `tick`: births at every damaged source the player can see.
+## Whether a row of type `type` has a point it can burn from (after `build`).
+func can_burn(type: int) -> bool:
+	return _first[type + 1] > _first[type] or _veh[type] >= 0
+
+
+## One tick `tick`: births at every damaged source the player can see. An unhurt row, nearly every
+## one, is left after one comparison.
 func emit(
 	snap: MatchSnapshot,
 	view: Rect2,
@@ -312,17 +319,25 @@ func emit(
 	var ids: PackedInt32Array = snap.unit_id
 	var building_lines: PackedInt32Array = life.building_stage_percent
 	var vehicle_lines: PackedInt32Array = life.vehicle_stage_percent
+	var building_top: int = BuildingDamage.top_line(building_lines)
+	var vehicle_top: int = BuildingDamage.top_line(vehicle_lines)
+	var hps: PackedInt32Array = snap.hp
+	var max_hps: PackedInt32Array = snap.type_max_hp
+	var building: PackedInt32Array = snap.build_left
 	ring.compact(LifeClock.tick_ms(snap.tick))  # The puffs that lived out give their slots back.
 	if units != null:
 		units.sync_rows()
-	for row: int in ids.size():
+	for row: int in rows.walk(rows.damage):
 		var type: int = types[row]
 		var first: int = _first[type]
 		var points: int = _first[type + 1] - first
-		if (points == 0 and (_veh[type] < 0 or units == null)) or snap.build_left[row] != 0:
+		var top: int = building_top if points > 0 else vehicle_top
+		if hps[row] * 100 >= max_hps[type] * top or building[row] != 0:
+			continue
+		if points == 0 and units == null:
 			continue
 		var stage: int = BuildingDamage.stage_of(
-			snap.hp[row], snap.type_max_hp[type], building_lines if points > 0 else vehicle_lines
+			hps[row], max_hps[type], building_lines if points > 0 else vehicle_lines
 		)
 		if stage == 0:
 			continue
@@ -476,7 +491,7 @@ func _due(style: int, id: int, salt: int, tick: int) -> bool:
 	if every <= 0:
 		return false
 	var phase: int = LifeClock.pick(id, SALT_PHASE + salt, every)
-	return AirFx.cycle(tick, phase, every) != AirFx.cycle(tick - 1, phase, every)
+	return LifeClock.turned(tick, phase, every)
 
 
 func _cloud(style: int, id: int, spot: Vector2, tick: int, salt: int) -> void:

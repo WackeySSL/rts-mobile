@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## The tutorial progress in the save (plan row P541): section `tutorial`, key `done`. A write keeps
-## the section's other keys (P544 keeps "Basics offered" there) and a corrupt value reads as none.
+## the section's other keys (an older save holds `offered`, which nothing reads since row 275) and a
+## corrupt value reads as none.
 
 var _dir: String = ""
 

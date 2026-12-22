@@ -100,13 +100,13 @@ class Played:
 				snaps[after.tick] = BaseArena.snap(after)
 			_note_building_shots(after)
 
-	## Takes the texts off the screen that heard the end: the title beside the emblem, the time
-	## under it and the cells of the table.
+	## Takes the texts off the screen that heard the end: the title beside the emblem, the
+	## match time and the cells of the table.
 	func read(screen: ResultScreen) -> void:
 		var emblem: TextureRect = screen.find_children("*", "TextureRect", true, false)[0]
 		var grid: GridContainer = screen.find_children("*", "GridContainer", true, false)[0]
-		screen_title = (emblem.get_parent().get_child(1) as Label).text
-		screen_time = (emblem.get_parent().get_parent().get_child(1) as Label).text
+		screen_title = (screen.find_child("OutcomeTitle", true, false) as Label).text
+		screen_time = (screen.find_child("MatchTime", true, false) as Label).text
 		screen_emblem = emblem.texture.resource_path if emblem.texture != null else ""
 		for cell: Node in grid.get_children():
 			screen_cells.append((cell as Label).text)
