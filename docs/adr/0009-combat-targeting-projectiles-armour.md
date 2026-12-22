@@ -212,7 +212,13 @@ building that is no gun to it, taken by itself, now scans on its turn as well, a
 such a gun only; a gun is kept like any target, so a row changes from a building to a gun and never
 back while the gun is in reach and in sight. An `ATTACK` lock is untouched, and the reach is not
 longer: a gun past the acquire range (the weapon range for an idle or held row) is not looked for.
-The rule reads the type data alone, so a gun that is a site or has no power counts as one. Measured,
+The rule reads the type data alone, so a gun that is a site or has no power counts as one. A gun
+with buildings on all 8 tiles round it still takes no `ATTACK` order (ADR 0017 section 1, unchanged),
+but a unit in reach now picks it by itself. The cost: a row that holds a harmless building scans once
+in `retarget_period_ticks` where it only tested its target before, on its own `stagger` turn. At
+worst, 150 units that all shoot at harmless buildings, that is 30 more scans a tick than before (150
+over a period of 5), the same number as 150 units with nobody in reach have always cost, in both
+twins (the lockstep compares the counts). Measured,
 5 light tanks, until the gun is dead: idle beside a 3x3 with the gun in range 69 to 24 s,
 attack-moving diagonally at a gun behind a 3x3 76 to 38 s; straight at it 73 s both ways, because
 the tanks stop to fire at the 3x3 with the gun out of their reach.

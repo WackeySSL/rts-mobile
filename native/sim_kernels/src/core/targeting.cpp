@@ -267,8 +267,11 @@ int64_t Pass::acquire() {
 						best_d2 = d2;
 					}
 					const int64_t other_type = types.get(other);
+					if (type_foot.get(other_type) <= 0) {
+						continue;
+					}
 					const int64_t other_weapon = type_weapon.get(other_type);
-					if (type_foot.get(other_type) > 0 && other_weapon >= 0 && other_weapon < weapons && (weapon_hits.get(other_weapon) & layer) != 0 && (percent > gun_percent || (percent == gun_percent && (d2 < gun_d2 || (d2 == gun_d2 && other < gun))))) {
+					if (other_weapon >= 0 && other_weapon < weapons && (weapon_hits.get(other_weapon) & layer) != 0 && (percent > gun_percent || (percent == gun_percent && (d2 < gun_d2 || (d2 == gun_d2 && other < gun))))) {
 						gun = other;
 						gun_percent = percent;
 						gun_d2 = d2;

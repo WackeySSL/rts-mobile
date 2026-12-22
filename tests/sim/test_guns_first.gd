@@ -127,39 +127,74 @@ func test_an_attack_order_on_a_harmless_building_is_kept(
 		assert_int(world.target[0]).is_equal(plant)
 
 
-## Five tanks beside a 3x3 factory with the gun on its far side in range: they kill the gun about
-## as fast as with an ATTACK order on it, and none turns from it while it stands.
-func test_idle_tanks_kill_the_gun_as_fast_as_with_an_order_and_never_turn_from_it(
+## Five tanks beside a 3x3 factory with the gun on its far side in range, idle; and five that
+## attack-move from the south at a gun beside a 2x2 plant: they kill it about as fast as with an
+## ATTACK order on it, and none turns from it while it stands.
+func test_tanks_kill_the_gun_as_fast_as_with_an_order_and_never_turn_from_it(
 	impl: int, _test_parameters := _both()
 ) -> void:
-	var ticks: Array[int] = []
-	for ordered: bool in [false, true]:
-		var world: World = _in(Worlds.open(28, 24, ROSTER, UNIT_DIR), impl)
-		var tank: int = Worlds.type_of(world, "light_tank")
-		for unit: int in 5:
-			world.add_unit(1, tank, 10500 + unit * 700, 8500)
-			world.hp[unit] = 1000000  # The fight is about the targets, not who lives.
-		_building(world, "vehicle_factory", 11, 10)
-		var turret: int = _building(world, "defence_turret", 10, 11)
-		var orders: Array[Command] = []
-		if ordered:
-			orders.append(Command.attack(1, PackedInt32Array([1, 2, 3, 4, 5]), turret))
-			orders[0].tick = world.tick
-		Sim.step(world, orders)
-		var on_gun: Dictionary[int, bool] = {}
-		while world.index_of(turret) >= 0 and world.tick < TICKS_CAP:
-			Sim.step(world, [] as Array[Command])
-			if world.index_of(turret) < 0:
-				break
-			for row: int in 5:
-				if world.target[row] == turret:
-					on_gun[row] = true
-				else:
-					assert_bool(on_gun.has(row)).is_false()  # It had the gun and turned away.
-		assert_int(world.tick).is_less(TICKS_CAP)
-		assert_int(on_gun.size()).is_equal(5)
-		ticks.append(world.tick)
-	assert_int(ticks[0]).is_less_equal(ticks[1] * 5 / 4)
+	for idle: bool in [true, false]:
+		var ticks: Array[int] = []
+		for ordered: bool in [false, true]:
+			var world: World = _in(Worlds.open(28, 28, ROSTER, UNIT_DIR), impl)
+			var tank: int = Worlds.type_of(world, "light_tank")
+			for unit: int in 5:
+				world.add_unit(1, tank, 10500 + unit * 700, 8500 if idle else 23500)
+				world.hp[unit] = 1000000  # The fight is about the targets, not who lives.
+			_building(world, "vehicle_factory" if idle else "power_plant", 11, 10 if idle else 11)
+			var turret: int = _building(world, "defence_turret", 10, 11)
+			ticks.append(_kill_time(world, turret, ordered, idle))
+		assert_int(ticks[0]).override_failure_message("idle %s: %s" % [idle, ticks]).is_less_equal(
+			ticks[1] * 5 / 4
+		)
+
+
+## The cost of the rule: a unit that holds a harmless building scans once in a period, on its own
+## turn, so ten units spread as two a tick and never ten at once.
+func test_units_on_a_harmless_building_scan_once_a_period_and_spread(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _in(Worlds.open(24, 24, ROSTER, UNIT_DIR), impl)
+	for unit: int in 10:
+		world.add_unit(1, Worlds.type_of(world, "light_tank"), 9300 + unit * 200, AT)
+	var plant: int = _building(world, "power_plant", 10, 12)
+	world.target.fill(plant)
+	world.target[10] = 0  # The plant's own row.
+	assert_int(world.retarget_period_ticks).is_equal(5)
+	for _tick: int in 10:
+		world.stats[World.Stat.TARGET_CANDIDATES] = 0
+		Rig.acquire(world)
+		# Every row is in every window: a scan looks at the ten other rows.
+		assert_int(world.stats[World.Stat.TARGET_CANDIDATES]).is_equal(2 * 10)
+		world.tick += 1
+	for unit: int in 10:
+		assert_int(world.target[unit]).is_equal(plant)
+
+
+## The tick building `turret` is gone: the five tanks idle, sent there or on an ATTACK at it.
+func _kill_time(world: World, turret: int, ordered: bool, idle: bool) -> int:
+	var ids: PackedInt32Array = PackedInt32Array([1, 2, 3, 4, 5])
+	var orders: Array[Command] = []
+	if ordered:
+		orders.append(Command.attack(1, ids, turret))
+	elif not idle:
+		orders.append(Command.attack_move(1, ids, 10500, 11500))
+	for order: Command in orders:
+		order.tick = world.tick
+	Sim.step(world, orders)
+	var on_gun: Dictionary[int, bool] = {}
+	while world.tick < TICKS_CAP:
+		Sim.step(world, [] as Array[Command])
+		if world.index_of(turret) < 0:
+			break
+		for row: int in 5:
+			if world.target[row] == turret:
+				on_gun[row] = true
+			else:
+				assert_bool(on_gun.has(row)).is_false()  # It had the gun and turned away.
+	assert_int(world.tick).is_less(TICKS_CAP)
+	assert_int(on_gun.size()).is_equal(5)
+	return world.tick
 
 
 ## A world with one `shooter` of player 1, id 1, on `order`.

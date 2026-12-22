@@ -361,10 +361,11 @@ static func run(world: World) -> void:
 						best_percent = percent
 						best_d2 = d2
 					var other_type: int = types[other]
+					if type_foot[other_type] <= 0:
+						continue
 					var other_weapon: int = type_weapon[other_type]
 					if (
-						type_foot[other_type] > 0
-						and other_weapon >= 0
+						other_weapon >= 0
 						and other_weapon < weapons
 						and (weapon_hits[other_weapon] & layer) != 0
 						and (
