@@ -75,6 +75,10 @@ const CONTROLS_MASKS: Array[int] = [Rig.ONLY, Rig.ONLY, Rig.WITH_PORTED, Rig.ALL
 ## Row 132 (retarget phase): the plain arena run clips twice, both clip_n (clipped 44 -> 1 and
 ## clip_w 14 -> clip_n 1, two thirds of 2 rounded down); the waves, controls and changed-rules
 ## runs keep their floors, so the west edge stays held there.
+## Row 279 (fire on the way): the arena's units fight other enemies on their way and none stands at
+## the edge any more, so the plain arena run clips 0 times and its two floors of 1 are dropped. The
+## controls and changed-rules runs keep theirs, and the walkers run holds all four edges and the
+## corners (WALKERS_FLOORS: 9,800 clipped).
 const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"turns": 17000,
 	&"stays": 14000,
@@ -92,9 +96,7 @@ const ARENA_FLOORS: Dictionary[StringName, int] = {
 	&"quiet_stamps": 4200,
 	&"deaths": 65,
 	&"deaths_stamped": 65,
-	&"death_on_turn": 19,
-	&"clipped": 1,
-	&"clip_n": 1
+	&"death_on_turn": 19
 }
 ## The arena under random waves, measured on 5984880: 34,588 turns, 28,429 stays, 6,159 restamps,
 ## 6,159 unstamps, 1,610,454 covered, 799,407 overlap_stamps, 800,486 overlap_unstamps, 5,820

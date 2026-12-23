@@ -822,8 +822,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				)
 				if changed != 0:
 					_apply_idle(row, changed, owners[row])
-			if seen >= 0 and turret == null:
-				_aim[row] = bearing  # No turret to swing: the whole rig faces its target.
+			if seen >= 0 and turret == null and not (walking and orders[row] == World.Order.ATTACK):
+				_aim[row] = bearing  # The whole rig faces its target, but walks to an ordered one.
 			if _heading[row] != _aim[row]:
 				# Not rotate_toward: after a turn through +-PI it ends at the aim +- TAU, never equal.
 				var turn: float = angle_difference(_heading[row], _aim[row])

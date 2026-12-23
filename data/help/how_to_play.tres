@@ -427,7 +427,7 @@ body = "To remove a mine you have found, select only a minelayer and tap the min
 script = ExtResource("3_ent")
 id = &"orders-attack"
 title = "Attack"
-body = "With units selected, tap an enemy. They drive until they are in range, then fire until it is destroyed. A flat diamond on the ground marks the target. After the kill they go on to where it stood. To attack a building, tap anywhere on its picture while you can see the middle of it. A gun close behind another building is hit on any part of it you can see."
+body = "With units selected, tap an enemy. They drive until they are in range, then fire until it is destroyed. Units that cannot reach the target yet shoot at the enemies they can reach, as long as it does not delay their first shot at the target. Bombers save their bombs. A flat diamond on the ground marks the target. After the kill they go on to where it stood. To attack a building, tap anywhere on its picture while you can see the middle of it. A gun close behind another building is hit on any part of it you can see."
 
 [sub_resource type="Resource" id="e55"]
 script = ExtResource("3_ent")

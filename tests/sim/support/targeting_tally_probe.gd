@@ -39,6 +39,8 @@ const NAMES: Array[StringName] = [
 	&"empty",
 	&"looks",
 	&"cands",
+	&"ways",
+	&"way_shots",
 	&"guns",
 	&"gun_swaps",
 	&"unseen",
@@ -189,6 +191,7 @@ func count() -> void:
 	for row: int in rows:
 		var order: int = _orders[row]
 		var held: int = _targets[row]
+		var way: int = 0  # Row 279: the locked target of a row that may fire on its way to it.
 		if order == ATTACK:
 			var locked: int = _order_targets[row]
 			var at: int = ids.bsearch(locked)
@@ -211,18 +214,23 @@ func count() -> void:
 				if world.type_speed[types[at]] > 0:  # A target that stands still keeps the goal.
 					want_goal_x[row] = pos_x[at]
 					want_goal_y[row] = pos_y[at]
-				continue
-			tally[&"sight_lost"] += int(enemy)
-			tally[&"fallbacks"] += 1
-			order = IDLE if world.stance[row] == 1 else ATTACK_MOVE  # P298: a held row stops.
-			held = 0
-			if order == IDLE:
-				want_goal_x[row] = pos_x[row]
-				want_goal_y[row] = pos_y[row]
-			want_order[row] = order
-			want_order_target[row] = 0
-			want_target[row] = 0
-		if order != ATTACK_MOVE and order != IDLE:
+				if not _fires_on_the_way(row, at):
+					continue
+				way = locked
+				tally[&"ways"] += 1
+				want_target[row] = locked if held == 0 else held
+			else:
+				tally[&"sight_lost"] += int(enemy)
+				tally[&"fallbacks"] += 1
+				order = IDLE if world.stance[row] == 1 else ATTACK_MOVE  # P298: a held row stops.
+				held = 0
+				if order == IDLE:
+					want_goal_x[row] = pos_x[row]
+					want_goal_y[row] = pos_y[row]
+				want_order[row] = order
+				want_order_target[row] = 0
+				want_target[row] = 0
+		if order != ATTACK_MOVE and order != IDLE and way == 0:
 			tally[&"dropped"] += int(held != 0)
 			want_target[row] = 0
 			continue
@@ -272,7 +280,7 @@ func count() -> void:
 					else:
 						tally[&"sight_drops"] += 1
 		if not cells:
-			want_target[row] = 0
+			want_target[row] = way
 			continue
 		tally[&"scans"] += 1
 		var best: int = -1
@@ -349,7 +357,8 @@ func count() -> void:
 				tally[&"guns"] += 1
 				tally[&"gun_swaps"] += int(plain >= 0)
 		tally[&"found" if best >= 0 else &"empty"] += 1
-		want_target[row] = ids[best] if best >= 0 else 0
+		want_target[row] = ids[best] if best >= 0 else way
+		tally[&"way_shots"] += int(way != 0 and best >= 0)
 	tally[&"looks"] += looked
 	last_looks = looked
 	last_mismatches = 0
@@ -360,6 +369,20 @@ func count() -> void:
 	_compare(&"goal_x", want_goal_x, world.goal_x)
 	_compare(&"goal_y", want_goal_y, world.goal_y)
 	_count_engagement()
+
+
+## Whether `row`, ordered to attack row `at`, may fire at another meanwhile (row 279): the target is
+## out of its weapon range, and it has no ammo to save and no minimum range.
+func _fires_on_the_way(row: int, at: int) -> bool:
+	var type: int = world.type_index[row]
+	var weapon: int = world.type_weapon[type]
+	if weapon < 0 or weapon >= world.weapon_range.size() or world.type_ammo[type] > 0:
+		return false
+	var dx: int = world.pos_x[at] - world.pos_x[row]
+	var dy: int = world.pos_y[at] - world.pos_y[row]
+	var reload: int = world.weapon_cooldown[weapon] * world.type_speed[type]
+	var reach: int = world.weapon_range[weapon] + reload
+	return dx * dx + dy * dy > reach * reach
 
 
 ## Whether the gun in row `at` counts for `row` with its goal at (goal_x, goal_y): the row flies, or
@@ -449,7 +472,8 @@ func _count_engagement() -> void:
 		tally[&"hold_ends"] += int(mode != HOLD and was == HOLD)
 		tally[&"chase_starts"] += int(mode == CHASE and was != CHASE)
 		tally[&"chase_ends"] += int(mode != CHASE and was == CHASE)
-		var held: int = targets[row]
+		# Row 279: what an ATTACK row fires at on its way steers nothing.
+		var held: int = world.order_target[row] if orders[row] == ATTACK else targets[row]
 		var at: int = -1
 		if held != 0:
 			at = ids.bsearch(held)

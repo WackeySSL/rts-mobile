@@ -64,21 +64,22 @@ const TILE: int = World.MILLI_PER_TILE
 const HOLD_STANCE: int = 1
 
 ## The acquisition pass: one pass over the rows in ascending id order, then `_engage`.
-## - An `ATTACK` row locks its target (P41b): `target` is its `order_target` for as long as that
-##   unit exists, is an enemy and (P46b) stands in a cell the row's player sees, wherever it
-##   stands, and the row's goal is the target's position as it stands at the start of the tick (read
-##   before anyone moves, so the row order cannot matter). That holds for a target that moves; a
-##   target of speed 0 leaves the goal as it is (P71b, ADR 0017 section 1): `Sim._apply_attack`
-##   wrote it, a building's approach point, which the lock must not overwrite with the centre of
-##   the footprint (`type_speed` is in the kernel's checked list). When the target is gone, or out
-##   of sight, the order becomes `ATTACK_MOVE` to the goal it left, which is where the target last
-##   stood in sight: the row's `order_target` is cleared, and the row goes on as an attack-moving
-##   row from this tick (in this same pass it scans if it is due on this tick, else on its next due
-##   tick). The lock tests the sight on every tick, not on the row's turn. ADR 0009 section 2. A
-##   target on a layer the row's weapon cannot hit (P238) breaks the lock the same way; an unarmed
-##   type has no mask and locks any enemy. A held row (`stance` 1, P298, ADR 0037 section 15) does
-##   not attack-move on: it goes IDLE where it stands (goal = its position, navigation `NONE`),
-##   and then scans like any idle row, at weapon range, in this same pass.
+## - An `ATTACK` row locks its target (P41b): `target` is its `order_target` (but see "Fire on the
+##   way" below) for as long as that unit exists, is an enemy and (P46b) stands in a cell the row's
+##   player sees, wherever it stands, and the row's goal is the target's position as it stands at
+##   the start of the tick (read before anyone moves, so the row order cannot matter). That holds
+##   for a target that moves; a target of speed 0 leaves the goal as it is (P71b, ADR 0017 section
+##   1): `Sim._apply_attack` wrote it, a building's approach point, which the lock must not
+##   overwrite with the centre of the footprint (`type_speed` is in the kernel's checked list). When
+##   the target is gone, or out of sight, the order becomes `ATTACK_MOVE` to the goal it left, which
+##   is where the target last stood in sight: the row's `order_target` is cleared, and the row goes
+##   on as an attack-moving row from this tick (in this same pass it scans if it is due on this
+##   tick, else on its next due tick). The lock tests the sight on every tick, not on the row's
+##   turn. ADR 0009 section 2. A target on a layer the row's weapon cannot hit (P238) breaks the
+##   lock the same way; an unarmed type has no mask and locks any enemy. A held row (`stance` 1,
+##   P298, ADR 0037 section 15) does not attack-move on: it goes IDLE where it stands (goal = its
+##   position, navigation `NONE`), and then scans like any idle row, at weapon range, in this same
+##   pass.
 ## - `MOVE` rows acquire nothing and drop a target they held, every tick (a moving unit does not
 ##   fire).
 ## - An `ATTACK_MOVE` or `IDLE` row with a weapon is due when
@@ -102,6 +103,17 @@ const HOLD_STANCE: int = 1
 ##   writes 0. A candidate must also be seen (P46b, above): the test comes last, after the damage
 ##   percent, and an enemy that is in reach but unseen counts in `stats[TARGET_CANDIDATES]` as any
 ##   row the scan looked at does.
+## - Fire on the way (row 279, ADR 0009's note): an `ATTACK` row fires at others while its gun is
+##   loaded again before the locked target can be in range: while that is farther off than weapon
+##   range plus `type_speed` x `weapon_cooldown`, its longest drive during one reload. It scans on
+##   its turn, at weapon range, by the rules of an idle row (guns first and the minimum range
+##   included), and `target` is what it finds; with nothing in range, and until its first turn, it
+##   is the locked target. `Combat.fire` shoots at it while the order goes on: `order_target`, the
+##   goal and the navigation are the lock's, and `_engage` reads `order_target` for an `ATTACK` row,
+##   so nothing on the way stops it. On the tick it comes nearer than that, the locked target is
+##   back in `target`, so its first shot at it is never late (a target that drives towards it can
+##   cost it a part of a reload). A type with ammo (`type_ammo` above 0) keeps the plain lock: a
+##   bomber saves its bombs for the target. A held row (`stance` 1) fires on the way.
 ## - Guns first (row 270, ADR 0009's note): among buildings alone, one whose weapon can hit the
 ##   chooser's layer (a gun to this row: `weapon_targets & type_layer_bit`, read from the type
 ##   tables) comes before one that cannot. When the scan's best is a building that is no gun to the
@@ -116,8 +128,9 @@ const HOLD_STANCE: int = 1
 ##   afresh), so a row changes from a building to a gun and not back on the same order: no flipping.
 ##   The reach is not longer than before.
 ## - An empty map has no cells: the clear above still runs, and a due row that keeps no target
-##   writes 0 without a scan. So does a grid with no rows of cells or a cell side below 1 (P41n:
-##   the kernel cannot divide by the side, and `SpatialGrid.configure` never makes such a grid).
+##   writes 0 (on its way: the locked target) without a scan. So does a grid with no rows of cells
+##   or a cell side below 1 (P41n: the kernel cannot divide by the side, and `SpatialGrid.configure`
+##   never makes such a grid).
 ## A type whose weapon index is negative or past the weapon tables is unarmed (a hand-built World
 ## may name a weapon it has no table for): it acquires nothing and never holds or chases, while an
 ## `ATTACK` command still accepts it (`Sim._own_rows` asks only for a weapon index of 0 or more), so
@@ -153,6 +166,8 @@ static func run(world: World) -> void:
 	var layer_bit: PackedInt32Array = world.type_layer_bit
 	var type_foot: PackedInt32Array = world.type_foot_w
 	var type_class: PackedInt32Array = world.type_move_class
+	var type_ammo: PackedInt32Array = world.type_ammo
+	var weapon_cooldown: PackedInt32Array = world.weapon_cooldown
 	var heads: PackedInt32Array = grid.head
 	var links: PackedInt32Array = grid.next
 	var lines: int = grid.rows
@@ -194,6 +209,7 @@ static func run(world: World) -> void:
 		var veil: int = -1
 		if fogged and own >= 1 and own <= fog_players:
 			veil = (own - 1) * fog_cells
+		var way: int = 0  # The ordered target of a row that may fire at another on its way to it.
 		if order == ATTACK:
 			var locked: int = order_targets[row]
 			var at: int = ids.bsearch(locked)
@@ -225,25 +241,38 @@ static func run(world: World) -> void:
 					)
 					in_sight = seen[veil + lock_cell] > 0
 				if in_sight:
-					targets[row] = locked
 					if type_speed[types[at]] > 0:
 						goal_x[row] = pos_x[at]
 						goal_y[row] = pos_y[at]
-					continue
-			order_targets[row] = 0
-			targets[row] = 0
-			if stances[row] == HOLD_STANCE:
-				# Hold position (ADR 0037 section 15): a held ATTACK whose target is gone stops where
-				# it stands, as STOP leaves a unit, instead of attack-moving on.
-				orders[row] = IDLE
-				order = IDLE
-				goal_x[row] = pos_x[row]
-				goal_y[row] = pos_y[row]
-				Movement.reset_row(world, row, NONE)
-			else:
-				orders[row] = ATTACK_MOVE
-				order = ATTACK_MOVE
-		if order != ATTACK_MOVE and order != IDLE:
+					if lock_weapon >= 0 and lock_weapon < weapons and type_ammo[types[row]] <= 0:
+						var lock_x: int = pos_x[at] - pos_x[row]
+						var lock_y: int = pos_y[at] - pos_y[row]
+						# Where it can be in range before a shot fired now is loaded again.
+						var lock_reach: int = (
+							weapon_range[lock_weapon]
+							+ type_speed[types[row]] * weapon_cooldown[lock_weapon]
+						)
+						if lock_x * lock_x + lock_y * lock_y > lock_reach * lock_reach:
+							way = locked
+					if way == 0 or targets[row] == 0:
+						targets[row] = locked
+					if way == 0:
+						continue
+			if way == 0:
+				order_targets[row] = 0
+				targets[row] = 0
+				if stances[row] == HOLD_STANCE:
+					# Hold position (ADR 0037 section 15): a held ATTACK whose target is gone stops
+					# where it stands, as STOP leaves a unit, instead of attack-moving on.
+					orders[row] = IDLE
+					order = IDLE
+					goal_x[row] = pos_x[row]
+					goal_y[row] = pos_y[row]
+					Movement.reset_row(world, row, NONE)
+				else:
+					orders[row] = ATTACK_MOVE
+					order = ATTACK_MOVE
+		if order != ATTACK_MOVE and order != IDLE and way == 0:
 			targets[row] = 0
 			continue
 		if (tick + stagger[row]) % period != 0:
@@ -252,7 +281,7 @@ static func run(world: World) -> void:
 		var weapon: int = type_weapon[type]
 		if weapon < 0 or weapon >= weapons:
 			continue
-		# An idle row, or a held one (stance 1), acquires at weapon range only.
+		# An idle row, a held one (stance 1) or one on its way acquires at weapon range only.
 		var reach: int = weapon_range[weapon]
 		if order == ATTACK_MOVE and stances[row] != HOLD_STANCE:
 			reach = type_acquire[type]
@@ -316,7 +345,7 @@ static func run(world: World) -> void:
 						else:
 							kept_percent = weapon_vs[vs_base + type_armour[held_type]]
 		if not cells:
-			targets[row] = 0  # An empty map: no cells, so no candidate and no target.
+			targets[row] = way  # An empty map: no cells, so no candidate.
 			continue
 		var best: int = -1
 		var best_percent: int = 0
@@ -404,7 +433,7 @@ static func run(world: World) -> void:
 			continue  # No such gun in reach: the building it held.
 		if gun >= 0 and gun_percent == best_percent and type_foot[types[best]] > 0:
 			best = gun
-		targets[row] = ids[best] if best >= 0 else 0
+		targets[row] = ids[best] if best >= 0 else way
 	world.stats[World.Stat.TARGET_CANDIDATES] += looked
 	_engage(world)
 
@@ -480,6 +509,7 @@ static func _engage(world: World) -> void:
 	var orders: PackedInt32Array = world.order
 	var modes: PackedInt32Array = world.nav_mode
 	var targets: PackedInt32Array = world.target
+	var order_targets: PackedInt32Array = world.order_target
 	var checked: PackedInt32Array = world.nav_cell
 	var types: PackedInt32Array = world.type_index
 	var classes: PackedInt32Array = world.type_move_class
@@ -505,6 +535,8 @@ static func _engage(world: World) -> void:
 		var mode: int = modes[row]
 		var order: int = orders[row]
 		var held: int = targets[row]
+		if order == ATTACK:  # It may fire at another on its way: the order alone steers it (row 279).
+			held = order_targets[row]
 		var at: int = -1
 		if held != 0:
 			at = ids.bsearch(held)
