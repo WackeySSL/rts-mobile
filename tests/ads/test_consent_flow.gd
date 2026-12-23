@@ -86,6 +86,67 @@ func test_the_inert_base_backend_ends_every_wait_and_requests_no_ads() -> void:
 	assert_bool(base.can_request_ads()).is_false()
 
 
+# --- the form held back (row 275) ------------------------------------------------------------
+
+
+## Counts the frames it was asked in and holds the form until told otherwise.
+class Holder:
+	extends RefCounted
+	var asked: int = 0
+	var held: bool = true
+
+	func hold() -> bool:
+		asked += 1
+		return held
+
+
+func test_a_held_form_waits_past_the_deadline_and_opens_when_let_go() -> void:
+	var ump: FakeUmp = FakeUmp.new()
+	ump.consent_required = true
+	var clock: Array[int] = [0]
+	var holder: Holder = Holder.new()
+	var gate: ConsentGate = ConsentGate.new(ump, func() -> int: return clock[0], 1000, false)
+	gate.form_held = holder.hold
+	var out: Array = AdServiceHarness.start(gate.execute)
+	assert_int(ump.info_updates).is_equal(1)  # The update started at once.
+	clock[0] = 100000  # The hold is not on the deadline: the form had loaded in time.
+	await AdServiceHarness.frames(3)
+	assert_int(ump.forms_shown).is_equal(0)
+	assert_array(out).is_empty()
+	holder.held = false
+	await AdServiceHarness.frames(2)
+	assert_int(ump.forms_shown).is_equal(1)
+	assert_array(out).is_equal([true])
+	assert_bool(gate.incomplete).is_false()
+
+
+func test_a_start_with_no_form_never_asks_the_holder_and_ends_in_the_same_frame() -> void:
+	for offline: bool in [false, true]:
+		var ump: FakeUmp = FakeUmp.new()
+		ump.offline = offline
+		var holder: Holder = Holder.new()
+		var gate: ConsentGate = _gate(ump)
+		gate.form_held = holder.hold
+		var frame: int = Engine.get_process_frames()
+		assert_bool(await gate.execute()).is_equal(not offline)
+		assert_int(Engine.get_process_frames()).is_equal(frame)
+		assert_int(holder.asked).is_equal(0)
+
+
+func test_a_holder_freed_while_it_holds_lets_the_form_open() -> void:
+	var ump: FakeUmp = FakeUmp.new()
+	ump.consent_required = true
+	var gate: ConsentGate = _gate(ump)
+	var holder: Holder = Holder.new()
+	gate.form_held = holder.hold  # A Callable keeps no reference.
+	var out: Array = AdServiceHarness.start(gate.execute)
+	await AdServiceHarness.frames(2)
+	assert_array(out).is_empty()
+	holder = null
+	await AdServiceHarness.frames(2)
+	assert_array(out).is_equal([true])
+
+
 # --- the privacy options deadline -------------------------------------------------------------
 
 

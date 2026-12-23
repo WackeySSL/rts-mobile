@@ -82,6 +82,19 @@ open-out; it adds no time. Its CREDITS rows, and the splash PNG's, say "All righ
 (AppCode ApS)" (ADR 0046 item 7).
 
 ### 2. The intro: the tank drives while loading
+Note (2026-12-22, row 275; Michael: "% loading på start siden vises ikke i apk den gør det i web
+bersionen"; the text below stays as accepted): the bar comes before the consent form.
+- `progress()` counts the loads alone; the consent has no share of the bar. The consent info update
+  still starts at the first frame with the loads.
+- A form that has to show waits until the bar has been full for `bar_hold_ms`
+  (`IntroPlayer.holds_form`, ADR 0039 §3's note). The picture and the full bar then hold still
+  behind it, and the menu opens after its answer.
+- A tap or Back stops the motion as before; it does not bring the form forward, and the
+  form keeps away until the last tap is `form_quiet_ms` (600) old, so nobody who taps to skip the
+  intro answers it by accident.
+- With no form to show the timing is unchanged: the open-out waits for the loads, the consent's
+  answer, `min_ms`, the fill and its hold.
+
 Note (2026-11-30, plan row SP2b; ADR 0058 §2; the text below stays as accepted):
 - The boot splash is the key-art PNG under stretch mode Cover (4). IntroPlayer shows that PNG with
   the same Cover maths, so the first frame equals the splash.

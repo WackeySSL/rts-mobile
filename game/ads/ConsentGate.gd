@@ -2,7 +2,8 @@ class_name ConsentGate
 extends RefCounted
 ## One consent run (ADR 0039 sections 3 and 11). One deadline covers the info update and the form
 ## load (for the privacy options form: the show), and nothing after: once the form shows the run
-## waits for its dismissal with no timeout, so nothing proceeds under it.
+## waits for its dismissal with no timeout, so nothing proceeds under it. A loaded form may be held
+## back (`form_held`): the info update and the load run at once, only the show waits.
 ## Offline, an error or the timeout end with false and ads stay unrequested; the run never
 ## hangs boot.
 ## When nothing is pending it finishes in the same frame.
@@ -15,6 +16,10 @@ var incomplete: bool = false
 ## nothing and leaves ads closed. Invalid means always. AdService hands one in for the menu's retry,
 ## which must never put a form over a match.
 var may_show: Callable = Callable()
+## Asked every frame once the form has loaded, with no deadline: the form waits while it says true.
+## Invalid means not held, so a holder that was freed never hangs the run. AdService hands in the
+## boot intro's (its loading bar fills first, row 275).
+var form_held: Callable = Callable()
 
 var _backend: ConsentBackend
 var _now_ms: Callable
@@ -45,6 +50,8 @@ func execute() -> bool:
 		if not await _until_done(deadline, _backend.form_state):
 			incomplete = true
 			return false
+		while form_held.is_valid() and bool(form_held.call()):
+			await (Engine.get_main_loop() as SceneTree).process_frame
 		if not _form_allowed():  # The form loaded while a match came on screen: no form.
 			return false
 		await _show(_backend.show_form)

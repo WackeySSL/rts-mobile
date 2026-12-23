@@ -2,17 +2,18 @@ class_name IntroPlayer
 extends Control
 ## The boot intro (ADR 0043 section 2, ADR 0058 section 2, plan row SP2b): the key-art splash PNG
 ## as the first frame, laid out with the engine's Cover maths so the hand-over from the boot splash
-## is invisible. While the loads and the consent run, the picture drifts slowly, the flares
-## flicker and the bar over the baked track fills with the real progress, its percentage above it
-## (P898: the shown value never runs ahead of the real one, takes at least `bar_min_fill_ms` from
-## 0 to 100 % and holds full for `bar_hold_ms`, so a fast load still shows the bar run); then the
-## menu fades in over it. The engine boot before the first frame shows the boot PNG with the empty
-## track: nothing can move then, except on the web, where the page shows the download on the bar
-## (row 248, `web_shell_share`) and the intro's bar goes on from there, standing in for the page's
-## from its first frame. Every number is in `data/intro_settings.tres`. The clock, the loader, the
-## consent call, the reduced switch and the log line are fields a test replaces.
-## `step()` runs from `_process`; a test calls it itself. The title and the wordmark are part of
-## the picture, so they add no time.
+## is invisible. While the loads and the consent run, the picture drifts slowly, the flares flicker
+## and the bar over the baked track fills with the real progress, its percentage above it (P898:
+## the shown value never runs ahead of the real one, takes at least `bar_min_fill_ms` from 0 to 100
+## % and holds full for `bar_hold_ms`, so a fast load still shows the bar run); then the menu fades
+## in over it. The bar shows the loads alone: a consent form that must show waits until the bar is
+## full (`holds_form`, row 275), and the menu waits for its answer. The engine boot before the
+## first frame shows the boot PNG with the empty track: nothing can move then, except on the web,
+## where the page shows the download on the bar (row 248, `web_shell_share`) and the intro's bar
+## goes on from there, standing in for the page's from its first frame. Every number is in
+## `data/intro_settings.tres`. The clock, the loader, the consent call, the reduced switch and the
+## log line are fields a test replaces. `step()` runs from `_process`; a test calls it itself. The
+## title and the wordmark are part of the picture, so they add no time.
 
 signal finished(menu: Node)
 
@@ -82,6 +83,7 @@ var _blocker: Control = null
 var _held: Array[Resource] = []
 var _stacks: Array[MenuStack] = []
 var _failed: bool = false
+var _tapped_at: int = -1  ## The last tap or Back (ms of the clock), or -1.
 var _full_at: int = -1  ## When `shown` reached 1 (ms of the clock), or -1.
 var _menu: Control = null
 ## The picture's Cover scale and its resting place (the first frame's, the boot splash's).
@@ -108,6 +110,7 @@ func _ready() -> void:
 		var ads: Node = get_node_or_null("/root/AdService")
 		if ads != null:
 			consent = Callable(ads, "ensure_consent")
+			ads.set(&"consent_form_held", holds_form)
 	build()
 	resized.connect(func() -> void: apply_layout(size, UiScale.safe_rect_base()))
 	apply_layout(size, UiScale.safe_rect_base())
@@ -237,12 +240,34 @@ func _place_picture() -> void:
 ## the filling bar; after it, the open-out starts without waiting for `min_ms`.
 func skip() -> void:
 	_skipped = true
+	_tapped_at = int(clock.call())
 	if phase == Phase.DRIVE:
 		_settle()
 
 
 func consent_done() -> bool:
 	return _wait.done
+
+
+## Whether a consent form that is ready to show must still wait: until the bar has been full for
+## `bar_hold_ms` and the last tap is `form_quiet_ms` old. AdService asks only then, once a frame,
+## so the first no is the moment the form opens: the picture behind it stops there. A tap does not
+## shorten the wait and keeps the form away a little longer, so no form opens under the finger. A
+## player out of the tree, or done, holds nothing.
+func holds_form() -> bool:
+	if phase == Phase.DONE or not is_inside_tree():
+		return false
+	var now: int = int(clock.call())
+	if not _bar_held(now) or (_tapped_at >= 0 and now - _tapped_at < settings.form_quiet_ms):
+		return true
+	if phase == Phase.DRIVE:
+		_settle()
+	return false
+
+
+## The bar has been full for `bar_hold_ms`.
+func _bar_held(now: int) -> bool:
+	return _full_at >= 0 and now - _full_at >= settings.bar_hold_ms
 
 
 ## The motion stops where it is (the picture holds its drift, the flares go still): a snap back
@@ -268,8 +293,7 @@ func step() -> void:
 	shown = shown_at(progress(), t, settings.bar_min_fill_ms)
 	if shown >= 1.0 and _full_at < 0:
 		_full_at = now
-	var held: bool = _full_at >= 0 and now - _full_at >= settings.bar_hold_ms
-	if not _failed and is_loaded() and (_skipped or (held and t >= settings.min_ms)):
+	if not _failed and is_loaded() and (_skipped or (_bar_held(now) and t >= settings.min_ms)):
 		_begin_exit(now)
 		return
 	if phase == Phase.DRIVE and not reduced:
@@ -315,14 +339,14 @@ func is_loaded() -> bool:
 	return true
 
 
-## 0..1 over the consent and every load.
+## 0..1 over every load. The consent has no share: its form waits for a full bar.
 func progress() -> float:
-	var total: float = 1.0 if _wait.done else 0.0
+	var total: float = 0.0
 	var paths: Array[String] = _paths()
 	for path: String in paths:
 		var done: bool = loader.state(path) != IntroLoader.State.LOADING
 		total += 1.0 if done else loader.progress(path)
-	return minf(1.0, total / float(paths.size() + 1))
+	return minf(1.0, total / float(paths.size()))
 
 
 func _paths() -> Array[String]:

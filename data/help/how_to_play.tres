@@ -1283,7 +1283,7 @@ body = "Tap the screen while the game starts to stop the intro. If the game is r
 script = ExtResource("3_ent")
 id = &"the-intro-loading"
 title = "Loading"
-body = "While the game starts, a loading bar above the AppCode name fills from left to right with the percentage over it. It takes at least about a second, and at 100 % the menu opens. While the phone starts the game engine, before anything moves, the bar stands empty. In the browser the download fills it to 90 % first."
+body = "While the game starts, a loading bar above the AppCode name fills from left to right with the percentage over it. It takes at least about a second, and at 100 % the menu opens. If the privacy form has to show, it opens once the bar is full, and the menu opens after your answer. While the phone starts the game engine, before anything moves, the bar stands empty. In the browser the download fills it to 90 % first."
 
 [sub_resource type="Resource" id="s19"]
 script = ExtResource("2_sec")
