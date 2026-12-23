@@ -10,6 +10,7 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"rush": [100, 3000, 1200, 5, 0, 0, 0, 0, 1, 1, 2, 2, 1],
 	"early4": [100, 3600, 600, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
 	"early5": [100, 4200, 1500, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
 	"early6": [100, 4800, 2500, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
@@ -24,6 +25,53 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		_play(arg)
 	get_tree().quit()
+
+
+func _order(def: OpponentDef, tier: int, change: Callable) -> void:
+	var orders: Array[AiBuildOrderDef] = def.build_orders.duplicate()
+	var order: AiBuildOrderDef = orders[tier].duplicate()
+	order.steps = change.call(order.steps)
+	orders[tier] = order
+	def.build_orders = orders
+
+
+## Every combat unit of player 1 within 12 tiles of a harvester of player 2 attacks the nearest one.
+func _raid(world: World, sent: Array[Command]) -> void:
+	var tankers: Array[int] = []
+	for row: int in world.unit_count():
+		if world.owner[row] == 2 and world.hp[row] > 0 and world.type_harvest[world.type_index[row]] > 0:
+			tankers.append(row)
+	var groups: Dictionary = {}
+	for row: int in world.unit_count():
+		var type: int = world.type_index[row]
+		if world.owner[row] != 1 or world.type_speed[type] <= 0 or world.type_weapon[type] < 0:
+			continue
+		var best: int = -1
+		var near: int = 12000 * 12000
+		for tanker: int in tankers:
+			var dx: int = world.pos_x[tanker] - world.pos_x[row]
+			var dy: int = world.pos_y[tanker] - world.pos_y[row]
+			if dx * dx + dy * dy < near:
+				near = dx * dx + dy * dy
+				best = world.unit_id[tanker]
+		if best >= 0:
+			if not groups.has(best):
+				groups[best] = PackedInt32Array()
+			groups[best].append(world.unit_id[row])
+	for target: int in groups:
+		sent.append(Command.attack(1, groups[target], target))
+
+
+func _sell(world: World, sent: Array[Command]) -> void:
+	for pass_no: int in 2:
+		for row: int in world.unit_count():
+			var type: int = world.type_index[row]
+			if world.owner[row] != 2 or world.hp[row] <= 0 or world.type_foot_w[type] <= 0 or world.build_left[row] > 0:
+				continue
+			var id: String = str(world.type_ids[type])
+			if (pass_no == 0 and id.ends_with("radar")) or (pass_no == 1 and world.type_weapon[type] >= 0):
+				sent.append(Command.sell(2, world.unit_id[row]))
+				return
 
 
 func _census(world: World, player: int) -> Dictionary:
@@ -43,7 +91,7 @@ func _census(world: World, player: int) -> Dictionary:
 
 
 func _play(arg: String) -> void:
-	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0"}
+	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0", "sell": "0", "ord": ""}
 	for part: String in arg.split(","):
 		o[part.get_slice("=", 0)] = part.get_slice("=", 1)
 	var p: Array = PLAYERS[o.p]
@@ -80,21 +128,25 @@ func _play(arg: String) -> void:
 	if p[8] == 1:
 		def.role_weights = PackedInt32Array([60, 20, 20, 0, 35, 30, 25, 10, 20, 25, 35, 20])
 		def.queue_target = 4
+	if o.p == "rush":
+		def.role_weights = PackedInt32Array([65, 30, 5, 0, 35, 30, 25, 10, 20, 25, 35, 20])
+		_order(def, 0, func(steps: Array[StringName]) -> Array[StringName]: return steps.slice(0, 3))
+		me.hold_order_only = 1
+		me.defences_max = 2
 	var foe_def: OpponentDef = Rig.def_of("renew" if o.human == "fossil" else "fossil").duplicate()
+	if o.ord == "def":
+		_order(foe_def, 1, func(t: Array[StringName]) -> Array[StringName]: return [t[0], t[1], t[2], t[6], t[3], t[4], t[5], t[7], t[8]] as Array[StringName])
+	if o.ord == "short":
+		_order(foe_def, 1, func(t: Array[StringName]) -> Array[StringName]: return [t[0], t[1], t[2], t[3], t[4], t[6]] as Array[StringName])
+		level.hold_order_only = 1
 	if int(o.ref2) == 1:
-		var orders: Array[AiBuildOrderDef] = foe_def.build_orders.duplicate()
-		var order: AiBuildOrderDef = orders[1].duplicate()
-		var steps: Array[StringName] = order.steps.duplicate()
-		steps.insert(5, steps[1])
-		order.steps = steps
-		orders[1] = order
-		foe_def.build_orders = orders
+		_order(foe_def, 1, func(t: Array[StringName]) -> Array[StringName]: return [t[0], t[1], t[2], t[3], t[4], t[1], t[5], t[6], t[7], t[8]] as Array[StringName])
 	var human: OpponentAi = OpponentAi.create(def, me, 1, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 1))
 	var foe: OpponentAi = OpponentAi.create(foe_def, level, 2, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 2))
 	foe.adapt_target = 1
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "second": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
@@ -104,6 +156,11 @@ func _play(arg: String) -> void:
 					world.hp[row] = 0
 		var sent: Array[Command] = []
 		AiDriver.think_all(world, cs, sent)
+		if o.p == "rush" and world.tick % 15 == 0 and human.army.waves > 0:
+			_raid(world, sent)
+		if int(o.sell) == 1 and world.tick % 45 == 0 and tankers == 0 and r.tdead > 0 and world.credits[2] < 1200:
+			_sell(world, sent)
+			r.sold += 1
 		loop.step(world, sent)
 		if r.wave1 == 0 and foe.army.waves > 0:
 			r.wave1 = world.tick
@@ -115,7 +172,9 @@ func _play(arg: String) -> void:
 			tankers = c.tank
 			if tankers == 0 and r.tdead > 0:
 				r.dry += 15
-				r.zero = world.tick if r.zero == 0 else r.zero
+				if r.zero == 0:
+					r.zero = world.tick
+					r.bankzero = world.credits[2]
 			if r.capped == 0 and foe.production.why[2] + foe.production.why[9] > 0:
 				r.capped = world.tick
 			if r.second == 0 and c.ref >= 2:
