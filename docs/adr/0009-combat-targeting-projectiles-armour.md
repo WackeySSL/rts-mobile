@@ -240,8 +240,9 @@ still fires at nothing. Left out are types with ammo (a bomber keeps its bombs f
 that holds position fires on the way like any other. The margin is there because a first version,
 which fired on until weapon range, cost slow guns their first shots at the target: 8 rocket squads
 ordered at a tank behind infantry killed it in 0 of 40 matches instead of 37. It is the full speed,
-not the last step, because a World keeps no last step (a new saved column); a unit stuck within the
-margin holds its fire. Only the row's own speed counts, so a target that drives towards it can still
+not the last step, because a World keeps no last step (a new saved column). The limit that follows:
+a unit stuck within speed x reload of its range holds its fire (light tank 3 tiles, rocket squad 2.7,
+artillery 4). Only the row's own speed counts, so a target that drives towards it can still
 cost it a part of a reload. The cost: such a row scans once in
 `retarget_period_ticks`, on its own `stagger` turn, where it did not scan before.
 
