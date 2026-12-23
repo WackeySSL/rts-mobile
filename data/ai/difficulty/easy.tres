@@ -72,6 +72,7 @@ adapt_defence_percent = 0
 adapt_floor = 500
 adapt_window_ticks = 900
 adapt_wave_percent = 80
+adapt_counter_percent = 0
 refinery_rescue = 1
 raid_recovery = 0
 ; P251: Easy builds no aircraft (tier 0 has no air weights), so no air army.

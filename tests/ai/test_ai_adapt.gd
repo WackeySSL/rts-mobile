@@ -54,6 +54,18 @@ func test_hard_a_level_at_zero_and_no_target_have_no_cap() -> void:
 	assert_int(no_wave.cap).is_equal(6000)
 
 
+## The counter share is the adaptive one only while a cap holds (row 278): with no human to adapt to
+## Normal keeps its 30 %, and Easy and Hard have no adaptive share.
+func test_the_counter_share_rises_only_under_a_cap() -> void:
+	var shares: Array[int] = []
+	for level: String in ["easy", "normal", "hard"]:
+		var made: AiProduction = AiProduction.create(Rig.def_of("fossil"), Rig.level_of(level), 1)
+		for cap: int in [-1, 2000]:
+			made.adapt_cap = cap
+			shares.append(made.counter_share())
+	assert_array(shares).is_equal([0, 0, 30, 60, 60, 60])
+
+
 ## A wave launches at the lower of its strength and the cap's share; the all-in is as before.
 func test_a_wave_needs_the_lower_of_its_strength_and_the_caps_share() -> void:
 	var world: World = _world(RICH, false)

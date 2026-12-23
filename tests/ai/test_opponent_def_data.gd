@@ -59,6 +59,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"adapt_floor": 0,  # ADR 0069, so the frozen files never adapt.
 	"adapt_window_ticks": 0,  # ADR 0069, so the frozen files never adapt.
 	"adapt_wave_percent": 0,  # ADR 0069, so the frozen files never adapt.
+	"adapt_counter_percent": 0,  # Row 278, so the frozen files keep their mix.
 	"raid_size": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"raid_aa_radius_tiles": 0,  # P251, so the frozen files keep their aircraft on the pads.
 	"air_retreat_percent": 0,  # P251, so the frozen files keep their aircraft on the pads.
