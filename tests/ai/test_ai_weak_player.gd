@@ -74,7 +74,9 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 	assert_int(fewest).override_failure_message(label + ": buildings").is_equal(built)
 	assert_int(cap).override_failure_message(label + ": cap").is_between(0, CAP_AT_SIX[level])
 	var army: int = SideStrength.of(world, 1).army_value
-	assert_int(army).override_failure_message(label + ": army").is_greater_equal(ARMY_MIN[level])
+	assert_int(army).override_failure_message(label + ": army %d" % army).is_greater_equal(
+		ARMY_MIN[level]
+	)
 	if level == "easy":
 		var lead: int = SideStrength.of(world, 2).army_value
 		assert_int(army).override_failure_message(label + ": army lead").is_greater(lead)

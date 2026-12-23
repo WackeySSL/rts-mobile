@@ -190,10 +190,16 @@ and START plays the map its picture shows:
   Michael's answer 6 A).
 - Easy and Normal hold back to the player's level in a Skirmish (ADR 0069, Michael's answers of
   2026-12-16): the computer queues no more army once its army would pass a share of the player's
-  strength (Easy 25 % of the army, defences not counted; Normal 85 % of the army and half the
-  defences; peak of the last minute, with a floor: Easy 500, Normal 2000; rows 242, 253, 268 and 276), so
+  strength (Easy 25 % of the army, defences not counted; Normal 60 % of the army and half the
+  defences; peak of the last minute, with a floor: Easy 500, Normal 2000; rows 242, 253, 268, 276 and 278), so
   it never plays above its level and better play always pays. Hard does not hold back. The player is
   not told. Missions and lessons do not adapt.
+- Against a player who lifts that cap above its floor, Normal picks more of what counters the units
+  it has seen itself (row 278): a smaller army of a better mix, never better aim.
+- Normal recovers from a raid (row 278, Michael 2026-12-23): in a Skirmish, with its last harvester
+  dead and too few credits for a new one, it cancels what it has queued, then sells its radar and
+  its defences, until it can pay for a harvester (or a refinery, if that is gone too). It gets no
+  credits a player would not get. Easy and Hard do not.
 - Room to build up (row 242, Michael 2026-12-16: "the attacks are too big and too frequent"): after
   each wave Easy waits up to 3 minutes and Normal up to 90 seconds before the next; an Easy wave
   goes home once it has lost half its strength or is outnumbered, and Easy never makes an all-in

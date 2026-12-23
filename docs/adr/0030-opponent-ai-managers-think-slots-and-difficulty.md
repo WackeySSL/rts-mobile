@@ -580,6 +580,8 @@ is one of these fields.
   | `retreat_percent` / `retreat_ratio_percent` | 0 / 0 (never) | 25 / 350 (AI1; was 40 / 200) | 50 / 300 (AI1; was 50 / 150) | a group pulls back below this share of its launch value, or when the enemy value near it passes this ratio |
   | `unit_retreat_hp_percent` / `focus_fire` | 0 / 0 | 0 / 0 | 30 / 1 | Hard's unit control |
   | `counter_percent` | 0 | 30 | 60 | how far the mix shifts toward counters of what was seen |
+  | `adapt_counter_percent` | 0 | 60 | 0 | row 278: `counter_percent` while the cap of ADR 0069 is above its floor |
+  | `raid_recovery` | 0 | 1 | 0 | row 278: `AiRecover`, ADR 0069's note |
   | `uses_strike` | 0 | 1 | 1 | answer 2 A |
   | `commands_per_think_max` | 3 | 8 | 12 | Easy's slow hands |
   | `mend_below_percent` | 0 (never) | 50 | 70 | P274: `MEND` on for a building under this percent of its max hp (ADR 0037 section 4) |

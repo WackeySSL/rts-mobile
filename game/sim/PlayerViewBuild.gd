@@ -80,6 +80,7 @@ static func _take_tables(view: PlayerView, world: World) -> void:
 	view.mine_cap = world.mine_cap
 	view.mine_lay_ticks = world.mine_lay_ticks
 	view.sweep_ticks = world.sweep_ticks
+	view.sell_refund_percent = world.sell_refund_percent
 	view.unit_cap = world.unit_cap
 	view.building_cap = world.building_cap
 	_take_weapon_tables(view, world)

@@ -92,6 +92,7 @@ const COLUMNS_SITES: Dictionary[String, int] = {
 	# P1215-2: the own rows' type and position, for the producers' exits.
 	"res://game/ai/AiEnemyScan.gd": 1,
 	"res://game/ai/AiIntel.gd": 3,
+	"res://game/ai/AiRecover.gd": 1,  # Row 278: the own rows' type, build left and hit points.
 	"res://game/ai/AiProduction.gd": 2,  # ADAPT3: the own built army for the adaptive wave.
 	"res://game/ai/AiStrikes.gd": 1,
 }
