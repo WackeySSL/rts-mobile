@@ -141,3 +141,6 @@ Run 51415664216, seeds 2209-2224, 64 matches a cell, no raid.
 - `hold_order_only` 1 gives 40 to 50 % more army at 5:00 and an earlier, smaller first attack, but
   costs the player no more units. Against strong it stands at 139 % of the player's army at 5:00,
   where Michael wants Normal well below theirs.
+- **`hold_order_only` 1 also breaks the balance between the sides.** Normal against Normal, 200 matches,
+  seeds 2201-2400, Kestrel Flats: the Derrick League wins 191 and the Lumen Accord 2 (7 unfinished; run
+  51418638854). Without it: 108 to 83 (9 unfinished; run 51418633879). So it is no next step as it is.
