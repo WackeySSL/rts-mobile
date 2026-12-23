@@ -42,7 +42,7 @@ struct State {
 	std::vector<int32_t> unit_id, owner, type_index, pos_x, pos_y, goal_x, goal_y, order, order_target, target, nav_mode, nav_cell, field, nav_next, best_dist, stall, stance, stagger;
 	std::vector<int32_t> exit_left; // the drive-out steps left per row (P794, format 9): a row above 0 is no shooter
 	std::vector<int32_t> field_best, field_stall, field_near; // the field yield's columns (P697f), which reset_row clears
-	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot, ammo, range, min_range, vs_armour, targets;
+	std::vector<int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot, ammo, range, min_range, vs_armour, targets, cooldown;
 	std::vector<uint8_t> move_cost;
 	std::vector<int32_t> head, next;
 	targeting::Fog fog; // the sides and the player count of World.fog; `visible` is the vector below
@@ -116,6 +116,8 @@ targeting::Counts call(State &state) {
 	weapons.min_range = cview(state.min_range);
 	weapons.vs_armour = cview(state.vs_armour);
 	weapons.targets = cview(state.targets);
+	state.cooldown.resize(state.range.size(), 0); // a scene that names no reload fires on its way up to weapon range (row 279)
+	weapons.cooldown = cview(state.cooldown);
 	targeting::Grid grid;
 	grid.cols = state.cols;
 	grid.rows = state.rows;
@@ -206,6 +208,8 @@ State from_dump(const Dump &dump) {
 	// The ammo (row 279) likewise; without it every type fires on its way.
 	state.ammo = dump.has_ints("world.type_ammo") ? dump.ints("world.type_ammo") : std::vector<int32_t>(state.armour.size(), 0);
 	state.targets = dump.has_ints("world.weapon_targets") ? dump.ints("world.weapon_targets") : std::vector<int32_t>(state.range.size(), LAYER_GROUND);
+	// The reload (row 279) likewise; without it a row fires on its way up to weapon range.
+	state.cooldown = dump.has_ints("world.weapon_cooldown") ? dump.ints("world.weapon_cooldown") : std::vector<int32_t>(state.range.size(), 0);
 	// The stance column (P298, ADR 0037 section 15) is a record of format 7 on; formats 1 to 6 have no such column and hold nobody.
 	state.stance = dump.format >= 7 ? dump.ints("world.stance") : std::vector<int32_t>(state.unit_id.size(), 0);
 	// The drive-out column (P794, ADR 0060 section 5) is a record of format 9 on; older dumps hold no leaving row.
@@ -236,7 +240,7 @@ State from_dump(const Dump &dump) {
 	if (state.speed.size() != types || state.acquire.size() != types || state.weapon.size() != types || state.move_class.size() != types || state.layer_bit.size() != types || state.foot.size() != types || state.ammo.size() != types) {
 		throw std::runtime_error("a type table of the dump does not have one entry per type");
 	}
-	if (state.min_range.size() != state.range.size() || state.targets.size() != state.range.size() || state.vs_armour.size() != state.range.size() * static_cast<size_t>(ARMOUR_COUNT)) {
+	if (state.min_range.size() != state.range.size() || state.targets.size() != state.range.size() || state.cooldown.size() != state.range.size() || state.vs_armour.size() != state.range.size() * static_cast<size_t>(ARMOUR_COUNT)) {
 		throw std::runtime_error("a weapon table of the dump does not have one entry per weapon (four percents each)");
 	}
 	if (static_cast<int64_t>(state.move_cost.size()) != (dump.format >= 6 ? MOVE_CLASSES : GROUND_CLASSES) * state.map_cols * state.map_rows) {
@@ -403,6 +407,7 @@ State make_scene(Stream &stream, int64_t cols, int64_t rows, int64_t units) {
 	state.range = { 4000, 5000, 4500 };
 	state.targets = { LAYER_GROUND, LAYER_GROUND, LAYER_GROUND | LAYER_AIR }; // weapon 2 may also hit aircraft
 	state.min_range = { 0, 1000, 2000 };
+	state.cooldown = { 5, 10, 20 };
 	state.vs_armour = { 100, 10, 0, 40, 20, 100, 50, 0, 70, 60, 80, 100 };
 	state.head.assign(static_cast<size_t>(state.cols * state.rows), -1);
 	give_fog(stream, state, 2);

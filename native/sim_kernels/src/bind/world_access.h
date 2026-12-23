@@ -179,6 +179,7 @@ struct Entry {
 	X(WORLD, type_ammo, I32, TYPES, PH_T) \
 	X(WORLD, weapon_range, I32, ANY, PH_T) \
 	X(WORLD, weapon_min_range, I32, WEAPONS, PH_T) \
+	X(WORLD, weapon_cooldown, I32, WEAPONS, PH_T) \
 	X(WORLD, weapon_vs_armour, I32, ARMOURS, PH_T) \
 	X(WORLD, weapon_targets, I32, WEAPONS, PH_T) \
 	X(FLOW, cols, INT, NONE, PH_F | PH_I) \

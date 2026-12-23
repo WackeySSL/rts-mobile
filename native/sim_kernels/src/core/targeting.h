@@ -24,10 +24,10 @@
 // Leaving rows (P794, ADR 0060 section 5): a row whose `exit_left` is above 0 is no shooter. Acquisition writes its `target` 0
 // and moves on (no lock, no scan, no fall-back) and engagement skips it (no HOLD or CHASE, no reset_row); it stays a candidate
 // of every other row's scan. Its order, `order_target`, goal and navigation columns are left as they are.
-// Fire on the way (row 279): an ATTACK row whose locked target is out of weapon range scans on its turn like an idle row, at
-// weapon range, and `target` is what it finds, else the locked target; Combat.fire shoots at it while the order goes on. The goal
+// Fire on the way (row 279): an ATTACK row whose locked target is farther off than weapon range plus `type_speed` x
+// `weapon_cooldown` (its gun is loaded again before the target can be in range) scans on its turn like an idle row, at weapon range, and `target` is what it finds, else the locked target; Combat.fire shoots at it while the order goes on. The goal
 // and the navigation stay the lock's and engagement reads `order_target` for an ATTACK row. A type with ammo (`type_ammo` above 0)
-// and a weapon with a minimum range keep the plain lock.
+// keeps the plain lock.
 // Guns first (row 270): of the buildings in reach (`type_foot_w` above 0), one whose weapon can hit the chooser's layer comes
 // before one that cannot. When the scan's best is a building that cannot, the best building that can, at the same percent, is
 // taken instead; a mobile best is never replaced. A gun out of weapon range counts only when the row's goal is within weapon range
@@ -49,6 +49,7 @@
 // Range. The pass is exact in int64 while the positions and goals stay within 10^9 milli-tiles of the origin in both axes (a million
 // tiles; a map is a few hundred), so that d2 = dx*dx + dy*dy of any two units stays below 2^63 (at most 8 * 10^18), and while
 // a reach, an acquire range or a minimum range is below 2^31 (an int32 element, whose square is below 2^62), and while
+// a weapon range plus `type_speed` x `weapon_cooldown` stays below 3 * 10^9 (row 279; the shipped sums are below 2 * 10^4), and while
 // `tick + id` and `tick + stagger` stays below 2^63 (the tick is a match counter, a few million at the most). The vision rule adds no product that
 // can overflow: a fog whose sides do not make its cells (`cols * rows == cells`, tested by division, as FogUpdate.run and
 // the FOG kernel test it) is no fog at all and every cell is seen, and a player's block is `(owner - 1) * cells` only for an
@@ -83,7 +84,7 @@ struct Types {
 // armour class, and the layer mask of each weapon (`targets`: it may hit a row when `targets & layer_bit` is not 0; P238, ADR 0036
 // section 5).
 struct Weapons {
-	ArrayView<const int32_t> range, min_range, vs_armour, targets;
+	ArrayView<const int32_t> range, min_range, vs_armour, targets, cooldown; // cooldown: the reload in ticks (row 279)
 };
 
 // World.target_grid as the pass reads it: cells per row and rows of cells, the side of a cell in milli-tiles, `head` per cell
