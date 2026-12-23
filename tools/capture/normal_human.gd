@@ -10,6 +10,8 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"card": [100, 9000, 4000, 10, 5000, 150, 0, 0, 1, 0, 2, 2, 1],
+	"card2": [100, 7200, 2500, 5, 3000, 150, 0, 0, 1, 0, 2, 2, 1],
 	"peer": [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 	"home": [35, 1000000, 2500, 10, 0, 0, 25, 350, 0, 0, 1, 1, 1],
 	"mid": [67, 12600, 5000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
@@ -154,6 +156,8 @@ func _play(arg: String) -> void:
 	if p[8] == 1:
 		def.role_weights = PackedInt32Array([60, 20, 20, 0, 35, 30, 25, 10, 20, 25, 35, 20])
 		def.queue_target = 4
+	if str(o.p) in ["card", "card2"]:  # Row 276's players and their mix.
+		def.role_weights = PackedInt32Array([55, 30, 15, 0, 35, 30, 25, 10, 20, 25, 35, 20])
 	if o.p == "rush":
 		def.role_weights = PackedInt32Array([65, 30, 5, 0, 35, 30, 25, 10, 20, 25, 35, 20])
 		_order(def, 0, func(steps: Array[StringName]) -> Array[StringName]: return steps.slice(0, 3))
