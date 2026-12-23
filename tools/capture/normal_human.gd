@@ -63,16 +63,32 @@ func _raid(world: World, sent: Array[Command]) -> void:
 		sent.append(Command.attack(1, groups[target], target))
 
 
-func _sell(world: World, sent: Array[Command]) -> void:
+## The stand-in for the AI rule "no harvester and no money for one": one step a call. Cancels queued
+## items (whole refund) but never a refinery, a factory or a harvester, then sells the radar and defences.
+func _sell(world: World, sent: Array[Command], need: int) -> int:
+	var factory: bool = _census(world, 2).fac > 0
+	if need == 1200 and not factory:
+		return 0
+	for tab: int in World.TABS:
+		var at: int = 2 * World.TABS + tab
+		for slot: int in range(world.queue_count[at] - 1, -1, -1):
+			var type: int = world.queue_type[at * world.queue_slots + slot]
+			var id: String = str(world.type_ids[type])
+			if world.type_harvest[type] > 0 or id.ends_with("refinery"):
+				return 0
+			if not id.ends_with("factory"):
+				sent.append(Command.cancel(2, tab, slot))
+				return 1
 	for pass_no: int in 2:
 		for row: int in world.unit_count():
 			var type: int = world.type_index[row]
-			if world.owner[row] != 2 or world.hp[row] <= 0 or world.type_foot_w[type] <= 0 or world.build_left[row] > 0:
+			if world.owner[row] != 2 or world.hp[row] <= 0 or world.type_foot_w[type] <= 0 or world.build_left[row] != 0:
 				continue
 			var id: String = str(world.type_ids[type])
 			if (pass_no == 0 and id.ends_with("radar")) or (pass_no == 1 and world.type_weapon[type] >= 0):
 				sent.append(Command.sell(2, world.unit_id[row]))
-				return
+				return 1
+	return 0
 
 
 func _census(world: World, player: int) -> Dictionary:
@@ -160,9 +176,10 @@ func _play(arg: String) -> void:
 		AiDriver.think_all(world, cs, sent)
 		if o.p == "rush" and world.tick % 15 == 0 and human.army.waves > 0:
 			_raid(world, sent)
-		if int(o.sell) == 1 and world.tick % 45 == 0 and tankers == 0 and r.tdead > 0 and world.credits[2] < 1200:
-			_sell(world, sent)
-			r.sold += 1
+		if int(o.sell) == 1 and world.tick % 15 == 0 and tankers == 0 and r.tdead > 0:
+			var need: int = 1200 if _census(world, 2).ref > 0 else 1400
+			if world.credits[2] < need:
+				r.sold += _sell(world, sent, need)
 		loop.step(world, sent)
 		if r.wave1 == 0 and foe.army.waves > 0:
 			r.wave1 = world.tick
