@@ -226,6 +226,26 @@ gun is dead: idle beside a 3x3 with the gun in range 69 to 24 s, attack-moving d
 behind a 3x3 76 to 38 s; straight at it 73 s both ways, because the tanks stop to fire at the 3x3
 with the gun out of their reach.
 
+Status note (2026-12-23, row 279, Michael's yes of the same day; the text and the notes above stay
+as accepted): **fire on the way**. An `ATTACK` row fires at others while its gun is loaded again
+before the ordered target can be in range: while that is farther off than weapon range plus
+`type_speed` x `weapon_cooldown`. On its scan turn it picks the best enemy within weapon range by
+the rules of an idle row (guns first and the minimum range included) and fires at it while it goes
+on. `target` is now what a row fires at and
+`order_target` what it was ordered to attack; the two differ only here. The order, its goal and its
+navigation are what they were, and section 3's engagement reads `order_target` for an `ATTACK` row,
+so nothing on the way makes it hold or turn. The ordered target is back in `target` on the first tick
+it is nearer than that, whether the row is due or not, and how the order ends is unchanged. `MOVE`
+still fires at nothing. Left out are types with ammo (a bomber keeps its bombs for the target). A row
+that holds position fires on the way like any other. The margin is there because a first version,
+which fired on until weapon range, cost slow guns their first shots at the target: 8 rocket squads
+ordered at a tank behind infantry killed it in 0 of 40 matches instead of 37. It is the full speed,
+not the last step, because a World keeps no last step (a new saved column). The limit that follows:
+a unit stuck within speed x reload of its range holds its fire (light tank 3 tiles, rocket squad 2.7,
+artillery 4). Only the row's own speed counts, so a target that drives towards it can still
+cost it a part of a reload. The cost: such a row scans once in
+`retarget_period_ticks`, on its own `stagger` turn, where it did not scan before.
+
 ### 3. Engagement
 - With a valid target inside weapon range (`min_range <= d <= range`), the unit's `nav_mode` is
   `HOLD`: no movement intent, though separation still applies.

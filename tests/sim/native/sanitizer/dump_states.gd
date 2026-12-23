@@ -68,7 +68,8 @@ extends SceneTree
 ##   world.retarget_period_ticks, target.cols, target.rows, target.cell_milli (S);
 ##   world.owner, .order_target, .target, .type_armour, .type_acquire, .type_weapon,
 ##   .weapon_range, .weapon_min_range, .weapon_vs_armour, .type_layer_bit, .weapon_targets,
-##   .type_foot_w (row 270; a dump without it has no building types),
+##   .type_foot_w (row 270; a dump without it has no building types), .type_ammo and
+##   .weapon_cooldown (row 279),
 ##   .stance (P298), .stagger (row 125, format 13), .exit_left (P794, format 9), target.head,
 ##   target.next (I). The target.* records are a grid built afresh from the dumped positions, as
 ##   the sep.* ones are.
@@ -143,9 +144,11 @@ const TARGETING_COLUMNS: Array[StringName] = [
 	&"type_weapon",
 	&"weapon_range",
 	&"weapon_min_range",
+	&"weapon_cooldown",
 	&"weapon_vs_armour",
 	&"type_layer_bit",
 	&"type_foot_w",
+	&"type_ammo",
 	&"weapon_targets",
 	&"stance",
 	&"stagger",

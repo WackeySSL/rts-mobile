@@ -189,6 +189,30 @@ func test_the_mix_shifts_toward_the_counter_of_the_armour_most_seen() -> void:
 	)
 
 
+## The adaptive counter share (row 278) reads what the side saw itself, as `counter_percent` does:
+## under a cap, tanks in the fog leave the draws as they are with none; the same tanks in sight move
+## them, further than the level's own share. The sightings are intel's, over the real fog.
+func test_the_adaptive_counter_reads_only_what_was_seen() -> void:
+	var draws: Array[Array] = []
+	for case: Array in [[0, 0, 60], [36, 36, 60], [12, 9, 60], [12, 9, 0]]:
+		var world: World = _world(RICH, true)
+		for at: int in 3 if case[0] > 0 else 0:
+			AiRig.add_unit_of(world, 2, "heavy_tank", (case[0] + at) * 1000, case[1] * 1000)
+		AiRig.settle(world, AiRig.loop_of(world))
+		var memory: AiMemory = _memory("fossil")
+		var level: AiDifficultyDef = _level("normal")
+		level.adapt_counter_percent = case[2]
+		var intel: AiIntel = AiIntel.create(_def(), level, 1)
+		intel.run(PlayerView.of(world, 1), memory, _stream(), [] as Array[Command])
+		world.tick += 1000
+		var production: AiProduction = AiProduction.create(_def(), level, 1)
+		production.adapt_cap = 1000000
+		draws.append(_first_draws(production, world, memory))
+	assert_array(draws[1]).is_equal(draws[0])
+	assert_int(draws[2][ANTI_VEHICLE]).is_greater(draws[3][ANTI_VEHICLE])
+	assert_int(draws[3][ANTI_VEHICLE]).is_greater(draws[0][ANTI_VEHICLE])
+
+
 func test_equal_counters_go_to_the_lower_role() -> void:
 	# Light armour seen: the rocket (role 1) and the heavy cannon (role 2) both do 100 against it.
 	var world: World = _world(RICH, true)

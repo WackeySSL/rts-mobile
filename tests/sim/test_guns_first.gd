@@ -246,7 +246,7 @@ func _kill_time(world: World, turret: int, ordered: bool, idle: bool) -> int:
 		for row: int in 5:
 			if world.target[row] == turret:
 				on_gun[row] = true
-			else:
+			elif not ordered:  # On an ATTACK it may fire at the plant on its way (row 279).
 				assert_bool(on_gun.has(row)).is_false()  # It had the gun and turned away.
 	assert_int(world.tick).is_less(TICKS_CAP)
 	assert_int(on_gun.size()).is_equal(5)

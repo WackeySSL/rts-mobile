@@ -179,3 +179,13 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			_show_turret(row, owners[row])
 	if whole:
 		_shots.clear()
+	_walk_all_silhouettes()
+
+
+## The merge frame's catch-up asked every rig, as `RigSilhouette.catch_up` did before row 274.
+func _walk_all_silhouettes() -> void:
+	_walled_count = 0
+	for row: int in _rigs.size():
+		if walls != null and _rigs[row] != null and (_rigs[row] as Rig).silhouette != null:
+			_walled[_walled_count] = row
+			_walled_count += 1

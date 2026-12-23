@@ -286,6 +286,7 @@ func test_the_type_tables_are_the_worlds_and_a_write_stays_in_the_view() -> void
 	assert_array([view.mine_cap, view.mine_lay_ticks, view.sweep_ticks]).is_equal(
 		[world.mine_cap, world.mine_lay_ticks, world.sweep_ticks]
 	)
+	assert_int(view.sell_refund_percent).is_equal(world.sell_refund_percent)
 	# GDScript passes a packed array by reference, so a table that the view only aliased would be
 	# the World's: this write must land in the view's own copy.
 	var cost: int = world.type_cost[0]

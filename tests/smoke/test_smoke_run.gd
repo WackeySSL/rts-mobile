@@ -773,7 +773,11 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# Row 270 (guns first: a unit without a direct order shoots at a building that can shoot at it
 	# before one that cannot) moved row 242's [8, 8, 544], [4, 4, 654] and [0, 0, 511]. Hard seed 2
 	# has 2 stale drops that are not expired, inside the limit.
-	var cases: Array = [[1, hard, [8, 8, 563]], [2, hard, [6, 4, 730]], [1, NORMAL, [0, 0, 512]]]
+	# Row 279 (fire on the way: a unit whose ordered target is still far off shoots at the enemies
+	# it can reach) moved the Hard seeds, whose AI gives attack orders: row 270's [8, 8, 563] and
+	# [6, 4, 730]. Normal seed 1 is unchanged. Hard seed 1 has 1 stale drop that is not expired,
+	# inside the limit.
+	var cases: Array = [[1, hard, [5, 4, 579]], [2, hard, [1, 1, 512]], [1, NORMAL, [0, 0, 512]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0

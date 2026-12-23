@@ -140,6 +140,7 @@ func test_the_class_comes_from_type_armour_and_nothing_else() -> void:
 	# is made INFANTRY in the snapshot gets the infantry bar, and a squad made HEAVY the tank bar.
 	_runner.snapshot.type_armour[types[tank]] = World.Armour.INFANTRY
 	_runner.snapshot.type_armour[types[rifle]] = World.Armour.HEAVY
+	_bars._plan_anew()
 	_frame()
 	assert_that(_box(tank).size).is_equal_approx(_size_px(16), Vector2(0.01, 0.01))
 	assert_that(_box(rifle).size).is_equal_approx(_size_px(22), Vector2(0.01, 0.01))
@@ -300,6 +301,7 @@ func test_a_bar_stands_over_the_top_of_its_types_sheet_and_a_type_without_one_ge
 	for case: Array in cases:
 		_runner.snapshot.type_ids[type] = case[0]
 		_runner.snapshot.type_armour[type] = case[1]
+		_bars._plan_anew()
 		_frame()
 		var at: Vector2 = _units.unit_screen_position(tank)
 		var bottom: float = _camera.world_to_screen(_box(tank).end).y

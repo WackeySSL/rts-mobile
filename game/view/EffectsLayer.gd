@@ -176,6 +176,7 @@ const TRACER_STEP_MILLI: int = 250  ## A quarter tile: how far a clipped tracer 
 	&"sky_needle_gun": 80.0,
 }
 
+var slots_read: int = 0  ## The slots the plans read so far (a test hook).
 ## Match time in ms that effects age and expire by (`_match_ms`, set in `_init`). Tests replace it.
 var clock: Callable
 ## The frame's flash quads in shader modes (P888), painted by `_paint_coded`; public for the tests.
@@ -306,7 +307,8 @@ func active_count() -> int:
 	if now >= _live_until:
 		return 0
 	var alive: int = 0
-	for slot: int in _count:
+	for step: int in _count:
+		var slot: int = (_head - _count + _size + step) % _size
 		if now - _born[slot] < lifetime_ms(_kind[slot]):
 			alive += 1
 	return alive
@@ -825,7 +827,8 @@ func _push(kind: int, now: int, from: Vector2, to: Vector2, size: float) -> void
 
 
 ## Plans the lines and the quads of the frame from the ring, oldest effect first so a newer one
-## is painted over an older one. Allocates nothing: the plan arrays are sized by the ring.
+## is painted over an older one. Allocates nothing: the plan arrays are sized by the ring. The
+## effects at the old end that lived out leave the ring first, so it reads few that are over.
 func _plan() -> void:
 	_lines = 0
 	_quads = 0
@@ -841,6 +844,10 @@ func _plan() -> void:
 	var slot: int = _head - _count
 	if slot < 0:
 		slot += _size
+	while _count > 0 and now - _born[slot] >= lifetime_ms(_kind[slot]):
+		_count -= 1
+		slot = slot + 1 if slot + 1 < _size else 0
+	slots_read += _count
 	for _step: int in _count:
 		var kind: int = _kind[slot]
 		var age: int = maxi(now - _born[slot], 0)

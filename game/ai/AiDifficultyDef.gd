@@ -228,9 +228,9 @@ extends Resource
 ## has (`Rescue`; MatchRunner sets `World.rescue_seat`). Easy has 1, Normal and Hard 0.
 @export var refinery_rescue: int = 0
 ## Recovery from a raid (row 278, Michael 2026-12-23; 0 by default like the fields above, so the
-## frozen files play as before): 1 = in a Skirmish against a human, a computer that has lost its last
-## harvester and cannot pay for a new one cancels queued items, then sells its radar and defences,
-## until it can (`AiRecover`). Normal has 1, Easy and Hard 0.
+## frozen files play as before): 1 = in a Skirmish against a human, a computer that has lost its
+## last harvester and cannot pay for a new one cancels queued items, then sells its radar and
+## defences, until it can (`AiRecover`). Normal has 1, Easy and Hard 0.
 @export var raid_recovery: int = 0
 ## HQ rebuild (plan row P867, Michael's answer 6 A; 0 by default like the fields above, so the
 ## frozen files play as before): 1 = with no Headquarters left but a vehicle factory and the radar,

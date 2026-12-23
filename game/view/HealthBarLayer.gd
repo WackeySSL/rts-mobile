@@ -57,6 +57,10 @@ extends Node2D
 ## today, P207, STYLE.md "Health bars"): 1 dp wide inside the edge, on the last fill column of a bar
 ## filled to that line, dark over the fill and lighter on the empty track. A tick is one more rect
 ## of the same pass.
+## A bar whose unit stands still and that shows what it showed keeps its rects from the frame before
+## (row 274): they are still in the arrays, at the same place, so nothing is worked out. One whose
+## unit moved gets new places only. A new zoom, dp, palette, match or place in the plan makes all of
+## it anew.
 ## `_process` plans the rects of the frame in reused packed arrays and `_draw` paints that plan
 ## through the same accessors, so a frame creates no object and tests read the plan (`rect_count`,
 ## `rect_at`) and what was painted (`drawn_count`).
@@ -88,6 +92,7 @@ const LOW_GLYPH: Texture2D = preload("res://assets/art/svg/icons/glyph_low_power
 const MEND_GLYPH: Texture2D = preload("res://assets/art/svg/icons/glyph_repair_map.svg")
 const KIND_BUILDING: int = 1  ## The bits of `_kinds`.
 const KIND_FLYER: int = 2
+const KIND_GLYPH: int = 4  ## May wear a glyph: a building, or whatever uses power.
 const GLYPH_DP: int = 32
 const GLYPH_GAP_DP: int = 1
 const PIP_DP: int = 5  ## An ammo pip's outer side, with the edge (UF1).
@@ -123,12 +128,33 @@ var warn_low: bool = true
 ## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
 var sink: PhaseMarks = PhaseMarks.new()
 
+## Bars so far that kept the rects of the frame before, and rows the glyph passes read: what a test
+## pins.
+var bars_kept: int = 0
+var glyph_visits: int = 0
+
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
 ## the unit row of bar `k`, and `_bar_first` the first rect of bar `k` (one past the last at `k`
 ## = the bar count).
 var _ring_mask: PackedByteArray = PackedByteArray()  ## 1 for a row with a ring, per plan.
-var _kinds: PackedByteArray = PackedByteArray()  ## Per type: KIND_BUILDING and KIND_FLYER bits.
+var _kinds: PackedByteArray = PackedByteArray()  ## Per type: its KIND_ bits.
+## The rows that may wear a glyph, and the match, rows and count that they and `_kinds` are for.
+var _glyph_rows: PackedInt32Array = PackedInt32Array()
+var _rows_of: Vector3i = Vector3i(-1, -1, -1)
+## What bar `k` of the last plan shows: its type and side, its hp, the point (milli-tiles) its unit
+## stands on (x -1 for one that moves) and the lift of its type.
+var _kept_look: PackedInt32Array = PackedInt32Array()
+var _kept_hp: PackedInt32Array = PackedInt32Array()
+var _kept_x: PackedInt32Array = PackedInt32Array()
+var _kept_y: PackedInt32Array = PackedInt32Array()
+var _kept_lift: PackedFloat32Array = PackedFloat32Array()
+## What every bar of the last plan was made with: a change of any makes them all anew.
+var _kept_unit: float = 0.0
+var _kept_serial: int = -1
+var _kept_field: ReliefField = null
+var _kept_lines: PackedInt32Array = PackedInt32Array()
+var _kept_colors: PackedColorArray = PackedColorArray()
 var _geometry: PackedFloat32Array = PackedFloat32Array()
 var _colors: PackedColorArray = PackedColorArray()
 var _bars: PackedInt32Array = PackedInt32Array()
@@ -159,6 +185,7 @@ var _shape_width: PackedInt32Array = PackedInt32Array()
 
 @warning_ignore("integer_division")
 func _init() -> void:
+	_kept_colors.resize(5)
 	for enemy: bool in [false, true]:
 		for width: int in CLASS_WIDTH_DP:
 			var shape: PackedInt32Array = _make_shape(enemy, width)
@@ -340,16 +367,55 @@ static func _make_shape(enemy: bool, width: int) -> PackedInt32Array:
 	)
 
 
-## What each type of `snap` is, as `WorldSort.is_building` and `is_flyer` say, one pass over the
-## types for the whole row loop (reused array: no allocation in steady state).
-func _kinds_of(snap: MatchSnapshot) -> PackedByteArray:
+## What each type of `snap` is, as `WorldSort.is_building` and `is_flyer` say, and the rows that may
+## wear a glyph: made again when the rows change (a row keeps its type while they do not).
+func _sync_kinds(snap: MatchSnapshot) -> void:
+	var rows: Vector3i = Vector3i(snap.match_serial, snap.rows_version, snap.type_index.size())
+	if rows == _rows_of:
+		return
+	_rows_of = rows
 	_kinds.resize(maxi(snap.type_foot_w.size(), snap.type_layer_bit.size()))
 	for type: int in _kinds.size():
+		var building: bool = WorldSort.is_building(snap, type)
+		var consumer: bool = type < snap.type_power.size() and snap.type_power[type] < 0
 		_kinds[type] = (
-			(KIND_BUILDING if WorldSort.is_building(snap, type) else 0)
+			(KIND_BUILDING if building else 0)
 			| (KIND_FLYER if WorldSort.is_flyer(snap, type) else 0)
+			| (KIND_GLYPH if building or consumer else 0)
 		)
-	return _kinds
+	_glyph_rows.clear()
+	for row: int in snap.type_index.size():
+		var type: int = snap.type_index[row]
+		if type >= 0 and type < _kinds.size() and _kinds[type] & KIND_GLYPH:
+			_glyph_rows.append(row)
+
+
+## Makes the next plan of the types and the bars anew. For whoever edits a type table in a running
+## match, which no match does: a row keeps its type, and a type what it is, until the rows change.
+func _plan_anew() -> void:
+	_rows_of = Vector3i(-1, -1, -1)
+	_kept_serial = -1
+
+
+## How many bars of the last plan a bar of this one, in world px `unit` per dp with the stage lines
+## `lines`, may keep: all of them, or none when what they were made with changed.
+func _kept_bars(last: int, unit: float, serial: int, lines: PackedInt32Array) -> int:
+	var same: bool = unit == _kept_unit and serial == _kept_serial and lines == _kept_lines
+	same = same and unit_layer.world_sort.relief == _kept_field  # What lifts them.
+	same = same and _kept_colors[0] == edge_color and _kept_colors[1] == own_color
+	same = same and _kept_colors[2] == enemy_color and _kept_colors[3] == tick_fill_color
+	if same and _kept_colors[4] == tick_track_color:
+		return last
+	_kept_unit = unit
+	_kept_serial = serial
+	_kept_field = unit_layer.world_sort.relief
+	_kept_lines = lines.duplicate()
+	_kept_colors[0] = edge_color
+	_kept_colors[1] = own_color
+	_kept_colors[2] = enemy_color
+	_kept_colors[3] = tick_fill_color
+	_kept_colors[4] = tick_track_color
+	return 0
 
 
 func _read_dp() -> void:  # dp changes with the window.
@@ -359,6 +425,7 @@ func _read_dp() -> void:  # dp changes with the window.
 ## Plans the bars of the frame from the snapshot, the selection and the hit times. Allocates
 ## nothing in steady state: the arrays are only resized when there are more units than before.
 func _plan() -> void:
+	var old_bars: int = _bar_count  # What a bar of the last plan shows may still stand.
 	_rects = 0
 	_bar_count = 0
 	_frames = 0
@@ -378,12 +445,16 @@ func _plan() -> void:
 	if _bar_first.size() < count + 1:
 		_bars.resize(count)
 		_bar_first.resize(count + 1)
+		for keys: PackedInt32Array in [_kept_look, _kept_hp, _kept_x, _kept_y]:
+			keys.resize(count)
+		_kept_lift.resize(count)
 	var lines: PackedInt32Array = _stage_lines()
 	var rect_room: int = count * (MAX_RECTS_PER_BAR + _tick_count()) + chosen.size() * FRAME_RECTS
 	if _colors.size() < rect_room:
 		_geometry.resize(rect_room * 4)
 		_colors.resize(rect_room)
 	var unit: float = _dp_px / unit_layer.camera.zoom.x  # World px per dp.
+	old_bars = _kept_bars(old_bars, unit, snap.match_serial, lines)
 	var recent_since: int = int(unit_layer.clock.call()) - RECENT_MS
 	var local_player: int = runner.scenario.local_player if runner.scenario != null else 1
 	var alpha: float = runner.alpha()
@@ -407,19 +478,22 @@ func _plan() -> void:
 	var hit_ms: PackedInt64Array = unit_layer.hit_times()
 	unit_layer.fill_ring_mask(_ring_mask, count)
 	var ring_mask: PackedByteArray = _ring_mask
-	var kinds: PackedByteArray = _kinds_of(snap)
+	_sync_kinds(snap)
+	var kinds: PackedByteArray = _kinds
+	var all_shown: bool = unit_layer.reveal_enemies
 	var air_rings: bool = air_layer != null and air_layer.has_rings()
 	var docked: PackedByteArray = unit_layer.docks.touched
 	var ids: PackedInt32Array = snap.unit_id
+	var kept: int = 0
 	for row: int in count:
 		var hit: int = hit_ms[row] if row < hit_ms.size() else UnitLayer.NEVER_HIT
 		var selected: bool = ring_mask[row] != 0
 		if not selected and not chosen.is_empty():
 			selected = building_layer.is_selected(row)
-		if not selected and air_rings:
-			selected = air_layer.is_ringed(ids[row])
 		var type: int = types[row]
 		var kind: int = kinds[type] if type >= 0 and type < kinds.size() else 0
+		if not selected and air_rings and (kind & KIND_FLYER) != 0:
+			selected = air_layer.is_ringed(ids[row])
 		var building: bool = (kind & KIND_BUILDING) != 0
 		# P890: a complete building under its max hp shows its bar all the time (a site's hp
 		# rises as it is built, so a site keeps the selected-or-hit rule).
@@ -427,41 +501,64 @@ func _plan() -> void:
 		if not (selected or damaged or (hit >= 0 and hit >= recent_since)):
 			continue
 		var flyer: bool = (kind & KIND_FLYER) != 0
+		var own: bool = owners[row] == local_player
 		if building:
 			if building_layer == null or not building_layer.is_shown(row):
 				continue  # No layer to say, or the fog hides the footprint.
 		elif flyer:
 			if air_layer == null or not air_layer.is_shown(ids[row]):
 				continue  # Selected or hit like a ground unit (ADR 0036 section 15), when drawn.
-		elif not unit_layer.is_shown(row) or not _drawn_rig(row):
+		elif not (all_shown or own or unit_layer.is_shown(row)) or not _drawn_rig(row):
 			continue  # A rig the fog hides has no bar (ADR 0010 section 2), nor one under the dust.
+		var bar: int = _bar_count
+		var look: int = type * 2 + int(own)
+		var hp: int = hps[row]
+		var docks: bool = not building and not flyer and row < docked.size() and docked[row] != 0
+		var x: int = cur_x[row]
+		var y: int = cur_y[row]
+		var rests: bool = x == prev_x[row] and y == prev_y[row] and not (flyer or docks)
+		# The same type, side and hp at the same place in the plan: the same shapes, sizes, colours.
+		var same: bool = bar < old_bars and _bar_first[bar] == _rects and _kept_look[bar] == look
+		same = same and _kept_hp[bar] == hp
+		if same and rests and _kept_x[bar] == x and _kept_y[bar] == y:
+			_bars[bar] = row  # And at the same point: its rects are there still.
+			_bar_count += 1
+			_rects = _bar_first[bar + 1]
+			kept += 1
+			continue
 		var klass: int = INFANTRY_CLASS if armours[type] == World.Armour.INFANTRY else 0
 		if building:
 			var last: int = CLASS_WIDTH_DP.size() - BUILDING_CLASS  # The largest footprint with a width.
 			klass = BUILDING_CLASS - 1 + clampi(snap.type_foot_w[type], 1, last)
-		var shape: int = (0 if owners[row] == local_player else CLASS_WIDTH_DP.size()) + klass
+		var shape: int = (0 if own else CLASS_WIDTH_DP.size()) + klass
 		var width: int = _shape_width[shape]
-		var fill_end: int = fill_end_dp(hps[row], max_hps[type], width)
+		var fill_end: int = fill_end_dp(hp, max_hps[type], width)
 		var fill_color: Color = enemy_color if shape >= CLASS_WIDTH_DP.size() else own_color
 		# The unit's ground point now, the way UnitLayer puts its rig (a building's is its
 		# footprint centre), and the bar's top-left corner, a lift above the top of its frame.
 		var place: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
-			IsoProjection.ground_to_px(cur_x[row], cur_y[row]), alpha
+			IsoProjection.ground_to_px(x, y), alpha
 		)
-		if not building and not flyer and row < docked.size() and docked[row] != 0:
+		if docks:
 			place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
 		var left: float = place.x - 0.5 * width * unit
 		if lifting and not flyer:
 			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
-		var lift: float = (
-			building_layer.bar_lift_px(row)
-			if building
-			else (air_layer.bar_lift_px(row) if flyer else unit_layer.bar_lift_px(row))
-		)
+		var lift: float = 0.0
+		if flyer:
+			lift = air_layer.bar_lift_px(row)
+		elif same:
+			lift = _kept_lift[bar]  # Its type's.
+		else:
+			lift = building_layer.bar_lift_px(row) if building else unit_layer.bar_lift_px(row)
 		var top: float = place.y - lift - (GAP_DP + HEIGHT_DP) * unit
-		if owners[row] == local_player and air_layer != null:
-			if air_layer.is_ringed(ids[row]):
-				_plan_pips(snap, row, place.x, top, unit)
+		if flyer and own and air_rings and air_layer.is_ringed(ids[row]):
+			_plan_pips(snap, row, place.x, top, unit)
+		_kept_look[bar] = look
+		_kept_hp[bar] = hp
+		_kept_x[bar] = x if rests else -1
+		_kept_y[bar] = y
+		_kept_lift[bar] = lift
 		_bars[_bar_count] = row
 		_bar_first[_bar_count] = _rects
 		_bar_count += 1
@@ -477,10 +574,12 @@ func _plan() -> void:
 			var out: int = _rects * 4
 			geometry[out] = left + from * unit
 			geometry[out + 1] = top + rects[at + 1] * unit
+			_rects += 1
+			if same:
+				continue
 			geometry[out + 2] = (to - from) * unit
 			geometry[out + 3] = rects[at + 3] * unit
-			colors[_rects] = fill_color if is_fill else edge_color
-			_rects += 1
+			colors[_rects - 1] = fill_color if is_fill else edge_color
 		for pct: int in lines:  # P207: 1 dp wide inside the edge, on the last fill column of a line.
 			if pct <= 0 or pct >= 100:
 				continue
@@ -488,10 +587,13 @@ func _plan() -> void:
 			var tick: int = _rects * 4
 			geometry[tick] = left + col * unit
 			geometry[tick + 1] = top + EDGE_DP * unit
+			_rects += 1
+			if same:
+				continue
 			geometry[tick + 2] = unit
 			geometry[tick + 3] = (HEIGHT_DP - 2 * EDGE_DP) * unit
-			colors[_rects] = tick_fill_color if col < fill_end else tick_track_color
-			_rects += 1
+			colors[_rects - 1] = tick_fill_color if col < fill_end else tick_track_color
+	bars_kept += kept
 	_bar_first[_bar_count] = _rects
 	_plan_frames(snap, chosen, unit, local_player)
 	_put_pips(unit)
@@ -541,6 +643,7 @@ func _plan_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> void:
 	if _marked.size() < snap.unit_id.size():
 		_marked.resize(snap.unit_id.size())
 	_marked.fill(0)
+	glyph_visits += 2 * _glyph_rows.size()  # The blackouts and the wrenches.
 	_plan_power_glyphs(snap, unit, local_player)
 	_power_glyphs = _glyphs
 	_plan_mend_glyphs(snap, unit, local_player)
@@ -559,7 +662,7 @@ func _plan_mend_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> v
 	var pending: PackedInt32Array = snap.build_left
 	var foot: PackedInt32Array = snap.type_foot_w
 	var life: PackedInt32Array = snap.hp
-	for row: int in switches.size():
+	for row: int in _glyph_rows:
 		if (
 			owners[row] == local_player  # First: an enemy's switch is never read.
 			and switches[row] == 1
@@ -584,7 +687,7 @@ func _plan_power_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> 
 	var until: PackedInt32Array = snap.offline_until  # Aliased once: no property read per row.
 	var tick: int = snap.tick
 	var rise: float = (GAP_DP + HEIGHT_DP + GLYPH_GAP_DP + GLYPH_DP) * unit
-	for row: int in until.size():
+	for row: int in _glyph_rows:
 		if until[row] > tick and building_layer.is_shown(row):
 			_put_glyph(snap, row, rise)
 	_offline_glyphs = _glyphs
@@ -602,7 +705,7 @@ func _plan_power_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> 
 	var types: PackedInt32Array = snap.type_index
 	var foot: PackedInt32Array = snap.type_foot_w
 	var sites: PackedInt32Array = snap.build_left
-	for row: int in until.size():
+	for row: int in _glyph_rows:
 		var type: int = types[row]
 		if (
 			owners[row] == local_player
@@ -613,7 +716,8 @@ func _plan_power_glyphs(snap: MatchSnapshot, unit: float, local_player: int) -> 
 		):
 			_put_glyph(snap, row, rise)
 	_offline_glyphs = _glyphs
-	for row: int in until.size():
+	glyph_visits += 2 * _glyph_rows.size()
+	for row: int in _glyph_rows:
 		if (
 			owners[row] == local_player
 			and weapons[types[row]] < 0

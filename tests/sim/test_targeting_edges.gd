@@ -246,6 +246,7 @@ func test_a_world_without_a_map_has_no_targets(impl: int, _test_parameters := _b
 	world.type_acquire.append(5000)
 	world.weapon_range.append(4000)
 	world.weapon_min_range.append(0)
+	world.weapon_cooldown.append(10)
 	world.weapon_vs_armour = PackedInt32Array([100, 100, 100, 100])
 	world.add_unit(1, 0, 100, 100)
 	world.add_unit(2, 0, 200, 200)

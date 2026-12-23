@@ -82,13 +82,14 @@ const ARENA_FLOORS: Dictionary[StringName, int] = {
 ## candidates, 2,771 scans, 308 found, 76 fallbacks (11 for a target out of sight), 1,097 holding,
 ## 801 chasing, 113 chase starts, 557 line tests, 99 re-tests, 260 blocked (f1494a5: 1,891; 26,283;
 ## 713; 2,306; 279; 42; 1,114; 598; 84; 503; 133; 227).
+## Row 279 (fire on the way): 42 fallbacks (floor 50 -> 28); the other floors stand.
 const SCOUT_FLOORS: Dictionary[StringName, int] = {
 	&"unarmed": 1340,
 	&"looks": 21800,
 	&"cands": 442,
 	&"scans": 1840,
 	&"found": 205,
-	&"fallbacks": 50,
+	&"fallbacks": 28,
 	&"holding": 731,
 	&"chasing": 534,
 	&"chase_starts": 75,

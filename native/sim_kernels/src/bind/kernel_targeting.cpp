@@ -15,7 +15,8 @@
 // fog's player count, a layout other than the map's) in tests/sim/native/; aircraft rows and every weapon mask (P238):
 // test_targeting_lockstep_layers.gd there and tests/sim/test_target_layers.gd under both implementations; hold position (P298, the
 // `stance` column): tests/sim/test_stance.gd and test_targeting_lockstep_hold.gd; guns before other buildings (row 270, `type_foot_w`): tests/sim/test_guns_first.gd
-// under both implementations and test_targeting_lockstep_guns.gd. MIT.
+// under both implementations and test_targeting_lockstep_guns.gd; fire on the way to an ordered target (row 279, `type_ammo`):
+// tests/sim/test_fire_on_the_way.gd and test_targeting_lockstep_way.gd. MIT.
 #include "sim_kernels.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -63,6 +64,8 @@ void SimKernels::targeting(Object *world) const {
 	const Borrowed<const int32_t> weapon_vs_armour = access.read_i32(world, ID_WORLD_weapon_vs_armour);
 	const Borrowed<const int32_t> type_layer_bit = access.read_i32(world, ID_WORLD_type_layer_bit);
 	const Borrowed<const int32_t> type_foot_w = access.read_i32(world, ID_WORLD_type_foot_w);
+	const Borrowed<const int32_t> type_ammo = access.read_i32(world, ID_WORLD_type_ammo);
+	const Borrowed<const int32_t> weapon_cooldown = access.read_i32(world, ID_WORLD_weapon_cooldown);
 	const Borrowed<const int32_t> weapon_targets = access.read_i32(world, ID_WORLD_weapon_targets);
 	const Borrowed<const uint8_t> move_cost = access.read_bytes(world, ID_WORLD_move_cost);
 	const Borrowed<const int32_t> head = access.read_i32(grid, ID_TARGET_head);
@@ -115,11 +118,13 @@ void SimKernels::targeting(Object *world) const {
 	types.move_class = type_move_class.view;
 	types.layer_bit = type_layer_bit.view;
 	types.foot = type_foot_w.view;
+	types.ammo = type_ammo.view;
 	targeting::Weapons weapons;
 	weapons.range = weapon_range.view;
 	weapons.min_range = weapon_min_range.view;
 	weapons.vs_armour = weapon_vs_armour.view;
 	weapons.targets = weapon_targets.view;
+	weapons.cooldown = weapon_cooldown.view;
 	targeting::Grid cells;
 	cells.cols = access.int_in(grid, ID_TARGET_cols);
 	cells.rows = access.int_in(grid, ID_TARGET_rows);
