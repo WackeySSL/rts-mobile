@@ -110,7 +110,7 @@ func _census(world: World, player: int) -> Dictionary:
 
 
 func _play(arg: String) -> void:
-	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0", "sell": "0", "rk": "0", "ord": ""}
+	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0", "lag": "1", "pert": "0", "sell": "0", "rk": "0", "ord": ""}
 	for part: String in arg.split(","):
 		o[part.get_slice("=", 0)] = part.get_slice("=", 1)
 	var p: Array = PLAYERS[o.p]
@@ -171,6 +171,9 @@ func _play(arg: String) -> void:
 	var foe: OpponentAi = OpponentAi.create(foe_def, level, 2, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 2))
 	foe.adapt_target = 0 if o.p == "peer" else 1
 	var cs: Array[AiController] = [human, foe]
+	var batch: AiBatch = AiBatch.new()
+	for player: int in [1, 2]:  # pert=N: both sides start with N credits more, a change that favours nobody.
+		world.credits[player] += int(o.pert)
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
 	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
 	var tankers: int = 0
@@ -182,7 +185,10 @@ func _play(arg: String) -> void:
 				if world.owner[row] == 2 and (world.type_harvest[world.type_index[row]] > 0 or (int(o.rk) == 1 and refinery)):
 					world.hp[row] = 0
 		var sent: Array[Command] = []
-		AiDriver.think_all(world, cs, sent)
+		if o.lag == "1":  # As the game and the balance run play.
+			AiDriver.lagged_tick(world, cs, sent, batch)
+		else:
+			AiDriver.think_all(world, cs, sent)
 		if o.p == "rush" and world.tick % 15 == 0 and human.army.waves > 0:
 			_raid(world, sent)
 		if int(o.sell) == 1 and world.tick % 15 == 0 and tankers == 0 and r.tdead > 0:
