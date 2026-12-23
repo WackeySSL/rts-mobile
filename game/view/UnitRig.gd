@@ -22,9 +22,12 @@ var silhouette: RigSilhouette = null  ## Made with the rig when the walls are on
 var lift: int = 0
 var shift: Vector2 = Vector2.ZERO
 ## The point (milli-tiles) the rig stands on, set once it is placed there by a tick it did not move
-## in, on flat ground and off a dock; x -1 else. `UnitLayer` leaves its position alone then.
+## in and off a dock (x -1 else), the relief it was lifted by and the ground point in px, without
+## the sort pad. While all of it holds, `UnitLayer` leaves the position and the lift alone.
 var rest_x: int = -1
 var rest_y: int = -1
+var rest_field: ReliefField = null
+var rest_at: Vector2 = Vector2.ZERO
 ## The point (milli-tiles) and the field `lift_between` last read, and its answer (plan P893a).
 var _lift_x: int = -1
 var _lift_y: int = -1

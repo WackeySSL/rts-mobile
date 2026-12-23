@@ -726,9 +726,11 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var still: bool = moved_x == 0 and moved_y == 0
 		var at: Vector2
 		var lift: int = 0
-		var rests: bool = still and not lifting and docking[row] == 0
-		if rests and rig.rest_x == cur_x[row] and rig.rest_y == cur_y[row]:
-			at = node.position  # It stands where the last frame put it: nothing to project.
+		var rests: bool = still and docking[row] == 0
+		var there: bool = rests and rig.rest_x == cur_x[row] and rig.rest_y == cur_y[row]
+		if there and rig.rest_field == field:
+			at = rig.rest_at  # It stands where the last frame put it: nothing to project or lift.
+			lift = rig.lift if lifting else 0
 			kept += 1
 		else:
 			var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
@@ -747,6 +749,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				node.position = sorted_at
 			rig.rest_x = cur_x[row] if rests else -1
 			rig.rest_y = cur_y[row]
+			rig.rest_field = field
+			rig.rest_at = at
 		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
 		if cells[row] > 0 and readies[row] > 0:
 			fold = DeployView.hull_step(snap, row, idle_ms, life)

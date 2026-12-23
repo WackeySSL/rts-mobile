@@ -93,6 +93,8 @@ func _play(kind: String, walking: bool) -> Array[PackedByteArray]:
 		for property: StringName in kept:
 			set_up.set(property, kept[property])
 	add_child(_arena)
+	_arena.wall_layer._process(FRAME_S)  # The match's relief: without it every map is flat.
+	assert_bool(_arena.world_sort.relief.flat()).is_equal(kind == PerfHud.ARENA_AIR)
 	var units: UnitLayer = _arena.unit_layer
 	var buildings: BuildingLayer = _arena.building_layer
 	assert_bool(units.get_script() == WalkingUnits).is_equal(walking)
