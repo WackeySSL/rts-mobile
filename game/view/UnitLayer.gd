@@ -89,6 +89,8 @@ var still_rows: int = 0  ## Rows so far whose rig stood on its spot and was not 
 var row_walks: int = 0  ## Merges so far that walked every row: not the deaths alone (`_cut_rows`).
 ## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
 var sink: PhaseMarks = PhaseMarks.new()
+var _walled: PackedInt32Array = PackedInt32Array()  ## Rows by a wall or with a silhouette on.
+var _walled_count: int = 0  ## How many of `_walled` the last pass wrote.
 var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
 var _flips: FlipStagger = FlipStagger.new()  ## Row 249: who does their hull side this frame.
 var _serial: int = -1  ## match_serial the rigs were made for.
@@ -160,7 +162,7 @@ func _process(delta: float) -> void:
 		_update_rigs(snap, delta)
 		if _framing:
 			sink.mark(PhaseMarks.UNIT_UPDATED)
-		RigSilhouette.catch_up(_rigs, snap, walls, _merged)  # A merge frame's silhouettes follow.
+		RigSilhouette.catch_up(_rigs, snap, walls, _walled, _walled_count if _merged else 0)
 		_merged = false
 		if _framing:
 			sink.mark(PhaseMarks.UNIT_CATCH_UP)
@@ -215,11 +217,7 @@ func turret_angle(row: int) -> float:
 
 ## The rigs shown and inside `view` (world px) now: what the perf card counts as drawn.
 func count_in(view: Rect2) -> int:
-	var count: int = 0
-	for node: Node2D in _rigs:
-		if node != null and node.visible and view.has_point(node.position):
-			count += 1
-	return count
+	return UnitPick.count_in(_rigs, view)
 
 
 ## Brings the rigs, the hp last seen and the hit times up to `runner.snapshot`, the sync that
@@ -246,11 +244,7 @@ func hit_times() -> PackedInt64Array:
 
 ## Fills `mask`, sized to `count`, with 1 for each row whose ring shows (`is_ringed`), else 0.
 func fill_ring_mask(mask: PackedByteArray, count: int) -> void:
-	mask.resize(count)
-	mask.fill(0)
-	for row: int in _ringed:
-		if row < count:
-			mask[row] = 1
+	UnitPick.fill_mask(mask, count, _ringed)
 
 
 ## Whether unit row `row` is in the selection as last given to `set_selected`.
@@ -262,11 +256,7 @@ func is_ringed(row: int) -> bool:
 ## `bar_lift_px` of its type's sheet (world px at zoom 1), the default of its class without a sheet.
 ## Read from the snapshot's type table at the call, so it needs no sync; 0 for a row out of range.
 func bar_lift_px(row: int) -> float:
-	var snap: MatchSnapshot = runner.snapshot if runner != null else null
-	if snap == null or row < 0 or row >= snap.type_index.size():
-		return 0.0
-	var type: int = snap.type_index[row]
-	return SpriteLift.bar_lift_px(world_sort.sheet(snap.type_ids[type]), snap.type_armour[type])
+	return UnitPick.bar_lift_px(runner.snapshot if runner != null else null, world_sort, row)
 
 
 ## Whether unit row `row` of `runner.snapshot` is drawn (`UnitPick.is_shown`).
@@ -478,6 +468,7 @@ func _merge(snap: MatchSnapshot) -> void:
 	_last_hp = last_hp
 	_hit_ms = hit_ms
 	_flips.owed = owed
+	_walled.resize(count)
 	for row: int in claimed:  # A new rig faces d06: turn it to the heading the unit had.
 		_show_hull(row, snap.owner[row])  # A claimed row is a vehicle: it has a rig and a sheet.
 		if _layers[row * PARTS + TURRET] != null:
@@ -702,14 +693,15 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
 	# The stagger (row 249): on a publish frame half the rigs skip the hull side of their flip work
-	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`); what a tick's
-	# pair gives them (aim, poses) is taken in every frame.
-	# Position, visibility, turret and ring are never skipped.
+	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`). The position, the
+	# visibility, the turret, the ring and what a tick's pair gives (aim, poses) are never skipped.
 	if whole:
 		_flips.begin(stagger, snap.tick, delta)
 	if _framing and whole:
 		sink.mark(PhaseMarks.UNIT_LOOP)
 	var kept: int = 0
+	var cover: int = walls.cover_version() if walls != null else -1
+	var walled: int = 0
 	for index: int in rigs.size() if whole else only.size():
 		var row: int = index if whole else only[index]
 		var node: Node2D = rigs[row]
@@ -766,8 +758,15 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 					_follow_writes += placed
 					_rig_life.writes += placed
 				_queue_damage(rig)  # A stage that changed meanwhile.
-		if not skip and walls != null and rig.silhouette != null:
-			rig.silhouette.step(snap, row, walls, shown and lift == 0)
+		var sil: RigSilhouette = rig.silhouette
+		if sil != null and cover >= 0:
+			if sil.cover != cover or (not there and sil.tick != snap.tick):
+				sil.look(snap, row, walls)  # It came to another cell, or the walls are new.
+			if sil.near or sil.on:  # The others have nothing to show or to hide.
+				_walled[walled] = row
+				walled += 1
+				if not skip:
+					sil.step(snap, row, walls, shown and lift == 0)
 		var seen: int = target_rows[row]
 		var turret: Sprite2D = layers[row * PARTS + TURRET]
 		var bearing: float = 0.0  # To the target as drawn, from rig to rig, on the grid.
@@ -855,6 +854,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
 	still_rows += kept
+	_walled_count = walled
 	if whole:
 		_shots.clear()
 

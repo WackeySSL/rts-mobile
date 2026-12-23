@@ -19,6 +19,7 @@ var _calls: Array[String] = []
 var _now: Array[int] = [0]
 var _rows: int = 0  ## Rows with a rig, over the frames of the last run.
 var _kept: int = 0  ## Those of them left where they stood.
+var _walled: int = 0  ## Those of them asked for a silhouette.
 var _aboard: Array[int] = []  ## A squad that left the rows: id, owner, type, hp, x, y.
 var _data: LifeSettings = load("res://data/life_settings.tres")  ## The one the arenas share.
 
@@ -155,7 +156,8 @@ func _same(kind: String, least: float) -> void:
 		if got[frame] != want[frame]:
 			fail("%s: frame %d does not show the old pass's" % [kind, frame])
 			return
-	print("STILL ROWS %s: %d of %d" % [kind, _kept, _rows])
+	print("STILL ROWS %s: %d of %d, by a wall %d" % [kind, _kept, _rows, _walled])
+	assert_float(float(_walled) / float(_rows)).is_between(0.01, 0.35)  # The others are not asked.
 	assert_float(float(_kept) / float(_rows)).is_greater(least)
 
 
@@ -191,6 +193,7 @@ func _play(kind: String, old: bool) -> Array[int]:
 	assert_bool(units.get_script() == MovingUnits).is_equal(old)
 	_rows = 0
 	_kept = 0
+	_walled = 0
 	var before: int = units.still_rows
 	var shown: Array[int] = []
 	for tick: int in TICKS:
@@ -204,6 +207,7 @@ func _play(kind: String, old: bool) -> Array[int]:
 			units._process(FRAME_S)
 			_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene.
 			_rows += units.rig_count()
+			_walled += units._walled_count
 			shown.append(hash(_picture(units)))
 	_kept = units.still_rows - before
 	return shown
@@ -273,6 +277,9 @@ func _picture(units: UnitLayer) -> PackedByteArray:
 		all.append_array([rig.position, rig.visible, rig.lift, rig.shift, rig.brace])
 		if rig.silhouette != null:
 			all.append_array([rig.silhouette.on, rig.silhouette.writes])
+			for sil: Sprite2D in rig.silhouette.sprites:
+				if sil != null and sil.visible:
+					all.append_array([sil.region_rect, sil.offset, sil.scale])
 		for part: int in UnitLayer.PARTS:
 			var sprite: Sprite2D = units._layers[row * UnitLayer.PARTS + part]
 			if sprite != null:
