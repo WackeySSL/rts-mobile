@@ -91,6 +91,15 @@ The direction, not the figures. The raids are forced by the harness and take eve
 the rush script loses about 100 units where Michael lost 2; the menu's Highland is generated, this
 one is the template. Felt difficulty is Michael's playtest.
 
+**Checked again with the game's Command lag (row 280).** The scene behind the tables above let the
+computers act in the tick they think; the game and `balance.yml` hold their Commands back a tick or
+more. With the lag (run 51423713629, seeds 2209-2224, 64 a cell) the findings stand. Player's units
+lost, no raid, before row 278 / at 60: rush 112 / 108, mid 72 / 72, strong 59 / 62, weak 79 / 85, home
+78 / 72; weak and home are defeated no more often. After the 4:20 raid, matches frozen over 4 minutes,
+without the rule / with it: mid, strong, weak and home 64 / 0, but **rush 51 / 25**: against steady
+pressure the recovery fails more often than the table above says. Row 279's attack rule changes Normal's
+difficulty nowhere clearly (run 51424060585). The scene with the lag is on `claude/r278-measure`.
+
 ## Row 280, the same day: 60 to 70 %
 
 Michael played the merged row 278 on Normal and won in 7:59. They and the computer built 43 units
@@ -116,9 +125,14 @@ player's wins, mean length, player's units lost.
   70: Normal has 5,174 army instead of 4,756.
 - After the 4:20 raid the three values play almost alike.
 
+**With the game's lag** (run 51423713629, same seeds, 64 a cell) the answer is the same. Player's
+units lost, 60 / 70: rush 108 / 115, mid 72 / 73, strong 62 / 62, weak 85 / 83, home 72 / 76. Paired
+difference for strong +0.2 (95 % range -2.4 to 2.6), for rush +6.8 (-4.3 to 17.3). Normal's army against
+strong at 7:00: 51 % of the player's at 60, 53 % at 70.
+
 ### Three other values, tried at 70 and dropped
 
-Run 51415664216, seeds 2209-2224, 64 matches a cell, no raid.
+Run 51415664216, seeds 2209-2224, 64 matches a cell, no raid, played without the lag.
 
 | At 70 % | nothing else | `hold_order_only` 1 | `factories_max` 2 | `defences_max` 3 |
 | --- | --- | --- | --- | --- |
