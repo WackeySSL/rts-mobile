@@ -3,7 +3,7 @@ extends Node
 ## args: key=value joined by commas: seed, from=w|s (where the clump stands).
 const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
 const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
-const ROSTER: Array[String] = ["rifle_squad", "rocket_squad", "light_tank", "heavy_tank", "renew_rifle", "renew_tank", "renew_factory", "renew_defence", "renew_power", "renew_hq", "headquarters", "harvester"]
+const ROSTER: Array[String] = ["rifle_squad", "rocket_squad", "light_tank", "heavy_tank", "renew_rifle", "renew_tank", "renew_factory", "renew_defence", "renew_power", "renew_hq", "headquarters", "harvester", "artillery"]
 const ARMY: Array[Array] = [["heavy_tank", 4], ["light_tank", 8], ["rocket_squad", 6], ["rifle_squad", 12]]
 const CAP: int = 3600
 
@@ -30,7 +30,7 @@ func _play(arg: String) -> void:
 		return
 	world.add_building(1, Worlds.type_of(world, "headquarters"), 1, 44)
 	world.add_building(2, Worlds.type_of(world, "renew_hq"), 44, 1)
-	if o.from in ["chase", "rockets"]:
+	if o.from in ["chase", "rockets", "artillery"]:
 		_hunt(world, rng, o.from, arg)
 		return
 	for line: int in 3:
@@ -108,14 +108,16 @@ func _play(arg: String) -> void:
 
 
 ## chase: 6 light tanks after a tanker that flees at 73 with 6 rifle squads around it, all on MOVE (they fire at nothing).
+## artillery: 4 rigs at a gun turret with 6 rifle squads in front of it.
 ## rockets: 8 rocket squads at a heavy tank that stands behind 6 rifle squads, who fire back.
 func _hunt(world: World, rng: DetRandom, kind: String, arg: String) -> void:
 	var ids: PackedInt32Array = PackedInt32Array()
 	var foes: PackedInt32Array = PackedInt32Array()
 	var chase: bool = kind == "chase"
-	for at: int in (6 if chase else 8):
-		ids.append(_add(world, 1, "light_tank" if chase else "rocket_squad", (11000 if chase else 8000) - 1000 * (at / 4), 22000 + 1000 * (at % 4), rng))
-	var goal: int = _add(world, 2, "harvester" if chase else "renew_tank", 16000 if chase else 20000, 23500, rng)
+	var arty: bool = kind == "artillery"
+	for at: int in (6 if chase else 4 if arty else 8):
+		ids.append(_add(world, 1, "light_tank" if chase else "artillery" if arty else "rocket_squad", (11000 if chase else 4000 if arty else 8000) - 1000 * (at / 4), 22000 + 1000 * (at % 4), rng))
+	var goal: int = world.add_building(2, Worlds.type_of(world, "renew_defence"), 22, 23) if arty else _add(world, 2, "harvester" if chase else "renew_tank", 16000 if chase else 20000, 23500, rng)
 	foes.append(goal)
 	for at: int in 6:
 		foes.append(_add(world, 2, "renew_rifle", (15000 if chase else 18500) + 1000 * (at / 3 if chase else 0), 21500 + 800 * at, rng))
