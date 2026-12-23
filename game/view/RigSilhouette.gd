@@ -5,11 +5,12 @@ extends RefCounted
 ## with the rig and pooled with it, so nothing is allocated per frame. They stand at the rig's own
 ## origin (the shader reads the unit's ground point from it) at the absolute z of
 ## `WorldSort.Z_SILHOUETTE`, all with the one material of `WorldSort.silhouette_material`.
-## `step` runs once a frame for each rig: it reads the near-wall byte of the rig's cell only when
-## the tick moved or the walls were rebuilt, and shows the sprites while the rig is shown and near
-## a wall. A shown silhouette copies the part's texture, region, scale and place, so it follows
-## whatever writes the part
-## (heading, recoil, shake, a squad's pose). Enemy and neutral rigs hide with the fog (`shown`).
+## `look` reads the near-wall byte of the rig's cell when the tick moved or the walls were rebuilt.
+## `step` runs once a frame for each rig near a wall or with its silhouettes on (row 274: no other
+## has anything to show or to hide) and shows the sprites while the rig is shown and near a wall. A
+## shown silhouette copies the part's texture, region, scale and place, so it follows whatever
+## writes the part (heading, recoil, shake, a squad's pose). Enemy and neutral rigs hide with the
+## fog (`shown`).
 ## It copies only when it comes on or a part changed (`stale`, which `UnitRig.touch` sets at every
 ## write to the Hull or the Turret), and then writes only the properties that differ (plan P893a):
 ## a Sprite2D setter does not skip an equal value, so each write is a redraw.
@@ -59,12 +60,17 @@ func reset() -> void:
 	_hide()
 
 
+## Reads whether the cell of row `row` in `snap` is near one of `walls`.
+func look(snap: MatchSnapshot, row: int, walls: WallLayer) -> void:
+	tick = snap.tick
+	cover = walls.cover_version()
+	near = walls.is_near(snap.cell_of(snap.pos_x[row], snap.pos_y[row]))
+
+
 ## Brings the silhouettes of the rig of row `row` up to `snap` (see the class comment).
 func step(snap: MatchSnapshot, row: int, walls: WallLayer, shown: bool) -> void:
 	if snap.tick != tick or walls.cover_version() != cover:
-		tick = snap.tick
-		cover = walls.cover_version()
-		near = walls.is_near(snap.cell_of(snap.pos_x[row], snap.pos_y[row]))
+		look(snap, row, walls)
 	if not (near and shown):
 		if on:
 			_hide()
@@ -78,17 +84,17 @@ func step(snap: MatchSnapshot, row: int, walls: WallLayer, shown: bool) -> void:
 			_copy(sprites[part], parts[part])
 
 
-## The stale silhouettes of `rigs` stepped again after the unit layer's pass, on a merge frame: the
-## pass writes the hull's turn after it steps the silhouette, so without this the silhouette would
-## trail the hull by a frame there (on a plain frame it does, as before P211). Only when `merged`.
+## The stale silhouettes of the first `count` of `rows` (near a wall or on) stepped again after the
+## unit layer's pass, on a merge frame (`count` 0 on any other): the pass writes the hull's turn
+## after it steps the silhouette, so without this the silhouette would trail the hull by a frame
+## there (on a plain frame it does, as before P211).
 static func catch_up(
-	rigs: Array[Node2D], snap: MatchSnapshot, walls: WallLayer, merged: bool
+	rigs: Array[Node2D], snap: MatchSnapshot, walls: WallLayer, rows: PackedInt32Array, count: int
 ) -> void:
-	if walls == null or not merged:
-		return
-	for row: int in rigs.size():
+	for at: int in count:
+		var row: int = rows[at]
 		var rig: UnitRig = rigs[row] as UnitRig
-		if rig != null and rig.silhouette != null and rig.silhouette.stale:
+		if rig.silhouette.stale:
 			rig.silhouette.step(snap, row, walls, rig.visible and rig.lift == 0)
 
 
