@@ -218,6 +218,7 @@ func _place_pair(first_type: StringName, second_type: StringName, offset: Vector
 		snap.prev_pos_x[rows[index]] = at.x
 		snap.prev_pos_y[rows[index]] = at.y
 		ids.append(snap.unit_id[rows[index]])
+	_bars._plan_anew()  # The type tables were edited in a running match.
 	_units.set_selected(ids)
 	_camera.position = IsoProjection.ground_to_px(20000, 20000)
 	return rows
