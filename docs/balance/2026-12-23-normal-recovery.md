@@ -116,7 +116,28 @@ player's wins, mean length, player's units lost.
   70: Normal has 5,174 army instead of 4,756.
 - After the 4:20 raid the three values play almost alike.
 
-Tried at 70 instead (run 51415664216): `factories_max` 2 makes it easier (rush loses 85 instead of
-102), `defences_max` 3 leaves home with 371 less army at 15:00. `hold_order_only` 1 gives Normal 40 to
-50 % more army at 5:00 and an earlier, smaller first attack, but no more losses for the player. It is
-the next step if 70 is still too easy.
+### Three other values, tried at 70 and dropped
+
+Run 51415664216, seeds 2209-2224, 64 matches a cell, no raid.
+
+| At 70 % | nothing else | `hold_order_only` 1 | `factories_max` 2 | `defences_max` 3 |
+| --- | --- | --- | --- | --- |
+| strong, 5:00: army, Normal / player | 1,247 / 1,267 | 1,787 / 1,288 | 998 / 1,267 | 1,084 / 1,277 |
+| strong, 7:00 | 5,174 / 9,361 | 5,468 / 9,381 | 4,401 / 9,434 | 4,830 / 9,371 |
+| rush, 5:00 | 574 / 2,610 | 864 / 2,445 | 496 / 2,750 | 552 / 2,724 |
+| rush, 7:00 | 1,455 / 2,598 | 1,260 / 2,116 | 1,120 / 3,001 | 1,382 / 2,660 |
+| rush: length, units lost | 17:20, 102 | 16:41, 100 | 16:13, 85 | 16:40, 101 |
+| mid | 19:13, 79 | 19:26, 81 | 19:48, 75 | 19:38, 84 |
+| strong | 16:19, 61 | 16:16, 58 | 16:27, 58 | 16:23, 62 |
+| weak: defeats | 27 | 29 | 26 | 27 |
+| home: defeats | 21 | 12 | 14 | 23 |
+| strong: 1st attack, start and army value | 6:24, 3,542 | 5:38, 2,592 | 7:00, 4,400 | 6:39, 3,927 |
+| strong: 2nd attack | 8:26, 9,046 | 7:58, 7,291 | 8:56, 9,757 | 8:41, 9,514 |
+| weak: 1st attack | 5:23, 1,266 | 5:12, 1,311 | 6:00, 1,222 | 5:38, 1,255 |
+
+- `factories_max` 2 makes Normal easier (rush loses 17 units fewer, 95 % range 9 to 25).
+- `defences_max` 3 leaves home with 371 less army at 15:00 (92 to 635) and costs an attacker nothing
+  clear.
+- `hold_order_only` 1 gives 40 to 50 % more army at 5:00 and an earlier, smaller first attack, but
+  costs the player no more units. Against strong it stands at 139 % of the player's army at 5:00,
+  where Michael wants Normal well below theirs.
