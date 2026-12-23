@@ -22,6 +22,17 @@ static func is_shown(runner: MatchRunner, reveal_enemies: bool, row: int) -> boo
 	)
 
 
+## The world px point a tap picks the unit of row `row` at (`UnitLayer.tap_point`): the place of its
+## `rig` raised by the centre lift of its `sheet`.
+static func tap_point(snap: MatchSnapshot, row: int, rig: UnitRig, sheet: IsoSheetDef) -> Vector2:
+	var type: int = snap.type_index[row]
+	var armour: int = (
+		snap.type_armour[type] if type < snap.type_armour.size() else World.Armour.LIGHT
+	)
+	var lift: float = SpriteLift.centre_lift_px(sheet, armour)
+	return rig.global_position + rig.shift - Vector2(0.0, lift)
+
+
 ## Fills `snap` for the Picker with every unit in row order: id, owner, type, centre on screen
 ## (base px) and hit radius, the larger of `min_radius_px` and the horizontal semi-axis of the
 ## type's selection ellipse at the camera zoom. The centre is the lifted one of ADR 0023 section 3:

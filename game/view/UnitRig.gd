@@ -21,6 +21,10 @@ var silhouette: RigSilhouette = null  ## Made with the rig when the walls are on
 ## the sprites `Relief.sort_px` above it (ADR 0055 section 9). Zero on low ground.
 var lift: int = 0
 var shift: Vector2 = Vector2.ZERO
+## The point (milli-tiles) the rig stands on, set once it is placed there by a tick it did not move
+## in, on flat ground and off a dock; x -1 else. `UnitLayer` leaves its position alone then.
+var rest_x: int = -1
+var rest_y: int = -1
 ## The point (milli-tiles) and the field `lift_between` last read, and its answer (plan P893a).
 var _lift_x: int = -1
 var _lift_y: int = -1
@@ -53,6 +57,20 @@ func lift_to(to: int) -> bool:
 			)
 		ring_z()
 	return changed
+
+
+## The rig's Ring, a child after the Shadow at z 3, made once and kept when the rig is pooled.
+func made_ring() -> UnitRing:
+	if ring == null:
+		ring = UnitRing.new()
+		ring.name = "Ring"
+		ring.z_index = WorldSort.Z_RING
+		ring.z_as_relative = false
+		ring.position = shift
+		add_child(ring)
+		move_child(ring, mini(1, get_child_count() - 1))
+		ring_z()
+	return ring
 
 
 ## The z of the ring: over the ground (3) when low, in the sorted world when lifted.
