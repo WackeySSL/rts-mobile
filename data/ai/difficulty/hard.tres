@@ -80,6 +80,7 @@ adapt_floor = 0
 adapt_window_ticks = 0
 adapt_wave_percent = 0
 refinery_rescue = 0
+raid_recovery = 0
 ; P251 starting values for the balance run, no source yet (Easy builds no aircraft).
 raid_size = 2
 raid_aa_radius_tiles = 6

@@ -41,6 +41,8 @@ var holder: AiHold = null
 var air: AiAir = null
 ## The HQ rebuild (P867), slot ECONOMY between the economy and the production.
 var rebuilder: AiRebuild = null
+## The recovery from a raid (row 278), slot ECONOMY before the economy, with an `adapt_target` only.
+var recoverer: AiRecover = null
 ## The superweapon manager (P181), slot INTEL after the intel run (`strikes` is the counter).
 var striker: AiStrikes = null
 ## The mine manager (P295), slot INTEL after the strikes: lays, sweeps and scouts with minelayers.
@@ -81,6 +83,7 @@ static func create(
 	ai.economy = AiEconomy.create(def, chosen, player_id)
 	ai.production = AiProduction.create(def, chosen, player_id)
 	ai.rebuilder = AiRebuild.create(chosen, player_id)
+	ai.recoverer = AiRecover.create(def, chosen, player_id)
 	ai.army = AiArmy.create(def, chosen, player_id)
 	ai.repairer = AiRepair.create(def, chosen)
 	ai.holder = AiHold.create(def, chosen)
@@ -157,6 +160,9 @@ func _take_relief(view: PlayerView) -> void:
 
 ## Slot 0: P176 adds `AiEconomy`, P178 `AiProduction`, then the economy's mend (P274).
 func _run_economy_slot(view: PlayerView, out: Array[Command]) -> void:
+	# In a Skirmish against a human only, like the cap (row 278).
+	if adapt_target > 0:
+		recoverer.run(view, memory, out)
 	economy.run(view, memory, rng, out)
 	work += economy.passes
 	# Before production, so the vehicle's price is held back from it (P867).

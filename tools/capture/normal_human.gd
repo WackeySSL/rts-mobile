@@ -217,6 +217,7 @@ func _play(arg: String) -> void:
 			r.mehar = world.stat_harvested[1]
 			r.foebuilt = world.stat_built[2]
 			r.foehar = world.stat_harvested[2]
+	r.sold += foe.recoverer.cancels + foe.recoverer.sales
 	r.winner = world.winner if world.match_end_tick > 0 else 0
 	r.tick = world.tick
 	r.waves = foe.army.waves
