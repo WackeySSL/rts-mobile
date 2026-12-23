@@ -303,6 +303,29 @@ func test_an_armed_neutral_tank_aims_at_a_player_tank_that_does_not_aim_back() -
 	assert_float(_layer.turret_angle(1)).is_equal(_layer.heading(1))
 
 
+func test_a_squad_that_walks_to_an_ordered_target_faces_its_way_and_not_what_it_fires_at() -> void:
+	# Fire on the way (row 279): the target of a walking ATTACK row is any enemy it passes, here one
+	# straight behind it. A squad has no turret, so it would walk backwards.
+	_start([_spawn(1, "rifle_squad", 10, 10), _spawn(2, "light_tank", 8, 8)])
+	var snap: MatchSnapshot = _runner.snapshot
+	snap.order[0] = World.Order.ATTACK
+	snap.target[0] = snap.unit_id[1]
+	snap.target_row[0] = 1
+	snap.prev_pos_x[0] = snap.pos_x[0] - 85  # A full step down the screen, away from the tank.
+	snap.prev_pos_y[0] = snap.pos_y[0] - 85
+	_frames(12)
+	assert_float(_layer.heading(0)).is_equal_approx(DOWN, 0.001)
+	snap.prev_pos_x[0] = snap.pos_x[0]  # Held up on its way it stands, and turns to what it fires at.
+	snap.prev_pos_y[0] = snap.pos_y[0]
+	_frames(12)
+	assert_float(absf(angle_difference(_layer.heading(0), UP))).is_less(0.001)
+	snap.order[0] = World.Order.ATTACK_MOVE  # Any other order faces its target also as it walks.
+	snap.prev_pos_x[0] = snap.pos_x[0] - 85
+	snap.prev_pos_y[0] = snap.pos_y[0] - 85
+	_frames(12)
+	assert_float(absf(angle_difference(_layer.heading(0), UP))).is_less(0.001)
+
+
 func test_frames_that_aim_leave_no_new_objects_alive() -> void:
 	_start([_spawn(1, "rifle_squad", 10, 10), _spawn(2, "light_tank", 12, 12)])
 	_run_until_target(0)

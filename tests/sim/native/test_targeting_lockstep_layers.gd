@@ -59,8 +59,12 @@ func test_states_with_aircraft_and_every_mask_match_after_one_phase() -> void:
 				(world.tick + world.stagger[row]) % maxi(world.retarget_period_ticks, 1) == 0
 			)
 			# A row that is not due keeps the target it was given, hittable or not: the rule is
-			# tested on its turn, and on every tick for an ATTACK lock.
-			if at >= 0 and weapon >= 0 and (due or world.order[row] == ATTACK):
+			# tested on its turn, and on every tick for an ATTACK lock (row 279: what such a row fires at
+			# on its way to the locked one is picked on its turn too).
+			var lock: bool = (
+				world.order[row] == ATTACK and world.target[row] == world.order_target[row]
+			)
+			if at >= 0 and weapon >= 0 and (due or lock):
 				var layer: int = world.type_layer_bit[world.type_index[at]]
 				# The rule written out again: nothing is held, locked or taken that the weapon cannot hit.
 				(
