@@ -1,0 +1,288 @@
+extends GdUnitTestSuite
+## Row 274, part 3: `UnitLayer._update_rigs` leaves a rig alone that stands where the last frame put
+## it, and takes the bearing of two standing units without interpolating. Every rig must stand, face
+## and show what it did: each perf arena is played twice, once with the old pass
+## (`tests/support/moving_units.gd`), four frames to a tick, and all the layer holds and draws is
+## compared byte for byte after every frame. On the way the view zooms, pans and is resized, the
+## selection comes and goes, fog and reduced effects switch, units die and spawn, a squad boards and
+## comes back, and a new match starts. The rows left alone are pinned in a count.
+
+const ArenaRig: GDScript = preload("res://tests/ui/support/arena_rig.gd")
+const MovingUnits: GDScript = preload("res://tests/support/moving_units.gd")
+const HillMatch: GDScript = preload("res://tests/support/hill_match.gd")
+const TICKS: int = 450
+const FRAMES: int = 4
+const FRAME_S: float = 1.0 / 60.0
+
+var _arena: Node2D = null
+var _calls: Array[String] = []
+var _now: Array[int] = [0]
+var _rows: int = 0  ## Rows with a rig, over the frames of the last run.
+var _kept: int = 0  ## Those of them left where they stood.
+var _aboard: Array[int] = []  ## A squad that left the rows: id, owner, type, hp, x, y.
+var _data: LifeSettings = load("res://data/life_settings.tres")  ## The one the arenas share.
+
+
+func after_test() -> void:
+	_close()
+	_data.reduced = false
+	CommandQueue.clear()
+
+
+func test_the_air_arena_stands_the_same() -> void:
+	_same(PerfHud.ARENA_AIR, 0.3)
+
+
+func test_the_bases_arena_stands_the_same() -> void:
+	_same(PerfHud.ARENA_BASES, 0.4)
+
+
+func test_the_support_arena_stands_the_same() -> void:
+	_same(PerfHud.ARENA_SUPPORT, 0.3)
+
+
+func test_the_ai_arena_stands_the_same() -> void:
+	_same(PerfHud.ARENA_AI_4B, 0.2)
+
+
+func test_a_rig_that_is_moved_away_and_back_is_placed_again() -> void:
+	_open(PerfHud.ARENA_AIR, false)
+	var units: UnitLayer = _arena.unit_layer
+	var snap: MatchSnapshot = _arena.runner.snapshot
+	var row: int = 0
+	while units._rigs[row] == null:
+		row += 1
+	_stand(snap, row, 9000, 9000)
+	units._process(FRAME_S)
+	units._process(FRAME_S)
+	assert_int((units._rigs[row] as UnitRig).rest_x).is_equal(9000)
+	snap.pos_x[row] = 9400  # One tick away, one back, both drawn.
+	units._process(FRAME_S)
+	assert_int((units._rigs[row] as UnitRig).rest_x).is_equal(-1)
+	_stand(snap, row, 9000, 9000)
+	units._process(FRAME_S)
+	assert_vector(units._rigs[row].position).is_equal(IsoProjection.ground_to_px(9000, 9000))
+	_stand(snap, row, 9000, 9001)  # A tick the frame did not see: it stands elsewhere.
+	units._process(FRAME_S)
+	assert_vector(units._rigs[row].position).is_equal(IsoProjection.ground_to_px(9000, 9001))
+
+
+## A real map: tanks on a plateau, on a ramp and below stand and are left alone, one drives up a
+## ramp, stops and drives on, and the relief itself changes under them all.
+func test_rigs_on_high_ground_stand_the_same() -> void:
+	var want: Array[int] = _climb(HillMatch.HIGHLAND, true)
+	_close()
+	assert_array(_climb(HillMatch.HIGHLAND, false)).is_equal(want)
+
+
+func test_rigs_on_kestrel_flats_stand_the_same() -> void:
+	var want: Array[int] = _climb(HillMatch.KESTREL, true)
+	_close()
+	assert_array(_climb(HillMatch.KESTREL, false)).is_equal(want)
+
+
+## The picture of every frame of the climb.
+func _climb(scenario: String, old: bool) -> Array[int]:
+	_open(PerfHud.ARENA_UNITS, old, load(scenario) as ScenarioDef)
+	var units: UnitLayer = _arena.unit_layer
+	var runner: MatchRunner = _arena.runner
+	var hill: HillMatch = HillMatch.new(runner)
+	var lifts: Dictionary[int, bool] = {}
+	var kept: PackedInt32Array = PackedInt32Array()
+	var shown: Array[int] = []
+	for tick: int in 240:
+		match tick:
+			5:
+				units.set_selected(runner.snapshot.unit_id)
+			20:
+				hill.drive_to_slope()
+			120:
+				hill.drive_to_top()
+			200:
+				_arena.world_sort.set_relief(ReliefField.new())
+			210:
+				_arena.world_sort.set_relief(HillMatch.all_high(runner.snapshot))
+			220:
+				_arena.world_sort.set_relief(HillMatch.own_field(runner.snapshot))
+		runner.paused = false
+		runner.run_ticks(1)
+		runner.paused = true
+		for frame: int in FRAMES:
+			runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
+			_now[0] += 16
+			var before: int = units.still_rows
+			units._process(FRAME_S)
+			kept.append(units.still_rows - before)
+			shown.append(hash(_picture(units)))
+			if tick < 200:
+				lifts[_rig_of(hill.ids[3]).lift] = true
+		if tick == 199 and scenario == HillMatch.HIGHLAND:  # High, on the slope, low.
+			assert_int(_rig_of(hill.ids[0]).lift).is_equal(Relief.LIFT_PX)
+			assert_int(_rig_of(hill.ids[1]).lift).is_between(1, Relief.LIFT_PX - 1)
+			assert_int(_rig_of(hill.ids[2]).lift).is_equal(0)
+	if scenario == HillMatch.HIGHLAND:
+		assert_bool(lifts.has(0) and lifts.has(Relief.LIFT_PX)).is_true()
+		assert_int(lifts.size()).is_greater(5)  # The driver's way up the slope.
+	assert_bool(hill.on_top(runner.snapshot)).is_true()
+	if not old:
+		assert_int(kept[199 * FRAMES]).is_equal(units.rig_count())  # All stand: all are left alone.
+		for tick: int in [200, 210, 220]:  # A new relief places them all again, once.
+			assert_int(kept[tick * FRAMES]).is_equal(0)
+			assert_int(kept[tick * FRAMES + 1]).is_equal(units.rig_count())
+	return shown
+
+
+func _rig_of(id: int) -> UnitRig:
+	return _arena.unit_layer.rig(_arena.runner.snapshot.index_of(id)) as UnitRig
+
+
+func _stand(snap: MatchSnapshot, row: int, x: int, y: int) -> void:
+	snap.pos_x[row] = x
+	snap.pos_y[row] = y
+	snap.prev_pos_x[row] = x
+	snap.prev_pos_y[row] = y
+
+
+## Plays arena `kind` with the old pass and the new; at least the part `least` of the rigs seen
+## was left alone.
+func _same(kind: String, least: float) -> void:
+	var want: Array[int] = _play(kind, true)
+	assert_int(_kept).is_equal(0)
+	_close()
+	var got: Array[int] = _play(kind, false)
+	assert_int(got.size()).is_equal(want.size())
+	for frame: int in got.size():
+		if got[frame] != want[frame]:
+			fail("%s: frame %d does not show the old pass's" % [kind, frame])
+			return
+	print("STILL ROWS %s: %d of %d" % [kind, _kept, _rows])
+	assert_float(float(_kept) / float(_rows)).is_greater(least)
+
+
+func _open(kind: String, old: bool, scenario: ScenarioDef = null) -> void:
+	_now[0] = 1000
+	_arena = ArenaRig.make(_calls)
+	_arena.arena_kind = kind
+	if scenario != null:
+		_arena.scenario = scenario
+	# No sounds: the audio server frees one that is cut off later, in the next suite's object count.
+	_arena.get_node(^"BattleSounds").free()
+	if old:
+		var layer: UnitLayer = _arena.unit_layer
+		var kept: Dictionary = {}
+		for property: StringName in [&"runner", &"camera", &"world_sort", &"walls"]:
+			kept[property] = layer.get(property)
+		for property: StringName in [&"reveal_enemies", &"stagger", &"turn_rate", &"life"]:
+			kept[property] = layer.get(property)
+		layer.set_script(MovingUnits)
+		for property: StringName in kept:
+			layer.set(property, kept[property])
+	add_child(_arena)
+	_arena.runner.paused = true
+	_arena.wall_layer._process(FRAME_S)  # The match's relief: without it every map is flat.
+	assert_bool(_arena.world_sort.relief.flat()).is_equal(kind == PerfHud.ARENA_AIR)
+	_arena.unit_layer.clock = func() -> int: return _now[0]
+
+
+func _play(kind: String, old: bool) -> Array[int]:
+	_open(kind, old)
+	var units: UnitLayer = _arena.unit_layer
+	var runner: MatchRunner = _arena.runner
+	assert_bool(units.get_script() == MovingUnits).is_equal(old)
+	_rows = 0
+	_kept = 0
+	var before: int = units.still_rows
+	var shown: Array[int] = []
+	for tick: int in TICKS:
+		_disturb(tick, units, runner)
+		runner.paused = false
+		runner.run_ticks(1)
+		runner.paused = true
+		for frame: int in FRAMES:
+			runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
+			_now[0] += 16
+			units._process(FRAME_S)
+			_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene.
+			_rows += units.rig_count()
+			shown.append(hash(_picture(units)))
+	_kept = units.still_rows - before
+	return shown
+
+
+## What changes under the layer on the way, the same in both runs.
+func _disturb(tick: int, units: UnitLayer, runner: MatchRunner) -> void:
+	var camera: RtsCamera = _arena.camera
+	match tick:
+		20:
+			camera.zoom = Vector2.ONE * 1.5
+		30:
+			camera.position += Vector2(300.0, -200.0)
+		40:
+			units.set_selected(PackedInt32Array())
+		60:
+			units.set_selected(runner.snapshot.unit_id)
+		80:
+			units._resize_rings()
+		100, 220:
+			units.reveal_enemies = false
+		160, 240:
+			units.reveal_enemies = true
+		180:
+			_data.reduced = true
+		200:
+			_data.reduced = false
+		300:
+			camera.zoom = Vector2.ONE * 0.75
+		320:
+			_board(runner.world)
+		340:
+			_leave(runner.world)
+		360:
+			_arena.world_sort.set_relief(HillMatch.all_high(runner.snapshot))
+		380:
+			_arena.world_sort.set_relief(HillMatch.own_field(runner.snapshot))
+		400:
+			runner.start()
+			runner.paused = true
+
+
+## Takes the first unit out of the rows, as a carrier does, and puts it back 20 ticks later with its
+## old id (`World.insert_row`).
+func _board(world: World) -> void:
+	var row: int = 0
+	while world.type_foot_w[world.type_index[row]] > 0:
+		row += 1
+	_aboard = [world.unit_id[row], world.owner[row], world.type_index[row], world.hp[row]]
+	_aboard.append_array([world.pos_x[row], world.pos_y[row]])
+	world.hp[row] = 0
+
+
+func _leave(world: World) -> void:
+	var a: Array[int] = _aboard
+	assert_int(world.insert_row(a[0], a[1], a[2], a[3], a[4], a[5])).is_greater_equal(0)
+
+
+## Everything the layer holds and shows of its rows, as bytes.
+func _picture(units: UnitLayer) -> PackedByteArray:
+	var all: Array = [units._ids, units._frames, units._walk, units._heading, units._aim]
+	all.append_array([units._turret, units._ringed, units._flips.owed, units._rig_life.writes])
+	for row: int in units._rigs.size():
+		var rig: UnitRig = units._rigs[row] as UnitRig
+		if rig == null:
+			continue
+		all.append_array([rig.position, rig.visible, rig.lift, rig.shift, rig.brace])
+		if rig.silhouette != null:
+			all.append_array([rig.silhouette.on, rig.silhouette.writes])
+		for part: int in UnitLayer.PARTS:
+			var sprite: Sprite2D = units._layers[row * UnitLayer.PARTS + part]
+			if sprite != null:
+				all.append_array([sprite.region_rect, sprite.position, sprite.offset])
+		if rig.ring != null and rig.ring.visible:
+			all.append_array([rig.ring.position, rig.ring.scale])
+	return var_to_bytes(all)
+
+
+func _close() -> void:
+	if is_instance_valid(_arena):
+		ArenaRig.close(self, _arena)
+	_arena = null
