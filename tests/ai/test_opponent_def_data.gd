@@ -49,6 +49,7 @@ const _OFF_BY_DEFAULT: Dictionary[String, int] = {
 	"ore_stage_aware": 0,  # Row 104, so the frozen files keep the aim they latched.
 	"walk_after_refinery": 0,  # Row 106, so the frozen files keep the ring order.
 	"dock_cut_max": 0,  # Row 134, so the frozen files keep their sites.
+	"raid_recovery": 0,  # Row 278, so the frozen files never recover.
 	"rebuild_hq": 0,  # P867, so the frozen files never rebuild.
 	"exit_guard": 0,  # Row 150, so the frozen files keep their sites.
 	"exit_guard_producers": 0,  # P1215-2, so the frozen files keep their sites.

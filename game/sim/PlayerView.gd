@@ -281,6 +281,8 @@ var type_move_class: PackedInt32Array = PackedInt32Array()
 var mine_cap: int = 0
 var mine_lay_ticks: int = 0
 var sweep_ticks: int = 0
+## The percent of the price a sale pays at full health (a rule, ADR 0037 section 3; `AiRecover`).
+var sell_refund_percent: int = 0
 ## The pending ruptures, which every player sees (ADR 0023 section 10's warning): point in
 ## milli-tiles and the landing tick, one entry per player that has one, ascending player.
 var warned_x: PackedInt32Array = PackedInt32Array()

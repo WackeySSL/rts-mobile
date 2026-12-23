@@ -73,12 +73,13 @@ rebuild_hq = 1
 exit_guard = 1
 exit_guard_producers = 1
 exit_guard_pockets = 200
-adapt_army_percent = 85
+adapt_army_percent = 60
 adapt_defence_percent = 50
 adapt_floor = 2000
 adapt_window_ticks = 900
 adapt_wave_percent = 80
 refinery_rescue = 0
+raid_recovery = 1
 ; P251 starting values for the balance run, no source yet (Easy builds no aircraft).
 raid_size = 2
 raid_aa_radius_tiles = 6
