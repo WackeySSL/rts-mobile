@@ -176,3 +176,27 @@ campaign finales and the frozen perf files do not change.
 - **Known gap:** without its bank, an Easy that loses its only tanker cannot buy a new one and stops.
 - **Numbers and limits:** `docs/balance/2026-12-22-easy-income.md`. Felt difficulty is Michael's
   playtest.
+
+Note (2026-12-23, row 278): **Normal's army share goes from 85 to 60 %**, and two new fields keep it
+from getting easier. Easy, Hard, the campaign and the frozen perf files do not change.
+- **Why 60:** Michael, 2026-12-23: "Normal kun 60% af min styrke 85 er for meget". A computer steers
+  every unit by itself; a person selects a group and half of it cannot reach the target. So the
+  difficulty may not come from a bigger army or better handling of single units.
+- **`adapt_counter_percent` (60 on Normal, 0 elsewhere):** while the cap is above `adapt_floor`, it
+  replaces `counter_percent` (30) in the unit draw: a smaller army of a better mix. At the floor,
+  against a weak player, Normal keeps its 30.
+- **`raid_recovery` (1 on Normal, 0 elsewhere), `AiRecover`:** with its last harvester dead and too few
+  credits for a new one, Normal cancels queued items, then sells its radar and defences, until it can
+  pay for a harvester, or a refinery if that is gone too. It never cancels or sells a producer, a
+  refinery or a power plant, nor, with no Headquarters, the radar its rebuild needs. It does nothing
+  when all of it would not reach the price. It gets no credits a player would not get.
+- **Fairness (§2):** the strength read still gives totals and nothing else. It decides the cap, and
+  now whether the cap is above its floor. What the mix counters is only what the side has seen itself
+  (`AiMemory.seen_count`), as `counter_percent` always did; a test pins that. The recovery reads its
+  own side alone.
+- **Scope:** both need an `adapt_target`, so computer against computer plays as before (40 matches,
+  identical state hashes).
+- **Measured:** without a raid Normal is about as hard as at 85 %; after one it is back in business.
+  The price: a weak player's complete raid no longer decides the match.
+- **Numbers and limits:** `docs/balance/2026-12-23-normal-recovery.md`. Felt difficulty is Michael's
+  playtest.
