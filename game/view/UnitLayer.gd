@@ -92,6 +92,7 @@ var sink: PhaseMarks = PhaseMarks.new()
 var _walled: PackedInt32Array = PackedInt32Array()  ## Rows by a wall or with a silhouette on.
 var _walled_count: int = 0  ## How many of `_walled` the last pass wrote.
 var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
+var _calm: RigCalm = RigCalm.new()  ## Row 274: the rigs that need nothing this frame.
 var _flips: FlipStagger = FlipStagger.new()  ## Row 249: who does their hull side this frame.
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
@@ -603,6 +604,7 @@ func _new_rig(
 	rig.hull_kick = Vector2.ZERO
 	rig.brace = DeployView.NONE
 	rig.rest_x = -1
+	rig.calm_to = -1.0
 	rig.idle.reset()
 	rig.idle.turns = rig.sprites[TURRET] != null and sheet.counts[TURRET] == DIRECTIONS
 	if rig.sprites[HULL] != null:
@@ -701,12 +703,36 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var kept: int = 0
 	var cover: int = walls.cover_version() if walls != null else -1
 	var walled: int = 0
+	var calm: bool = whole and _calm.begin(view, field, cover, fogged, player, life)
+	var panned: bool = _calm.panned
+	var skips: int = _flips.skips
+	var owed: PackedByteArray = _flips.owed
+	var calm_rows: int = 0
+	_shots.wake(snap, rigs)
 	for index: int in rigs.size() if whole else only.size():
 		var row: int = index if whole else only[index]
 		var node: Node2D = rigs[row]
 		if node == null:
 			continue  # A building: BuildingLayer draws it.
 		var rig: Rig = node as Rig
+		if idle_ms < rig.calm_to:  # Nothing was left to do for it: does all that still stand?
+			var on: bool = calm and cur_x[row] == rig.rest_x and cur_y[row] == rig.rest_y
+			on = on and prev_x[row] == cur_x[row] and prev_y[row] == cur_y[row] and cells[row] == 0
+			on = on and targets[row] == 0 and target_rows[row] < 0 and docking[row] == 0
+			if on and panned:
+				on = view.has_point(rig.rest_at) == rig.calm_in_view
+			if on and fogged and owners[row] != player:
+				on = (counts[counts_at + rig.calm_cell] > 0) == rig.calm_shown
+			if on:
+				if skips >= 0:  # What it owes is kept as `FlipStagger.take` would.
+					owed[row] = int((row & 1) == skips) if skips < 2 else 1 - owed[row]
+				elif owed[row] != 0:
+					owed[row] = 0
+				if rig.calm_walks:
+					_walk[row * RigLife.WALK_INTS + RigLife.W_TICK] = snap.tick
+				calm_rows += 1
+				continue
+			rig.calm_to = -1.0
 		var flip: int = _flips.take(row) if whole else FlipStagger.RUN
 		var skip: bool = flip == FlipStagger.SKIP  # This rig's hull side waits for the next frame.
 		var row_step: float = (
@@ -834,6 +860,10 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var braced: int = fold if fold >= 0 and _heading[row] == _aim[row] else DeployView.NONE
 			if braced != rig.brace:
 				_show_brace(row, owners[row], braced)
+			if whole and no_shots and rests and seen < 0 and targets[row] == 0 and cells[row] == 0:
+				if _heading[row] == _aim[row] and (turret == null or _turret[row] == _heading[row]):
+					var cell: int = snap.cell_of(cur_x[row], cur_y[row])
+					_calm.settle(rig, shown, cell)
 		if turret == null:
 			continue
 		# The turret follows the hull while there is no target, and eases to the bearing of one.
@@ -853,7 +883,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var swing: float = angle_difference(_turret[row], want)
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
-	still_rows += kept
+	still_rows += kept + calm_rows
+	_calm.rows += calm_rows
 	_walled_count = walled
 	if whole:
 		_shots.clear()
@@ -884,33 +915,9 @@ func _show_hull(row: int, owner_id: int) -> void:
 		)
 
 
-## Shows brace step `step` of an HQ vehicle that has turned to its deploy heading, or with a `step`
-## below 0 the hull's own frame again (P863). A sheet with a `brace` part (P864) shows it in its one
-## direction on the Hull dressed for it (`BraceHull`), the shadow staying on the hull's frame of the
-## heading; a sheet without one shows the hull's frame of the heading.
+## Shows brace step `step` of an HQ vehicle, below 0 the hull's own frame again (`BraceHull.show`).
 func _show_brace(row: int, owner_id: int, step: int) -> void:
-	var rig: Rig = _rigs[row] as Rig
-	var was: int = rig.brace
-	rig.brace = step
-	rig.touch()
-	var sheet: IsoSheetDef = _sheets[row]
-	var hull: Sprite2D = _layers[row * PARTS + HULL]
-	if sheet == null or hull == null:
-		return
-	var part: StringName = DeployView.brace_part(sheet)
-	var own: bool = part != PART_NAMES[HULL]
-	if step < 0:
-		_frames[row * 2] = NO_FRAME
-		if own and was >= 0:
-			BraceHull.dress(world_sort, rig, hull, sheet, PART_NAMES[HULL], life.damage_loose)
-		_show_hull(row, owner_id)
-		return
-	var dir: int = frame_of(_heading[row], sheet.counts[HULL])
-	_frames[row * 2] = dir
-	if own and was < 0:
-		BraceHull.dress(world_sort, rig, hull, sheet, part, life.damage_loose)
-	var shown: int = DeployView.brace_dir(sheet, dir)
-	world_sort.show_frame(hull, sheet, part, shown, owner_id, DeployView.brace_frame(sheet, step))
+	BraceHull.show(self, row, owner_id, step)
 
 
 ## Shows the turret frame of row `row`'s turret angle, written only when the frame index changed.
@@ -985,16 +992,9 @@ func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void
 ## off their rest (on top of the kicks), a look changes the Turret's region.
 func _apply_idle(row: int, changed: int, owner_id: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
-	var at: int = row * PARTS
 	rig.touch()
 	if (changed & RigLife.CHANGED_SHAKE) != 0:
-		if _layers[at + HULL] != null:
-			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake + rig.shift
-			_rig_life.writes += 1
-		if _layers[at + TURRET] != null:
-			var mount: Vector2 = _sheets[row].mount(_frames[row * 2]) * WorldSort.ART_SCALE
-			_layers[at + TURRET].position = mount + rig.turret_kick + rig.idle.shake + rig.shift
-			_rig_life.writes += 1
+		_rig_life.writes += rig.shake(_sheets[row], _frames[row * 2])
 	if (changed & RigLife.CHANGED_LOOK) != 0:
 		_show_turret(row, owner_id)
 		_rig_life.writes += 1
