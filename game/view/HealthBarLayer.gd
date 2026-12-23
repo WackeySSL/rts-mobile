@@ -152,6 +152,7 @@ var _kept_lift: PackedFloat32Array = PackedFloat32Array()
 ## What every bar of the last plan was made with: a change of any makes them all anew.
 var _kept_unit: float = 0.0
 var _kept_serial: int = -1
+var _kept_field: ReliefField = null
 var _kept_lines: PackedInt32Array = PackedInt32Array()
 var _kept_colors: PackedColorArray = PackedColorArray()
 var _geometry: PackedFloat32Array = PackedFloat32Array()
@@ -400,12 +401,14 @@ func _plan_anew() -> void:
 ## `lines`, may keep: all of them, or none when what they were made with changed.
 func _kept_bars(last: int, unit: float, serial: int, lines: PackedInt32Array) -> int:
 	var same: bool = unit == _kept_unit and serial == _kept_serial and lines == _kept_lines
+	same = same and unit_layer.world_sort.relief == _kept_field  # What lifts them.
 	same = same and _kept_colors[0] == edge_color and _kept_colors[1] == own_color
 	same = same and _kept_colors[2] == enemy_color and _kept_colors[3] == tick_fill_color
 	if same and _kept_colors[4] == tick_track_color:
 		return last
 	_kept_unit = unit
 	_kept_serial = serial
+	_kept_field = unit_layer.world_sort.relief
 	_kept_lines = lines.duplicate()
 	_kept_colors[0] = edge_color
 	_kept_colors[1] = own_color
@@ -513,7 +516,7 @@ func _plan() -> void:
 		var docks: bool = not building and not flyer and row < docked.size() and docked[row] != 0
 		var x: int = cur_x[row]
 		var y: int = cur_y[row]
-		var rests: bool = x == prev_x[row] and y == prev_y[row] and not (flyer or docks or lifting)
+		var rests: bool = x == prev_x[row] and y == prev_y[row] and not (flyer or docks)
 		# The same type, side and hp at the same place in the plan: the same shapes, sizes, colours.
 		var same: bool = bar < old_bars and _bar_first[bar] == _rects and _kept_look[bar] == look
 		same = same and _kept_hp[bar] == hp

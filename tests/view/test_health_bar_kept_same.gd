@@ -9,6 +9,7 @@ extends GdUnitTestSuite
 
 const ArenaRig: GDScript = preload("res://tests/ui/support/arena_rig.gd")
 const ReplannedBars: GDScript = preload("res://tests/support/replanned_bars.gd")
+const HillMatch: GDScript = preload("res://tests/support/hill_match.gd")
 const TICKS: int = 450
 const FRAMES: int = 4
 const FRAME_S: float = 1.0 / 60.0
@@ -53,6 +54,7 @@ func after_test() -> void:
 func test_the_air_arena_plans_the_same_bars() -> void:
 	_fight(PerfHud.ARENA_AIR, 0.4, 0.4)
 	assert_int(_seen["pips"]).is_greater(0)
+	assert_bool(_arena.world_sort.relief.flat()).is_true()  # The one flat map here.
 
 
 func test_the_bases_arena_plans_the_same_bars() -> void:
@@ -82,6 +84,7 @@ func test_what_every_bar_is_made_with_makes_them_all_anew() -> void:
 		func() -> void: _set_both(&"own_color", Color.BLUE),
 		func() -> void: _set_both(&"tick_track_color", Color.RED),
 		func() -> void: _set_both(&"life", _with_lines()),
+		func() -> void: _arena.world_sort.set_relief(ReliefField.new()),
 	]:
 		change.call()
 		var before: int = _bars.bars_kept
@@ -89,6 +92,59 @@ func test_what_every_bar_is_made_with_makes_them_all_anew() -> void:
 		assert_int(_bars.bars_kept).is_equal(before)
 		_frame("and again")
 		assert_int(_bars.bars_kept).is_equal(before + each)
+
+
+## A real map: tanks on a plateau, on a ramp and below stand and keep their bars, one drives up a
+## ramp, stops and drives on, and the relief itself changes under them all.
+func test_bars_on_high_ground_stay_where_a_new_plan_puts_them() -> void:
+	var lifts: Array[int] = _climb(HillMatch.HIGHLAND)
+	assert_bool(lifts.has(0) and lifts.has(Relief.LIFT_PX)).is_true()
+	assert_int(lifts.size()).is_greater(5)  # The driver's way up the slope.
+
+
+func test_bars_on_kestrel_flats_stay_where_a_new_plan_puts_them() -> void:
+	assert_array(_climb(HillMatch.KESTREL)).is_equal([0])
+
+
+## The lifts the driving tank had on the way.
+func _climb(scenario: String) -> Array[int]:
+	_open(PerfHud.ARENA_UNITS, load(scenario) as ScenarioDef)
+	var runner: MatchRunner = _arena.runner
+	var hill: HillMatch = HillMatch.new(runner)
+	var lifts: Dictionary[int, bool] = {}
+	var kept: PackedInt32Array = PackedInt32Array()
+	for tick: int in 240:
+		match tick:
+			5:
+				_select(runner.snapshot.unit_id)
+			20:
+				hill.drive_to_slope()
+			120:
+				hill.drive_to_top()
+			200:
+				_arena.world_sort.set_relief(ReliefField.new())
+			210:
+				_arena.world_sort.set_relief(HillMatch.all_high(runner.snapshot))
+			220:
+				_arena.world_sort.set_relief(HillMatch.own_field(runner.snapshot))
+		runner.paused = false
+		runner.run_ticks(1)
+		runner.paused = true
+		for frame: int in FRAMES:
+			runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
+			var before: int = _bars.bars_kept
+			if not _frame("hill tick %d frame %d" % [tick, frame]):
+				return []
+			kept.append(_bars.bars_kept - before)
+			if tick < 200:
+				var row: int = runner.snapshot.index_of(hill.ids[3])
+				lifts[(_arena.unit_layer.rig(row) as UnitRig).lift] = true
+	assert_bool(hill.on_top(runner.snapshot)).is_true()
+	assert_int(kept[199 * FRAMES]).is_equal(_bars._bar_count)  # All stand: all are kept.
+	for tick: int in [200, 210, 220]:  # A new relief makes them all anew, once.
+		assert_int(kept[tick * FRAMES]).is_equal(0)
+		assert_int(kept[tick * FRAMES + 1]).is_equal(_bars._bar_count)
+	return lifts.keys()
 
 
 func _with_lines() -> LifeSettings:
@@ -102,14 +158,18 @@ func _set_both(property: StringName, value: Variant) -> void:
 	_old.set(property, value)
 
 
-func _open(kind: String) -> void:
+func _open(kind: String, scenario: ScenarioDef = null) -> void:
 	_arena = ArenaRig.make(_calls)
 	_arena.arena_kind = kind
+	if scenario != null:
+		_arena.scenario = scenario
 	# No sounds: the audio server frees one that is cut off later, in the next suite's object count.
 	_arena.get_node(^"BattleSounds").free()
 	add_child(_arena)
 	_arena.runner.paused = true
+	_arena.wall_layer._process(FRAME_S)  # The match's relief: without it every map is flat.
 	_arena.unit_layer.clock = func() -> int: return _now[0]
+	assert_bool(_arena.world_sort.relief.flat()).is_equal(kind == PerfHud.ARENA_AIR)
 	_bars = _arena.bar_layer
 	_old = ReplannedBars.new()
 	for property: StringName in SHARED:
@@ -154,6 +214,7 @@ func _frame(why: String) -> bool:
 	_arena.unit_layer._process(FRAME_S)
 	_arena.air_layer._process(FRAME_S)
 	_arena.building_layer._process(FRAME_S)
+	_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene: a new match's relief.
 	_bars._plan()
 	_old._plan()
 	_seen["rows"] += _arena.runner.snapshot.unit_id.size()
@@ -235,6 +296,10 @@ func _disturb(tick: int, runner: MatchRunner) -> void:
 		340:
 			var a: Array[int] = _aboard
 			assert_int(world.insert_row(a[0], a[1], a[2], a[3], a[4], a[5])).is_greater_equal(0)
+		360:
+			_arena.world_sort.set_relief(HillMatch.all_high(runner.snapshot))
+		380:
+			_arena.world_sort.set_relief(HillMatch.own_field(runner.snapshot))
 		400:
 			runner.start()
 			runner.paused = true
