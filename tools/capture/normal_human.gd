@@ -10,6 +10,7 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"peer": [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 	"home": [35, 1000000, 2500, 10, 0, 0, 25, 350, 0, 0, 1, 1, 1],
 	"mid": [67, 12600, 5000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"rush": [100, 3000, 1200, 5, 0, 0, 0, 0, 1, 1, 2, 2, 1],
@@ -147,6 +148,8 @@ func _play(arg: String) -> void:
 		me.adapt_army_percent = 0
 		me.wave_first_tick = 1000000
 		me.all_in_tick = 0
+	if o.p == "peer":  # The same level on both sides, as in the gate: no scripted player.
+		me = level.duplicate()
 	var def: OpponentDef = Rig.def_of(o.human).duplicate()
 	if p[8] == 1:
 		def.role_weights = PackedInt32Array([60, 20, 20, 0, 35, 30, 25, 10, 20, 25, 35, 20])
@@ -166,10 +169,10 @@ func _play(arg: String) -> void:
 		_order(foe_def, 1, func(t: Array[StringName]) -> Array[StringName]: return [t[0], t[1], t[2], t[3], t[4], t[1], t[5], t[6], t[7], t[8]] as Array[StringName])
 	var human: OpponentAi = OpponentAi.create(def, me, 1, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 1))
 	var foe: OpponentAi = OpponentAi.create(foe_def, level, 2, DetRandom.create(seed, DetRandom.STREAM_AI_BASE + 2))
-	foe.adapt_target = 1
+	foe.adapt_target = 0 if o.p == "peer" else 1
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
@@ -189,6 +192,12 @@ func _play(arg: String) -> void:
 		loop.step(world, sent)
 		if foe.army.waves > r.w.size() and r.w.size() < 4:
 			r.w.append([world.tick, foe.memory.squad_launch_value[AiArmy.WAVE]])
+		if human.army.waves > r.mw.size() and r.mw.size() < 4:
+			r.mw.append([world.tick, human.memory.squad_launch_value[AiArmy.WAVE]])
+		if world.tick % 900 == 0:
+			var one: Dictionary = _census(world, 1)
+			var two: Dictionary = _census(world, 2)
+			r.t.append([SideStrength.of(world, 1).army_value, SideStrength.of(world, 2).army_value, one.tank, two.tank, one.ref, two.ref, one.bld, two.bld, world.stat_harvested[1], world.stat_harvested[2], world.stat_lost_units[1], world.stat_lost_units[2], world.credits[1], world.credits[2], world.stat_built[1], world.stat_built[2]])
 		if r.wave1 == 0 and foe.army.waves > 0:
 			r.wave1 = world.tick
 		if r.hit == 0 and human.army.waves > 0 and foe.memory.threat_first_tick != AiMemory.NONE:
