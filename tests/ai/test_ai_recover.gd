@@ -165,6 +165,59 @@ func test_with_no_refinery_it_raises_a_refinerys_price() -> void:
 	assert_int(_run(recover).size()).is_equal(0)
 
 
+## Without the producer of what it needs it keeps everything: the factory for a harvester, the
+## Headquarters for a refinery.
+func test_without_the_producer_it_sells_nothing() -> void:
+	var recover: AiRecover = _base(["refinery", "fossil_radar", "defence_turret"])
+	_lose_a_harvester(recover)
+	_world.credits[1] = 1100
+	assert_int(_run(recover).size()).is_equal(0)
+	recover = _base(["vehicle_factory", "fossil_radar", "defence_turret"])
+	_lose_a_harvester(recover)
+	_lose("headquarters")
+	_world.credits[1] = 1300
+	assert_int(_run(recover).size()).is_equal(0)
+	assert_bool(recover.active).is_false()
+
+
+## With the Headquarters gone the radar stays (the HQ vehicle requires it): a turret goes instead.
+func test_with_no_headquarters_it_keeps_the_radar() -> void:
+	var recover: AiRecover = _base(
+		["refinery", "vehicle_factory", "fossil_radar", "defence_turret"]
+	)
+	_lose_a_harvester(recover)
+	_lose("headquarters")
+	_world.credits[1] = 1100
+	var sent: Array[Command] = _run(recover)
+	assert_int(sent.size()).is_equal(1)
+	assert_int(sent[0].target_id).is_equal(_id("defence_turret"))
+
+
+## A queued power plant stays (a refinery needs one).
+func test_a_queued_power_plant_is_not_cancelled() -> void:
+	var recover: AiRecover = _base(["vehicle_factory"])
+	_lose_a_harvester(recover)
+	_world.credits[1] = _world.type_cost[AiRig.type_of(_world, "refinery")] - 100
+	_queue(World.Tab.STRUCTURES, "power_plant")
+	assert_int(_run(recover).size()).is_equal(0)
+
+
+## The economy, while the side recovers: a refinery before everything else (no power plant, no
+## anti-air), and with the vehicle queue full it keeps a harvester's price and buys nothing.
+func test_the_economy_buys_the_way_back_first() -> void:
+	_base(["power_plant", "vehicle_factory"])
+	_world.credits[1] = 1500
+	_memory.seen_air_peak = 4
+	assert_array(_wishes(true)).is_equal([&"refinery"])
+	assert_bool(_wishes(false).has(&"refinery")).is_false()
+	_base(["power_plant", "refinery", "vehicle_factory"])
+	_world.credits[1] = 1300
+	for slot: int in 2:
+		_queue(World.Tab.VEHICLES, "light_tank", slot)
+	assert_array(_wishes(true)).is_empty()
+	assert_int(_memory.reserve_credits).is_equal(1200)
+
+
 func _start(side: String) -> World:
 	return Smoke.world_of(SEED, FLATS[side])
 
@@ -231,7 +284,7 @@ func _base(ids: Array[String]) -> AiRecover:
 func _lose_a_harvester(recover: AiRecover) -> void:
 	AiRig.add_unit_of(_world, 1, "harvester", 5500, 19500)
 	assert_int(_run(recover).size()).is_equal(0)
-	AiRig.kill(_world, AiRig.loop_of(_world), AiRig.row_of(_world, 1, "harvester"))
+	_lose("harvester")
 
 
 func _run(recover: AiRecover) -> Array[Command]:
@@ -239,6 +292,24 @@ func _run(recover: AiRecover) -> Array[Command]:
 	_memory.commands_left = 8
 	recover.run(PlayerView.of(_world, 1), _memory, out)
 	return out
+
+
+## The types a Normal economy queues in one think on the World of `_base`.
+func _wishes(recovering: bool) -> Array[StringName]:
+	var economy: AiEconomy = AiEconomy.create(Rig.def_of("fossil"), Rig.level_of("normal"), 1)
+	economy.recovering = recovering
+	var out: Array[Command] = []
+	_memory.commands_left = 8
+	economy.run(PlayerView.of(_world, 1), _memory, DetRandom.create(1, 1), out)
+	var found: Array[StringName] = []
+	for command: Command in out:
+		if command.type == Command.Type.QUEUE:
+			found.append(_world.type_ids[command.payload[0]])
+	return found
+
+
+func _lose(id: String) -> void:
+	AiRig.kill(_world, AiRig.loop_of(_world), AiRig.row_of(_world, 1, id))
 
 
 func _apply(commands: Array[Command]) -> void:
@@ -249,7 +320,7 @@ func _id(type: String) -> int:
 	return _world.unit_id[AiRig.row_of(_world, 1, type)]
 
 
-func _queue(tab: int, id: String) -> void:
+func _queue(tab: int, id: String, slot: int = 0) -> void:
 	var queue: int = World.TABS + tab
-	_world.queue_type[queue * _world.queue_slots] = AiRig.type_of(_world, id)
-	_world.queue_count[queue] = 1
+	_world.queue_type[queue * _world.queue_slots + slot] = AiRig.type_of(_world, id)
+	_world.queue_count[queue] = slot + 1

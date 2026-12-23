@@ -37,6 +37,9 @@ var passes: int = 0
 ## `placement` calls of the last run (at most `place_tries_per_think`), and PLACE Commands sent.
 var placement_tries: int = 0
 var placed: int = 0
+## Set by the controller while `AiRecover` is active (row 278): the harvester's price is kept while
+## its queue is full, and a refinery comes before every other wish.
+var recovering: bool = false
 
 var _player: int = 0
 var _hq_id: StringName = &""
@@ -816,9 +819,12 @@ func _next(view: PlayerView, room: int) -> int:
 		tanker != _NONE
 		and _have[tanker] < _tankers_per_refinery * _refineries
 		and _buildable(view, tanker)
-		and _has_room(view, tanker, room)
 	):
-		return tanker
+		if _has_room(view, tanker, room):
+			return tanker
+		if recovering:
+			_hold = view.type_cost[tanker]
+			return -1
 	var wish: int = _wanted(view)
 	if wish < 0:
 		return -1
@@ -837,8 +843,11 @@ func _next(view: PlayerView, room: int) -> int:
 ## first need of the loop, and a power plant instead of a consumer that would leave the surplus
 ## under the margin.
 func _wanted(view: PlayerView) -> int:
-	var wish: int = _aa_need(view)
-	var from_order: bool = false
+	var refinery_first: bool = (
+		recovering and _have[_refinery_type] == 0 and _buildable(view, _refinery_type)
+	)
+	var wish: int = _refinery_type if refinery_first else _aa_need(view)
+	var from_order: bool = refinery_first
 	if wish < 0:
 		wish = _first_missing(view)
 		from_order = wish >= 0
@@ -849,6 +858,7 @@ func _wanted(view: PlayerView) -> int:
 		return -1
 	if (
 		_power_type != _NONE
+		and not refinery_first
 		and view.type_power[wish] < 0
 		and _surplus + view.type_power[wish] < _power_margin
 		and view.own_allowed(_power_type)
