@@ -241,5 +241,6 @@ extends Resource
 @export var air_escort: int = 0
 ## The most Commands one think sends: Easy's slow hands.
 @export var commands_per_think_max: int = 8
-## Income of the player in percent. 100 at every level (ADR 0030 section 8, answer 1 C).
+## Income of the player in percent: never over 100 (ADR 0030 section 8, answer 1 C), and under it
+## on Skirmish Easy only (its note of row 276).
 @export var income_percent: int = 100

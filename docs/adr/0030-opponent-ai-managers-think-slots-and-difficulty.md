@@ -584,7 +584,7 @@ is one of these fields.
   | `commands_per_think_max` | 3 | 8 | 12 | Easy's slow hands |
   | `mend_below_percent` | 0 (never) | 50 | 70 | P274: `MEND` on for a building under this percent of its max hp (ADR 0037 section 4) |
   | `mend_floor` | 0 | 400 | 250 | P274: credits that must stay above it after the think's spending (a building of price 0 ignores it) |
-  | `income_percent` | 100 | 100 | 100 (120 only if question 1's trigger fires, answer C) | §8 |
+  | `income_percent` | 25 (row 276; was 100) | 100 | 100 (120 only if question 1's trigger fires, answer C) | §8 |
 
   Note (2026-11-12, P274; changes no accepted text above): the two mend rows are added. Their script
   defaults are 0 (off), not Normal's values, so "the data tests pin script defaults equal to the
@@ -754,6 +754,11 @@ enforce it; ADR 0020 section 1 has the same note.
   changes once (a new input), which no literal pins (`tests/sim/test_world_hash.gd:274-292` compares
   values with each other). The Skirmish's Hard button then shows the bonus, formed from
   `income_percent - 100` (P183b), never a literal.
+  - *Note, 2026-12-22 (row 276):* **Skirmish Easy earns 25 %** (`income_percent` in
+    `data/ai/difficulty/easy.tres`). The rule above stands: the AI gets nothing a player cannot. This
+    is a handicap, not a bonus. Normal, Hard, the campaign finales (`easy_finale.tres`) and the
+    frozen perf files stay at 100. No screen shows the number (ADR 0069, question 4: the player is
+    not told). Reasons and measurements: ADR 0069, note of row 276.
 
 ### 9. The dummy stays (lead decision above)
 `DummyAi`, `DummyDefence`, `PlacementSpiral` and `data/ai/dummy_*.tres` stay as they are.

@@ -17,6 +17,9 @@ extends GdUnitTestSuite
 ## Row 268 (Michael 2026-12-22, "Easy is still too hard, it is at Normal's level"): Easy matched a
 ## player who builds up with 70 % of the army plus half the armed buildings (about 17,000 at 12:00).
 ## Its share is 40 % of the army alone and a wave takes at most 2,500, on Easy only.
+## Row 276 (Michael 2026-12-22, "Easy is still far too hard", won at 24:18 against 153 units): Easy
+## banked its income under the cap and replaced every loss at once. Its income is 25 %, seated here
+## as the runner does (`_seat_income`), and its share is 25 %.
 ## Felt difficulty stays Michael's playtest.
 
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
@@ -28,6 +31,9 @@ const BUILT_BY: int = 5400  # 6:00: the weak player's base stands.
 const INCOME: int = 35
 const BUILDER_TICKS: int = 12600  # 14:00: Easy's first wave has left (12:00 plus its jitter).
 const IDLE_TICKS: int = 16200  # 18 minutes.
+## Row 276: the most Easy may hold in credits and have built by the end of the builder's test.
+const BANK_MAX: int = 1500
+const BUILT_MAX: int = 50
 ## The army the weak player ends with at least: Easy's waves pause longer and turn back (E2, E3).
 const ARMY_MIN: Dictionary[String, int] = {"easy": 2000, "normal": 1200}
 ## The most army the computer may hold at 6:00 against this player: the floors of E1 and N2 (was
@@ -45,6 +51,7 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 ) -> void:
 	var world: World = Smoke.world_of(seed, Smoke.FLATS)
 	WorldLoad.set_income(world, 1, income)
+	WorldLoad.set_income(world, 2, Rig.level_of(level).income_percent)
 	var opponent: OpponentAi = Rig.opponent("renew", level, 2, seed)
 	opponent.adapt_target = 1
 	var controllers: Array[AiController] = [_weak_player(seed), opponent]
@@ -74,10 +81,12 @@ func test_a_weak_player_keeps_its_base_and_builds_an_army(
 
 
 ## Row 268: a player at full income who builds an army and four defences at home. Easy's army
-## stays under half of the most the player had (its share is 40 %; at the old 70 % it held about
-## 70 %), and it still attacks, with a wave of at most 2,500.
+## stays under half of the most the player had (its share is 25 %; at the old 70 % it held about
+## 70 %), and it still attacks, with a wave of at most 2,500. Row 276: it has no bank to replace its
+## losses from, and its base stands.
 func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> void:
 	var world: World = Smoke.world_of(3, Smoke.FLATS)
+	WorldLoad.set_income(world, 2, Rig.level_of("easy").income_percent)
 	var opponent: OpponentAi = Rig.opponent("renew", "easy", 2, 3)
 	opponent.adapt_target = 1
 	var level: AiDifficultyDef = _home_level()
@@ -106,12 +115,16 @@ func test_easy_stays_well_under_a_player_who_builds_up_and_still_attacks() -> vo
 	assert_int(opponent.army.waves).is_greater(0)
 	assert_int(wave).is_between(1, 2500)
 	assert_int(world.stat_lost_buildings[1]).is_equal(0)
+	assert_int(world.credits[2]).override_failure_message("bank").is_less(BANK_MAX)
+	assert_int(world.stat_built[2]).override_failure_message("built").is_less(BUILT_MAX)
+	assert_int(_buildings(world, 2)).override_failure_message("base").is_greater_equal(7)
 
 
 ## Row 253: a player who does nothing (its Headquarters alone, no controller) is not defeated on
 ## Easy by 18:00. Before the row Easy's one floor-sized wave levelled it at 9:41.
 func test_an_idle_player_survives_easy_to_eighteen_minutes() -> void:
 	var world: World = Smoke.world_of(3, Smoke.FLATS)
+	WorldLoad.set_income(world, 2, Rig.level_of("easy").income_percent)
 	var opponent: OpponentAi = Rig.opponent("renew", "easy", 2, 3)
 	opponent.adapt_target = 1
 	var controllers: Array[AiController] = [opponent]
