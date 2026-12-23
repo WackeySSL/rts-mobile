@@ -1,0 +1,212 @@
+extends GdUnitTestSuite
+## Fire on the way (row 279, `Targeting.run`): a unit with an ATTACK order whose target is out of
+## its weapon range fires at the best enemy it can reach from where it is, under both
+## implementations, and the order goes on as if it did not: the same order, goal, navigation and
+## steps. The ordered target comes first as soon as it is in range. Bombers (ammo) and artillery (a
+## minimum range) do not, and MOVE fires at nothing. The kernel against the twin:
+## native/test_targeting_lockstep_way.gd. The worlds are open maps of the shipped types with the
+## map revealed; the shooter is id 1 of player 1 at (6500, 10500), and its ordered target stands to
+## the east.
+
+const Worlds: GDScript = preload("res://tests/sim/support/building_worlds.gd")
+const Rig: GDScript = preload("res://tests/sim/support/targeting_rig.gd")
+const SimImpls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
+const UNIT_DIR: String = "res://data/units/"
+const ROSTER: Array[String] = [
+	"light_tank",
+	"rifle_squad",
+	"artillery",
+	"fossil_bomber",
+	"harvester",
+	"power_plant",
+	"defence_turret",
+	"headquarters",
+]
+const TARGETING: int = SimProbe.Phase.TARGETING
+const ATTACK: int = World.Order.ATTACK
+const AT: Vector2i = Vector2i(6500, 10500)
+
+
+func _both() -> Array[Array]:
+	return SimImpls.CASES.duplicate(true)
+
+
+## The tank (range 4.5) is ordered at a plant 12 tiles off; a rifle squad stands 3 tiles beside it.
+## It takes the squad on its scan turn, not before, and keeps its order, goal and navigation.
+func test_a_unit_on_its_way_takes_what_it_can_reach_on_its_turn(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _world("light_tank", impl)
+	var plant: int = _building(world, "power_plant", 18, 10)
+	var squad: int = _unit(world, "rifle_squad", AT + Vector2i(0, 3000))
+	_order(world, plant)
+	var turns: int = 0
+	for _tick: int in world.retarget_period_ticks:
+		var due: bool = Rig.is_due(world, 0)
+		var before: Array[int] = _course(world)
+		Rig.acquire(world)
+		turns += int(due)
+		assert_int(world.target[0]).is_equal(squad if turns > 0 else plant)
+		assert_array(_course(world)).is_equal(before)
+		world.tick += 1
+	assert_int(turns).is_equal(1)
+
+
+## With nothing in weapon range the locked target stays, an enemy between weapon range and acquire
+## range included: the unit does not look further than it can shoot.
+func test_with_nothing_in_weapon_range_the_target_is_the_ordered_one(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _world("light_tank", impl)
+	var plant: int = _building(world, "power_plant", 18, 10)
+	_unit(world, "rifle_squad", AT + Vector2i(0, 5000))  # Range 4.5, acquire range 5.5.
+	_order(world, plant)
+	assert_int(Rig.target_of(world, 1)).is_equal(plant)
+
+
+## Guns first (row 270), and a harmless building it fires at gives way to a gun, as for an idle one.
+func test_a_gun_on_the_way_comes_before_a_nearer_building(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _world("light_tank", impl)
+	var goal: int = _building(world, "headquarters", 18, 9)
+	var plant: int = _building(world, "power_plant", 6, 12)
+	_order(world, goal)
+	assert_int(Rig.target_of(world, 1)).is_equal(plant)
+	var gun: int = _building(world, "defence_turret", 6, 6)
+	assert_int(Rig.retarget(world, 1)).is_equal(gun)
+
+
+## The ordered target wins on the tick it is in range, due or not, and the unit holds for it.
+func test_the_ordered_target_wins_as_soon_as_it_is_in_range(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for gap: int in [4501, 4500]:
+		var world: World = _world("light_tank", impl)
+		var goal: int = _unit(world, "harvester", AT + Vector2i(gap, 0))
+		var squad: int = _unit(world, "rifle_squad", AT + Vector2i(0, 2000))
+		_order(world, goal)
+		world.target[0] = squad
+		world.tick = Rig.due_tick_for(world, 1) + 1
+		assert_bool(Rig.is_due(world, 0)).is_false()
+		Rig.acquire(world)
+		var near: bool = gap == 4500
+		assert_int(world.target[0]).is_equal(goal if near else squad)
+		assert_bool(world.nav_mode[0] == World.NavMode.HOLD).is_equal(near)
+
+
+## A tank that fires on its way takes exactly the steps of one that has nobody to fire at, and it
+## hurts the squad it passes; hold position does not change either.
+func test_firing_on_the_way_costs_no_step(impl: int, _test_parameters := _both()) -> void:
+	for stance: int in [0, 1]:
+		var paths: Array[Array] = []
+		var hurt: int = 0
+		for passes: bool in [false, true]:
+			var world: World = _world("light_tank", impl)
+			world.stance[0] = stance
+			var plant: int = _building(world, "power_plant", 20, 10)
+			var squad: int = 0
+			if passes:
+				squad = _unit(world, "harvester", AT + Vector2i(3000, 3500))
+			_step(world, [Command.attack(1, PackedInt32Array([1]), plant)] as Array[Command])
+			var path: Array[Vector2i] = []
+			for _tick: int in 60:
+				_step(world, [] as Array[Command])
+				path.append(Vector2i(world.pos_x[0], world.pos_y[0]))
+				assert_array([world.order[0], world.order_target[0]]).is_equal([ATTACK, plant])
+			paths.append(path)
+			if passes:
+				var row: int = world.index_of(squad)
+				hurt = world.type_max_hp[world.type_index[row]] - world.hp[row]
+		assert_array(paths[1]).is_equal(paths[0])
+		assert_int(paths[0].back().x).is_greater(AT.x + 3000)
+		assert_int(hurt).is_greater(0)
+
+
+## A bomber keeps its bombs and artillery its loaded gun for the ordered target.
+func test_a_bomber_and_artillery_keep_the_plain_lock(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for shooter: String in ["fossil_bomber", "artillery"]:
+		var world: World = _world(shooter, impl)
+		var plant: int = _building(world, "power_plant", 20, 10)
+		_building(world, "power_plant", 6, 13 if shooter == "artillery" else 11)
+		_unit(world, "light_tank", AT + Vector2i(0, 4000 if shooter == "artillery" else 1000))
+		_order(world, plant)
+		assert_int(Rig.target_of(world, 1)).override_failure_message(shooter).is_equal(plant)
+
+
+## MOVE is the retreat and fires at nothing; an order whose target is gone ends as before.
+func test_a_move_fires_at_nothing_and_a_dead_target_ends_the_order(
+	impl: int, _test_parameters := _both()
+) -> void:
+	var world: World = _world("light_tank", impl)
+	var plant: int = _building(world, "power_plant", 18, 10)
+	var squad: int = _unit(world, "rifle_squad", AT + Vector2i(0, 3000))
+	_order(world, plant)
+	assert_int(Rig.target_of(world, 1)).is_equal(squad)
+	world.order[0] = World.Order.MOVE
+	assert_int(Rig.retarget(world, 1)).is_equal(0)
+	for stance: int in [0, 1]:
+		_order(world, 99)  # No such unit.
+		world.stance[0] = stance
+		world.target[0] = squad
+		world.tick = Rig.due_tick_for(world, 1) + 1
+		Rig.acquire(world)
+		var ends: int = World.Order.IDLE if stance == 1 else World.Order.ATTACK_MOVE
+		assert_array([world.order[0], world.order_target[0], world.target[0]]).is_equal(
+			[ends, 0, 0]
+		)
+
+
+## Nobody fires at what its player does not see, on the way too.
+func test_an_unseen_enemy_on_the_way_is_left_alone(impl: int, _test_parameters := _both()) -> void:
+	var world: World = _world("light_tank", impl)
+	var plant: int = _building(world, "power_plant", 18, 10)
+	_unit(world, "rifle_squad", AT + Vector2i(0, 3000))
+	_order(world, plant)
+	world.fog.visible[world.cell_of(AT.x, AT.y + 3000)] = 0
+	assert_int(Rig.target_of(world, 1)).is_equal(plant)
+
+
+## The order, the goal and the navigation of the shooter.
+func _course(world: World) -> Array[int]:
+	return [
+		world.order[0],
+		world.order_target[0],
+		world.goal_x[0],
+		world.goal_y[0],
+		world.nav_mode[0],
+		world.field[0],
+	]
+
+
+func _step(world: World, commands: Array[Command]) -> void:
+	for command: Command in commands:
+		command.tick = world.tick
+	Sim.step(world, commands)
+
+
+## Puts the shooter on an ATTACK at `id`, as the command leaves it.
+func _order(world: World, id: int) -> void:
+	world.prepare()
+	world.order[0] = ATTACK
+	world.order_target[0] = id
+	world.goal_x[0] = AT.x + 9000
+	world.goal_y[0] = AT.y
+	world.nav_mode[0] = World.NavMode.DIRECT
+
+
+func _world(shooter: String, impl: int) -> World:
+	var world: World = Worlds.open(28, 24, ROSTER, UNIT_DIR)
+	assert_array(SimImpls.attach(world, impl, TARGETING)).is_empty()
+	world.add_unit(1, Worlds.type_of(world, shooter), AT.x, AT.y)
+	return world
+
+
+func _unit(world: World, id: String, at: Vector2i) -> int:
+	return world.add_unit(2, Worlds.type_of(world, id), at.x, at.y)
+
+
+func _building(world: World, id: String, col: int, line: int) -> int:
+	return world.add_building(2, Worlds.type_of(world, id), col, line)

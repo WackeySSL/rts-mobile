@@ -129,6 +129,7 @@ int64_t Pass::acquire() {
 	const ArrayView<const int32_t> layer_bit = types_.layer_bit;
 	const ArrayView<const int32_t> type_foot = types_.foot;
 	const ArrayView<const int32_t> type_class = types_.move_class;
+	const ArrayView<const int32_t> type_ammo = types_.ammo;
 	const ArrayView<const int32_t> heads = grid_.head;
 	const ArrayView<const int32_t> links = grid_.next;
 	const int64_t cols = grid_.cols;
@@ -151,6 +152,7 @@ int64_t Pass::acquire() {
 		int64_t order = orders.get(row);
 		const int64_t own = owners.get(row);
 		const int64_t veil = veil_of(own);
+		int64_t way = 0; // The ordered target of a row that may fire at another on its way to it.
 		if (order == ATTACK) {
 			const int64_t locked = order_targets.get(row);
 			const int64_t at = bsearch(ids, locked);
@@ -158,29 +160,43 @@ int64_t Pass::acquire() {
 			// An unarmed type (no weapon index, or one past the tables) has no mask and locks any enemy (P238).
 			if (at < count && ids.get(at) == locked && owners.get(at) != own && owners.get(at) != 0 && (lock_weapon < 0 || lock_weapon >= weapons || (weapon_hits.get(lock_weapon) & layer_bit.get(types.get(at))) != 0)) {
 				if (veil < 0 || seen(veil, pos_x.get(at), pos_y.get(at))) {
-					targets.set(row, locked);
 					if (type_speed.get(types.get(at)) > 0) {
 						goal_x.set(row, pos_x.get(at));
 						goal_y.set(row, pos_y.get(at));
 					}
-					continue;
+					if (lock_weapon >= 0 && lock_weapon < weapons && weapon_min_range.get(lock_weapon) <= 0 && type_ammo.get(types.get(row)) <= 0) {
+						const int64_t lock_x = pos_x.get(at) - pos_x.get(row);
+						const int64_t lock_y = pos_y.get(at) - pos_y.get(row);
+						const int64_t lock_reach = weapon_range.get(lock_weapon);
+						if (lock_x * lock_x + lock_y * lock_y > lock_reach * lock_reach) {
+							way = locked;
+						}
+					}
+					if (way == 0 || targets.get(row) == 0) {
+						targets.set(row, locked);
+					}
+					if (way == 0) {
+						continue;
+					}
 				}
 			}
-			order_targets.set(row, 0);
-			targets.set(row, 0);
-			if (stances.get(row) == HOLD_STANCE) {
-				// Hold position (ADR 0037 section 15): a held ATTACK whose target is gone stops where it stands.
-				orders.set(row, IDLE);
-				order = IDLE;
-				goal_x.set(row, pos_x.get(row));
-				goal_y.set(row, pos_y.get(row));
-				reset_row(row, NONE);
-			} else {
-				orders.set(row, ATTACK_MOVE);
-				order = ATTACK_MOVE;
+			if (way == 0) {
+				order_targets.set(row, 0);
+				targets.set(row, 0);
+				if (stances.get(row) == HOLD_STANCE) {
+					// Hold position (ADR 0037 section 15): a held ATTACK whose target is gone stops where it stands.
+					orders.set(row, IDLE);
+					order = IDLE;
+					goal_x.set(row, pos_x.get(row));
+					goal_y.set(row, pos_y.get(row));
+					reset_row(row, NONE);
+				} else {
+					orders.set(row, ATTACK_MOVE);
+					order = ATTACK_MOVE;
+				}
 			}
 		}
-		if (order != ATTACK_MOVE && order != IDLE) {
+		if (order != ATTACK_MOVE && order != IDLE && way == 0) {
 			targets.set(row, 0);
 			continue;
 		}
@@ -192,7 +208,7 @@ int64_t Pass::acquire() {
 		if (weapon < 0 || weapon >= weapons) {
 			continue;
 		}
-		// An idle row, or a held one (stance 1), acquires at weapon range only.
+		// An idle row, a held one (stance 1) or one on its way acquires at weapon range only.
 		const int64_t reach = order == ATTACK_MOVE && stances.get(row) != HOLD_STANCE ? type_acquire.get(type) : weapon_range.get(weapon);
 		const int64_t reach2 = reach * reach;
 		const int64_t range2 = weapon_range.get(weapon) * weapon_range.get(weapon);
@@ -233,7 +249,7 @@ int64_t Pass::acquire() {
 			}
 		}
 		if (!cells) {
-			targets.set(row, 0); // An empty map: no cells, so no candidate and no target.
+			targets.set(row, way); // An empty map: no cells, so no candidate.
 			continue;
 		}
 		int64_t best = -1;
@@ -308,7 +324,7 @@ int64_t Pass::acquire() {
 		if (gun >= 0 && gun_percent == best_percent && type_foot.get(types.get(best)) > 0) {
 			best = gun;
 		}
-		targets.set(row, best >= 0 ? ids.get(best) : 0);
+		targets.set(row, best >= 0 ? ids.get(best) : way);
 	}
 	return looked;
 }
@@ -319,6 +335,7 @@ int64_t Pass::engage() {
 	const ArrayView<int32_t> orders = rows_.order;
 	const ArrayView<int32_t> modes = rows_.nav_mode;
 	const ArrayView<int32_t> targets = rows_.target;
+	const ArrayView<int32_t> order_targets = rows_.order_target;
 	const ArrayView<int32_t> checked = rows_.nav_cell;
 	const ArrayView<const int32_t> types = rows_.type_index;
 	const ArrayView<const int32_t> classes = types_.move_class;
@@ -344,7 +361,8 @@ int64_t Pass::engage() {
 		}
 		int64_t mode = modes.get(row);
 		const int64_t order = orders.get(row);
-		const int64_t held = targets.get(row);
+		// An ATTACK row may fire at another on its way: the order alone steers it (row 279).
+		const int64_t held = order == ATTACK ? order_targets.get(row) : targets.get(row);
 		int64_t at = -1;
 		if (held != 0) {
 			at = bsearch(ids, held);

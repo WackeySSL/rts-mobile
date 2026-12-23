@@ -176,6 +176,7 @@ struct Entry {
 	X(WORLD, type_weapon, I32, TYPES, PH_T) \
 	X(WORLD, type_layer_bit, I32, TYPES, PH_T | PH_S) \
 	X(WORLD, type_foot_w, I32, TYPES, PH_T) \
+	X(WORLD, type_ammo, I32, TYPES, PH_T) \
 	X(WORLD, weapon_range, I32, ANY, PH_T) \
 	X(WORLD, weapon_min_range, I32, WEAPONS, PH_T) \
 	X(WORLD, weapon_vs_armour, I32, ARMOURS, PH_T) \
