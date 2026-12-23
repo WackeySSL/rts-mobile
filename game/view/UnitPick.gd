@@ -117,3 +117,29 @@ static func row_position(
 		return rigs[row].global_position + (rigs[row] as UnitLayer.Rig).shift
 	var snap: MatchSnapshot = runner.snapshot
 	return layer.to_global(IsoProjection.ground_to_px(snap.pos_x[row], snap.pos_y[row]))
+
+
+## The rigs of `rigs` shown and inside `view` (world px) now.
+static func count_in(rigs: Array[Node2D], view: Rect2) -> int:
+	var count: int = 0
+	for node: Node2D in rigs:
+		if node != null and node.visible and view.has_point(node.position):
+			count += 1
+	return count
+
+
+## `UnitLayer.bar_lift_px` of row `row` of `snap`, 0 for a row out of range.
+static func bar_lift_px(snap: MatchSnapshot, world_sort: WorldSort, row: int) -> float:
+	if snap == null or row < 0 or row >= snap.type_index.size():
+		return 0.0
+	var type: int = snap.type_index[row]
+	return SpriteLift.bar_lift_px(world_sort.sheet(snap.type_ids[type]), snap.type_armour[type])
+
+
+## `mask`, sized to `count`: 1 for each row in `rows`, else 0.
+static func fill_mask(mask: PackedByteArray, count: int, rows: PackedInt32Array) -> void:
+	mask.resize(count)
+	mask.fill(0)
+	for row: int in rows:
+		if row < count:
+			mask[row] = 1
