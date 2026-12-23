@@ -380,8 +380,9 @@ func _fires_on_the_way(row: int, at: int) -> bool:
 		return false
 	var dx: int = world.pos_x[at] - world.pos_x[row]
 	var dy: int = world.pos_y[at] - world.pos_y[row]
-	var reach: int = world.weapon_range[weapon]
-	return world.weapon_min_range[weapon] <= 0 and dx * dx + dy * dy > reach * reach
+	var reload: int = world.weapon_cooldown[weapon] * world.type_speed[type]
+	var reach: int = world.weapon_range[weapon] + reload
+	return dx * dx + dy * dy > reach * reach
 
 
 ## Whether the gun in row `at` counts for `row` with its goal at (goal_x, goal_y): the row flies, or

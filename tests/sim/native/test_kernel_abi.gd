@@ -39,15 +39,15 @@ const SLOTS: int = 8
 ## `map_symmetry`, best_neighbour's transpose tie, and `field_stall_tiles`, `field_best`,
 ## `field_stall` and `field_near`, the field yield) and TARGETING's 48 with P697f's three
 ## columns, which its reset_row clears, 49 with row 125's `stagger` (the line-check turn) and 50
-## with row 270's `type_foot_w` (guns before other buildings), 51 with row 279's `type_ammo` (a
-## bomber does not fire on its way);
+## with row 270's `type_foot_w` (guns before other buildings), 52 with row 279's `type_ammo` and
+## `weapon_cooldown` (a bomber does not fire on its way, nor a gun that would not be loaded again);
 ## FLOW's is 31
 ## (AI1: `again`, and `requests`, which its re-request writes; P697f-3: the three field yield
 ## columns, which a completed field restarts).
 ## FOG's list is 31 (P241a: `sight_up_tiles`; P573: `blackout_sight_cut` and `offline_until`, ADR
 ## 0047 section 2, made
 ## it 27; P682: `raised`, `mask_flies` and `height`, ADR 0055 section 4).
-const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 51, 5: 26, 6: 57, 10: 31}
+const LIST_SIZES: Dictionary[int, int] = {1: 31, 3: 52, 5: 26, 6: 57, 10: 31}
 ## A status is the table index of the first bad name times FAULT_COUNT, plus its fault.
 const FAULT_PHASE: int = 1
 const FAULT_OWNER: int = 2
@@ -308,8 +308,8 @@ func test_every_list_is_not_empty_and_every_name_exists_with_its_type() -> void:
 	var world: World = _arena()
 	var table: Array[Dictionary] = _table()
 	# P697f: the yield (4 names); row 125: `stagger`; P241a: `sight_up_tiles`; row 270:
-	# `type_foot_w`; row 279: `type_ammo`.
-	assert_int(table.size()).is_equal(126)
+	# `type_foot_w`; row 279: `type_ammo` and `weapon_cooldown`.
+	assert_int(table.size()).is_equal(127)
 	for phase: int in PHASES:
 		var size: int = _listed(table, phase).size()
 		assert_int(size).override_failure_message("phase %d" % phase).is_equal(LIST_SIZES[phase])

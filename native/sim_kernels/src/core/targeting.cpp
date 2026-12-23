@@ -130,6 +130,7 @@ int64_t Pass::acquire() {
 	const ArrayView<const int32_t> type_foot = types_.foot;
 	const ArrayView<const int32_t> type_class = types_.move_class;
 	const ArrayView<const int32_t> type_ammo = types_.ammo;
+	const ArrayView<const int32_t> weapon_cooldown = weapons_.cooldown;
 	const ArrayView<const int32_t> heads = grid_.head;
 	const ArrayView<const int32_t> links = grid_.next;
 	const int64_t cols = grid_.cols;
@@ -164,10 +165,11 @@ int64_t Pass::acquire() {
 						goal_x.set(row, pos_x.get(at));
 						goal_y.set(row, pos_y.get(at));
 					}
-					if (lock_weapon >= 0 && lock_weapon < weapons && weapon_min_range.get(lock_weapon) <= 0 && type_ammo.get(types.get(row)) <= 0) {
+					if (lock_weapon >= 0 && lock_weapon < weapons && type_ammo.get(types.get(row)) <= 0) {
 						const int64_t lock_x = pos_x.get(at) - pos_x.get(row);
 						const int64_t lock_y = pos_y.get(at) - pos_y.get(row);
-						const int64_t lock_reach = weapon_range.get(lock_weapon);
+						// Where it can be in range before a shot fired now is loaded again.
+						const int64_t lock_reach = weapon_range.get(lock_weapon) + int64_t(type_speed.get(types.get(row))) * weapon_cooldown.get(lock_weapon);
 						if (lock_x * lock_x + lock_y * lock_y > lock_reach * lock_reach) {
 							way = locked;
 						}

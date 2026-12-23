@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
-## Fire on the way (row 279, `Targeting.run`): a unit with an ATTACK order whose target is out of
-## its weapon range fires at the best enemy it can reach from where it is, under both
-## implementations, and the order goes on as if it did not: the same order, goal, navigation and
-## steps. The ordered target comes first as soon as it is in range. Bombers (ammo) and artillery (a
-## minimum range) do not, and MOVE fires at nothing. The kernel against the twin:
+## Fire on the way (row 279, `Targeting.run`): a unit with an ATTACK order fires at the best enemy
+## it can reach from where it is, under both implementations, while its gun is loaded again before
+## the ordered target can be in range. The order goes on as if it did not: the same order, goal,
+## navigation and steps, and the first shot at the ordered target on the same tick. Bombers (ammo)
+## do not, and MOVE fires at nothing. The kernel against the twin:
 ## native/test_targeting_lockstep_way.gd. The worlds are open maps of the shipped types with the
 ## map revealed; the shooter is id 1 of player 1 at (6500, 10500), and its ordered target stands to
 ## the east.
@@ -15,6 +15,7 @@ const UNIT_DIR: String = "res://data/units/"
 const ROSTER: Array[String] = [
 	"light_tank",
 	"rifle_squad",
+	"rocket_squad",
 	"artillery",
 	"fossil_bomber",
 	"harvester",
@@ -77,11 +78,13 @@ func test_a_gun_on_the_way_comes_before_a_nearer_building(
 	assert_int(Rig.retarget(world, 1)).is_equal(gun)
 
 
-## The ordered target wins on the tick it is in range, due or not, and the unit holds for it.
-func test_the_ordered_target_wins_as_soon_as_it_is_in_range(
+## The ordered target is back on the tick the gun would no longer be loaded again in time for it,
+## due or not: weapon range (4500) plus the drive of one reload (120 x 25). It holds in weapon range
+## only.
+func test_the_ordered_target_comes_back_one_reload_before_its_range(
 	impl: int, _test_parameters := _both()
 ) -> void:
-	for gap: int in [4501, 4500]:
+	for gap: int in [7501, 7500, 4501, 4500]:
 		var world: World = _world("light_tank", impl)
 		var goal: int = _unit(world, "harvester", AT + Vector2i(gap, 0))
 		var squad: int = _unit(world, "rifle_squad", AT + Vector2i(0, 2000))
@@ -90,9 +93,36 @@ func test_the_ordered_target_wins_as_soon_as_it_is_in_range(
 		world.tick = Rig.due_tick_for(world, 1) + 1
 		assert_bool(Rig.is_due(world, 0)).is_false()
 		Rig.acquire(world)
-		var near: bool = gap == 4500
-		assert_int(world.target[0]).is_equal(goal if near else squad)
-		assert_bool(world.nav_mode[0] == World.NavMode.HOLD).is_equal(near)
+		assert_int(world.target[0]).is_equal(squad if gap == 7501 else goal)
+		assert_bool(world.nav_mode[0] == World.NavMode.HOLD).is_equal(gap == 4500)
+
+
+## A shot on the way never makes the first one at the ordered target late: it falls on the same tick
+## with somebody to fire at all the way as with nobody, for every kind of gun.
+func test_the_first_shot_at_the_ordered_target_is_not_late(
+	impl: int, _test_parameters := _both()
+) -> void:
+	for shooter: String in ["light_tank", "rocket_squad", "rifle_squad", "artillery"]:
+		var first: Array[int] = []
+		for passes: bool in [false, true]:
+			var world: World = _world(shooter, impl)
+			var plant: int = _building(world, "power_plant", 24, 10)
+			for col: int in [6, 9, 12, 15, 18] if passes else []:
+				# Artillery cannot hit what stands nearer than 3 tiles.
+				_unit(world, "harvester", Vector2i(col * 1000, AT.y + 3600))
+			_step(world, [Command.attack(1, PackedInt32Array([1]), plant)] as Array[Command])
+			var others: int = 0
+			var hit: int = 0
+			for _tick: int in 320:
+				_step(world, [] as Array[Command])
+				if _shots(world) > 0 and world.target[0] == plant:
+					hit = world.tick
+					break
+				others += _shots(world)
+			first.append(hit)
+			assert_bool(others > 0).override_failure_message(shooter).is_equal(passes)
+		assert_int(first[0]).is_greater(0)
+		assert_int(first[1]).override_failure_message(shooter).is_equal(first[0])
 
 
 ## A tank that fires on its way takes exactly the steps of one that has nobody to fire at, and it
@@ -123,17 +153,29 @@ func test_firing_on_the_way_costs_no_step(impl: int, _test_parameters := _both()
 		assert_int(hurt).is_greater(0)
 
 
-## A bomber keeps its bombs and artillery its loaded gun for the ordered target.
-func test_a_bomber_and_artillery_keep_the_plain_lock(
+## A bomber keeps its bombs for the ordered target.
+func test_a_bomber_keeps_the_plain_lock(impl: int, _test_parameters := _both()) -> void:
+	var world: World = _world("fossil_bomber", impl)
+	var plant: int = _building(world, "power_plant", 24, 10)
+	_building(world, "power_plant", 6, 11)
+	_unit(world, "light_tank", AT + Vector2i(0, 1000))
+	_order(world, plant)
+	assert_int(Rig.target_of(world, 1)).is_equal(plant)
+
+
+## Artillery fires on its way too, not at what stands inside its minimum range (3000), and holds its
+## fire from 13020 on (9000 plus 67 x 60).
+func test_artillery_fires_on_its_way_beyond_its_minimum_range(
 	impl: int, _test_parameters := _both()
 ) -> void:
-	for shooter: String in ["fossil_bomber", "artillery"]:
-		var world: World = _world(shooter, impl)
-		var plant: int = _building(world, "power_plant", 20, 10)
-		_building(world, "power_plant", 6, 13 if shooter == "artillery" else 11)
-		_unit(world, "light_tank", AT + Vector2i(0, 4000 if shooter == "artillery" else 1000))
-		_order(world, plant)
-		assert_int(Rig.target_of(world, 1)).override_failure_message(shooter).is_equal(plant)
+	for gap: int in [13021, 13020]:
+		var world: World = _world("artillery", impl)
+		var goal: int = _unit(world, "harvester", AT + Vector2i(gap, 0))
+		_unit(world, "light_tank", AT + Vector2i(0, 2900))
+		_order(world, goal)
+		assert_int(Rig.target_of(world, 1)).is_equal(goal)
+		var tank: int = _unit(world, "light_tank", AT + Vector2i(0, 3100))
+		assert_int(Rig.retarget(world, 1)).is_equal(tank if gap == 13021 else goal)
 
 
 ## MOVE is the retreat and fires at nothing; an order whose target is gone ends as before.

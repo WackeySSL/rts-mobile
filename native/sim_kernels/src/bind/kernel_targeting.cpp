@@ -65,6 +65,7 @@ void SimKernels::targeting(Object *world) const {
 	const Borrowed<const int32_t> type_layer_bit = access.read_i32(world, ID_WORLD_type_layer_bit);
 	const Borrowed<const int32_t> type_foot_w = access.read_i32(world, ID_WORLD_type_foot_w);
 	const Borrowed<const int32_t> type_ammo = access.read_i32(world, ID_WORLD_type_ammo);
+	const Borrowed<const int32_t> weapon_cooldown = access.read_i32(world, ID_WORLD_weapon_cooldown);
 	const Borrowed<const int32_t> weapon_targets = access.read_i32(world, ID_WORLD_weapon_targets);
 	const Borrowed<const uint8_t> move_cost = access.read_bytes(world, ID_WORLD_move_cost);
 	const Borrowed<const int32_t> head = access.read_i32(grid, ID_TARGET_head);
@@ -123,6 +124,7 @@ void SimKernels::targeting(Object *world) const {
 	weapons.min_range = weapon_min_range.view;
 	weapons.vs_armour = weapon_vs_armour.view;
 	weapons.targets = weapon_targets.view;
+	weapons.cooldown = weapon_cooldown.view;
 	targeting::Grid cells;
 	cells.cols = access.int_in(grid, ID_TARGET_cols);
 	cells.rows = access.int_in(grid, ID_TARGET_rows);

@@ -81,6 +81,7 @@ const TARGETING_NAMES: Array[String] = [
 	"WORLD.type_ammo",
 	"WORLD.weapon_range",
 	"WORLD.weapon_min_range",
+	"WORLD.weapon_cooldown",
 	"WORLD.weapon_vs_armour",
 	"WORLD.weapon_targets",
 	"TARGET.cols",

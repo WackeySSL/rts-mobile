@@ -15,12 +15,12 @@ const Layers: GDScript = preload("res://tests/sim/support/layer_worlds.gd")
 const STATES: int = 300
 const FIELDS: int = 16
 const FIELD_TICKS: int = 90
-## The 300 states, measured: 1,844 rows on their way, 249 of them took an enemy.
-const FLOOR_WAYS: int = 1225
-const FLOOR_SHOTS: int = 165
-## The 16 fields, measured: 15,072 and 528.
-const FLOOR_FIELD_WAYS: int = 10000
-const FLOOR_FIELD_SHOTS: int = 350
+## The 300 states, measured: 2,378 rows on their way, 346 of them took an enemy.
+const FLOOR_WAYS: int = 1585
+const FLOOR_SHOTS: int = 230
+## The 16 fields, measured: 14,661 and 513.
+const FLOOR_FIELD_WAYS: int = 9770
+const FLOOR_FIELD_SHOTS: int = 340
 
 
 func test_states_of_attacking_rows_match_after_one_phase() -> void:

@@ -103,15 +103,17 @@ const HOLD_STANCE: int = 1
 ##   writes 0. A candidate must also be seen (P46b, above): the test comes last, after the damage
 ##   percent, and an enemy that is in reach but unseen counts in `stats[TARGET_CANDIDATES]` as any
 ##   row the scan looked at does.
-## - Fire on the way (row 279, ADR 0009's note): an `ATTACK` row whose locked target is out of
-##   weapon range scans on its turn too, at weapon range, by the rules of an idle row (guns first
+## - Fire on the way (row 279, ADR 0009's note): an `ATTACK` row fires at others while its gun is
+##   loaded again before the locked target can be in range: while that is farther off than weapon
+##   range plus `type_speed` x `weapon_cooldown`, its longest drive during one reload. It scans on
+##   its turn, at weapon range, by the rules of an idle row (guns first and the minimum range
 ##   included), and `target` is what it finds; with nothing in range, and until its first turn, it
 ##   is the locked target. `Combat.fire` shoots at it while the order goes on: `order_target`, the
 ##   goal and the navigation are the lock's, and `_engage` reads `order_target` for an `ATTACK` row,
-##   so nothing on the way stops it. The locked target is back in `target` on the tick it is in
-##   weapon range. Two kinds of row keep the plain lock: a type with ammo (`type_ammo` above 0: a
-##   bomber keeps its bombs for the target) and a weapon with a minimum range (artillery: a long
-##   reload would cost it the first shot at the target). A held row (`stance` 1) fires on the way.
+##   so nothing on the way stops it. On the tick it comes nearer than that, the locked target is
+##   back in `target`, so its first shot at it is never late (a target that drives towards it can
+##   cost it a part of a reload). A type with ammo (`type_ammo` above 0) keeps the plain lock: a
+##   bomber saves its bombs for the target. A held row (`stance` 1) fires on the way.
 ## - Guns first (row 270, ADR 0009's note): among buildings alone, one whose weapon can hit the
 ##   chooser's layer (a gun to this row: `weapon_targets & type_layer_bit`, read from the type
 ##   tables) comes before one that cannot. When the scan's best is a building that is no gun to the
@@ -165,6 +167,7 @@ static func run(world: World) -> void:
 	var type_foot: PackedInt32Array = world.type_foot_w
 	var type_class: PackedInt32Array = world.type_move_class
 	var type_ammo: PackedInt32Array = world.type_ammo
+	var weapon_cooldown: PackedInt32Array = world.weapon_cooldown
 	var heads: PackedInt32Array = grid.head
 	var links: PackedInt32Array = grid.next
 	var lines: int = grid.rows
@@ -241,15 +244,14 @@ static func run(world: World) -> void:
 					if type_speed[types[at]] > 0:
 						goal_x[row] = pos_x[at]
 						goal_y[row] = pos_y[at]
-					if (
-						lock_weapon >= 0
-						and lock_weapon < weapons
-						and weapon_min_range[lock_weapon] <= 0
-						and type_ammo[types[row]] <= 0
-					):
+					if lock_weapon >= 0 and lock_weapon < weapons and type_ammo[types[row]] <= 0:
 						var lock_x: int = pos_x[at] - pos_x[row]
 						var lock_y: int = pos_y[at] - pos_y[row]
-						var lock_reach: int = weapon_range[lock_weapon]
+						# Where it can be in range before a shot fired now is loaded again.
+						var lock_reach: int = (
+							weapon_range[lock_weapon]
+							+ type_speed[types[row]] * weapon_cooldown[lock_weapon]
+						)
 						if lock_x * lock_x + lock_y * lock_y > lock_reach * lock_reach:
 							way = locked
 					if way == 0 or targets[row] == 0:
