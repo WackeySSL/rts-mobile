@@ -38,7 +38,17 @@ var _now: Array[int] = [1000]
 var _bars: HealthBarLayer = null
 var _old: HealthBarLayer = null
 var _aboard: Array[int] = []  ## A squad that left the rows: id, owner, type, hp, x, y.
-var _seen: Dictionary[String, int] = {"bars": 0, "glyphs": 0, "wrenches": 0, "pips": 0, "rows": 0}
+var _seen: Dictionary[String, int] = {
+	"bars": 0,
+	"glyphs": 0,
+	"wrenches": 0,
+	"pips": 0,
+	"death frames": 0,
+	"death bars": 0,
+	"death kept": 0,
+	"rows": 0
+}
+var _ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of the last frame.
 var _data: LifeSettings = load("res://data/life_settings.tres")  ## The one the arenas share.
 
 
@@ -204,6 +214,10 @@ func _fight(kind: String, least: float, most: float) -> void:
 		)
 	)
 	assert_float(float(_bars.bars_kept) / float(_seen["bars"])).is_greater(least)
+	var deaths: Array = [_seen["death frames"], _seen["death kept"], _seen["death bars"]]
+	print("BARS KEPT %s when units died: %d frames, %d of %d" % ([kind] + deaths))
+	assert_int(deaths[0]).is_greater(3)
+	assert_float(float(deaths[1]) / float(deaths[2])).is_greater(least * 0.8)  # Not half of it.
 	assert_int(_seen["glyphs"]).is_greater(0)
 	assert_float(float(_bars.glyph_visits) / float(_seen["rows"])).is_less(most)
 
@@ -215,8 +229,16 @@ func _frame(why: String) -> bool:
 	_arena.air_layer._process(FRAME_S)
 	_arena.building_layer._process(FRAME_S)
 	_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene: a new match's relief.
+	var ids: PackedInt32Array = _arena.runner.snapshot.unit_id
+	var died: bool = not RowDrops.gone(_ids, ids).is_empty()  # Units died and none came.
+	_ids = ids
+	var kept: int = _bars.bars_kept
 	_bars._plan()
 	_old._plan()
+	if died:
+		_seen["death frames"] += 1
+		_seen["death bars"] += _bars._bar_count
+		_seen["death kept"] += _bars.bars_kept - kept
 	_seen["rows"] += _arena.runner.snapshot.unit_id.size()
 	_seen["bars"] += _bars._bar_count
 	_seen["glyphs"] += _bars._glyphs
@@ -293,6 +315,10 @@ func _disturb(tick: int, runner: MatchRunner) -> void:
 			_aboard = [world.unit_id[row], world.owner[row], world.type_index[row], world.hp[row]]
 			_aboard.append_array([world.pos_x[row], world.pos_y[row]])
 			world.hp[row] = 0
+		330:  # Several in one tick, with and without a bar behind them.
+			for row: int in [1, 9, 10, world.unit_id.size() - 1]:
+				if world.type_foot_w[world.type_index[row]] == 0:
+					world.hp[row] = 0
 		340:
 			var a: Array[int] = _aboard
 			assert_int(world.insert_row(a[0], a[1], a[2], a[3], a[4], a[5])).is_greater_equal(0)
