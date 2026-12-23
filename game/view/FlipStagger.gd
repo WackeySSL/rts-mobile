@@ -10,6 +10,7 @@ extends RefCounted
 
 const RUN: int = 0  ## Do the hull side as in every frame.
 const SKIP: int = 1  ## Owe it to the next frame.
+const NOT_OWING: int = 2  ## See `skips`.
 const CATCH_UP: int = 2  ## Do it, with the turn of the frame it missed too.
 
 var owed: PackedByteArray = PackedByteArray()
@@ -17,6 +18,9 @@ var flip_tick: int = -1  ## The tick the last whole pass saw; -1 before a match'
 var first_half: int = 0
 var owed_delta: float = 0.0  ## The frame time the owing rigs missed, s.
 var catch_up_s: float = 0.0  ## `owed_delta` as it was when this frame began.
+## Who skips in this pass, for a loop that keeps `owed` itself: -1 nobody, 0 or 1 the rows of that
+## parity, `NOT_OWING` (2) those that do not owe.
+var skips: int = -1
 var _publish: bool = false
 var _owing: bool = false
 
@@ -32,6 +36,7 @@ func begin(enabled: bool, tick: int, delta: float) -> void:
 		if not _owing:
 			first_half ^= 1
 		owed_delta = delta
+	skips = (NOT_OWING if _owing else 1 - first_half) if _publish else -1
 
 
 ## What row `row` does in this pass: RUN, SKIP or CATCH_UP; its debt is kept up to date.

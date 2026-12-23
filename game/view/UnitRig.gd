@@ -28,6 +28,14 @@ var rest_x: int = -1
 var rest_y: int = -1
 var rest_field: ReliefField = null
 var rest_at: Vector2 = Vector2.ZERO
+## Until when (idle-clock ms) nothing changes on the rig by itself, -1 while it is not calm, and
+## what that was found with (`RigCalm`): whether it is a squad with a walk table, stood in the view
+## rect and was shown, and its cell.
+var calm_to: float = -1.0
+var calm_walks: bool = false
+var calm_in_view: bool = false
+var calm_shown: bool = false
+var calm_cell: int = 0
 ## The point (milli-tiles) and the field `lift_between` last read, and its answer (plan P893a).
 var _lift_x: int = -1
 var _lift_y: int = -1
@@ -85,6 +93,20 @@ func made_ring() -> UnitRing:
 		move_child(ring, mini(1, get_child_count() - 1))
 		ring_z()
 	return ring
+
+
+## Puts the Hull and the Turret, on its mount of hull frame `frame` of `sheet`, where the idle shake
+## and the kicks have them; how many of the two there are.
+func shake(sheet: IsoSheetDef, frame: int) -> int:
+	var writes: int = 0
+	if sprites[UnitLayer.HULL] != null:
+		sprites[UnitLayer.HULL].position = hull_kick + idle.shake + shift
+		writes += 1
+	if sprites[UnitLayer.TURRET] != null:
+		var mount: Vector2 = sheet.mount(frame) * WorldSort.ART_SCALE
+		sprites[UnitLayer.TURRET].position = mount + turret_kick + idle.shake + shift
+		writes += 1
+	return writes
 
 
 ## The z of the ring: over the ground (3) when low, in the sorted world when lifted.

@@ -23,7 +23,9 @@ var _rows: int = 0  ## Rows with a rig, over the frames of the last run.
 var _kept: int = 0  ## Those of them left where they stood.
 var _walled: int = 0  ## Those of them asked for a silhouette.
 var _looks: PackedInt32Array = PackedInt32Array()  ## Per tick frame: rigs whose wall was read.
+var _tick_rows: int = 0  ## Rows with a rig on the tick frames.
 var _tick_kept: int = 0  ## Rows left alone on the tick frames.
+var _tick_calm: int = 0  ## Those of them that took the short way (`RigCalm`).
 var _rests: int = 0  ## Rigs that came to rest or left it on the tick frames.
 var _waste: int = 0  ## Rigs that wrote rest fields there, though they had no rest and got none.
 var _aboard: Array[int] = []  ## A squad that left the rows: id, owner, type, hp, x, y.
@@ -37,19 +39,19 @@ func after_test() -> void:
 
 
 func test_the_air_arena_stands_the_same() -> void:
-	_same(PerfHud.ARENA_AIR, 0.3)
+	_same(PerfHud.ARENA_AIR, 0.3, 0.2)
 
 
 func test_the_bases_arena_stands_the_same() -> void:
-	_same(PerfHud.ARENA_BASES, 0.4)
+	_same(PerfHud.ARENA_BASES, 0.4, 0.35)
 
 
 func test_the_support_arena_stands_the_same() -> void:
-	_same(PerfHud.ARENA_SUPPORT, 0.3)
+	_same(PerfHud.ARENA_SUPPORT, 0.3, 0.3)
 
 
 func test_the_ai_arena_stands_the_same() -> void:
-	_same(PerfHud.ARENA_AI_4B, 0.2)
+	_same(PerfHud.ARENA_AI_4B, 0.2, 0.15)
 
 
 func test_a_rig_that_is_moved_away_and_back_is_placed_again() -> void:
@@ -182,8 +184,8 @@ func _stand(snap: MatchSnapshot, row: int, x: int, y: int) -> void:
 
 
 ## Plays arena `kind` with the old pass and the new; at least the part `least` of the rigs seen
-## was left alone.
-func _same(kind: String, least: float) -> void:
+## was left alone, and at least the part `calm` of those on the tick frames took the short way.
+func _same(kind: String, least: float, calm: float) -> void:
 	var want: Array[int] = _play(kind, true)
 	var looks: PackedInt32Array = _looks
 	assert_int(_kept).is_equal(0)
@@ -202,10 +204,12 @@ func _same(kind: String, least: float) -> void:
 		sums[1] += _looks[tick]
 		more += int(_looks[tick] > looks[tick])
 	var line: String = "TICK FRAMES %s: looks %d, before %d; kept %d of %d; rests %d, wasted %d"
-	print(line % [kind, sums[1], sums[0], _tick_kept, _rows / FRAMES, _rests, _waste])
+	print(line % [kind, sums[1], sums[0], _tick_kept, _tick_rows, _rests, _waste])
+	print("CALM %s: %d of the tick frames' %d" % [kind, _tick_calm, _tick_rows])
+	assert_float(float(_tick_calm) / float(_tick_rows)).is_greater(calm)
 	assert_int(more).is_equal(0)  # Nothing moved onto the dearest frame.
 	assert_int(_waste).is_equal(0)
-	assert_int(_rests).is_between(1, _rows / FRAMES / 10)
+	assert_int(_rests).is_between(1, _tick_rows / 10)
 	assert_float(float(_walled) / float(_rows)).is_between(0.01, 0.35)  # The others are not asked.
 	assert_float(float(_kept) / float(_rows)).is_greater(least)
 
@@ -245,6 +249,8 @@ func _play(kind: String, old: bool) -> Array[int]:
 	_walled = 0
 	_looks = PackedInt32Array()
 	_tick_kept = 0
+	_tick_rows = 0
+	_tick_calm = 0
 	_rests = 0
 	_waste = 0
 	var before: int = units.still_rows
@@ -254,14 +260,18 @@ func _play(kind: String, old: bool) -> Array[int]:
 		runner.paused = false
 		runner.run_ticks(1)
 		runner.paused = true
-		for frame: int in FRAMES:
+		var frames: int = 1 if tick >= 140 and tick < 175 else FRAMES  # One: every frame has a tick.
+		_tick_rows += units.rig_count()
+		for frame: int in frames:
 			runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
 			_now[0] += 16
 			var rests: Dictionary = _rests_of(units) if frame == 0 else {}
 			var still: int = units.still_rows
+			var calm: int = units._calm.rows
 			units._process(FRAME_S)
 			if frame == 0:
 				_tick_kept += units.still_rows - still
+				_tick_calm += units._calm.rows - calm
 				_count_tick_frame(units, rests)
 			_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene.
 			_rows += units.rig_count()
@@ -314,6 +324,11 @@ func _disturb(tick: int, units: UnitLayer, runner: MatchRunner) -> void:
 			units._resize_rings()
 		100, 220:
 			units.reveal_enemies = false
+		130, 290:  # Shots of units with no target too: their turrets turn at once.
+			for id: int in runner.snapshot.unit_id:
+				units._shots._by_id[id] = 1.0
+		250, 270:  # Units at rest go out of the view and come back.
+			camera.position += Vector2(1500.0 if tick == 250 else -1500.0, 0.0)
 		160, 240:
 			units.reveal_enemies = true
 		180:

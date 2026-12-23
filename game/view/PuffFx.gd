@@ -320,6 +320,14 @@ func _sync_rows(snap: MatchSnapshot, life: LifeSettings) -> void:
 	var same_times: bool = life.puff_idle_ms == _idle_key
 	if snap.rows_version == _rows_version and ids.size() == _moving.size() and same_times:
 		return
+	var went: PackedInt32Array = RowDrops.gone(_ids, ids)
+	if same_times and _moving.size() == _ids.size() and not went.is_empty():
+		for list: Variant in [_moving, _every, _phase]:
+			RowDrops.cut(list, went)
+		_ids = ids
+		_rows_version = snap.rows_version
+		return
+	RowDrops.walks += 1
 	var next: PackedByteArray = PackedByteArray()
 	var every_of: PackedInt32Array = PackedInt32Array()
 	var phase_of: PackedInt32Array = PackedInt32Array()

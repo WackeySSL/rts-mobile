@@ -47,8 +47,11 @@ func test_find_names_only_rows_that_went_and_nothing_else() -> void:
 	assert_array(_find(ids, owners, [1, 3, 4, 10], [1, 2, 1, 2])).is_empty()  # One came as well.
 	assert_array(_find(ids, owners, [1, 2, 4, 9], [1, 2, 1, 1])).is_empty()  # Between two.
 	assert_array(_find(ids, owners, [1, 3, 4, 9], [1, 1, 1, 1])).is_empty()  # A claim as well.
-	var rows: PackedInt32Array = PackedInt32Array([4, 0, 2, 3])
-	assert_array(RowDrops.shift(rows, PackedInt32Array([1, 2]))).is_equal([2, 0, 1])
+	var rows: PackedInt32Array = PackedInt32Array([0, 2, 3, 4])
+	RowDrops.follow(rows, PackedInt32Array([1, 2]))
+	assert_array(rows).is_equal([0, 1, 2])
+	RowDrops.follow(rows, PackedInt32Array([3, 5]))  # Behind them all.
+	assert_array(rows).is_equal([0, 1, 2])
 
 
 func _find(

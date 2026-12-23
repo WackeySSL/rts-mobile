@@ -142,6 +142,7 @@ var _kinds: PackedByteArray = PackedByteArray()  ## Per type: its KIND_ bits.
 ## The rows that may wear a glyph, and the match, rows and count that they and `_kinds` are for.
 var _glyph_rows: PackedInt32Array = PackedInt32Array()
 var _rows_of: Vector3i = Vector3i(-1, -1, -1)
+var _row_ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of those rows.
 ## What bar `k` of the last plan shows: its type and side, its hp, the point (milli-tiles) its unit
 ## stands on (x -1 for one that moves) and the lift of its type.
 var _kept_look: PackedInt32Array = PackedInt32Array()
@@ -368,12 +369,20 @@ static func _make_shape(enemy: bool, width: int) -> PackedInt32Array:
 
 
 ## What each type of `snap` is, as `WorldSort.is_building` and `is_flyer` say, and the rows that may
-## wear a glyph: made again when the rows change (a row keeps its type while they do not).
-func _sync_kinds(snap: MatchSnapshot) -> void:
+## wear a glyph: made again when the rows change (a row keeps its type while they do not). The bars
+## of the last plan, `bars` of them, lose those of units that died; how many are left.
+func _sync_kinds(snap: MatchSnapshot, bars: int) -> int:
 	var rows: Vector3i = Vector3i(snap.match_serial, snap.rows_version, snap.type_index.size())
 	if rows == _rows_of:
-		return
+		return bars
+	var went: PackedInt32Array = RowDrops.gone(_row_ids, snap.unit_id)
+	var lost: bool = rows.x == _rows_of.x and not went.is_empty()  # The types are the match's.
 	_rows_of = rows
+	_row_ids = snap.unit_id
+	if lost:
+		RowDrops.follow(_glyph_rows, went)
+		return _cut_bars(went, bars)
+	RowDrops.walks += 1
 	_kinds.resize(maxi(snap.type_foot_w.size(), snap.type_layer_bit.size()))
 	for type: int in _kinds.size():
 		var building: bool = WorldSort.is_building(snap, type)
@@ -388,6 +397,34 @@ func _sync_kinds(snap: MatchSnapshot) -> void:
 		var type: int = snap.type_index[row]
 		if type >= 0 and type < _kinds.size() and _kinds[type] & KIND_GLYPH:
 			_glyph_rows.append(row)
+	return bars
+
+
+## Takes the bars of the rows `went` (part 9b) out of the last plan of `bars` bars, so that those
+## behind them stand at their new places and may be kept; how many are left.
+func _cut_bars(went: PackedInt32Array, bars: int) -> int:
+	for index: int in range(went.size() - 1, -1, -1):
+		var bar: int = _bars.slice(0, bars).bsearch(went[index])
+		if bar < bars and _bars[bar] == went[index]:
+			var first: int = _bar_first[bar]
+			var rects: int = _bar_first[bar + 1] - first
+			var colors: PackedColorArray = _colors.slice(first + rects)
+			_colors.resize(first)
+			_colors.append_array(colors)
+			var geometry: PackedFloat32Array = _geometry.slice((first + rects) * 4)
+			_geometry.resize(first * 4)
+			_geometry.append_array(geometry)
+			for keys: PackedInt32Array in [
+				_bars, _bar_first, _kept_look, _kept_hp, _kept_x, _kept_y
+			]:
+				keys.remove_at(bar)
+			_kept_lift.remove_at(bar)
+			bars -= 1
+			for behind: int in range(bar, bars + 1):
+				_bar_first[behind] -= rects
+		for behind: int in range(bar, bars):
+			_bars[behind] -= 1
+	return bars
 
 
 ## Makes the next plan of the types and the bars anew. For whoever edits a type table in a running
@@ -437,6 +474,7 @@ func _plan() -> void:
 	unit_layer.sync_rows()  # One sync for the loop: the per-row answers below do not sync.
 	if building_layer != null:
 		building_layer.sync_rows()
+	old_bars = _sync_kinds(snap, old_bars)
 	var count: int = snap.unit_id.size()
 	var chosen: PackedInt32Array = (
 		building_layer.selected_ids() if building_layer != null else _none
@@ -478,7 +516,6 @@ func _plan() -> void:
 	var hit_ms: PackedInt64Array = unit_layer.hit_times()
 	unit_layer.fill_ring_mask(_ring_mask, count)
 	var ring_mask: PackedByteArray = _ring_mask
-	_sync_kinds(snap)
 	var kinds: PackedByteArray = _kinds
 	var all_shown: bool = unit_layer.reveal_enemies
 	var air_rings: bool = air_layer != null and air_layer.has_rings()
