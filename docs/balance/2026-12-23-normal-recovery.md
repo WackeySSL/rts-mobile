@@ -82,7 +82,7 @@ harvester.
 ## Not affected
 
 Normal against Normal, 40 matches, seeds 2201-2240: main 85c087856 (run 51348974125) and the branch
-(51349817671) gave the same report field by field, state hashes included. Both new fields need a
+(51349817671) gave the same report field by field, state hashes included (at 9bf4f16b6; the later changes act only against a human). Both new fields need a
 human to adapt to. No mission loads `normal.tres`.
 
 ## How far to trust it

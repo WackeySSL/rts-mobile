@@ -191,7 +191,9 @@ from getting easier. Easy, Hard, the campaign and the frozen perf files do not c
   refinery or a power plant, nor, with no Headquarters, the radar its rebuild needs. It does nothing
   when all of it would not reach the price. It gets no credits a player would not get.
 - **Fairness (§2):** the strength read still gives totals and nothing else. It decides the cap, and
-  now whether the cap is above its floor. What the mix counters is only what the side has seen itself
+  now whether the cap is above its floor. That stretches "only to hold back": Normal's mix is 60 and
+  is held back to 30 for a weak player, but against a stronger one it is more than the 30 before this
+  row. The read still never says what the player has or where. What the mix counters is only what the side has seen itself
   (`AiMemory.seen_count`), as `counter_percent` always did; a test pins that. The recovery reads its
   own side alone.
 - **Scope:** both need an `adapt_target`, so computer against computer plays as before (40 matches,
