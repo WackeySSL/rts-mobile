@@ -1,7 +1,7 @@
 # ADR 0069: Easy and Normal hold back to the player's level; Hard plays to win
 
 **In short, for Michael:** on Easy and Normal the computer keeps its army at a share of yours
-(Easy about 25 % and Normal about 85 % since 2026-12-22; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
+(Easy about 25 % since 2026-12-22 and Normal about 60 % since 2026-12-23; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
 always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
 three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
 itself back. The player is not told. Michael answered the six questions on 2026-12-16 (end).
