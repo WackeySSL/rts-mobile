@@ -73,6 +73,8 @@ var _vehicle_ids: Array[StringName] = []
 var _weights: PackedInt32Array = PackedInt32Array()
 var _queue_target: int = 0
 var _counter_percent: int = 0
+## The counter share while `adapt_cap` holds (`adapt_counter_percent`; 0: `_counter_percent`).
+var _adapt_counter: int = 0
 var _reaction_ticks: int = 0
 var _hq_id: StringName = &""
 var _medic_per: int = 0
@@ -147,6 +149,7 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	production._shares.resize(_ROLES)
 	production._queue_target = def.queue_target
 	production._counter_percent = clampi(level.counter_percent, 0, 100)
+	production._adapt_counter = clampi(level.adapt_counter_percent, 0, 100)
 	production._reaction_ticks = level.reaction_ticks
 	production._hq_id = def.hq_type
 	production._medic_per = maxi(level.medic_per_squads, 0)
@@ -556,7 +559,7 @@ func _queue_drawn(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array
 	# Scaled by 100: `counter_percent` of the total goes to the counter role, the rest keeps its
 	# share, so the sum is `100 * total` (`(100 - percent) * total` with no counter) and no
 	# division is needed.
-	var shift: int = _counter_percent if counter >= 0 else 0
+	var shift: int = counter_share() if counter >= 0 else 0
 	var scaled: int = 0
 	for role: int in _ROLES:
 		_shares[role] *= 100 - shift
@@ -571,6 +574,11 @@ func _queue_drawn(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array
 			return true
 		pick -= _shares[role]
 	return false
+
+
+## The percent of the draw's weight that moves to the counter role now.
+func counter_share() -> int:
+	return _adapt_counter if adapt_cap >= 0 and _adapt_counter > 0 else _counter_percent
 
 
 ## The unit type of `role` that can be queued now, or MISSING. The anti-vehicle role takes the
@@ -666,7 +674,7 @@ func _send(view: PlayerView, memory: AiMemory, out: Array[Command], type: int) -
 ## equals; -1 for none or no counter wanted. `_seen_layer` is the winner's layer bit.
 @warning_ignore("integer_division")
 func _most_seen_class(view: PlayerView, memory: AiMemory) -> int:
-	if _counter_percent <= 0 or memory.seen_count.size() != view.type_cost.size():
+	if counter_share() <= 0 or memory.seen_count.size() != view.type_cost.size():
 		return -1
 	_armour.resize(PlayerView.ARMOUR_CLASSES * _LAYERS)
 	_armour.fill(0)

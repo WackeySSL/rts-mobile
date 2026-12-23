@@ -78,6 +78,7 @@ adapt_defence_percent = 50
 adapt_floor = 2000
 adapt_window_ticks = 900
 adapt_wave_percent = 80
+adapt_counter_percent = 60
 refinery_rescue = 0
 raid_recovery = 1
 ; P251 starting values for the balance run, no source yet (Easy builds no aircraft).

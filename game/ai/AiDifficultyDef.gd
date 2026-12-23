@@ -217,6 +217,10 @@ extends Resource
 @export var adapt_floor: int = 0
 @export var adapt_window_ticks: int = 0
 @export var adapt_wave_percent: int = 0
+## The counter share (`counter_percent`) while a cap from the human's strength holds (row 278; 0:
+## the level's own, so the frozen files and the computer-against-computer runs play as before): a
+## smaller army of a better mix. Normal has 60, Easy and Hard 0.
+@export var adapt_counter_percent: int = 0
 ## The refinery rescue price (plan row 238, Michael 2026-12-16; 0 by default like the fields above,
 ## so the frozen files play as before): 1 = in a Skirmish at this level the human seat, with no
 ## refinery, no harvester and fewer credits than a refinery costs, may buy one for the credits it
