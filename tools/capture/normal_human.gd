@@ -10,6 +10,7 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"home": [35, 1000000, 2500, 10, 0, 0, 25, 350, 0, 0, 1, 1, 1],
 	"mid": [67, 12600, 5000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"rush": [100, 3000, 1200, 5, 0, 0, 0, 0, 1, 1, 2, 2, 1],
 	"early4": [100, 3600, 600, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
@@ -141,6 +142,11 @@ func _play(arg: String) -> void:
 	me.harvesters_per_refinery = p[11]
 	me.factories_max = p[12]
 	me.defences_max = 4
+	if o.p == "home":  # The weak player of tests/ai/test_ai_weak_player.gd, who never attacks.
+		me = Rig.level_of("easy").duplicate()
+		me.adapt_army_percent = 0
+		me.wave_first_tick = 1000000
+		me.all_in_tick = 0
 	var def: OpponentDef = Rig.def_of(o.human).duplicate()
 	if p[8] == 1:
 		def.role_weights = PackedInt32Array([60, 20, 20, 0, 35, 30, 25, 10, 20, 25, 35, 20])
@@ -212,6 +218,12 @@ func _play(arg: String) -> void:
 					SideStrength.of(world, 2).army_value, foe.production.adapt_cap, world.credits[2], c.tank, c.ref, c.fac, c.bld,
 					world.stat_built[2], world.stat_harvested[2], mine.army_value, m.tank, m.ref, world.stat_built[1], world.stat_harvested[1], diff,
 				])
+		if world.tick == 5400:
+			r.home6 = _census(world, 1).bld
+		if world.tick == 13500:
+			r.army15 = SideStrength.of(world, 1).army_value
+			r.home15 = _census(world, 1).bld
+			r.foe15 = SideStrength.of(world, 2).army_value
 		if world.tick == 7770:
 			r.me830 = world.stat_built[1]
 			r.mehar = world.stat_harvested[1]
