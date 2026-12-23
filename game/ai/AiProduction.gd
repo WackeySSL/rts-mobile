@@ -166,7 +166,46 @@ static func create(def: OpponentDef, level: AiDifficultyDef, player_id: int) -> 
 	return production
 
 
+## TEMPORARY (r278-measure): why each unit tab (infantry, vehicles) took no more units after each run:
+## no producer, queue full, cap only, credits only, credits kept for a building, cap and credits, other.
+var why: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+
 func run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]) -> void:
+	_run(view, memory, rng, out)
+	if _producers.size() < PlayerView.TABS or view.queue_count.size() < PlayerView.TABS:
+		return
+	var kept: int = maxi(view.credits - memory.reserve_credits, 0) - spent_credits
+	for at: int in 2:
+		var tab: int = PlayerView.Tab.INFANTRY if at == 0 else PlayerView.Tab.VEHICLES
+		why[at * 7 + _reason(view, tab, kept)] += 1
+
+
+func _reason(view: PlayerView, tab: int, budget: int) -> int:
+	if _producers[tab] == 0:
+		return 0
+	if view.queue_count[tab] + _added[tab] >= _room:
+		return 1
+	var best: int = _NONE
+	for role: int in _ROLES:
+		var types: Array = Array(_vehicle_types) if role == OpponentDef.Role.ANTI_VEHICLE else [_role_types[role]]
+		for type: int in types:
+			if type == _NONE or _weights[role] <= 0 or view.type_tab[type] != tab:
+				continue
+			if _queueable(view, type, false) and (best == _NONE or view.type_cost[type] < view.type_cost[best]):
+				best = type
+	if best == _NONE:
+		return 6
+	var cost: int = view.type_cost[best]
+	var capped: bool = not _under_cap(view, best)
+	if cost <= budget:
+		return 2 if capped else 6
+	if capped:
+		return 5
+	return 4 if cost <= view.credits - spent_credits else 3
+
+
+func _run(view: PlayerView, memory: AiMemory, rng: DetRandom, out: Array[Command]) -> void:
 	passes = 0
 	spent_credits = 0
 	_resolve(view)
