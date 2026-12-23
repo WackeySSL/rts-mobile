@@ -142,6 +142,7 @@ var _kinds: PackedByteArray = PackedByteArray()  ## Per type: its KIND_ bits.
 ## The rows that may wear a glyph, and the match, rows and count that they and `_kinds` are for.
 var _glyph_rows: PackedInt32Array = PackedInt32Array()
 var _rows_of: Vector3i = Vector3i(-1, -1, -1)
+var _row_ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of those rows.
 ## What bar `k` of the last plan shows: its type and side, its hp, the point (milli-tiles) its unit
 ## stands on (x -1 for one that moves) and the lift of its type.
 var _kept_look: PackedInt32Array = PackedInt32Array()
@@ -373,7 +374,14 @@ func _sync_kinds(snap: MatchSnapshot) -> void:
 	var rows: Vector3i = Vector3i(snap.match_serial, snap.rows_version, snap.type_index.size())
 	if rows == _rows_of:
 		return
+	var went: PackedInt32Array = RowDrops.gone(_row_ids, snap.unit_id)
+	var lost: bool = rows.x == _rows_of.x and not went.is_empty()  # The types are the match's.
 	_rows_of = rows
+	_row_ids = snap.unit_id
+	if lost:
+		RowDrops.follow(_glyph_rows, went)
+		return
+	RowDrops.walks += 1
 	_kinds.resize(maxi(snap.type_foot_w.size(), snap.type_layer_bit.size()))
 	for type: int in _kinds.size():
 		var building: bool = WorldSort.is_building(snap, type)
