@@ -36,9 +36,10 @@ const HOLD: int = World.NavMode.HOLD
 const CHASE: int = World.NavMode.CHASE
 
 
-## The row of an `ATTACK` order keeps the target it was given, past the acquire range (6500 away,
-## the tank's is 5500) and over an enemy that stands nearer (id 3, 3606 away, which an attack-moving
-## tank would take), on every tick, the due ones included. Its order and `order_target` stay.
+## The row of an `ATTACK` order keeps its order and `order_target`, past the acquire range (6500
+## away, the tank's is 5500) and over an enemy that stands nearer (id 3, 3606 away). It fires at
+## that one on its way, from its first scan turn on (row 279), and at the ordered one from the tick
+## that one is in weapon range (4500), the due ticks included.
 func test_an_attack_row_locks_its_target_beyond_acquire_range_and_over_a_nearer_enemy(
 	impl: int, _test_parameters := _both()
 ) -> void:
@@ -46,14 +47,23 @@ func test_an_attack_row_locks_its_target_beyond_acquire_range_and_over_a_nearer_
 	world.add_unit(1, TANK, 4000, 6000)
 	world.add_unit(2, RIFLE, 10500, 6000)
 	world.add_unit(2, RIFLE, 6000, 9000)
-	Sim.step(world, [_order(Command.attack(1, PackedInt32Array([1]), 2), world)])
+	var orders: Array[Command] = [_order(Command.attack(1, PackedInt32Array([1]), 2), world)]
 	var due_ticks: int = 0
-	for _tick: int in 40:
-		assert_int(world.target[0]).override_failure_message("tick %d" % world.tick).is_equal(2)
+	var fired_at: Array[int] = []
+	for _tick: int in 41:
+		var due: bool = Rig.is_due(world, 0) if world.prepared else false
+		due_ticks += int(due)
+		var far: bool = 10500 - world.pos_x[0] > 4500
+		Sim.step(world, orders)
+		orders = []
+		var want: int = 3 if far and due_ticks > 0 else 2
+		var note: String = "tick %d" % world.tick
+		assert_int(world.target[0]).override_failure_message(note).is_equal(want)
 		assert_array([world.order[0], world.order_target[0]]).is_equal([ATTACK, 2])
-		due_ticks += 1 if Rig.is_due(world, 0) else 0
-		Sim.step(world, [])
-	assert_int(due_ticks).is_equal(8)
+		if not fired_at.has(want):
+			fired_at.append(want)
+	assert_array(fired_at).contains([3, 2])
+	assert_int(due_ticks).is_equal(9)
 	assert_array(Rig.outside_sight(world)).is_empty()
 
 

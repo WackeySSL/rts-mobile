@@ -24,6 +24,10 @@
 // Leaving rows (P794, ADR 0060 section 5): a row whose `exit_left` is above 0 is no shooter. Acquisition writes its `target` 0
 // and moves on (no lock, no scan, no fall-back) and engagement skips it (no HOLD or CHASE, no reset_row); it stays a candidate
 // of every other row's scan. Its order, `order_target`, goal and navigation columns are left as they are.
+// Fire on the way (row 279): an ATTACK row whose locked target is out of weapon range scans on its turn like an idle row, at
+// weapon range, and `target` is what it finds, else the locked target; Combat.fire shoots at it while the order goes on. The goal
+// and the navigation stay the lock's and engagement reads `order_target` for an ATTACK row. A type with ammo (`type_ammo` above 0)
+// and a weapon with a minimum range keep the plain lock.
 // Guns first (row 270): of the buildings in reach (`type_foot_w` above 0), one whose weapon can hit the chooser's layer comes
 // before one that cannot. When the scan's best is a building that cannot, the best building that can, at the same percent, is
 // taken instead; a mobile best is never replaced. A gun out of weapon range counts only when the row's goal is within weapon range
@@ -70,9 +74,9 @@ struct Rows {
 
 // The per-type tables (World.type_*): the speed (a target of speed 0 keeps the goal an ATTACK gave the row: P71b), the armour
 // class, the acquire range, the weapon index (negative for none), the movement class and the layer bit (World.Layer: 1 ground,
-// 2 air, 4 low air; P238) and the footprint's width in tiles (above 0 for a building; row 270).
+// 2 air, 4 low air; P238) the footprint's width in tiles (above 0 for a building; row 270) and the ammo (above 0 for a bomber; row 279).
 struct Types {
-	ArrayView<const int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot;
+	ArrayView<const int32_t> speed, armour, acquire, weapon, move_class, layer_bit, foot, ammo;
 };
 
 // The weapon tables (World.weapon_*): the range and minimum range per weapon, and four percents per weapon, one for each
