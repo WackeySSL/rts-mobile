@@ -245,6 +245,7 @@ and never changed; when a row is deleted, add its id to `RETIRED` in
 | the-computer-opponent-repair | Damage the computer's buildings | Normal and Hard repair their damaged buildings (the Headquarters free); Easy never | |
 | the-computer-opponent-wave | Beat back a wave | On Normal and Hard, a group that has lost too much pulls back home and comes again with the next wave; Hard also pulls single damaged units back and fires at your weakest unit first | |
 | the-computer-opponent-rebuild | Destroy the computer's Headquarters | On Normal and Hard it builds its own HQ vehicle, if it still has a vehicle factory and a radar, and sets up a new Headquarters where the old one stood, or close by; Easy never does | |
+| the-computer-opponent-recover | Destroy all of the computer's tankers | In a Skirmish on Normal it cancels what it is building and sells its radar and then its defences, if that pays for a new tanker. Keep attacking while its base is open | |
 
 ## Winning
 | Id | Action | Result | Teach |
