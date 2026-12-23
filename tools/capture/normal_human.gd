@@ -1,7 +1,7 @@
 extends Node
 ## TEMPORARY, claude/r278-measure only: a scripted player (seat 1) against a Skirmish level (seat 2), row 278.
 ## args, key=value joined by commas: p, human=fossil|renew, map=kestrel_flats|heron_fords, lvl, seed, ticks,
-## ref2=1 (a second refinery right after the vehicle factory) and any int field of AiDifficultyDef.
+## tk=N (its harvesters die at tick N, a perfect raid; no other effect), ref2=1 (a second refinery right after the vehicle factory) and any int field of AiDifficultyDef.
 const Rig: GDScript = preload("res://tests/ai/support/opponent_rig.gd")
 const Smoke: GDScript = preload("res://tests/smoke/smoke_run.gd")
 const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
@@ -10,11 +10,14 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"early4": [100, 3600, 600, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
+	"early5": [100, 4200, 1500, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
+	"early6": [100, 4800, 2500, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
 	"card33": [100, 5700, 4500, 10, 0, 300, 0, 0, 1, 1, 3, 3, 1],
 	"card42": [100, 5700, 4500, 10, 0, 300, 0, 0, 1, 1, 4, 2, 1],
 	"card43": [100, 5700, 4500, 10, 0, 300, 0, 0, 1, 1, 4, 3, 1],
 }
-const SAMPLES: Array[int] = [3600, 5400, 7200]
+const SAMPLES: Array[int] = [2700, 3600, 4500, 5400, 6300, 7200]
 
 
 func _ready() -> void:
@@ -40,7 +43,7 @@ func _census(world: World, player: int) -> Dictionary:
 
 
 func _play(arg: String) -> void:
-	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0"}
+	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0"}
 	for part: String in arg.split(","):
 		o[part.get_slice("=", 0)] = part.get_slice("=", 1)
 	var p: Array = PLAYERS[o.p]
@@ -91,10 +94,14 @@ func _play(arg: String) -> void:
 	foe.adapt_target = 1
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "me830": -1, "mehar": -1, "tdead": 0, "second": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "second": 0}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
+		if world.tick == int(o.tk) and world.tick > 0:
+			for row: int in world.unit_count():
+				if world.owner[row] == 2 and world.type_harvest[world.type_index[row]] > 0:
+					world.hp[row] = 0
 		var sent: Array[Command] = []
 		AiDriver.think_all(world, cs, sent)
 		loop.step(world, sent)
@@ -106,6 +113,11 @@ func _play(arg: String) -> void:
 			var c: Dictionary = _census(world, 2)
 			r.tdead += maxi(tankers - int(c.tank), 0)
 			tankers = c.tank
+			if tankers == 0 and r.tdead > 0:
+				r.dry += 15
+				r.zero = world.tick if r.zero == 0 else r.zero
+			if r.capped == 0 and foe.production.why[2] + foe.production.why[9] > 0:
+				r.capped = world.tick
 			if r.second == 0 and c.ref >= 2:
 				r.second = world.tick
 			if world.tick % 150 == 0:
