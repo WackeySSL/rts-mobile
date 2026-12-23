@@ -106,7 +106,8 @@ difficulty nowhere clearly (run 51424060585). The scene with the lag is on `clau
 
 Michael played the merged row 278 on Normal and won in 7:59. They and the computer built 43 units
 each; they lost 17, the computer 35 and 10 buildings; harvested 27,500 against 19,800. The recovery
-does its job. They asked for "Måske 70%", so `adapt_army_percent` goes from 60 to 70.
+does its job. They asked for "Måske 70%" and approved the value
+with the figures below (Michael, 2026-12-23): `adapt_army_percent` goes from 60 to 70.
 
 GitHub Actions run 51412647496, seeds 2209-2224, 64 matches a cell, row 279 included. Each cell:
 player's wins, mean length, player's units lost.

@@ -51,9 +51,10 @@ the League is a figure for that map; why it was 648 on that commit is not known.
 the League's units are too strong: over four maps the Accord wins about two of three. **No unit is
 tuned after it.**
 
-Proposed, not decided: the same number of matches spread over the four maps, with a small neutral
-difference in start credits per seed, judged on the average, with each map shown. It needs an amendment
-of ADR 0031 section 6. Then the Accord's lead over four maps is the thing to look at.
+**Proposed, declined by Michael on 2026-12-23:** the same number of matches spread over the four maps,
+with a small neutral difference in start credits per seed, judged on the average. The gate stays on
+Kestrel Flats, and ADR 0031 and the workflow do not change. The gate's faction figure is therefore a
+figure for Kestrel Flats alone.
 
 ## Hard against a person
 
