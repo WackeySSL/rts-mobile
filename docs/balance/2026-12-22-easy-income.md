@@ -65,6 +65,12 @@ Trust the direction, not the figures: scripts, one map. The card scripts harvest
 ore and lose no building, and against the Easy before this row they do worse than Michael did. Felt
 difficulty is Michael's playtest.
 
+**Checked again with the game's Command lag, 2026-12-23.** The scene above let the computers act in the
+tick they think; the game holds their Commands back a tick or more. With the lag (run 51428016374, seeds
+2101-2116, Kestrel Flats, 32 a cell) nothing changes: 25 / 25 is won in 32 of 32 by every player (card
+14:30, card2 15:43, strong 15:59, weak 20:01; units Easy built 31, 32, 44, 41), and 100 / 40 by card 0,
+card2 0, strong 32 and weak 22. The scene with the lag is on `claude/r278-measure`.
+
 ## Known gaps
 
 - **Easy stops for good if it loses its only tanker while poor.** A new one costs 1,200, Easy holds
