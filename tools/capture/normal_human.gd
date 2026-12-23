@@ -169,7 +169,7 @@ func _play(arg: String) -> void:
 	foe.adapt_target = 1
 	var cs: Array[AiController] = [human, foe]
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
@@ -187,6 +187,8 @@ func _play(arg: String) -> void:
 			if world.credits[2] < need:
 				r.sold += _sell(world, sent, need)
 		loop.step(world, sent)
+		if foe.army.waves > r.w.size() and r.w.size() < 4:
+			r.w.append([world.tick, foe.memory.squad_launch_value[AiArmy.WAVE]])
 		if r.wave1 == 0 and foe.army.waves > 0:
 			r.wave1 = world.tick
 		if r.hit == 0 and human.army.waves > 0 and foe.memory.threat_first_tick != AiMemory.NONE:
