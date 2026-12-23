@@ -62,6 +62,17 @@ func lift_to(to: int) -> bool:
 	return changed
 
 
+## The rig stands on (`x`, `y`) of `field` from now on, drawn at `at` (see `rest_x`). With `owes`
+## its silhouette's look waits for the next frame: a rig at rest is not asked, so it is kept due.
+func rest(x: int, y: int, field: ReliefField, at: Vector2, owes: bool) -> void:
+	if owes and silhouette != null:
+		silhouette.cover = -1
+	rest_x = x
+	rest_y = y
+	rest_field = field
+	rest_at = at
+
+
 ## The rig's Ring, a child after the Shadow at z 3, made once and kept when the rig is pooled.
 func made_ring() -> UnitRing:
 	if ring == null:

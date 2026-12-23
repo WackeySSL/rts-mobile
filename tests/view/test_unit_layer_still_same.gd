@@ -5,7 +5,9 @@ extends GdUnitTestSuite
 ## (`tests/support/moving_units.gd`), four frames to a tick, and all the layer holds and draws is
 ## compared byte for byte after every frame. On the way the view zooms, pans and is resized, the
 ## selection comes and goes, fog and reduced effects switch, units die and spawn, a squad boards and
-## comes back, and a new match starts. The rows left alone are pinned in a count.
+## comes back, and a new match starts. The rows left alone are pinned in a count, and so is the work
+## on tick frames (the dearest ones): no look for a wall more than the old pass did there, and no
+## rest field written for a rig that drives on.
 
 const ArenaRig: GDScript = preload("res://tests/ui/support/arena_rig.gd")
 const MovingUnits: GDScript = preload("res://tests/support/moving_units.gd")
@@ -20,6 +22,10 @@ var _now: Array[int] = [0]
 var _rows: int = 0  ## Rows with a rig, over the frames of the last run.
 var _kept: int = 0  ## Those of them left where they stood.
 var _walled: int = 0  ## Those of them asked for a silhouette.
+var _looks: PackedInt32Array = PackedInt32Array()  ## Per tick frame: rigs whose wall was read.
+var _tick_kept: int = 0  ## Rows left alone on the tick frames.
+var _rests: int = 0  ## Rigs that came to rest or left it on the tick frames.
+var _waste: int = 0  ## Rigs that wrote rest fields there, though they had no rest and got none.
 var _aboard: Array[int] = []  ## A squad that left the rows: id, owner, type, hp, x, y.
 var _data: LifeSettings = load("res://data/life_settings.tres")  ## The one the arenas share.
 
@@ -66,6 +72,37 @@ func test_a_rig_that_is_moved_away_and_back_is_placed_again() -> void:
 	_stand(snap, row, 9000, 9001)  # A tick the frame did not see: it stands elsewhere.
 	units._process(FRAME_S)
 	assert_vector(units._rigs[row].position).is_equal(IsoProjection.ground_to_px(9000, 9001))
+
+
+## A unit that comes to rest by a wall in a tick no frame drew, first seen on a frame its half of
+## the stagger skips: its wall is still read on the next frame.
+func test_a_rig_that_rests_on_a_skipped_frame_still_reads_its_wall() -> void:
+	_open(PerfHud.ARENA_BASES, false)
+	var units: UnitLayer = _arena.unit_layer
+	var snap: MatchSnapshot = _arena.runner.snapshot
+	var row: int = 0
+	while units._rigs[row] == null:
+		row += 1
+	var spots: Array[Vector2i] = []  # One by a wall, one away from every wall.
+	for by_wall: bool in [true, false]:
+		var cell: int = 0
+		while _arena.wall_layer.is_near(cell) != by_wall:
+			cell += 1
+		var wide: int = snap.map_cols
+		spots.append(Vector2i(cell % wide, cell / wide) * 1000 + Vector2i(500, 500))
+		assert_int(snap.cell_of(spots[-1].x, spots[-1].y)).is_equal(cell)
+	var skipped: Array[int] = [0, 0]
+	units._process(FRAME_S)
+	for jump: int in 8:
+		var away: int = (jump / 2 + jump) % 2  # Both ways on both halves.
+		_stand(snap, row, spots[away].x, spots[away].y)
+		snap.tick += 1
+		units._process(FRAME_S)
+		skipped[away] += units._flips.owed[row]
+		units._process(FRAME_S)
+		assert_bool((units._rigs[row] as UnitRig).silhouette.near).is_equal(away == 0)
+	assert_int(skipped[0]).is_greater(0)
+	assert_int(skipped[1]).is_greater(0)
 
 
 ## A real map: tanks on a plateau, on a ramp and below stand and are left alone, one drives up a
@@ -148,6 +185,7 @@ func _stand(snap: MatchSnapshot, row: int, x: int, y: int) -> void:
 ## was left alone.
 func _same(kind: String, least: float) -> void:
 	var want: Array[int] = _play(kind, true)
+	var looks: PackedInt32Array = _looks
 	assert_int(_kept).is_equal(0)
 	_close()
 	var got: Array[int] = _play(kind, false)
@@ -157,6 +195,17 @@ func _same(kind: String, least: float) -> void:
 			fail("%s: frame %d does not show the old pass's" % [kind, frame])
 			return
 	print("STILL ROWS %s: %d of %d, by a wall %d" % [kind, _kept, _rows, _walled])
+	var sums: Array[int] = [0, 0]
+	var more: int = 0
+	for tick: int in looks.size():
+		sums[0] += looks[tick]
+		sums[1] += _looks[tick]
+		more += int(_looks[tick] > looks[tick])
+	var line: String = "TICK FRAMES %s: looks %d, before %d; kept %d of %d; rests %d, wasted %d"
+	print(line % [kind, sums[1], sums[0], _tick_kept, _rows / FRAMES, _rests, _waste])
+	assert_int(more).is_equal(0)  # Nothing moved onto the dearest frame.
+	assert_int(_waste).is_equal(0)
+	assert_int(_rests).is_between(1, _rows / FRAMES / 10)
 	assert_float(float(_walled) / float(_rows)).is_between(0.01, 0.35)  # The others are not asked.
 	assert_float(float(_kept) / float(_rows)).is_greater(least)
 
@@ -194,6 +243,10 @@ func _play(kind: String, old: bool) -> Array[int]:
 	_rows = 0
 	_kept = 0
 	_walled = 0
+	_looks = PackedInt32Array()
+	_tick_kept = 0
+	_rests = 0
+	_waste = 0
 	var before: int = units.still_rows
 	var shown: Array[int] = []
 	for tick: int in TICKS:
@@ -204,13 +257,45 @@ func _play(kind: String, old: bool) -> Array[int]:
 		for frame: int in FRAMES:
 			runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
 			_now[0] += 16
+			var rests: Dictionary = _rests_of(units) if frame == 0 else {}
+			var still: int = units.still_rows
 			units._process(FRAME_S)
+			if frame == 0:
+				_tick_kept += units.still_rows - still
+				_count_tick_frame(units, rests)
 			_arena.wall_layer._process(FRAME_S)  # After the units, as in the scene.
 			_rows += units.rig_count()
 			_walled += units._walled_count
 			shown.append(hash(_picture(units)))
 	_kept = units.still_rows - before
 	return shown
+
+
+## The rest fields of every rig, by rig.
+func _rests_of(units: UnitLayer) -> Dictionary:
+	var all: Dictionary = {}
+	for node: Node2D in units._rigs:
+		var rig: UnitRig = node as UnitRig
+		if rig != null:
+			all[rig] = [rig.rest_x, rig.rest_y, rig.rest_at, rig.rest_field]
+	return all
+
+
+## Counts the work of a tick's first frame: a look leaves the new tick in the silhouette, and the
+## rest fields are compared with `before`.
+func _count_tick_frame(units: UnitLayer, before: Dictionary) -> void:
+	var looks: int = 0
+	var after: Dictionary = _rests_of(units)
+	for rig: UnitRig in after:
+		if rig.silhouette != null and rig.silhouette.tick == _arena.runner.snapshot.tick:
+			looks += 1
+		if not before.has(rig) or before[rig] == after[rig]:
+			continue
+		if before[rig][0] == -1 and rig.rest_x == -1:
+			_waste += 1
+		else:
+			_rests += 1
+	_looks.append(looks)
 
 
 ## What changes under the layer on the way, the same in both runs.

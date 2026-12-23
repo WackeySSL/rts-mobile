@@ -692,9 +692,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
-	# The stagger (row 249): on a publish frame half the rigs skip the hull side of their flip work
-	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`). The position, the
-	# visibility, the turret, the ring and what a tick's pair gives (aim, poses) are never skipped.
+	# The stagger (row 249): on a publish frame half the rigs skip their idle, silhouette, heading,
+	# hull and brace and do them next frame (`FlipStagger`); all else, aim and pose too, never waits.
 	if whole:
 		_flips.begin(stagger, snap.tick, delta)
 	if _framing and whole:
@@ -739,10 +738,10 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 			if node.position != sorted_at:
 				node.position = sorted_at
-			rig.rest_x = cur_x[row] if rests else -1
-			rig.rest_y = cur_y[row]
-			rig.rest_field = field
-			rig.rest_at = at
+			if rests:
+				rig.rest(cur_x[row], cur_y[row], field, at, skip)
+			elif rig.rest_x != -1:
+				rig.rest_x = -1  # It left: one write, not one in every frame it drives.
 		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
 		if cells[row] > 0 and readies[row] > 0:
 			fold = DeployView.hull_step(snap, row, idle_ms, life)
@@ -759,10 +758,11 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 					_rig_life.writes += placed
 				_queue_damage(rig)  # A stage that changed meanwhile.
 		var sil: RigSilhouette = rig.silhouette
-		if sil != null and cover >= 0:
-			if sil.cover != cover or (not there and sil.tick != snap.tick):
+		if sil != null and cover >= 0 and (not skip or _merged):  # Else its look waits too.
+			var ask: bool = sil.cover != cover or (not there and sil.tick != snap.tick)
+			if ask and not skip:
 				sil.look(snap, row, walls)  # It came to another cell, or the walls are new.
-			if sil.near or sil.on:  # The others have nothing to show or to hide.
+			if sil.near or sil.on or (ask and skip):  # The others have nothing to show, hide or read.
 				_walled[walled] = row
 				walled += 1
 				if not skip:
