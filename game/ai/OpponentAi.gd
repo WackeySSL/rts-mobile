@@ -163,6 +163,7 @@ func _run_economy_slot(view: PlayerView, out: Array[Command]) -> void:
 	# In a Skirmish against a human only, like the cap (row 278).
 	if adapt_target > 0:
 		recoverer.run(view, memory, out)
+		economy.recovering = recoverer.active
 	economy.run(view, memory, rng, out)
 	work += economy.passes
 	# Before production, so the vehicle's price is held back from it (P867).
