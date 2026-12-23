@@ -7,7 +7,7 @@ a computer steers every unit by itself, a person does not.
 
 | Normal (`data/ai/difficulty/normal.tres`) | Before | Now |
 | --- | --- | --- |
-| `adapt_army_percent`: the share of the player's strength its army may reach | 85 | 60 |
+| `adapt_army_percent`: the share of the player's strength its army may reach | 85 | 60 (70 since row 280, below) |
 | `adapt_counter_percent` (new): the counter share while the cap is above its floor | (30) | 60 |
 | `raid_recovery` (new): `AiRecover` | none | 1 |
 
@@ -90,3 +90,33 @@ human to adapt to. No mission loads `normal.tres`.
 The direction, not the figures. The raids are forced by the harness and take every harvester at once;
 the rush script loses about 100 units where Michael lost 2; the menu's Highland is generated, this
 one is the template. Felt difficulty is Michael's playtest.
+
+## Row 280, the same day: 60 to 70 %
+
+Michael played the merged row 278 on Normal and won in 7:59. They and the computer built 43 units
+each; they lost 17, the computer 35 and 10 buildings; harvested 27,500 against 19,800. The recovery
+does its job. They asked for "Måske 70%", so `adapt_army_percent` goes from 60 to 70.
+
+GitHub Actions run 51412647496, seeds 2209-2224, 64 matches a cell, row 279 included. Each cell:
+player's wins, mean length, player's units lost.
+
+| Player, no raid | 60 | 70 (now) | 80 |
+| --- | --- | --- | --- |
+| rush | 58, 16:43, 100 | 56, 17:20, 102 | 54, 17:36, 109 |
+| mid | 63, 18:52, 76 | 63, 19:13, 79 | 63, 19:26, 81 |
+| strong | 64, 16:14, 59 | 64, 16:19, 61 | 64, 16:16, 62 |
+| weak | 0, 22:43, 73 | 0, 22:43, 74 | 0, 22:43, 72 |
+| home | 0, 26:09, 79 | 0, 26:09, 83 | 0, 26:09, 86 |
+
+- **70 is a small step.** For the attacking players the paired difference to 60 is not clear in any
+  case (strong +2.1 units lost, 95 % range -0.4 to 4.5). weak and home lose no more matches.
+- **Until about 5:00 the cap binds for nobody.** Normal keeps its credits for the next building, so
+  the infantry queue stands idle 72 % of the time against rush and 48 % against strong.
+- **At 7:00** against strong the cap alone stops the vehicle queue 50 % of the time at 60 and 26 % at
+  70: Normal has 5,174 army instead of 4,756.
+- After the 4:20 raid the three values play almost alike.
+
+Tried at 70 instead (run 51415664216): `factories_max` 2 makes it easier (rush loses 85 instead of
+102), `defences_max` 3 leaves home with 371 less army at 15:00. `hold_order_only` 1 gives Normal 40 to
+50 % more army at 5:00 and an earlier, smaller first attack, but no more losses for the player. It is
+the next step if 70 is still too easy.

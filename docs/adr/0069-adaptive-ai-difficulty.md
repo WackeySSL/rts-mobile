@@ -202,3 +202,8 @@ from getting easier. Easy, Hard, the campaign and the frozen perf files do not c
   The price: a weak player's complete raid no longer decides the match.
 - **Numbers and limits:** `docs/balance/2026-12-23-normal-recovery.md`. Felt difficulty is Michael's
   playtest.
+
+Note (2026-12-23, row 280): **Normal's army share goes from 60 to 70 %** (`adapt_army_percent`), data
+only. Michael won at 60 % in 7:59 with 43 units built on each side and said "Måske 70%". Measured, it is
+a small step: until about 5:00 the cap binds for nobody. Numbers: the row 280 section of
+`docs/balance/2026-12-23-normal-recovery.md`.
