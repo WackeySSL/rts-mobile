@@ -97,7 +97,9 @@ more. With the lag (run 51423713629, seeds 2209-2224, 64 a cell) the findings st
 lost, no raid, before row 278 / at 60: rush 112 / 108, mid 72 / 72, strong 59 / 62, weak 79 / 85, home
 78 / 72; weak and home are defeated no more often. After the 4:20 raid, matches frozen over 4 minutes,
 without the rule / with it: mid, strong, weak and home 64 / 0, but **rush 51 / 25**: against steady
-pressure the recovery fails more often than the table above says. Row 279's attack rule changes Normal's
+pressure the recovery fails more often than the table above says. **Open:** after a raid by a fast
+player 25 of 64 still stand still for more than 4 minutes; it is the first thing to look at if Michael
+finds Normal too easy. Row 279's attack rule changes Normal's
 difficulty nowhere clearly (run 51424060585). The scene with the lag is on `claude/r278-measure`.
 
 ## Row 280, the same day: 60 to 70 %
