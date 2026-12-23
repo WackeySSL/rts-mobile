@@ -10,6 +10,7 @@ const Impls: GDScript = preload("res://tests/sim/support/sim_impls.gd")
 const PLAYERS: Dictionary = {
 	"strong": [100, 12600, 8000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"weak": [35, 12600, 2500, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
+	"mid": [67, 12600, 5000, 10, 0, 900, 25, 350, 0, 1, 2, 2, 1],
 	"rush": [100, 3000, 1200, 5, 0, 0, 0, 0, 1, 1, 2, 2, 1],
 	"early4": [100, 3600, 600, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
 	"early5": [100, 4200, 1500, 10, 0, 150, 0, 0, 1, 1, 2, 2, 1],
@@ -91,7 +92,7 @@ func _census(world: World, player: int) -> Dictionary:
 
 
 func _play(arg: String) -> void:
-	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0", "sell": "0", "ord": ""}
+	var o: Dictionary = {"p": "card42", "human": "fossil", "seed": "2201", "ticks": "27000", "map": "kestrel_flats", "lvl": "normal", "ref2": "0", "tk": "0", "sell": "0", "rk": "0", "ord": ""}
 	for part: String in arg.split(","):
 		o[part.get_slice("=", 0)] = part.get_slice("=", 1)
 	var p: Array = PLAYERS[o.p]
@@ -152,7 +153,8 @@ func _play(arg: String) -> void:
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
 		if world.tick == int(o.tk) and world.tick > 0:
 			for row: int in world.unit_count():
-				if world.owner[row] == 2 and world.type_harvest[world.type_index[row]] > 0:
+				var refinery: bool = str(world.type_ids[world.type_index[row]]).ends_with("refinery")
+				if world.owner[row] == 2 and (world.type_harvest[world.type_index[row]] > 0 or (int(o.rk) == 1 and refinery)):
 					world.hp[row] = 0
 		var sent: Array[Command] = []
 		AiDriver.think_all(world, cs, sent)
