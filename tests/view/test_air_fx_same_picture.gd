@@ -104,6 +104,8 @@ func _play(kind: String, old: bool, veiled: bool) -> Array[PackedByteArray]:
 	# No sounds: the audio server frees one that is cut off later, in the next suite's object count.
 	_arena.get_node(^"BattleSounds").free()
 	add_child(_arena)
+	_arena.wall_layer._process(FRAME_S)  # The match's relief: without it every map is flat.
+	assert_bool(_arena.world_sort.relief.flat()).is_equal(kind == PerfHud.ARENA_AIR)
 	var runner: MatchRunner = _arena.runner
 	runner.paused = true
 	runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK / 2

@@ -85,6 +85,7 @@ var clock: Callable = Time.get_ticks_msec
 var docks: DockView = DockView.new()  ## The docked tankers (P800); the health bars read it too.
 
 var rig_passes: int = 0  ## Full `_update_rigs` passes so far.
+var still_rows: int = 0  ## Rows so far whose rig stood on its spot and was not placed again.
 var row_walks: int = 0  ## Merges so far that walked every row: not the deaths alone (`_cut_rows`).
 ## The sub-phase stamps of the perf card (row 211 PR B), off unless the perf arena puts its own in.
 var sink: PhaseMarks = PhaseMarks.new()
@@ -287,12 +288,7 @@ func tap_point(id: int) -> Vector2:
 	var row: int = snap.index_of(id) if snap != null else -1
 	if row < 0 or row >= _rigs.size() or _rigs[row] == null or not is_shown(row):
 		return Vector2.INF
-	var type: int = snap.type_index[row]
-	var armour: int = (
-		snap.type_armour[type] if type < snap.type_armour.size() else World.Armour.LIGHT
-	)
-	var lift: float = SpriteLift.centre_lift_px(_sheets[row], armour)
-	return _rigs[row].global_position + (_rigs[row] as Rig).shift - Vector2(0.0, lift)
+	return UnitPick.tap_point(snap, row, _rigs[row] as Rig, _sheets[row])
 
 
 ## Rings exactly the units in `ids` at once. Unknown ids are skipped.
@@ -310,7 +306,7 @@ func set_selected(ids: PackedInt32Array) -> void:
 		if row < 0 or _rigs[row] == null:  # An unknown id, or a building: no ring.
 			continue
 		if _rings[row] == null:
-			_rings[row] = _new_ring(row)
+			_rings[row] = (_rigs[row] as Rig).made_ring()
 		_rings[row].visible = true
 		_ringed.append(row)
 		TankerCargo.show_bar((_rigs[row] as Rig).cargo, snap.owner[row] == player)  # Never an enemy's.
@@ -615,6 +611,7 @@ func _new_rig(
 	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
 	rig.hull_kick = Vector2.ZERO
 	rig.brace = DeployView.NONE
+	rig.rest_x = -1
 	rig.idle.reset()
 	rig.idle.turns = rig.sprites[TURRET] != null and sheet.counts[TURRET] == DIRECTIONS
 	if rig.sprites[HULL] != null:
@@ -634,21 +631,6 @@ func _new_rig(
 ## A new rig with the children of `kind` (`RigPool.make`); a seam the old reference overrides.
 func _make_rig(kind: int) -> Rig:
 	return _rig_pool.make(kind, world_sort, walls)
-
-
-## The Ring of row `row`, its rig's child after the Shadow, at z 3, made once and kept when pooled.
-func _new_ring(row: int) -> Ring:
-	var rig: Rig = _rigs[row] as Rig
-	if rig.ring == null:
-		rig.ring = Ring.new()
-		rig.ring.name = "Ring"
-		rig.ring.z_index = WorldSort.Z_RING
-		rig.ring.z_as_relative = false
-		rig.ring.position = rig.shift
-		rig.add_child(rig.ring)
-		rig.move_child(rig.ring, mini(1, rig.get_child_count() - 1))
-		rig.ring_z()
-	return rig.ring
 
 
 func _resize_rings() -> void:  # dp changes with the window.
@@ -727,6 +709,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		_flips.begin(stagger, snap.tick, delta)
 	if _framing and whole:
 		sink.mark(PhaseMarks.UNIT_LOOP)
+	var kept: int = 0
 	for index: int in rigs.size() if whole else only.size():
 		var row: int = index if whole else only[index]
 		var node: Node2D = rigs[row]
@@ -738,19 +721,36 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var row_step: float = (
 			step + (turn_rate * _flips.catch_up_s if flip == FlipStagger.CATCH_UP else 0.0)
 		)
-		var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
-		var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-		var at: Vector2 = from.lerp(to, alpha)
-		if docking[row] != 0:
-			at += docks.offset_px(row, at)
+		var moved_x: int = cur_x[row] - prev_x[row]
+		var moved_y: int = cur_y[row] - prev_y[row]
+		var still: bool = moved_x == 0 and moved_y == 0
+		var at: Vector2
 		var lift: int = 0
-		if lifting:  # A standing rig reads its last lift again (P893a).
-			lift = rig.lift_between(field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
-			if rig.lift_to(lift):
-				RigShadow.show(world_sort, node, _sheets[row], _heading[row], owners[row])
-		var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
-		if node.position != sorted_at:
-			node.position = sorted_at
+		var rests: bool = still and docking[row] == 0
+		var there: bool = rests and rig.rest_x == cur_x[row] and rig.rest_y == cur_y[row]
+		if there and rig.rest_field == field:
+			at = rig.rest_at  # It stands where the last frame put it: nothing to project or lift.
+			lift = rig.lift if lifting else 0
+			kept += 1
+		else:
+			var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
+			var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
+			at = from.lerp(to, alpha)
+			if docking[row] != 0:
+				at += docks.offset_px(row, at)
+			if lifting:  # A standing rig reads its last lift again (P893a).
+				lift = rig.lift_between(
+					field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
+				)
+				if rig.lift_to(lift):
+					RigShadow.show(world_sort, node, _sheets[row], _heading[row], owners[row])
+			var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
+			if node.position != sorted_at:
+				node.position = sorted_at
+			rig.rest_x = cur_x[row] if rests else -1
+			rig.rest_y = cur_y[row]
+			rig.rest_field = field
+			rig.rest_at = at
 		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
 		if cells[row] > 0 and readies[row] > 0:
 			fold = DeployView.hull_step(snap, row, idle_ms, life)
@@ -771,7 +771,9 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		var seen: int = target_rows[row]
 		var turret: Sprite2D = layers[row * PARTS + TURRET]
 		var bearing: float = 0.0  # To the target as drawn, from rig to rig, on the grid.
-		if seen >= 0:
+		if seen >= 0 and still and cur_x[seen] == prev_x[seen] and cur_y[seen] == prev_y[seen]:
+			bearing = atan2(float(cur_y[seen] - cur_y[row]), float(cur_x[seen] - cur_x[row]))
+		elif seen >= 0:
 			bearing = atan2(
 				lerpf(prev_y[seen], cur_y[seen], alpha) - lerpf(prev_y[row], cur_y[row], alpha),
 				lerpf(prev_x[seen], cur_x[seen], alpha) - lerpf(prev_x[row], cur_x[row], alpha)
@@ -780,11 +782,11 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 		# pose) is taken in every frame, also by a rig whose writes wait: no tick's input is lost.
 		# A unit that stood still last tick keeps its heading. So does one that moved under half a
 		# full step: the step onto its goal is an integer remainder and can point anywhere.
-		var moved_x: int = cur_x[row] - prev_x[row]
-		var moved_y: int = cur_y[row] - prev_y[row]
-		var moved: int = moved_x * moved_x + moved_y * moved_y
-		var speed: int = speeds[types[row]]
-		var walking: bool = moved > 0 and 4 * moved >= speed * speed
+		var moved: int = 0 if still else moved_x * moved_x + moved_y * moved_y
+		var walking: bool = false
+		if not still:
+			var speed: int = speeds[types[row]]
+			walking = 4 * moved >= speed * speed
 		if walking:
 			_aim[row] = atan2(float(moved_y), float(moved_x))
 		if docking[row] != 0:
@@ -852,6 +854,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var swing: float = angle_difference(_turret[row], want)
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
+	still_rows += kept
 	if whole:
 		_shots.clear()
 
