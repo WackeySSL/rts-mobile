@@ -258,7 +258,7 @@ func _on_match_ended(winner: int) -> void:
 		_grid.remove_child(cell)
 		cell.free()
 	var counts: Array[PackedInt32Array] = [
-		snap.stat_built, snap.stat_lost_units, snap.stat_lost_buildings, snap.stat_harvested
+		snap.stat_built, snap.stat_lost_units, snap.stat_lost_buildings, _paid_counts(snap)
 	]
 	var players: int = snap.stat_built.size() - 1
 	_grid.columns = players + 1
@@ -296,6 +296,28 @@ func _on_match_ended(winner: int) -> void:
 	_show_xp()
 	_play_sting(result)
 	show_over(_again)
+
+
+## What each side was paid for its harvest, by player: a level may pay its computer less (Easy). The
+## step of an unload is the match's rule, which no snapshot carries.
+func _paid_counts(snap: MatchSnapshot) -> PackedInt32Array:
+	var rules: RulesDef = runner.scenario.rules
+	var step: int = rules.credits_per_ore if rules != null else 0
+	var out: PackedInt32Array = snap.stat_harvested.duplicate()
+	for player: int in mini(out.size(), snap.income_percent.size()):
+		out[player] = credits_paid(out[player], snap.income_percent[player], step)
+	return out
+
+
+## The credits that `harvested` cargo paid at `percent`. The sim pays each unload of `step` cargo by
+## itself and drops the cents every time (`Harvest.run`: 25 at 25 % is 6, not 6.25), so the whole
+## cargo times the percent would be too much; a last, partial load is paid the same way.
+@warning_ignore("integer_division")
+static func credits_paid(harvested: int, percent: int, step: int) -> int:
+	if step <= 0 or percent == WorldLoad.PERCENT:
+		return harvested * percent / WorldLoad.PERCENT
+	var whole: int = harvested / step * (step * percent / WorldLoad.PERCENT)
+	return whole + harvested % step * percent / WorldLoad.PERCENT
 
 
 ## A lost mission: the retry offer takes the slot and the Double XP offer goes (a loss pays no XP),

@@ -90,6 +90,7 @@ func test_copied_and_not_copied_split_the_world_shape_lists_exactly_once() -> vo
 	assert_array(wrong).is_empty()
 	var copied: Array[StringName] = [&"type_armour", &"weapon_projectile_speed", &"terrain"]
 	copied.append_array([&"move_cost", &"type_radius", &"power_made", &"power_used"])
+	copied.append(&"income_percent")  # What the harvest paid (row 277).
 	copied.append(&"terrain_cost")  # The deploy ghost's known ground (P861).
 	var misplaced: Array[StringName] = []
 	for name: StringName in copied:

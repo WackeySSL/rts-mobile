@@ -97,6 +97,7 @@ const COPIED: Array[StringName] = [
 	&"stat_lost_units",
 	&"stat_lost_buildings",
 	&"stat_harvested",
+	&"income_percent",
 	&"queue_count",
 	&"queue_progress",
 	&"rally_x",
@@ -246,7 +247,6 @@ const NOT_COPIED: Array[StringName] = [
 	&"air_field",
 	&"mod_dealt",
 	&"mod_taken",
-	&"income_percent",
 	&"bonus_credits",
 	&"mission_trig_fires",
 	&"mission_trig_last",
@@ -258,13 +258,11 @@ const NOT_COPIED: Array[StringName] = [
 	&"mission_area_count",
 ]
 ## The World ints the snapshot carries besides its header (`mine_cap` is the Mine order's "n/cap"):
-## the end of the match (ADR 0018 section
-## 7; 0 while it runs), the two rule ints Placement.reason reads (PlacementInput) and the two the
-## construction UI reads (ADR 0026 section 10: the Cancel button's refund, the cards' busy state),
-## the unit cap the pill's count reads (P618), and the map's symmetry that turns a building's exit
-## and dock for Placement (ADR 0060 section 5).
-## The mission's two def ints come first (P705): its check period, 0 without a mission, and its
-## local player.
+## the end of the match (ADR 0018 section 7; 0 while it runs), the two rule ints Placement.reason
+## reads (PlacementInput) and the two the construction UI reads (ADR 0026 section 10: the Cancel
+## button's refund, the cards' busy state), the unit cap the pill's count reads (P618), and the
+## map's symmetry that turns a building's exit and dock for Placement (ADR 0060 section 5). The
+## mission's two come first (P705): its check period (0 without a mission) and its local player.
 const COPIED_SCALARS: Array[StringName] = [
 	&"mission_period",
 	&"mission_player",
@@ -535,6 +533,7 @@ var stat_built: PackedInt32Array = PackedInt32Array()
 var stat_lost_units: PackedInt32Array = PackedInt32Array()
 var stat_lost_buildings: PackedInt32Array = PackedInt32Array()
 var stat_harvested: PackedInt32Array = PackedInt32Array()
+var income_percent: PackedInt32Array = PackedInt32Array()
 var queue_count: PackedInt32Array = PackedInt32Array()
 var queue_progress: PackedInt32Array = PackedInt32Array()
 var rally_x: PackedInt32Array = PackedInt32Array()
@@ -927,6 +926,7 @@ func _capture_players(world: World) -> void:
 	stat_lost_units = world.stat_lost_units.duplicate()
 	stat_lost_buildings = world.stat_lost_buildings.duplicate()
 	stat_harvested = world.stat_harvested.duplicate()
+	income_percent = world.income_percent.duplicate()
 	queue_count = world.queue_count.duplicate()
 	queue_progress = world.queue_progress.duplicate()
 	rally_x = world.rally_x.duplicate()
