@@ -132,11 +132,12 @@ jobs:
         run: |
           bash scripts/seed-extension-list.sh >/dev/null
           godot --headless --path . --import >/dev/null 2>&1
-          for f in w s; do for s in $(seq 2301 2340); do echo "from=$f,seed=$s"; done; done > clump.txt
+          for f in w s chase rockets; do for s in $(seq 2301 2340); do echo "from=$f,seed=$s"; done; done > clump.txt
           xargs -P4 -n10 godot --headless --path . res://tools/capture/way_clump.tscn -- < clump.txt > cout.txt 2>&1
-          grep -a '^C ' cout.txt | sort
+          grep -a '^[CH] ' cout.txt | sort
+          grep -a '^H ' cout.txt | python3 tools/capture/hunt_table.py | tee -a "$GITHUB_STEP_SUMMARY"
           grep -a '^C ' cout.txt | python3 tools/capture/clump_table.py | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$(grep -ac '^C ' cout.txt)" -eq 80
+          test "$(grep -ac '^[CH] ' cout.txt)" -eq 160
           ! grep -a 'SCRIPT ERROR' cout.txt
 
       - name: Play the matches
