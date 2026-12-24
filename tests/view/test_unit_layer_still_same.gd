@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 
 const ArenaRig: GDScript = preload("res://tests/ui/support/arena_rig.gd")
 const MovingUnits: GDScript = preload("res://tests/support/moving_units.gd")
+const OldSquadPoses: GDScript = preload("res://tests/support/old_squad_poses.gd")
 const HillMatch: GDScript = preload("res://tests/support/hill_match.gd")
 const TICKS: int = 450
 const FRAMES: int = 4
@@ -115,6 +116,57 @@ func test_rigs_on_high_ground_stand_the_same() -> void:
 	assert_array(_climb(HillMatch.HIGHLAND, false)).is_equal(want)
 
 
+## Row 283: the loop asks the relief only for a point whose cell is not low. Over every edge between
+## a low cell and a ramp or high ground, both ways, a rig has the lift of the point it is drawn at.
+func test_a_rig_that_crosses_an_edge_has_the_lift_of_its_point() -> void:
+	_open(PerfHud.ARENA_UNITS, false, load(HillMatch.HIGHLAND) as ScenarioDef)
+	var units: UnitLayer = _arena.unit_layer
+	var runner: MatchRunner = _arena.runner
+	var snap: MatchSnapshot = runner.snapshot
+	var field: ReliefField = _arena.world_sort.relief
+	var row: int = 0
+	while units._rigs[row] == null:
+		row += 1
+	var edges: int = 0
+	var lifted: int = 0
+	for cell: int in field.height.size():
+		if field.height[cell] == MapRelief.LOW:
+			continue
+		var here: Vector2i = Vector2i(cell % field.cols, cell / field.cols)
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var there: Vector2i = here + side
+			var beside: int = there.y * field.cols + there.x
+			if there.x < 0 or there.x >= field.cols or beside < 0 or beside >= field.height.size():
+				continue
+			if field.height[beside] != MapRelief.LOW:
+				continue
+			edges += 1
+			var a: Vector2i = there * 1000 + Vector2i(500, 500) + side * -300
+			var b: Vector2i = here * 1000 + Vector2i(500, 500) + side * 300
+			if edges % 2 == 0:  # The other way.
+				a = b
+				b = there * 1000 + Vector2i(500, 500) + side * -300
+			snap.prev_pos_x[row] = a.x
+			snap.prev_pos_y[row] = a.y
+			snap.pos_x[row] = b.x
+			snap.pos_y[row] = b.y
+			for frame: int in FRAMES:
+				runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK * frame / FRAMES
+				units._process(FRAME_S)
+				var want: int = field.lift_between(a.x, a.y, b.x, b.y, runner.alpha())
+				if (units._rigs[row] as UnitRig).lift != want:
+					fail(
+						(
+							"cell %s to %s, frame %d: the lift is not its point's"
+							% [there, here, frame]
+						)
+					)
+					return
+				lifted += int(want > 0)
+	assert_int(edges).is_greater(50)
+	assert_int(lifted).is_greater(50)
+
+
 func test_rigs_on_kestrel_flats_stand_the_same() -> void:
 	var want: Array[int] = _climb(HillMatch.KESTREL, true)
 	_close()
@@ -207,6 +259,7 @@ func _same(kind: String, least: float, calm: float) -> void:
 	print(line % [kind, sums[1], sums[0], _tick_kept, _tick_rows, _rests, _waste])
 	print("CALM %s: %d of the tick frames' %d" % [kind, _tick_calm, _tick_rows])
 	assert_float(float(_tick_calm) / float(_tick_rows)).is_greater(calm)
+	assert_float(float(sums[1]) / float(sums[0])).is_less(0.25)  # Only in a new cell (row 283).
 	assert_int(more).is_equal(0)  # Nothing moved onto the dearest frame.
 	assert_int(_waste).is_equal(0)
 	assert_int(_rests).is_between(1, _tick_rows / 10)
@@ -237,6 +290,9 @@ func _open(kind: String, old: bool, scenario: ScenarioDef = null) -> void:
 	_arena.wall_layer._process(FRAME_S)  # The match's relief: without it every map is flat.
 	assert_bool(_arena.world_sort.relief.flat()).is_equal(kind == PerfHud.ARENA_AIR)
 	_arena.unit_layer.clock = func() -> int: return _now[0]
+	if old:
+		var units: UnitLayer = _arena.unit_layer
+		units._poses = OldSquadPoses.new(units.world_sort, units._rig_life)
 
 
 func _play(kind: String, old: bool) -> Array[int]:

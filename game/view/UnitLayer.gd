@@ -601,6 +601,7 @@ static func frame_of(angle: float, counts: int) -> int:
 
 
 ## Places the rigs and turns what they show. Allocates nothing: it only sets properties.
+@warning_ignore("integer_division")
 func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var only: PackedInt32Array = _only  # A merge's: just its new rows, and `_shots` is kept.
 	var whole: bool = only.is_empty()
@@ -653,8 +654,16 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var walled: int = 0
 	var calm: bool = whole and _calm.begin(view, field, cover, fogged, player, life, idle_ms)
 	var panned: bool = _calm.panned
-	var skips: int = _flips.skips
+	var skips: int = _flips.skips if whole else -1
 	var owed: PackedByteArray = _flips.owed
+	var owed_step: float = step + turn_rate * _flips.catch_up_s
+	# What runs once for each rig that moves is written out here, not called (row 283): the answer of
+	# `FlipStagger.take`, `IsoProjection.ground_to_px`, a relief cell that is low.
+	var half_w: int = IsoProjection.HALF_W
+	var half_h: int = IsoProjection.HALF_H
+	var milli: int = World.MILLI_PER_TILE
+	var heights: PackedByteArray = field.height
+	var wide: int = field.cols
 	var calm_rows: int = 0
 	_shots.wake(snap, rigs)
 	for index: int in rigs.size() if whole else only.size():
@@ -681,11 +690,12 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				calm_rows += 1
 				continue
 			rig.calm_to = -1.0
-		var flip: int = _flips.take(row) if whole else FlipStagger.RUN
-		var skip: bool = flip == FlipStagger.SKIP  # This rig's hull side waits for the next frame.
-		var row_step: float = (
-			step + (turn_rate * _flips.catch_up_s if flip == FlipStagger.CATCH_UP else 0.0)
-		)
+		var owes: bool = whole and owed[row] != 0
+		# This rig's hull side waits for the next frame.
+		var skip: bool = not owes if skips == FlipStagger.NOT_OWING else (row & 1) == skips
+		if skip or owes:
+			owed[row] = int(skip)
+		var row_step: float = owed_step if owes and not skip else step
 		var moved_x: int = cur_x[row] - prev_x[row]
 		var moved_y: int = cur_y[row] - prev_y[row]
 		var still: bool = moved_x == 0 and moved_y == 0
@@ -698,16 +708,25 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			lift = rig.lift if lifting else 0
 			kept += 1
 		else:
-			var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
-			var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-			at = from.lerp(to, alpha)
+			var x: int = prev_x[row]
+			var y: int = prev_y[row]
+			at = Vector2(float((x - y) * half_w) / milli, float((x + y) * half_h) / milli)
+			var x1: int = cur_x[row]
+			var y1: int = cur_y[row]
+			var to: Vector2 = Vector2(
+				float((x1 - y1) * half_w) / milli, float((x1 + y1) * half_h) / milli
+			)
+			at = at.lerp(to, alpha)
 			if docking[row] != 0:
 				at += docks.offset_px(row, at)
 			if lifting:  # A standing rig reads its last lift again (P893a).
-				lift = rig.lift_between(
-					field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
+				var cell: int = (
+					(y + int(float(moved_y) * alpha)) / milli * wide
+					+ (x + int(float(moved_x) * alpha)) / milli
 				)
-				if rig.lift_to(lift):
+				if cell < 0 or cell >= heights.size() or heights[cell] != MapRelief.LOW:
+					lift = rig.lift_between(field, x, y, x1, y1, alpha)
+				if lift != rig.lift and rig.lift_to(lift):
 					RigShadow.show(world_sort, node, _sheets[row], _heading[row], owners[row])
 			var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 			if node.position != sorted_at:
@@ -733,7 +752,9 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 				_queue_damage(rig)  # A stage that changed meanwhile.
 		var sil: RigSilhouette = rig.silhouette
 		if sil != null and cover >= 0 and (not skip or _merged):  # Else its look waits too.
-			var ask: bool = sil.cover != cover or (not there and sil.tick != snap.tick)
+			var ask: bool = sil.cover != cover
+			if not ask and not there and sil.tick != snap.tick:
+				ask = sil.left(cur_x[row], cur_y[row])
 			if ask and not skip:
 				sil.look(snap, row, walls)  # It came to another cell, or the walls are new.
 			if sil.near or sil.on or (ask and skip):  # The others have nothing to show, hide or read.

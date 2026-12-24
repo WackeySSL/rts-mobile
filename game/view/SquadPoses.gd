@@ -85,15 +85,14 @@ func step(
 	in_view: bool
 ) -> bool:
 	var at: int = row * RigLife.WALK_INTS
-	RigLife.travel_step(_walk, at, _tick, moved, walking, pose.stride)
-	var idle_frame: int = rig_life.pose_step(
-		idle,
-		_ids[row],
-		_now_ms,
-		_tick_ms,
-		not walking and _targets[row] == 0,
-		pose.frames[RigLife.POSE_IDLE]
-	)
+	if _walk[at + RigLife.W_TICK] != _tick:
+		RigLife.travel_step(_walk, at, _tick, moved, walking, pose.stride)
+	var standing: bool = not walking and _targets[row] == 0
+	var idle_frame: int = -1
+	if standing or idle.still_ms >= 0.0:  # A squad that does not stand and has forgotten has none.
+		idle_frame = rig_life.pose_step(
+			idle, _ids[row], _now_ms, _tick_ms, standing, pose.frames[RigLife.POSE_IDLE]
+		)
 	if not in_view:
 		return false
 	var want: int = RigLife.POSE_HULL
