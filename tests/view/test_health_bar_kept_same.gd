@@ -104,6 +104,31 @@ func test_what_every_bar_is_made_with_makes_them_all_anew() -> void:
 		assert_int(_bars.bars_kept).is_equal(before + each)
 
 
+## Row 283: the bars take the rigs' places only when these are of this very frame: not when the bars
+## are planned first, and not when the relief changed after the units' pass.
+func test_bars_planned_out_of_step_with_the_rigs_work_out_their_own_places() -> void:
+	_open(PerfHud.ARENA_BASES)
+	var runner: MatchRunner = _arena.runner
+	_select(runner.snapshot.unit_id)
+	for tick: int in 20:
+		runner.paused = false
+		runner.run_ticks(1)
+		runner.paused = true
+		runner._micro_ticks = 0
+		assert_bool(_frame("tick %d" % tick)).is_true()
+	var before: int = _bars.bars_projected
+	runner._micro_ticks = MatchRunner.MICRO_TICKS_PER_TICK / 2
+	_bars._plan()  # Half a tick on, and the units have not had their pass.
+	_old._plan()
+	assert_bool(_plan_of(_bars) == _plan_of(_old)).is_true()
+	assert_int(_bars.bars_projected - before).is_greater(20)
+	assert_bool(_frame("in step again")).is_true()
+	_arena.world_sort.set_relief(HillMatch.all_high(runner.snapshot))
+	_bars._plan()
+	_old._plan()
+	assert_bool(_plan_of(_bars) == _plan_of(_old)).is_true()
+
+
 ## A real map: tanks on a plateau, on a ramp and below stand and keep their bars, one drives up a
 ## ramp, stops and drives on, and the relief itself changes under them all.
 func test_bars_on_high_ground_stay_where_a_new_plan_puts_them() -> void:
@@ -217,6 +242,10 @@ func _fight(kind: String, least: float, most: float) -> void:
 	var deaths: Array = [_seen["death frames"], _seen["death kept"], _seen["death bars"]]
 	print("BARS KEPT %s when units died: %d frames, %d of %d" % ([kind] + deaths))
 	assert_int(deaths[0]).is_greater(3)
+	var made: int = _seen["bars"] - _bars.bars_kept
+	print("BARS PROJECTED %s: %d of %d made" % [kind, _bars.bars_projected, made])
+	# The others stand where their rigs do (row 283); flyers and units on high ground do not.
+	assert_float(float(_bars.bars_projected) / float(made)).is_less(0.45)
 	assert_float(float(deaths[1]) / float(deaths[2])).is_greater(least * 0.8)  # Not half of it.
 	assert_int(_seen["glyphs"]).is_greater(0)
 	assert_float(float(_bars.glyph_visits) / float(_seen["rows"])).is_less(most)

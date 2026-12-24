@@ -132,6 +132,7 @@ var sink: PhaseMarks = PhaseMarks.new()
 ## pins.
 var bars_kept: int = 0
 var glyph_visits: int = 0
+var bars_projected: int = 0  ## Bars whose unit's place was worked out here, not taken from the rig.
 
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
@@ -521,14 +522,20 @@ func _plan() -> void:
 	var air_rings: bool = air_layer != null and air_layer.has_rings()
 	var docked: PackedByteArray = unit_layer.docks.touched
 	var ids: PackedInt32Array = snap.unit_id
+	# The rigs stand where this frame's bars go when the unit layer has had its pass (row 283).
+	var placed: bool = unit_layer._calm.placed(LifeClock.ms(snap, alpha), field)
+	var hits: int = hit_ms.size()  # Asked once, not once a row.
+	var any_chosen: bool = not chosen.is_empty()
+	var kind_count: int = kinds.size()
 	var kept: int = 0
+	var projected: int = 0
 	for row: int in count:
-		var hit: int = hit_ms[row] if row < hit_ms.size() else UnitLayer.NEVER_HIT
+		var hit: int = hit_ms[row] if row < hits else UnitLayer.NEVER_HIT
 		var selected: bool = ring_mask[row] != 0
-		if not selected and not chosen.is_empty():
+		if not selected and any_chosen:
 			selected = building_layer.is_selected(row)
 		var type: int = types[row]
-		var kind: int = kinds[type] if type >= 0 and type < kinds.size() else 0
+		var kind: int = kinds[type] if type >= 0 and type < kind_count else 0
 		if not selected and air_rings and (kind & KIND_FLYER) != 0:
 			selected = air_layer.is_ringed(ids[row])
 		var building: bool = (kind & KIND_BUILDING) != 0
@@ -573,13 +580,20 @@ func _plan() -> void:
 		var fill_color: Color = enemy_color if shape >= CLASS_WIDTH_DP.size() else own_color
 		# The unit's ground point now, the way UnitLayer puts its rig (a building's is its
 		# footprint centre), and the bar's top-left corner, a lift above the top of its frame.
-		var place: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
-			IsoProjection.ground_to_px(x, y), alpha
-		)
-		if docks:
-			place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
+		var rig: UnitRig = null
+		if placed and not building and not flyer:
+			rig = unit_layer.rig(row) as UnitRig
+		var low: bool = rig != null and rig.lift == 0  # Else the sort pad is in its position.
+		var place: Vector2 = rig.position if low else Vector2.ZERO
+		if not low:
+			projected += 1
+			place = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
+				IsoProjection.ground_to_px(x, y), alpha
+			)
+			if docks:
+				place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
 		var left: float = place.x - 0.5 * width * unit
-		if lifting and not flyer:
+		if lifting and not flyer and not low:
 			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
 		var lift: float = 0.0
 		if flyer:
@@ -631,6 +645,7 @@ func _plan() -> void:
 			geometry[tick + 3] = (HEIGHT_DP - 2 * EDGE_DP) * unit
 			colors[_rects - 1] = tick_fill_color if col < fill_end else tick_track_color
 	bars_kept += kept
+	bars_projected += projected
 	_bar_first[_bar_count] = _rects
 	_plan_frames(snap, chosen, unit, local_player)
 	_put_pips(unit)

@@ -703,7 +703,7 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var kept: int = 0
 	var cover: int = walls.cover_version() if walls != null else -1
 	var walled: int = 0
-	var calm: bool = whole and _calm.begin(view, field, cover, fogged, player, life)
+	var calm: bool = whole and _calm.begin(view, field, cover, fogged, player, life, idle_ms)
 	var panned: bool = _calm.panned
 	var skips: int = _flips.skips
 	var owed: PackedByteArray = _flips.owed
