@@ -557,11 +557,8 @@ func _pool_rig(node: Node2D) -> void:
 	_rig_pool.put(rig)
 
 
-## The rig of unit row `row` of `snap`, facing east (`d06`): one of its kind from the pool, or a new
-## one, with the children Shadow, Hull and Turret on the atlas, where the sheet has the part, and a
-## Marker where there is no art. It appends the sprites (null for a missing part) to `layers`, its
-## sheet to `sheets` and its frames to `frames`. The Shadow draws at z 2, under the rings and the
-## fog, and the rest at the sort's z (a tanker's cargo bar at 30).
+## The rig of unit row `row` of `snap`, facing east: `RigPool.dressed`, which appends its sprites to
+## `layers`, its sheet to `sheets` and its frames to `frames`.
 func _new_rig(
 	snap: MatchSnapshot,
 	row: int,
@@ -569,56 +566,7 @@ func _new_rig(
 	sheets: Array[IsoSheetDef],
 	frames: PackedInt32Array
 ) -> Node2D:
-	var type: int = snap.type_index[row]
-	var owner_id: int = snap.owner[row]
-	var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-	var kind: int = RigPool.kind_of(
-		sheet, snap.type_armour[type], snap.type_harvest[type], world_sort
-	)
-	var rig: Rig = _rig_pool.take(kind)
-	if rig == null:
-		rig = _make_rig(kind)
-	rig.name = "Unit%d" % snap.unit_id[row]
-	var hull_base: int = -1
-	for part: int in DRAW_ORDER:
-		if rig.sprites[part] != null:
-			world_sort.dress(rig.sprites[part], sheet, PART_NAMES[part])
-			var base: int = world_sort.show_frame(
-				rig.sprites[part], sheet, PART_NAMES[part], D_EAST, owner_id
-			)
-			hull_base = base if part == HULL else hull_base
-	_poses.dress(rig.pose, sheet, hull_base, owner_id)
-	if rig.damage != null:  # Out of the pool or new: the scales of this type, the stage of now.
-		VehicleDamage.dress(
-			rig.damage, world_sort, rig.sprites[HULL], sheet, snap.unit_id[row], owner_id
-		)
-		rig.damage.want = VehicleDamage.stage_of(
-			snap.hp[row], snap.type_max_hp[type], life.vehicle_stage_percent
-		)
-		_queue_damage(rig)
-	TankerCargo.clear(rig.cargo)
-	if rig.silhouette != null:
-		rig.silhouette.reset()  # Out of the pool: its cell is read again, the sprites hide.
-	rig.lift_to(0)  # A rig out of the pool may stand on high ground still.
-	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
-	rig.hull_kick = Vector2.ZERO
-	rig.brace = DeployView.NONE
-	rig.rest_x = -1
-	rig.calm_to = -1.0
-	rig.idle.reset()
-	rig.idle.turns = rig.sprites[TURRET] != null and sheet.counts[TURRET] == DIRECTIONS
-	if rig.sprites[HULL] != null:
-		rig.sprites[HULL].position = Vector2.ZERO
-	if rig.sprites[TURRET] != null:
-		rig.sprites[TURRET].position = sheet.mount(D_EAST) * WorldSort.ART_SCALE
-	if rig.marker != null:
-		rig.marker.colour = world_sort.mid_colour(owner_id)
-		rig.marker.radius = IsoProjection.ellipse_px(snap.type_selection_radius[type]).x
-		rig.marker.queue_redraw()
-	layers.append_array(rig.sprites)
-	sheets.append(sheet)
-	frames.append_array([D_EAST, D_EAST])
-	return rig
+	return RigPool.dressed(self, snap, row, layers, sheets, frames)
 
 
 ## A new rig with the children of `kind` (`RigPool.make`); a seam the old reference overrides.
