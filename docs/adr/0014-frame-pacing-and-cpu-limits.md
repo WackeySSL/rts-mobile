@@ -1046,6 +1046,14 @@ Left open, parked until more speed is needed:
 - On bases the tick frames in which no row changes are at 5.40 by themselves, so cheaper row frames
   alone cannot bring that arena far under the limit. What is left there is `UnitLayer.update` (4.76
   ms raw), `HealthBarLayer.plan` (1.23) and `ProjectileLayer` (1.06).
+- What could still be saved on every tick frame, estimated from counts and uncertain by a factor of
+  two. With the same picture, 0.7 to 1.4 ms raw together, in this order: `ProjectileLayer` reads its
+  settings once a match and not in every frame (the first thing to do the day bases goes over), the
+  health bars take their places from the rigs, and `UnitLayer.update` makes fewer calls per rig. One
+  frame later, which needs Michael's yes: the start of the sounds (0.4 to 0.5), and the birth of
+  dust, exhaust and smoke (0.3 to 0.8).
+- `UnitLayer.catch_up` reads 0.18 (bases) and 0.25 ms (air) against 0.07 on eba7dbc7b: that is part
+  7, which gave the looks of the rigs that wait back to it, out of `UnitLayer.update`.
 - A tick in which a unit comes still makes seven layers walk every row (4 of 18 row ticks in bases'
   heavy window), and two of those four make a new rig as well. The p95 of bases' row frames rose
   from 20.4 to 23.9 ms raw; whether these ticks are the reason is not known, since a card does not
