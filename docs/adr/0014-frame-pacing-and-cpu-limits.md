@@ -1015,3 +1015,51 @@ build from main d598f40f3 (the stagger of the eighth note, #1281, and the effect
 - `jitter_pct` read 81-84 against 97 on the seventh note's cards; earlier cards read 69-82. It is a
   diagnostic of the present phase, not of the work (12.5 ms of 16.7), and dropped frames stayed at
   one per run with no hitches, so it is not read as a change.
+
+Row 274, tenth note: result (2026-12-24). The air, bases and support cards of 2026-12-23 failed on
+`work_tick_p95_ms`; `work_p95_ms` was over 5.60 too on bases (5.87) and support (5.72), inside the
+margin. Row 274 made the frames cheaper in nine parts (#1317, #1320, #1324 to #1327, #1330, #1333),
+with the same picture, view code only. `work_p95` is now 4.56 (air), 4.97 (bases) and 4.61 (support)
+and passes. `work_tick_p95`, normalised (raw ms),
+release cards on the Pixel 9a, one run each unless two are given; the peak was 21 us on all but
+air's second run (20):
+
+| Arena | Before, 94b8172e9 | Parts 1 to 6, eba7dbc7b | All nine, 5415709f | Verdict now |
+| --- | --- | --- | --- | --- |
+| air | 6.357 (16.02) | 5.263 and 5.419 (15.92 and 15.91) | 5.163 (15.04) | PASS |
+| bases | 6.723 (15.83) | 5.890 (16.81) | 5.590 (15.16) | MARGINAL |
+| support | 6.438 (17.34) | 5.605 (17.07) | 5.370 (15.58) | MARGINAL |
+
+- What the parts did: a layer no longer does again in every frame, or for every row when one unit
+  dies, what has not changed since the last one (the rigs, the health bars, the effects, the
+  silhouettes, the per-row tables). The work is pinned in counts in the view tests.
+- **Accepted, not passed by the rule.** Michael accepted the result on 2026-12-24 ("Det må være godt
+  nok") after one card per arena. A MARGINAL verdict asks for the median of three runs, and it was
+  not taken for bases and support. This is the owner's acceptance for that one roadmap item. It is
+  not a new way to read a card: the limits, the margin and the median of three stay as they are.
+- How to read the numbers: the normalised fall from the first column to the second is larger than
+  the work saved. The clock share asked for a factor of 1.15 between those two air cards, while code
+  that nobody had changed took only 1.00 to 1.07 times as long raw. From the second column to the
+  third, untouched code on the bases card stood still raw, and raw `work_tick_p95` fell by 10 %.
+
+Left open, parked until more speed is needed:
+- On bases the tick frames in which no row changes are at 5.40 by themselves, so cheaper row frames
+  alone cannot bring that arena far under the limit. What is left there is `UnitLayer.update` (4.76
+  ms raw), `HealthBarLayer.plan` (1.23) and `ProjectileLayer` (1.06).
+- What could still be saved on every tick frame, estimated from counts and uncertain by a factor of
+  two. With the same picture, 0.7 to 1.4 ms raw together, in this order: `ProjectileLayer` reads its
+  settings once a match and not in every frame (the first thing to do the day bases goes over), the
+  health bars take their places from the rigs, and `UnitLayer.update` makes fewer calls per rig. One
+  frame later, which needs Michael's yes: the start of the sounds (0.4 to 0.5), and the birth of
+  dust, exhaust and smoke (0.3 to 0.8).
+- `UnitLayer.catch_up` reads 0.18 (bases) and 0.25 ms (air) against 0.07 on eba7dbc7b: that is part
+  7, which gave the looks of the rigs that wait back to it, out of `UnitLayer.update`.
+- A tick in which a unit comes still makes seven layers walk every row (4 of 18 row ticks in bases'
+  heavy window), and two of those four make a new rig as well. The p95 of bases' row frames rose
+  from 20.4 to 23.9 ms raw; whether these ticks are the reason is not known, since a card does not
+  say which tick a frame was. Two ideas: fill the rig pool while the match loads, and let the card
+  list the ticks of its dearest tick frames.
+- The reference burst times one run of the loop at a time in whole microseconds, so the peak is 20
+  or 21 us, a step of 5 %, as wide as the margin (air's two runs above: the same raw time, 5.263 and
+  5.419). Timing 20 runs together and dividing would make the step 0.25 %. A card's figure could
+  then move by up to about 2.5 % against the old ones. It is not done, and needs Michael's yes.
