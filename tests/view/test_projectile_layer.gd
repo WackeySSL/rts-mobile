@@ -381,9 +381,11 @@ func test_a_kind_missing_any_one_frame_is_drawn_as_a_shell_streak() -> void:
 	var blanked: int = kind * FxPage.PROJ_FRAMES + 11
 	var kept: Rect2 = _layer._frame_regions[blanked]
 	_layer._frame_regions[blanked] = Rect2()
+	_layer._read_anew()  # No match changes the page or a number.
 	_frame()
 	assert_str(_layer.quad_kind(0)).is_equal(&"shell")
 	_layer._frame_regions[blanked] = kept
+	_layer._read_anew()
 	_frame()
 	assert_str(_layer.quad_kind(0)).is_equal(&"wildcatter_rocket")
 
@@ -436,6 +438,7 @@ func test_the_quad_is_the_frame_of_the_page_drawn_at_the_width_of_its_kind_in_th
 	# And another kind in the data is another body.
 	life.proj_kind = life.proj_kind.duplicate()
 	life.proj_kind[&"rocket"] = &"breaker_missile"
+	_layer._read_anew()  # The same settings with another number: no match does that.
 	_frame()
 	assert_str(_layer.quad_kind(1)).is_equal(&"breaker_missile")
 

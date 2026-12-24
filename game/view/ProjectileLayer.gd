@@ -113,7 +113,7 @@ var _shell: int = _kind_names.size()
 ## that frame was baked for (by frame; the same for every kind).
 var _frame_regions: Array[Rect2] = _frame_table(_page, _kind_names)
 var _frame_turn: PackedFloat32Array = _turn_table()
-## Per kind, the rect a frame is drawn into (centred, `proj_px` wide), made at the start of a plan.
+## Per kind, the rect a frame is drawn into (centred, `proj_px` wide), made by `_refresh_kinds`.
 var _rects: Array[Rect2] = []
 ## Per kind, `proj_px` over the frame's own drawn width (1 at the data's defaults): the nozzle's
 ## offset scales with it, so the exhaust stays on the tail of a body drawn larger or smaller.
@@ -123,7 +123,7 @@ var _uv: Rect2 = _page.uv_region()
 ## The soft shadow's region on the page (`FxShadowCell`), and the arc's per-slot state (P885b).
 var _shadow_on_page: Rect2 = _page.region(FxPage.effects_key(&"shadow"))
 var _arc: ProjectileArc = ProjectileArc.new()
-## Per weapon index of the snapshot, its kind's index or `_shell`, made at the start of a plan.
+## Per weapon index of the snapshot, its kind's index or `_shell`, made when the tables are read.
 var _weapon_kind: PackedInt32Array = PackedInt32Array()
 ## The plan of the frame: quad `i` is projectile slot `_slots[i]`, drawn of kind `_kinds[i]` (a
 ## shell is `_shell`) at heading frame `_frames[i]` (0 for a shell) and at the FLOATS_PER_QUAD
@@ -148,6 +148,13 @@ var _mz_up: PackedFloat32Array = PackedFloat32Array()  ## Its height part (scree
 var _exhaust: ProjectileExhaust = ProjectileExhaust.new(_kind_names)
 ## The missiles' smoke trails (P884): a ring per slot, planned beside the quads, painted by `_draw`.
 var _trail: ProjectileTrail = ProjectileTrail.new(_kind_names, _page)
+## What the tables of the settings were last read for (`_sync_tables`): the settings, whether they
+## are reduced, the match and its weapons.
+var _read_life: LifeSettings = null
+var _read_reduced: bool = false
+var _read_serial: int = -1
+var _read_weapons: Array[StringName] = []
+var _reads: int = 0  ## How often they were read (a test hook): once a match.
 var _plain: bool = false  ## The plan was made under reduced effects: `_draw` paints plain lines.
 
 
@@ -312,7 +319,7 @@ func _plan() -> void:
 	var burning: bool = not settings.reduced
 	_plain = not burning
 	if live > 0:
-		_refresh_kinds(settings, snap)
+		_sync_tables(settings, snap)
 	for slot: int in slots:
 		if live == 0:
 			break
@@ -524,9 +531,34 @@ func _plan_shell(
 	shells.add(place, (-along.normalized()).rotated(tilt), path, weapon, id)
 
 
+## Reads the tables of `settings` for the weapons of `snap` when any of it is new (row 283): the
+## game changes only `reduced` in a match, and a match keeps its weapons. A test that changes
+## another number in a running match calls `_read_anew` after it.
+func _sync_tables(settings: LifeSettings, snap: MatchSnapshot) -> void:
+	if (
+		settings == _read_life
+		and snap.match_serial == _read_serial
+		and settings.reduced == _read_reduced
+		and snap.weapon_ids == _read_weapons
+	):
+		return
+	_read_life = settings
+	_read_serial = snap.match_serial
+	_read_reduced = settings.reduced
+	_read_weapons = snap.weapon_ids
+	_reads += 1
+	_refresh_kinds(settings, snap)
+
+
+## Has the next plan read the tables of the settings again.
+func _read_anew() -> void:
+	_read_life = null
+
+
 ## Makes `_rects` (each kind's drawn rect from `proj_px`, the frame's own width at the 2x art
 ## without a row) and `_weapon_kind` (per weapon index, the kind of its `proj_kind` row, else the
-## shell) for this frame. Allocates nothing once the arrays have their size.
+## shell), and has the exhaust, the trail, the arc and the streaks read theirs. Allocates nothing
+## once the arrays have their size.
 func _refresh_kinds(settings: LifeSettings, snap: MatchSnapshot) -> void:
 	for kind: int in _kind_names.size():
 		var shown: Vector2 = _frame_regions[kind * FxPage.PROJ_FRAMES].size

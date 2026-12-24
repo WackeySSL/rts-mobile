@@ -74,6 +74,7 @@ tests/ui/test_strike_controls.gd                             47
 tests/ui/test_group_column.gd                                45
 tests/ui/menu/test_deploy_card.gd                            45
 tests/ui/test_pause_banner.gd                                44
+tests/view/test_row_followers_same.gd                        43
 tests/sim/mapgen/test_mapgen_features.gd                     43
 tests/ui/test_economy_card.gd                                42
 tests/ui/test_radar_map.gd                                   42
@@ -81,8 +82,10 @@ tests/ui/test_build_drawer.gd                                41
 tests/view/test_unit_layer_still_same.gd                     39
 tests/ui/menu/test_menu_flow.gd                              39
 tests/ui/test_hud_restyle_proof.gd                           39
+tests/view/test_projectile_tables_same.gd                    38
 tests/missions/test_mission_proof.gd                         38
 tests/art/test_art_assets.gd                                 37
+tests/view/test_rig_calm.gd                                  36
 tests/ui/missions/test_mission_result_fits.gd                36
 tests/ai/test_ai_map_stall.gd                                35
 tests/art/test_art_gallery_repair_rows.gd                    34
