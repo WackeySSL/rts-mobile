@@ -1042,16 +1042,16 @@ air's second run (20):
   that nobody had changed took only 1.00 to 1.07 times as long raw. From the second column to the
   third, untouched code on the bases card stood still raw, and raw `work_tick_p95` fell by 10 %.
 
-Left open, parked until more speed is needed:
+Left open, parked until more speed is needed unless a line says otherwise:
 - On bases the tick frames in which no row changes are at 5.40 by themselves, so cheaper row frames
   alone cannot bring that arena far under the limit. What is left there is `UnitLayer.update` (4.76
   ms raw), `HealthBarLayer.plan` (1.23) and `ProjectileLayer` (1.06).
-- What could still be saved on every tick frame, estimated from counts and uncertain by a factor of
-  two. With the same picture, 0.7 to 1.4 ms raw together, in this order: `ProjectileLayer` reads its
-  settings once a match and not in every frame (the first thing to do the day bases goes over), the
-  health bars take their places from the rigs, and `UnitLayer.update` makes fewer calls per rig. One
-  frame later, which needs Michael's yes: the start of the sounds (0.4 to 0.5), and the birth of
-  dust, exhaust and smoke (0.3 to 0.8).
+- What could still be saved on every tick frame. The three savings with the same picture are no
+  longer parked: row 283 builds them (Michael, 2026-12-24), estimated at 0.7 to 1.4 ms raw together
+  and uncertain by a factor of two. `ProjectileLayer` reads its settings once a match; the health
+  bars take their places from the rigs, and `UnitLayer.update` makes fewer calls per rig. Their
+  effect is not measured yet. Still parked, because it comes one frame later and needs Michael's
+  yes: the start of the sounds (0.4 to 0.5), and the birth of dust, exhaust and smoke (0.3 to 0.8).
 - `UnitLayer.catch_up` reads 0.18 (bases) and 0.25 ms (air) against 0.07 on eba7dbc7b: that is part
   7, which gave the looks of the rigs that wait back to it, out of `UnitLayer.update`.
 - A tick in which a unit comes still makes seven layers walk every row (4 of 18 row ticks in bases'
