@@ -7,11 +7,14 @@
 # Part 1 (check-aab.sh): a good bundle passes; one failing bundle per check (package, debuggable, permission, screen
 #   orientation, App ID not Google's test ID, no App ID, a missing library, another ABI, a test path, a scenes/dev
 #   or data/dev path, library bytes, unsigned, ELF or alignment verdict, a bundletool jar of another SHA-256) and the
-#   usage errors.
+#   usage errors. Then the channels of row 288 with invented IDs: which App ID and units each may hold, ad_ids.cfg
+#   packed byte for byte in the release, --unsigned, and no ID value in any output.
 # Part 2 (export-android.sh --aab): the Godot call, the plugin install before it, [editor_plugins] present during the
 #   export and gone after it (also after a failed export, a failed check and a plugin that saves settings), a dirty
 #   project.godot kept as it was, an existing [editor_plugins] refused, --release with --aab refused, the exit codes
 #   4 (Gradle template missing or not the pinned one) and 5 (no release keystore), and the pin of the Gradle template.
+#   --unsigned: no keystore needed or passed on, package/signed off for this preset and run only. The channel options
+#   reach check-aab.sh, and an ID in Godot's log or in a diff is hidden.
 # Needs: bash, git, zip, unzip, sha256sum, curl. ci.yml runs it in the verify job (the required check).
 # Usage: bash scripts/ci/test-aab.sh      Exit: 0 all cases pass, 1 a case failed.
 set -euo pipefail
@@ -96,7 +99,7 @@ XML
 
 # A tree with the real check-aab.sh (its pin swapped for the stand-in's SHA-256) and a stub ELF checker that logs.
 mkdir -p "$root/chk/scripts/ci" "$root/chk/assets/art/fonts/fam"
-cp "$repo/scripts/ci/font-notice.sh" "$root/chk/scripts/ci/"
+cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/host-tools.sh" "$root/chk/scripts/ci/"
 echo "SIL OFL stand-in" >"$root/chk/assets/art/fonts/fam/OFL.txt"
 : >"$root/chk/assets/art/fonts/fam/Fam-Regular.ttf"
 sed "s/^BT_SHA256=.*/BT_SHA256=\"$bt_sha\"/" "$repo/scripts/ci/check-aab.sh" >"$root/chk/scripts/ci/check-aab.sh"
@@ -133,6 +136,9 @@ bundle() { # NAME [EXTRA-FILE...]: the fixture as NAME.aab, with extra files (pa
       stripped) printf 'kernels\nsymbols stripped by Gradle\n' >"$root/v/base/lib/arm64-v8a/libsim_kernels.so" ;;
       noassets) rm -rf "$root/v/assetPackInstallTime/assets" "$root/v/base/assets" ;;
       realid) echo "unit $fake_pub/1111111111" >"$root/v/assetPackInstallTime/assets/ad_ids.cfg" ;;
+      units) cp "$root/ids/ad_ids.cfg" "$root/v/assetPackInstallTime/assets/ad_ids.cfg" ;;
+      settings) echo "app $(cat "$root/ids/app_id")" >"$root/v/assetPackInstallTime/assets/project.binary" ;;
+      otherunit) echo "unit $fake_pub/9999999999" >"$root/v/assetPackInstallTime/assets/other.txt" ;;
       *) mkdir -p "$root/v/$(dirname "$f")" && echo x >"$root/v/$f" ;;
     esac
   done
@@ -140,13 +146,18 @@ bundle() { # NAME [EXTRA-FILE...]: the fixture as NAME.aab, with extra files (pa
   (cd "$root/v" && zip -q -r -D "$root/$1.aab" .)
 }
 chk() { # BUNDLE [VAR=value...]: runs check-aab.sh on BUNDLE.aab; the manifest is $root/manifest.xml unless MANIFEST is set
+  # CHK_ARGS (an array) goes before the bundle.
   local bundle="$1"
   shift
   : >"$root/chk.log"
   rc=0
   out="$(cd "$root/chk" && env -i PATH="$root/bin:$PATH" HOME="$root/home" BUNDLETOOL_DIR="$root/bt" \
     BUNDLETOOL_BASE_URL="file://$root/serve" STUB_MANIFEST="${MANIFEST:-$root/manifest.xml}" STUB_LOG="$root/chk.log" "$@" \
-    bash scripts/ci/check-aab.sh "$root/$bundle.aab" "${NATIVE:-$root/built/libsim_kernels.so}" 2>&1)" || rc=$?
+    bash scripts/ci/check-aab.sh ${CHK_ARGS[@]+"${CHK_ARGS[@]}"} "$root/$bundle.aab" "${NATIVE:-$root/built/libsim_kernels.so}" 2>&1)" || rc=$?
+}
+CHK_ARGS=()
+no_id() { # NAME: no ID of the invented publisher is in the last output
+  assert "$1: no ID value is printed" bash -c '! grep -Fq "$1" <<<"$2"' _ "${fake_pub#ca-app-pub-}" "$out"
 }
 mutate() { sed "$1" "$root/manifest.xml" >"$root/m.xml"; MANIFEST="$root/m.xml"; }
 
@@ -238,7 +249,8 @@ chk noasset
 check "a bundle with no */assets/ entry fails" 1 "the bundle has no */assets/ entry"
 bundle idreal realid
 chk idreal
-check "an ad ID of another publisher in an asset fails" 1 "ad ID of a publisher other than Google's test one: $fake_pub"
+check "an ad ID of another publisher in an asset fails" 1 "the bundle holds 1 ad unit(s) other than Google's test ones"
+no_id "another publisher's unit"
 bundle nofont -assetPackInstallTime/assets/assets/art/fonts/fam/OFL.txt
 chk nofont
 check "a bundle without a font's OFL.txt fails" 1 "the bundle lacks the font licence assets/assets/art/fonts/fam/OFL.txt"
@@ -267,6 +279,81 @@ chk good STUB_ALIGN_RC=1
 check "a failing alignment check fails" 1 "not 16 KB aligned"
 NATIVE="$root/none.so" chk good
 check "a missing built library is exit 1" 1 "the library CI built"
+bundle testdevice assetPackInstallTime/assets/consent_test_device.cfg
+chk testdevice
+check "consent_test_device.cfg fails" 1 "the bundle holds consent_test_device.cfg"
+
+# The channels of row 288. All IDs are invented, built at run time.
+mkdir -p "$root/ids"
+echo "$fake_pub~5555555555" >"$root/ids/app_id"
+printf '[units]\nbanner="%s/1111111111"\ninterstitial="%s/2222222222"\nrewarded="%s/3333333333"\n' "$fake_pub" "$fake_pub" "$fake_pub" >"$root/ids/ad_ids.cfg"
+sed "s|ca-app-pub-3940256099942544~3347511713|$fake_pub~5555555555|" "$root/manifest.xml" >"$root/real.xml"
+sed "s|ca-app-pub-3940256099942544~3347511713|$fake_pub~6666666666|" "$root/manifest.xml" >"$root/other.xml"
+internal=(--channel internal --app-id-file "$root/ids/app_id")
+release=(--channel release --app-id-file "$root/ids/app_id" --ad-ids "$root/ids/ad_ids.cfg")
+bundle set settings
+bundle rel settings units
+bundle relother settings units otherunit
+bundle relwrong settings realid
+CHK_ARGS=("${internal[@]}")
+MANIFEST="$root/real.xml" chk set
+check "internal: the expected App ID with Google's units passes" 0 "check-aab: channel internal:"
+no_id "a good internal bundle"
+chk good
+check "internal: Google's test App ID fails" 1 "is not the App ID of the --app-id-file (found: another value)"
+MANIFEST="$root/other.xml" chk set
+check "internal: another App ID of the same publisher fails" 1 "is not the App ID of the --app-id-file"
+check "internal: and it counts as an unexpected ID" 1 "the bundle holds 1 ad ID(s) of a publisher that is not expected"
+no_id "another App ID"
+MANIFEST="$root/real.xml" chk rel
+check "internal: real units fail" 1 "the bundle holds 3 ad unit(s) other than Google's test ones"
+no_id "internal with real units"
+CHK_ARGS=("${release[@]}")
+MANIFEST="$root/real.xml" chk rel
+check "release: the expected App ID and units pass" 0 "check-aab: channel release:"
+no_id "a good release bundle"
+MANIFEST="$root/real.xml" chk set
+check "release: a bundle without ad_ids.cfg fails" 1 "does not hold exactly one assets/ad_ids.cfg"
+MANIFEST="$root/real.xml" chk relwrong
+check "release: another ad_ids.cfg than the expected fails" 1 "the bundle's ad_ids.cfg is not the --ad-ids file"
+MANIFEST="$root/real.xml" chk relother
+check "release: a fourth unit fails" 1 "the bundle holds 1 ad unit(s) other than Google's test ones and the --ad-ids file's"
+no_id "a fourth unit"
+MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
+check "release: an unsigned bundle fails without --unsigned" 1 "does not say 'jar verified'"
+sed 's/android:versionCode="1"/android:versionCode="4321" android:versionName="0.6.432"/' "$root/real.xml" >"$root/versioned.xml"
+CHK_ARGS=("${release[@]}" --version-code 4321 --version-name 0.6.432)
+MANIFEST="$root/versioned.xml" chk rel
+check "the expected version passes" 0 "check-aab: OK"
+CHK_ARGS=("${release[@]}" --version-code 432 --version-name 0.6.43)
+MANIFEST="$root/versioned.xml" chk rel
+check "another version code fails" 1 "the manifest versionCode is not 432"
+check "another version name fails" 1 "the manifest versionName is not 0.6.43"
+rc=0
+out="$(cd "$root/chk" && env -i PATH="$root/bin:$PATH" HOME="$root/home" BUNDLETOOL_DIR="$root/bt" STUB_MANIFEST="$root/real.xml" STUB_LOG="$root/chk.log" \
+  bash -x scripts/ci/check-aab.sh "${release[@]}" "$root/rel.aab" "$root/built/libsim_kernels.so" 2>&1)" || rc=$?
+check "under bash -x the release bundle passes too" 0 "check-aab: OK"
+no_id "bash -x"
+CHK_ARGS=(--unsigned "${release[@]}")
+MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
+check "--unsigned: an unsigned bundle passes" 0 "check-aab: OK"
+bundle signed settings units META-INF/UPLOAD.SF META-INF/UPLOAD.RSA
+MANIFEST="$root/real.xml" chk signed
+check "--unsigned: a signed bundle fails" 1 "the bundle is already signed (META-INF/UPLOAD"
+for bad in "$fake_pub" "$fake_pub/5555555555" "ca-app-pub-3940256099942544~3347511713" "$(printf '%s~5555555555\nx' "$fake_pub")"; do
+  printf '%s\n' "$bad" >"$root/ids/bad"
+  CHK_ARGS=(--channel internal --app-id-file "$root/ids/bad")
+  chk good
+  check "an App ID file that is not one real App ID is refused" 1 "the App ID file"
+  no_id "a bad App ID file"
+done
+for bad in "--channel nope" "--channel internal" "--channel release --app-id-file $root/ids/app_id" "--app-id-file $root/ids/app_id" \
+  "--channel internal --app-id-file $root/ids/app_id --ad-ids $root/ids/ad_ids.cfg" "--nonsense"; do
+  read -r -a CHK_ARGS <<<"$bad"
+  chk good
+  check "usage error: ${bad//"$root"\//}" 2 "usage:"
+done
+CHK_ARGS=()
 rc=0
 out="$(cd "$root/chk" && bash scripts/ci/check-aab.sh one 2>&1)" || rc=$?
 check "one argument is a usage error" 2 "usage:"
@@ -290,10 +377,25 @@ case "$*" in
   *"--export-release Android internal "*)
     echo "godot $*" >>"$STUB_LOG"
     cp project.godot "$STUB_LOG.project"
+    cp export_presets.cfg "$STUB_LOG.presets"
+    find "$STUB_APPLE_TMP" -name 'project.godot.*' >"$STUB_LOG.stray" 2>/dev/null || true
+    env | grep -c '^GODOT_ANDROID_KEYSTORE_RELEASE_' >"$STUB_LOG.keyvars"
+    [ -z "${STUB_ID:-}" ] || { echo "Gradle: app id $STUB_ID, test ca-app-pub-3940256099942544~3347511713"; echo "; $STUB_ID" >>project.godot; }
     [ -z "${STUB_REWRITE_PRESETS:-}" ] || printf '\n[preset.9]\n' >>export_presets.cfg
     [ -z "${STUB_PLUGIN_SAVES:-}" ] || printf '\n[admob]\n\n[admob/general]\nandroid/app_id="x"\nadmob/general/android/app_id="x"\n' >>project.godot
     [ -z "${STUB_EXPORT_RC:-}" ] || exit "$STUB_EXPORT_RC"
     [ -n "${STUB_NO_BUNDLE:-}" ] || echo "bundle" >"${!#}"
+    if [ -n "${STUB_MAC:-}" ]; then # a Mac run: note the home folder Godot got, and pack a real extension list
+      { echo "$HOME"; echo "$GRADLE_USER_HOME"; cat "$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable/version.txt"; } >"$STUB_LOG.home"
+      ls -A "$HOME/Library/Application Support/Godot" >>"$STUB_LOG.home"
+      pack="$(mktemp -d)" && mkdir -p "$pack/assetPackInstallTime/assets/.godot"
+      echo "${STUB_EXT:-res://native/sim_kernels.gdextension}" >"$pack/assetPackInstallTime/assets/.godot/extension_list.cfg"
+      (cd "$pack" && zip -q -r out.zip assetPackInstallTime) && mv "$pack/out.zip" "${!#}" && rm -r "$pack"
+      echo "ERROR: No GDExtension library found for current OS and architecture (macos.arm64) in configuration file: res://native/sim_kernels.gdextension"
+      echo "ERROR: GDExtension dynamic library not found: 'res://native/sim_kernels.gdextension'."
+      echo "ERROR: Error loading extension: 'res://native/sim_kernels.gdextension'."
+      [ -z "${STUB_ERROR:-}" ] || echo "ERROR: $STUB_ERROR"
+    fi
     ;;
   *) echo "godot $*" >>"$STUB_LOG" ;;
 esac
@@ -307,7 +409,7 @@ new_tree() { # NAME: a git tree with the scripts, the licence folders and a comm
   echo kernels >"$t/native/bin/libsim.release.so"
   cp "$repo/scripts/export-android.sh" "$repo/scripts/seed-extension-list.sh" "$repo/scripts/build-native.sh" \
     "$repo/scripts/verify-allowlist.txt" "$t/scripts/"
-  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$t/scripts/ci/"
+  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$repo/scripts/ci/host-tools.sh" "$t/scripts/ci/"
   sed "s/^ANDROID_SOURCE_SUM=.*/ANDROID_SOURCE_SUM=\"$tpl_sha  android_source.zip\"/" "$repo/scripts/ci/install-godot.sh" >"$t/scripts/ci/install-godot.sh"
   cp -R "$repo/docs/licenses" "$t/docs/licenses"
   while IFS= read -r f; do
@@ -318,7 +420,7 @@ new_tree() { # NAME: a git tree with the scripts, the licence folders and a comm
   printf '#!/usr/bin/env bash\necho "plugins installed" >>"$STUB_LOG"\nexit "${STUB_PLUGINS_RC:-0}"\n' >"$t/scripts/ci/install-android-plugins.sh"
   printf '#!/usr/bin/env bash\necho "check-aab $*" >>"$STUB_LOG"\nexit "${STUB_CHECK_RC:-0}"\n' >"$t/scripts/ci/check-aab.sh"
   printf '[application]\n\nconfig/name="x"\n\n[rendering]\n\nrenderer/rendering_method="gl_compatibility"\n' >"$t/project.godot"
-  printf '[preset.0]\n\nname="Android internal"\n' >"$t/export_presets.cfg"
+  printf '[preset.0]\n\nname="Android"\n\n[preset.0.options]\n\npackage/signed=true\n\n[preset.1]\n\nname="Android internal"\n\n[preset.1.options]\n\nversion/code=1\npackage/signed=true\n\n[preset.2]\n\nname="Android perf"\n\n[preset.2.options]\n\npackage/signed=true\n' >"$t/export_presets.cfg"
   printf 'build/\nandroid/\n' >"$t/.gitignore"
   (cd "$t" && git init -q . && git config user.email t@example.invalid && git config user.name t && git add -A && git commit -q -m init)
 }
@@ -404,6 +506,45 @@ aab enabled -- --aab
 check "an existing [editor_plugins] section is refused" 1 "already has an [editor_plugins] section (the committed file has none); remove it (git checkout -- project.godot) and rerun"
 assert "and project.godot is untouched" cmp -s "$root/enabled/project.godot" "$root/enabled.before"
 
+new_tree unsigned
+aab unsigned STUB_ID="$fake_pub~5555555555" GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/nonexistent/key -- \
+  --aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids.cfg --version-code 5 --version-name 1.2.3
+check "--unsigned needs no keystore" 0 "export-android: OK build/android/rts-mobile-internal.aab"
+assert "Godot saw no release keystore variable" grep -qx 0 "$root/unsigned.log.keyvars"
+assert "package/signed was off in the exported preset and nowhere else" \
+  test "$(diff "$root/unsigned/export_presets.cfg" "$root/unsigned.log.presets" | tr '\n' ' ')" = "16c16 < package/signed=true --- > package/signed=false "
+assert "export_presets.cfg is restored" bash -c "cd '$root/unsigned' && git diff --quiet HEAD -- export_presets.cfg"
+pristine "after an unsigned run" unsigned
+assert "the channel options reach check-aab.sh" \
+  grep -Eq '^check-aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids\.cfg --version-code 5 --version-name 1\.2\.3 /.*\.aab native/bin/libsim\.release\.so$' "$root/unsigned.log"
+assert "the licence notice names the channel" grep -Fq "rts-mobile Android release (AAB, Gradle build) build" "$root/unsigned/build/android/THIRD_PARTY_LICENSES.txt"
+no_id "Godot's log and the diff"
+check "a hidden ID is marked in the log, and Google's test ID stays readable" 0 "Gradle: app id ca-app-pub-(hidden), test ca-app-pub-3940256099942544~3347511713"
+check "a hidden ID is marked in the diff" 0 "> ; ca-app-pub-(hidden)"
+aab ok -- --aab
+assert "without --unsigned the preset stays signed" cmp -s "$root/ok/export_presets.cfg" "$root/ok.log.presets"
+# A Mac's mktemp puts a folder without a template elsewhere than TMPDIR says; the copies of project.godot may not go there.
+mkdir -p "$root/appletools" "$root/appletmp"
+cat >"$root/appletools/mktemp" <<'STUB'
+#!/bin/bash
+[ "$*" != -d ] || exec /usr/bin/mktemp -d "$STUB_APPLE_TMP/tmp.XXXXXX"
+exec /usr/bin/mktemp "$@"
+STUB
+chmod +x "$root/appletools/mktemp"
+aab unsigned STUB_APPLE_TMP="$root/appletmp" PATH="$root/appletools:$root/bin:$PATH" -- --aab --unsigned
+check "with a Mac's mktemp the run passes" 0 "export-android: OK"
+assert "and no copy of project.godot lies outside TMPDIR" bash -c '[ -e "$1" ] && [ ! -s "$1" ]' _ "$root/unsigned.log.stray"
+new_tree nosigned
+sed -i.bak '/package\/signed/d' "$root/nosigned/export_presets.cfg" && rm "$root/nosigned/export_presets.cfg.bak"
+aab nosigned -- --aab --unsigned
+check "a preset without package/signed=true stops --unsigned" 1 "has no package/signed=true in the preset 'Android internal'"
+assert "and godot did not export" bash -c "! grep -q -- '--export-release' '$root/nosigned.log'"
+for bad in "--unsigned" "--release --channel internal" "--aab --channel nope" "--aab --app-id-file relative" "--version-code 5" "--aab --channel"; do
+  read -r -a bad_args <<<"$bad"
+  aab ok -- "${bad_args[@]}"
+  check "usage error: $bad" 2 "export-android: "
+done
+
 aab ok -- --aab --release
 check "--aab with --release is a usage error" 2 "cannot be combined"
 aab ok -- --release --aab
@@ -421,6 +562,52 @@ aab ok -- --aab --out ../x
 check "--out outside build/ is still refused with --aab" 2 "contains '..'"
 aab ok -- --nonsense
 check "an unknown flag is exit 2 and the usage names --aab" 2 "[--release | --aab]"
+
+# A Mac (row 287), with a stub uname: Godot's templates lie in ~/Library, readelf is the NDK's, and Godot gets a home
+# folder of its own that is gone afterwards.
+mkdir -p "$root/macbin" "$root/machome/Library/Application Support/Godot/export_templates" "$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+printf '#!/bin/sh\necho Darwin\n' >"$root/macbin/uname"
+printf '#!/bin/sh\n' >"$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf"
+chmod +x "$root/macbin/uname" "$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf"
+cp -R "$templates" "$root/machome/Library/Application Support/Godot/export_templates/4.7.2.stable"
+echo "a person's settings" >"$root/machome/Library/Application Support/Godot/editor_settings-4.7.tres"
+mac() { # TREE [VAR=value...]: export-android.sh --aab in TREE on the stub Mac
+  local t="$1"
+  shift
+  STUB_HOME="$root/machome" aab "$t" PATH="$root/macbin:$root/bin:$PATH" ANDROID_NDK_ROOT="$root/ndk" STUB_MAC=1 "$@" -- --aab
+}
+new_tree mac
+mac mac
+check "a Mac: the export runs through, past the three lines about the Mac editor's missing kernels" 0 "export-android: OK build/android/rts-mobile-internal.aab"
+mac_run_home="$(head -n 1 "$root/mac.log.home")"
+assert "a Mac: Godot got a home folder of its own" bash -c "case '$mac_run_home' in '$root/tmp/'?*) ;; *) exit 1 ;; esac"
+assert "a Mac: ... with the templates in it and no settings" test "$(tail -n +2 "$root/mac.log.home" | tr '\n' ' ')" = "$root/machome/.gradle $(cat "$templates/version.txt") export_templates "
+assert "a Mac: ... and it is gone after the run" test ! -e "$mac_run_home"
+assert "a Mac: the person's settings are untouched" grep -qx "a person's settings" "$root/machome/Library/Application Support/Godot/editor_settings-4.7.tres"
+assert "a Mac: the installed templates are still there" test -s "$root/machome/Library/Application Support/Godot/export_templates/4.7.2.stable/version.txt"
+mkdir -p "$root/rmbin" # an rm that fails for the run's home folder only
+printf '#!/usr/bin/env bash\ncase "$*" in *"$TMPDIR"/*) [ ! -d "${!#}/Library" ] || exit 1 ;; esac\ncommand -p rm "$@"\n' >"$root/rmbin/rm"
+printf '#!/bin/sh\n' >"$root/rmbin/sleep"
+chmod +x "$root/rmbin/rm" "$root/rmbin/sleep"
+mac mac STUB_EXPORT_RC=1 PATH="$root/rmbin:$root/macbin:$root/bin:$PATH"
+check "a Mac: a home folder that cannot be deleted is named" 1 "could not delete the run's temporary folder"
+pristine "a Mac: ... and does not keep the project files from being restored" mac
+find "$root/tmp" -mindepth 1 -maxdepth 1 -type d -exec rm -r {} +
+mac mac STUB_ERROR="something else"
+check "a Mac: any other Godot error still fails" 1 "Godot logged errors"
+assert "a Mac: ... and the home folder is gone after a failed run too" test ! -e "$(head -n 1 "$root/mac.log.home")"
+mac mac STUB_EXT=res://addons/x/x.gdextension
+check "a Mac: a package that does not list the kernels extension fails" 1 "the phone would not load the kernels"
+mac mac ANDROID_NDK_ROOT=
+check "a Mac: no NDK is told before the export" 4 "llvm-readelf"
+new_tree macnolib
+printf 'android.debug.arm64 = "res://native/bin/libsim.debug.so"\n' >"$root/macnolib/native/sim_kernels.gdextension"
+mac macnolib
+check "a Mac: no android.release.arm64 entry fails the export" 4 "no android.release.arm64 entry"
+new_tree macnofile
+rm "$root/macnofile/native/bin/libsim.release.so"
+mac macnofile
+check "a Mac: an entry without its library fails the export" 4 "the Android release library"
 
 assert "no scratch folder is left behind by any run" test -z "$(find "$root/tmp" -mindepth 1 -maxdepth 1 -type d)"
 if [ "$failures" -ne 0 ]; then

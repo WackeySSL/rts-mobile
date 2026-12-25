@@ -196,7 +196,7 @@ tree() {
   cp "$repo/scripts/export-web.sh" "$repo/scripts/export-android.sh" "$repo/scripts/seed-extension-list.sh" \
     "$repo/scripts/build-native.sh" "$repo/scripts/verify-allowlist.txt" "$root/$1/scripts/"
   cp "$repo/scripts/ci/check-android-elf.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$repo/scripts/ci/font-notice.sh" \
-    "$root/$1/scripts/ci/"
+    "$repo/scripts/ci/host-tools.sh" "$root/$1/scripts/ci/"
   cp -R "$repo/docs/licenses" "$root/$1/docs/licenses"
   # The font folders of the project: each OFL.txt as it is, and an empty file in place of each font (the notice
   # reads only their names).

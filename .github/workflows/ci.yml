@@ -153,6 +153,14 @@ jobs:
       - name: Offline test of the AAB export and its checks
         run: bash scripts/ci/test-aab.sh
 
+      # Row 288: the App ID, units and version written for a Play build, and jarsigner with the password from a pipe.
+      - name: Offline test of the Play bundle's settings and signing
+        run: bash scripts/ci/test-play-bundle.sh
+
+      # Row 288: the release build of the owner's Mac against stand-ins: its refusals, its clean-up, no value shown.
+      - name: Offline test of the Play release build
+        run: bash scripts/ci/test-build-play.sh
+
       # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
       # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
       - name: Offline test of the music release gate
@@ -1046,6 +1054,11 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER="aabcheck" \
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$AAB_KEY_PASSWORD" \
           bash scripts/export-android.sh --aab
+
+      # Row 288: what the release build on the owner's Mac does, with a key and IDs invented for the run. It proves that
+      # the export leaves the bundle unsigned and that the bundle packs ad_ids.cfg.
+      - name: Export, sign and check a release bundle (invented IDs, nothing uploaded)
+        run: bash scripts/ci/test-play-bundle.sh --export release
 
       # Only a push to main saves (a cache key is write-once, and a PR ref's cache is invisible to other PRs). Only after a
       # green export, and only when the exact key missed, so main never stores a half-filled or duplicate cache.

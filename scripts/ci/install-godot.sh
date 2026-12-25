@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs the official Godot Linux editor (x86_64; arm64 on an arm64 Linux machine, P51b) and the web
-# (no-threads) export templates, which are the same on both; --android adds more.
+# Installs the official Godot editor of the host (Linux x86_64; Linux arm64, P51b; the universal macOS app on a Mac,
+# row 287) and the web (no-threads) export templates, which are the same on all; --android adds more.
 # Usage: bash scripts/ci/install-godot.sh [--android] [--android-release] [--android-source]
 #   --android          also fetch templates/android_debug.apk (127 MB, ADR 0005 section 2)
 #   --android-release  also fetch templates/android_release.apk (105 MB), the template of the perf APK (P51r)
@@ -34,9 +34,11 @@ GODOT_VERSION="${GODOT_VERSION:-4.7.2}"
 PINNED_VERSION="4.7.2"
 # SHA-512 of Godot_v4.7.2-stable_linux.x86_64.zip and of Godot_v4.7.2-stable_linux.arm64.zip (P51b, the
 # determinism job on ubuntu-24.04-arm): the lines in the official godot-builds 4.7.2-stable SHA512-SUMS.txt.
-# The live file is compared with them below as well.
+# The live file is compared with them below as well. The macOS line is of Godot_v4.7.2-stable_macos.universal.zip, from
+# the same list, and equals the file downloaded on 2026-12-25.
 EDITOR_SHA512_X86_64="9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
 EDITOR_SHA512_ARM64="dd59918da086bd49bde2f5450b5e567ff8650cbde9abbd7b8f4ca1197ff8c609baa38834666d032deafb47099078d7822279e2a0e06e5665745468f26533e7e2"
+EDITOR_SHA512_MACOS="38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca"
 # SHA-256 of the members as stored in Godot_v4.7.2-stable_export_templates.tpz.
 TEMPLATE_SUMS="38885c88f75abbc797a1db7559719800279a00cfb9fa8b2e2868a7f6f84bad2e  version.txt
 d3ee2f08cef0cf3cf6678a6355a92a8db48ccdd35cbd2e8bfd5f0e8a0b4032a0  web_nothreads_release.zip
@@ -73,22 +75,33 @@ if [ "$GODOT_VERSION" != "$PINNED_VERSION" ]; then
 fi
 
 BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
-# The editor of the host: the Linux arm64 build on an arm64 Linux machine, the Linux x86_64 build everywhere else
-# (elsewhere than on Linux, local tests of this script, the editor is only unpacked and never run).
-EDITOR_ARCH="x86_64"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/ci/host-tools.sh
+. "$HERE/host-tools.sh"
+# The editor of the host: the universal app on a Mac, the Linux arm64 build on an arm64 Linux machine, else Linux x86_64.
+# EDITOR_MEMBER is what is unpacked from the zip, BIN_NAME the binary in it.
+EDITOR_BUILD="linux.x86_64"
 EDITOR_SHA512="$EDITOR_SHA512_X86_64"
-if [ "$(uname -s)" = "Linux" ]; then
-  case "$(uname -m)" in aarch64 | arm64) EDITOR_ARCH="arm64"; EDITOR_SHA512="$EDITOR_SHA512_ARM64" ;; esac
+if [ "$HOST_OS" = "Darwin" ]; then
+  EDITOR_BUILD="macos.universal"
+  EDITOR_SHA512="$EDITOR_SHA512_MACOS"
+else
+  case "$(uname -m)" in aarch64 | arm64) EDITOR_BUILD="linux.arm64"; EDITOR_SHA512="$EDITOR_SHA512_ARM64" ;; esac
 fi
-ZIP="Godot_v${GODOT_VERSION}-stable_linux.${EDITOR_ARCH}.zip"
-BIN_NAME="Godot_v${GODOT_VERSION}-stable_linux.${EDITOR_ARCH}"
+ZIP="Godot_v${GODOT_VERSION}-stable_${EDITOR_BUILD}.zip"
+EDITOR_MEMBER="Godot_v${GODOT_VERSION}-stable_${EDITOR_BUILD}"
+BIN_NAME="$EDITOR_MEMBER"
+if [ "$HOST_OS" = "Darwin" ]; then
+  EDITOR_MEMBER="Godot.app"
+  BIN_NAME="Godot.app/Contents/MacOS/Godot"
+fi
 GODOT_HOME="${GODOT_HOME:-$HOME/.local/opt/godot-${GODOT_VERSION}}"
 GODOT_BIN_DIR="${GODOT_BIN_DIR:-$HOME/.local/bin}"
-TEMPLATES_DIR="${TEMPLATES_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${GODOT_VERSION}.stable}"
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATES_DIR="${TEMPLATES_DIR:-$(godot_data_dir)/export_templates/${GODOT_VERSION}.stable}"
 
-sha512() { if command -v sha512sum >/dev/null; then sha512sum "$@"; else shasum -a 512 "$@"; fi; }
-sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+# A Mac takes shasum also where it has a sha256sum of its own (macOS 15): the checksum list below needs -c --quiet.
+sha512() { if [ "$HOST_OS" != Darwin ] && command -v sha512sum >/dev/null; then sha512sum "$@"; else shasum -a 512 "$@"; fi; }
+sha256() { if [ "$HOST_OS" != Darwin ] && command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
 tmp=""
 trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT
@@ -108,7 +121,10 @@ if [ ! -x "$GODOT_HOME/$BIN_NAME" ]; then
     exit 1
   fi
   mkdir -p "$GODOT_HOME"
-  unzip -q -o "$tmp/$ZIP" "$BIN_NAME" -d "$GODOT_HOME"
+  # The whole app on a Mac, one file on Linux; unpacked beside its place first, so that a stopped run leaves no half app.
+  unzip -q "$tmp/$ZIP" "$EDITOR_MEMBER*" -d "$tmp/editor"
+  rm -rf "${GODOT_HOME:?}/$EDITOR_MEMBER"
+  mv "$tmp/editor/$EDITOR_MEMBER" "$GODOT_HOME/$EDITOR_MEMBER"
   chmod +x "$GODOT_HOME/$BIN_NAME"
   rm -rf "$tmp"
   tmp=""
@@ -137,13 +153,11 @@ if [ "$(cat "$TEMPLATES_DIR/version.txt")" != "${GODOT_VERSION}.stable" ]; then
   exit 1
 fi
 
-# 3. The editor only runs on Linux; elsewhere (local tests of this script) it is just unpacked.
-if [ "$(uname -s)" = "Linux" ]; then
-  reported="$("$GODOT_BIN_DIR/godot" --headless --version)"
-  reported="$(printf '%s\n' "${reported%%$'\n'*}" | cut -d. -f1-4)"
-  if [ "$reported" != "${GODOT_VERSION}.stable" ]; then
-    echo "unexpected editor version: $reported" >&2
-    exit 1
-  fi
+# 3. The editor runs and is the pinned version.
+reported="$("$GODOT_BIN_DIR/godot" --headless --version)"
+reported="$(printf '%s\n' "${reported%%$'\n'*}" | cut -d. -f1-4)"
+if [ "$reported" != "${GODOT_VERSION}.stable" ]; then
+  echo "unexpected editor version: $reported" >&2
+  exit 1
 fi
 echo "Godot $GODOT_VERSION ready: $GODOT_BIN_DIR/godot, templates in $TEMPLATES_DIR"

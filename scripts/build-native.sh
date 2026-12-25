@@ -7,7 +7,7 @@
 #                                     [--arch x86_64|arm64] [--compiler gcc|clang] [--optimize speed]
 #                                     [--sanitize undefined] [--print-cache-key]
 #   --arch defaults to the one value a platform accepts: linux builds the host architecture only,
-#   android arm64 only (CI, or a cloud session after scripts/cloud/install-android.sh; scripts/ci/install-ndk.sh
+#   android arm64 only (CI, a Mac (scripts/mac/setup.sh), or a cloud session after scripts/cloud/install-android.sh; scripts/ci/install-ndk.sh
 #   installs the NDK_VERSION below).
 #   --compiler clang adds use_llvm=yes (the native-clang CI job; the default gcc is the host g++, and android
 #   always uses the NDK's clang). --optimize speed adds optimize=speed (-O3; template_debug is -O2 without it).
@@ -27,7 +27,7 @@
 #        and for --sanitize undefined g++'s libubsan.
 #        Flags: native/sim_kernels/SConstruct.
 # Exit:  0 ok
-#        2 bad flag or an impossible platform/arch/compiler combination
+#        2 bad flag or an impossible platform/arch/compiler combination (--platform linux on a Mac is one)
 #        3 tool missing (git, scons 4.9.1, g++ or clang, binutils, libubsan, or the NDK and its toolchain), or an NDK
 #          of another version than the pinned one
 #        4 godot-cpp fetch or SHA check failed, or the build failed, produced no library, or the
@@ -39,6 +39,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT="$(pwd -P)"
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
 
 # godot-4.5-stable, the newest godot-cpp tag; there is no 4.6 or 4.7 tag. GDExtension is forward
 # compatible, so the library (compatibility_minimum = "4.5") loads in Godot 4.7.2.
@@ -104,6 +106,7 @@ if [ "$platform" = "android" ]; then
   [ "$compiler" != "gcc" ] || die 2 "android builds with the NDK's clang, got --compiler gcc"
   compiler="clang"
 else
+  [ "$HOST_OS" != Darwin ] || die 2 "a Mac builds the Android library only (--platform android): there is no kernels library for the Mac editor, which runs the GDScript twins"
   [ -n "$arch" ] || arch="$host_arch"
   [ -n "$compiler" ] || compiler="gcc"
   [ "$arch" = "$host_arch" ] || die 2 "linux builds the host architecture only ($host_arch), got --arch $arch"
@@ -145,7 +148,7 @@ else
   if [ "$(basename "$ndk")" != "$NDK_VERSION" ] || [ "$(basename "$(dirname "$ndk")")" != "ndk" ]; then
     die 3 "ANDROID_NDK_ROOT='$ndk' must be <sdk>/ndk/${NDK_VERSION} (the layout sdkmanager makes)"
   fi
-  toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+  toolchain="$ndk/toolchains/llvm/prebuilt/$HOST_NDK_PREBUILT/bin"
   [ -x "$toolchain/clang++" ] || die 3 "the Android NDK toolchain is missing: no $toolchain/clang++"
   ndk_revision="$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*\([0-9][0-9.]*\).*$/\1/p' "$ndk/source.properties" 2>/dev/null | head -n 1 || true)"
   [ "$ndk_revision" = "$NDK_VERSION" ] ||

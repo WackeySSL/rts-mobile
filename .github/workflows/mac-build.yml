@@ -1,0 +1,150 @@
+name: Mac build
+
+# Proof that the Android build runs on a Mac (row 287, MAC1): scripts/mac/setup.sh, then the debug APK and the Play
+# bundle through the same scripts as ci.yml's Linux jobs, with keys made for the run. The release for Google Play is
+# built on the owner's Mac; nothing here holds a release key or a real ad ID, and nothing is uploaded.
+# It runs by hand and on pull requests that touch the scripts below, so it costs nothing otherwise. It is no required
+# check. The runner is Apple silicon, like the Mac it stands for.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mac-build.yml
+      - scripts/mac/**
+      - scripts/release/**
+      - scripts/build-native.sh
+      - scripts/export-android.sh
+      - scripts/run-tests.sh
+      - scripts/seed-extension-list.sh
+      - scripts/ci/check-aab.sh
+      - scripts/ci/check-android-elf.sh
+      - scripts/ci/host-tools.sh
+      - scripts/ci/install-android-plugins.sh
+      - scripts/ci/install-godot.sh
+      - scripts/ci/install-ndk.sh
+      - scripts/ci/test-build-play.sh
+      - scripts/ci/test-play-bundle.sh
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      # Only what macOS and the command line tools bring (their python3 is 3.9): the image's Homebrew hides what a
+      # person's Mac lacks.
+      PATH: /usr/bin:/bin:/usr/sbin:/sbin
+    defaults:
+      run:
+        # The Mac's own bash 3.2, not a newer one of the runner image: it is what a person's Mac has.
+        shell: /bin/bash -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the version code of a Play build counts the commits
+
+      - name: What this Mac is
+        run: |
+          sw_vers
+          uname -m
+          /bin/bash --version | head -n 1
+          type python3 git unzip sha256sum shasum readelf nm strings || true
+          python3 --version
+
+      # An empty SDK folder stands for a Mac without Android Studio's pieces (the runner image has them all): setup.sh
+      # has to name each one and, with --check, change nothing.
+      - name: setup.sh names what is missing, and --check changes nothing
+        run: |
+          mkdir "$RUNNER_TEMP/empty-sdk"
+          export ANDROID_HOME="$RUNNER_TEMP/empty-sdk"
+          rc=0; /bin/bash scripts/mac/setup.sh --check | tee "$RUNNER_TEMP/check.txt" || rc=$?
+          [ "$rc" = 1 ]
+          for piece in "Android SDK Platform-Tools" "Android SDK Platform 36" "Android SDK Build-Tools" "Android NDK" SCons Godot; do
+            grep -q "MISSING  $piece" "$RUNNER_TEMP/check.txt"
+          done
+          [ -z "$(ls -A "$ANDROID_HOME")" ]
+          [ ! -e "$HOME/.local/opt/rts-mobile" ]
+          rc=0; /bin/bash scripts/mac/setup.sh --env >"$RUNNER_TEMP/env.txt" || rc=$?
+          [ "$rc" = 1 ]
+          [ ! -s "$RUNNER_TEMP/env.txt" ]
+
+      # What a person does in Android Studio. The runner image carries the accepted SDK licence.
+      - name: Install the SDK pieces that a person installs by hand
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.1.0" </dev/null >/dev/null
+          /bin/bash scripts/ci/install-ndk.sh
+
+      - name: setup.sh installs the rest
+        run: |
+          /bin/bash scripts/mac/setup.sh
+          /bin/bash scripts/mac/setup.sh --check
+          /bin/bash scripts/mac/setup.sh --env
+
+      - name: Build the Android kernels library (debug and release)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/build-native.sh --platform android --arch arm64 --target template_debug
+          /bin/bash scripts/build-native.sh --platform android --arch arm64 --target template_release
+
+      # A person's editor may have run before, with settings that name no SDK: the export must not use or change them.
+      - name: Export the debug APK (setup.sh's debug key)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          settings="$HOME/Library/Application Support/Godot/editor_settings-4.7.tres"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = ""\nexport/android/android_sdk_path = "/nowhere"\n' >"$settings"
+          before="$(shasum -a 256 "$settings")"
+          /bin/bash scripts/export-android.sh
+          [ "$(shasum -a 256 "$settings")" = "$before" ]
+
+      - name: Export the Play bundle (key made for the run, nothing uploaded)
+        run: |
+          umask 077
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          keystore="$RUNNER_TEMP/aab-check.keystore"
+          AAB_KEY_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$AAB_KEY_PASSWORD"
+          export AAB_KEY_PASSWORD
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$keystore" -alias aabcheck -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass:env AAB_KEY_PASSWORD -keypass:env AAB_KEY_PASSWORD -dname "CN=rts-mobile aab check"
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER="aabcheck" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$AAB_KEY_PASSWORD" \
+          /bin/bash scripts/export-android.sh --aab
+
+      # Row 288: the release build's own way, with a key and IDs invented for the run: jarsigner on a Mac takes the
+      # password from a pipe, first on a small file, then on the real bundle.
+      - name: Export, sign and check a release bundle (invented IDs, nothing uploaded)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/ci/test-play-bundle.sh
+          /bin/bash scripts/ci/test-play-bundle.sh --export release
+
+      # The whole script, with a keychain, a key and IDs made for the run and a private folder under the temporary one.
+      - name: Build for Google Play as on the owner's Mac (nothing uploaded)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/ci/test-build-play.sh
+          /bin/bash scripts/ci/test-build-play.sh --mac
+
+      - name: Clean-tree check
+        run: |
+          out="$(git status --porcelain)"; [ -z "$out" ] || { echo "::error::the build changed the tree"; echo "$out"; exit 1; }
+
+      # An Intel-only tool among them would need Rosetta on Apple silicon.
+      - name: The chips the Android tools are built for
+        if: always()
+        run: |
+          ndk_bin="${ANDROID_NDK_ROOT:-/nonexistent}/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+          for f in "$ndk_bin/clang" "$ndk_bin/llvm-readelf" "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/36.1.0/aapt2" \
+            "$ANDROID_HOME/build-tools/36.1.0/zipalign"; do echo "$(basename "$f"): $(lipo -archs "$f" 2>&1 || true)"; done
+
+      - name: Delete the generated key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/aab-check.keystore"
