@@ -50,10 +50,8 @@ closes, and the Remove ads purchase removes it.
 - Debug builds, the editor, tests and the web preview use `AdService` fake mode or Google's
   official test ad units (see https://developers.google.com/admob/android/test-ads and the iOS
   equivalent). Never real IDs.
-- Release builds get real IDs injected by the release workflow from `ADMOB_*` secrets.
-  Real IDs are never committed.
-- The Play internal-testing build (`android-internal.yml`) gets the real App ID from
-  `ADMOB_APP_ID_ANDROID`, never real ad units (Michael, 2026-11-17).
+- Real IDs are only in the private release folder on Michael's Mac (ADR 0040). `build-play.sh` writes them into a temporary worktree and removes it. Never read that folder, never ask for its values, never commit an ID.
+- An internal build has the real App ID and Google's test units. A release build has the real App ID and the real units (Michael, 2026-12-25).
 - Never tap live ads on your own devices; register test devices.
 
 ## Remove ads purchase

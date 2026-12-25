@@ -34,6 +34,7 @@ Source of truth: this file for rules, `docs/GDD.md` for game design,
 - `bash scripts/run-sim-smoke.sh --matches N` - headless AI-vs-AI matches with fixed seeds (balance runs: GitHub Actions only).
 - `bash scripts/export-web.sh` - web build for the phone preview.
 - `bash scripts/export-android.sh` - Android debug APK (CI, or a cloud session after `bash scripts/cloud/install-android.sh`; without the SDK it exits 4).
+- `bash scripts/release/build-play.sh --channel internal --no-sign` - the Play bundle on Michael's Mac, unsigned, for checks. Only Michael runs it without `--no-sign`.
 Phase 0 created `run-tests.sh`, `run-sim-smoke.sh` and `export-web.sh`, Phase 1 `export-android.sh`;
 keep their flags stable because CI and skills call them.
 
@@ -92,8 +93,8 @@ No ad on the battle screen, except one banner at the foot of the open pause menu
 2026-11-05), at least 16 dp from any button; no rewarded or interstitial ad on the pause menu.
 No banner on the pause menu during a tutorial lesson (Michael, 2026-12-08). Rewarded ads only on explicit player choice. Interstitials only between matches, capped. Banners
 only in menus and at that foot. Debug builds use Google test ad IDs; the internal-testing build
-carries the real AdMob App ID with Google's test ad units; real ad unit IDs are injected only by the
-release workflow (Michael, 2026-11-17). UMP consent before any ad request. Details: skill
+carries the real AdMob App ID with Google's test ad units; real ad unit IDs are written only by the
+release build on Michael's Mac, from a private folder outside the repo (`scripts/release/build-play.sh`, ADR 0040) (Michael, 2026-12-25). UMP consent before any ad request. Details: skill
 `admob-policy`.
 
 ## Legal (hard)
