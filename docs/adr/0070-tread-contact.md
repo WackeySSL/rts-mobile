@@ -69,6 +69,18 @@ undersøgelse så man kan køre modstanderens folk over med tanks"). Plan:
    land in parallel; CRUSH3 switches it on in data with the HOW_TO_PLAY row, after both, and not
    between ADR 0069's AI-H1 baseline and adaptive rounds.
 
+Status note (2026-12-25, row 255, CRUSH3; the text above stays as accepted): **tread contact is on,
+and a harvester crushes only on its owner's move order.** The values are the plan's: 20 for the four
+tanks, 10 for the two harvesters. As accepted, a harvester also crushed on its own trips. In the
+end-to-end match of `tests/e2e/test_skirmish_matches.gd` one unaimed tanker on its route then killed
+10 of the 12 rocket squads that stood at the refinery in 7 seconds and the attack was lost; 5, 3 and
+2 a tick did not win it either. Michael keeps the harvesters ("ja men høster kan også kører dem
+ned"), so `Crush.run` asks one more thing of a type that harvests: order `MOVE` with `harvest_mode`
+`IDLE`, the state that an order of its owner leaves (`Harvest.release`). On its own trips (`SEEK`,
+`RETURN`), when it is sent to a field, and when it drives out of its factory it hurts nobody. No
+computer orders its harvesters about, so theirs crush nobody; the sentences above on harvesters'
+routes (Consequences, section 7) no longer hold. No column, format or kernel changes.
+
 ## Consequences
 
 - **Hashes.** CRUSH1 moves no state golden (all defaults 0): the perf arenas' `golden_hex`,

@@ -7,12 +7,15 @@ extends RefCounted
 ## has `type_crush_damage` above 0, that is on the GROUND layer, complete (`build_left` 0), alive,
 ## and whose steering step of this tick (`intent_x/y`, still held in FIRE) is at least
 ## `crush_min_step_milli` (squared compare in int64), so a vehicle that is only pushed never
-## crushes. Crushers run in ascending row order. Each one walks the 3x3 block of `sep_grid` round
-## its cell, as `Separation.run` does: a row of another layer is skipped and not counted, every
-## other row looked at counts toward `crush_scan` (the walk stops at the cap) and adds to
-## `stats[CRUSH_CHECKS]`. A hit is a living, crushable GROUND row of another player of 1 or more
-## whose distance is below the radii sum (`d2 < (r_c + r_v)^2`, int64). It loses `crush_damage` hp,
-## flat: no armour and no upgrades, so hits add up and the order of crushers does not matter.
+## crushes. A type that harvests crushes only on a MOVE of its owner (row 255, ADR 0070's note):
+## order MOVE with `harvest_mode` IDLE, which `Harvest.release` sets on the owner's orders. Its own
+## trips have order MOVE too, in SEEK and RETURN, and hurt nobody; nor does a new one that drives
+## out of its factory (SEEK). Crushers run in ascending row order. Each one walks the 3x3 block of
+## `sep_grid` round its cell, as `Separation.run` does: a row of another layer is skipped and not
+## counted, every other row looked at counts toward `crush_scan` (the walk stops at the cap) and
+## adds to `stats[CRUSH_CHECKS]`. A hit is a living, crushable GROUND row of another player of 1 or
+## more whose distance is below the radii sum (`d2 < (r_c + r_v)^2`, int64). It loses
+## `crush_damage` hp, flat: no armour and no upgrades, so hits add up and the order of crushers does not matter.
 ## A hit that takes a victim from above 0 hp to 0 or below writes one CRUSHED record
 ## `[13, victim id, x, y, type, owner, crusher id, crusher owner]` (the first six ints as
 ## `WorldRows.write_unit_event`); later crushers skip that victim, so there is one per victim. A row
@@ -56,6 +59,9 @@ static func run(world: World) -> void:
 	var owners: PackedInt32Array = world.owner
 	var ids: PackedInt32Array = world.unit_id
 	var build_left: PackedInt32Array = world.build_left
+	var orders: PackedInt32Array = world.order
+	var harvest_modes: PackedInt32Array = world.harvest_mode
+	var harvests: PackedInt32Array = world.type_harvest
 	var stats: PackedInt32Array = world.stats
 	var grid: SpatialGrid = world.sep_grid
 	var heads: PackedInt32Array = grid.head
@@ -73,6 +79,9 @@ static func run(world: World) -> void:
 		var damage: int = damages[types[row]]
 		if damage <= 0 or layers[types[row]] != ground or build_left[row] != 0 or hp[row] <= 0:
 			continue
+		if harvests[types[row]] > 0:
+			if orders[row] != World.Order.MOVE or harvest_modes[row] != World.HarvestMode.IDLE:
+				continue  # A harvester at work: only a move order of its owner crushes.
 		var step_x: int = intent_x[row]
 		var step_y: int = intent_y[row]
 		if step_x * step_x + step_y * step_y < min_step2:
