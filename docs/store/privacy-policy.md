@@ -1,43 +1,57 @@
 # Privacy policy: Treadline: Offline RTS
 
-Last updated: `<last-updated date>`
-
-This policy is for hosting on appcode.dk (M10). Facts marked "to confirm" must be checked before publishing.
+Last updated: [DATE TO BE ADDED]
 
 ## Who we are
-The developer is AppCode ApS, Denmark ("we"). Contact: `<contact email>`.
+Treadline is made by AppCode ApS, Denmark ("we"). Questions about privacy: [CONTACT EMAIL TO BE ADDED].
 
-## What the game itself collects
-Nothing. Treadline has no account, no sign-in, no analytics of our own and no server of ours. Your progress
-(rank, unlocks, trophies, match statistics, tutorial progress, settings, a match in progress, the counters that
-space out ads, and the Remove ads entitlement) is saved on your device only and is removed when you uninstall the game.
+This policy covers the Treadline game for Android on Google Play.
 
-## Third-party services
-The game uses these Google services. They process data under Google's own policies, not ours.
+## What we collect
+The game sends us nothing. It has no account, no sign-in, no server of ours and no analytics of ours.
 
-- **Google AdMob** (advertising). It may process the advertising ID, approximate location (derived from the IP
-  address), device information, ad interactions and diagnostics.
-- **Google User Messaging Platform (UMP)** (consent). It records your consent choice so ads are requested only as
-  you allow, where the law requires consent.
-- **Google Play Billing** (purchase). If you buy "Remove ads", Google Play handles the payment and purchase record.
-  We do not receive your payment details.
-  (To confirm: the Play Billing plugin is not in the build yet, the real purchase waits on rows P411 and P406b;
-  keep this text for the Play build.)
+Your rank, trophies, match statistics, tutorial progress, settings, a match in progress and the counters that
+space out the ads are saved on your device only. We cannot see them.
 
-How Google uses data from apps that use its services: https://policies.google.com/technologies/partner-sites
+If you write to us, we get your email address and what you write. We use it only to answer you.
 
-## Consent and your choices
-Where required (for example the EEA, UK and Switzerland), the game asks for your consent before any ad request.
-Where consent applies, you can change it at any time under **Privacy options** in the game's settings. You can also reset or limit the advertising ID
-in your Android settings. Buying "Remove ads" removes banners and full-screen ads between matches; ads you choose to watch for a reward stay available.
+## Ads from Google
+The game is free and shows ads from Google AdMob. When ads are requested, Google may collect and share:
+
+- your IP address, which can show roughly where you are
+- your device's advertising ID and app set ID
+- what you do with the game and its ads, such as app starts, taps and video views
+- technical information about how the game and the ads run, such as crashes and start time
+
+Google uses this for advertising, analytics and to prevent fraud. Google encrypts it when it is sent. Google and its
+partners handle it under their own policies, not ours.
+
+How Google uses data from apps: https://policies.google.com/technologies/partner-sites
+
+## Your consent
+Where the law asks for it (the EEA, the UK and Switzerland), Google's consent form opens before the game requests any
+ad. It names the companies that may use your data. Your answer is kept on your device by Google's consent tool.
+
+If you say no, ads can still show, but they are not chosen from your personal data. Your IP address is still used to
+deliver them.
+
+You can change your answer at any time: Settings, Account, Privacy options. You can also reset or delete the
+advertising ID in your device's own settings.
+
+## How long data is kept
+Data on your device stays until you delete the game or clear its data. We keep no copy.
+
+We delete emails to us when your question is closed, unless the law says we must keep them.
+
+Google decides how long it keeps the data it collects, as its own policy describes.
+
+## Your rights
+You can ask us what we hold about you and ask us to correct or delete it: write to [CONTACT EMAIL TO BE ADDED]. For
+data held by Google, use Google's own tools. In the EEA and the UK you can also complain to your data protection
+authority; in Denmark that is Datatilsynet (https://www.datatilsynet.dk).
 
 ## Children
-The game is not directed at children. The intended audience is 13 and over. (To confirm: age wording against
-Danish and EU rules and the Play target-audience declaration.)
-
-## Deletion and your rights
-We hold no personal data of our own. For data held by Google, use Google's tools and requests. For questions to us,
-write to `<contact email>`. (To confirm: GDPR rights wording, legal review.)
+The game is made for players aged 13 and over. It is not directed at children.
 
 ## Changes
-We will update this page and its date when this policy changes.
+When this policy changes, we update this page, the copy inside the game and the date at the top.

@@ -19,3 +19,4 @@ weapon = ExtResource("2_weapon")
 cost = 300
 build_ticks = 150
 tab = 1
+crushable = true

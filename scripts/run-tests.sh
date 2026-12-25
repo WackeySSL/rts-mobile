@@ -48,7 +48,15 @@ case "$(uname -m)" in aarch64 | arm64) host_arch="arm64" ;; *) host_arch="x86_64
 mac=0
 if [ "$(uname -s)" = Darwin ]; then
   mac=1
-  if [ $# -eq 0 ] || [ "$1" = "--shard" ]; then
+  whole=0
+  if [ $# -eq 0 ] || [ "$1" = "--shard" ]; then whole=1; fi
+  for arg in "$@"; do # the folder of all suites, or the project, however it is written
+    if [ -d "${arg#res://}" ] || [ "$arg" = "res://" ]; then
+      dir="$(cd "./${arg#res://}" && pwd -P)"
+      case "$dir" in "$(pwd -P)" | "$(pwd -P)/tests") whole=1 ;; esac
+    fi
+  done
+  if [ "$whole" = 1 ]; then
     echo "run-tests: a Mac cannot run the whole suite (no C++ kernels library for its editor): CI runs it. Name a suite: bash scripts/run-tests.sh -a res://tests/<path>.gd" >&2
     exit 3
   fi

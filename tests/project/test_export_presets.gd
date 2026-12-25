@@ -71,6 +71,7 @@ const LICENCE_FILES: Array[String] = [
 	"res://assets/licenses/poing-godot-admob-5.1.0/LICENSE.txt",
 	"res://assets/LICENSE.md",
 	"res://assets/CREDITS.md",
+	"res://assets/legal/privacy-policy.md",  # Row 285: the policy the game shows.
 ]
 const KERNELS_FILE: String = "res://native/sim_kernels.gdextension"
 
@@ -332,6 +333,21 @@ func test_every_preset_packs_the_licence_texts() -> void:
 			var where: String = "%s packs %s" % [section, path]
 			assert_bool(_filter_matches(include, path)).override_failure_message(where).is_true()
 			assert_bool(_filter_matches(exclude, path)).override_failure_message(where).is_false()
+
+
+## Row 285: the privacy policy says progress is saved on the device only and that we keep no copy.
+## Android's cloud backup would copy it to the player's Google account: turning it on means changing
+## docs/store/privacy-policy.md first.
+func test_no_android_preset_backs_the_save_up_to_the_cloud() -> void:
+	var config: ConfigFile = _config()
+	for section: String in ANDROID_PRESETS:
+		var options: String = section + ".options"
+		(
+			assert_bool(config.has_section_key(options, "user_data_backup/allow"))
+			. override_failure_message(section)
+			. is_true()
+		)
+		assert_bool(config.get_value(options, "user_data_backup/allow", true)).is_false()
 
 
 ## A filter list: comma separated globs, taken from the project root unless one starts with res://

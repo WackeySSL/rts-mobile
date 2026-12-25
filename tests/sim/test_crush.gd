@@ -386,40 +386,90 @@ func test_a_crusher_on_the_map_edge_and_an_empty_world_do_not_fail() -> void:
 	assert_int(empty.stats[World.Stat.CRUSH_CHECKS]).is_equal(0)
 
 
-## Michael's harvesters (ADR 0070 section 2): a harvester on its route steers through `Harvest`'s
-## own order (SEEK picks the cell and walks there), not a hand-set intent or a player MOVE, and
-## still crushes. The shipped harvester and rifle squad on a grass map with one ore cell far east of
-## the harvester (`harvest_worlds.gd`), the crush rules switched on by hand (the data stays dormant
-## in CRUSH1), the crusher's damage one squad's hp: an enemy squad stands on the straight walk, and
-## the harvester runs it over while it SEEKs, with one CRUSHED naming it, then the squad's DIED.
-func test_a_harvester_on_its_route_crushes_an_enemy_squad_in_its_way(
+## A harvester crushes on its owner's MOVE only (row 255). Its own trips have order MOVE too, so the
+## harvest mode decides: every order and mode by hand, with a full step on a touched squad. The
+## drive-out of a new harvester is order IDLE in SEEK. A type that does not harvest is not asked.
+func test_a_harvester_crushes_only_on_its_owners_move_order() -> void:
+	for harvests: bool in [true, false]:
+		var world: World = _world()
+		world.type_harvest[TANK] = 500 if harvests else 0
+		var driver: int = _add(world, 1, TANK, 5500, 5500)
+		var squad: int = _add(world, 2, SQUAD, 6000, 5500)
+		var crushed: Array[Vector2i] = []
+		for order: int in World.Order.values():
+			for mode: int in World.HarvestMode.values():
+				world.order[driver] = order
+				world.harvest_mode[driver] = mode
+				world.hp[squad] = SQUAD_HP
+				_crush(world, [driver])
+				if world.hp[squad] < SQUAD_HP:
+					crushed.append(Vector2i(order, mode))
+		if harvests:
+			assert_array(crushed).is_equal(
+				[Vector2i(World.Order.MOVE, World.HarvestMode.IDLE)] as Array[Vector2i]
+			)
+		else:
+			assert_int(crushed.size()).is_equal(World.Order.size() * World.HarvestMode.size())
+
+
+## The shipped harvester through an enemy squad that stands on its way from (3500, 7500) to the
+## east: at work (its own SEEK to the ore cell), sent to that cell by its owner ("harvest here") and
+## home again with a load, it touches the squad and hurts nobody; on a MOVE it runs it over, with
+## one CRUSHED naming it.
+func test_a_harvester_at_work_hurts_nobody_and_one_sent_past_a_squad_runs_it_over(
 	impl: int, _test_parameters := _both()
 ) -> void:
-	var world: World = HarvestWorlds.world(HarvestWorlds.grass(18, 12, [Vector2i(15, 7)]))
-	assert_array(SimImpls.use(world, impl)).is_empty()
-	HarvestWorlds.add_refinery(world, 1, 2, 2)
-	world.ore_amount[0] = 20
-	var harvester: int = HarvestWorlds.type_of(world, "harvester")
-	var rifle: int = HarvestWorlds.type_of(world, "rifle_squad")
-	assert_array([harvester >= 0, rifle >= 0]).is_equal([true, true])
-	world.type_crush_damage[harvester] = world.type_max_hp[rifle]
-	world.type_crushable[rifle] = 1
-	world.crush_scan = 16
-	world.crush_min_step_milli = STEP
-	var driver: int = HarvestWorlds.add_harvester(world, 1, 3500, 7500)  # SEEK, no cell yet.
-	var victim: int = world.unit_id[_add(world, 2, rifle, 9500, 7500)]
-	var named: Array[int] = []
-	var modes: Array[int] = []
-	for _tick: int in 120:
-		_step(world)
-		for record: PackedInt32Array in _records(world, World.Event.CRUSHED):
-			named.append(record[6])
-			assert_int(record[1]).is_equal(victim)
+	for case: String in ["work", "harvest", "home", "move"]:
+		var world: World = HarvestWorlds.world(HarvestWorlds.grass(18, 12, [Vector2i(15, 7)]))
+		assert_array(SimImpls.use(world, impl)).is_empty()
+		HarvestWorlds.add_refinery(world, 1, 2, 2)
+		world.ore_amount[0] = 20
+		var harvester: int = HarvestWorlds.type_of(world, "harvester")
+		var rifle: int = HarvestWorlds.type_of(world, "rifle_squad")
+		world.type_crush_damage[harvester] = world.type_max_hp[rifle]
+		world.type_crushable[rifle] = 1
+		world.crush_scan = 16
+		world.crush_min_step_milli = STEP
+		var driver: int = HarvestWorlds.add_harvester(
+			world, 1, 14500 if case == "home" else 3500, 7500
+		)
+		if case == "home":
+			world.cargo[world.index_of(driver)] = world.type_harvest[harvester]
+		var victim: int = world.unit_id[_add(world, 2, rifle, 9500, 7500)]
+		if case == "home":  # Halfway on the straight line to the dock, once the harvester has its goal.
+			while world.harvest_mode[world.index_of(driver)] != World.HarvestMode.RETURN:
+				_step(world)
+			var home: int = world.index_of(driver)
+			var stands: int = world.index_of(victim)
+			world.pos_x[stands] = (world.pos_x[home] + world.goal_x[home]) / 2
+			world.pos_y[stands] = (world.pos_y[home] + world.goal_y[home]) / 2
+		var ids: PackedInt32Array = PackedInt32Array([driver])
+		var orders: Array[Command] = []
+		if case == "harvest":
+			orders.append(Command.harvest(1, ids, 15500, 7500))
+		elif case == "move":
+			orders.append(Command.move(1, ids, 15500, 7500))
+		var named: Array[int] = []
+		var touched: int = 0
+		for _tick: int in 200:
+			_step(world, orders)
+			orders = []
+			for record: PackedInt32Array in _records(world, World.Event.CRUSHED):
+				named.append(record[6])
+			var at: int = world.index_of(victim)
+			if at < 0:
+				break
+			assert_int(world.hp[at]).override_failure_message(case).is_equal(
+				world.type_max_hp[rifle]
+			)
 			var row: int = world.index_of(driver)
-			modes.append(world.harvest_mode[row])
-			assert_int(world.order[row]).is_equal(World.Order.MOVE)
-		if world.index_of(victim) < 0:
-			break
-	assert_array(named).is_equal([driver])
-	assert_array(modes).is_equal([World.HarvestMode.SEEK])
-	assert_int(world.index_of(victim)).is_equal(-1)
+			var gap: Vector2i = Vector2i(
+				world.pos_x[at] - world.pos_x[row], world.pos_y[at] - world.pos_y[row]
+			)
+			var reach: int = world.type_radius[rifle] + world.type_radius[harvester]
+			touched += int(gap.length_squared() < reach * reach)
+		if case == "move":
+			assert_array(named).is_equal([driver])
+		else:
+			assert_array(named).override_failure_message(case).is_empty()
+			assert_int(touched).override_failure_message(case).is_greater(0)

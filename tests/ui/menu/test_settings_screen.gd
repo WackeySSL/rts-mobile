@@ -331,10 +331,17 @@ func test_the_privacy_row_shows_only_when_required_and_its_tap_awaits_the_form()
 	_screen.privacy_button.pressed.emit()  # A second tap while the form is open does nothing.
 	assert_int(_ads.opened).is_equal(1)
 	assert_int(_ads.closed).is_equal(0)
+	assert_bool(_screen.on_back()).is_false()  # Asked, no form yet (a slow network): Back leaves.
+	var form: Node = Node.new()
+	form.add_to_group(FakeConsentForm.GROUP)
+	add_child(form)
+	assert_bool(_screen.on_back()).is_true()  # On screen, the form owns Back.
+	form.free()
 	_ads.required = false  # The choice made in the form.
 	_ads.release.emit()
 	await await_idle_frame()
 	assert_int(_ads.closed).is_equal(1)
+	assert_bool(_screen.on_back()).is_false()
 	assert_bool(_screen.privacy_button.visible).is_false()
 
 

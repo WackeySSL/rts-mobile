@@ -135,8 +135,8 @@ func test_rules_file_holds_the_starting_ints_and_the_defaults_equal_the_frozen_f
 		"exit_wait_ticks": 4,
 		"exit_max_ticks": 30,
 		"splash_percent": 0,  # ECO1s2 (ADR 0064 section 2): splash off.
-		"crush_min_step_milli": 0,  # CRUSH1 (ADR 0070): tread contact is dormant.
-		"crush_scan": 0,
+		"crush_min_step_milli": 50,  # CRUSH3 (ADR 0070): tread contact is on.
+		"crush_scan": 16,
 	}
 	var rules: RulesDef = load(RULES_PATH)
 	var defaults: RulesDef = RulesDef.new()

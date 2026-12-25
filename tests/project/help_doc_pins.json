@@ -77,6 +77,7 @@
   "combat-anti-air-building": "10d877a363ea9df2637f84dfbdb47e825fb4b3d4b880c8b633bf814f6261e7de",
   "combat-air-targets": "f18a5ecc130440eea5c34c96e39c7972e16ef69e1d997e547ad5ad5ea3a67b17",
   "combat-keep-fighting": "aeea8f0a27f7462682f3e6bd9a1224dd75f54bce475dffd9f8aa55b0e5089648",
+  "combat-run-over": "d230a682dbdec085727cfdea4b4efe12c2a2d7ebedc1dc55778bc64ca412602a",
   "combat-health-bar": "f53d81ea69d3f889a8bc0d287358a13d41e7059d6781765204ef08a8ae4596bd",
   "combat-under-attack": "32c124437f5f3ecd97c33abad5d1cfe0da8bbc3094455fc8f3db744771ed5ca9",
   "terrain-basics": "62d44e11d3b268d2ed349b044655879911e48370b3347bfaca6125a33ef5c6f2",
@@ -179,10 +180,10 @@
   "menus-map-code": "3b60100ea8761742fe9c335763756019f88d5b231e04f1de85c7b0d0e3c85a56",
   "menus-start-credits": "b8cef642ac5d55f960006ca2ef659d6842684cecd59b7f6c9cb1c2893d724e80",
   "menus-how-to-play": "97bf8ac586a0ebf1fb008eebe9a4884f27effa234bab24bd9cd76711769fbfc0",
-  "menus-settings": "aef729107c072e198b8911ab5e291c670187d7b4bd3d7e2d8f68618c61f3ae8f",
+  "menus-settings": "a024c0bb8ea3f0f0a552dbad520791ed1572d98c24655c5393ae48d6817ab328",
   "menus-battle-music": "9ccbcc2dd0e7b31ce15255637906586350cfc057b3255eba6fbc8b59aa229b83",
   "menus-page-turn": "6dfc913efc3bfe76b84ab5c4b3fb5e54c1fa8de7827555a08731314b92f2e23e",
-  "menus-purchases": "dac540471171189bb4c5e2f2c2351fd2672f121d8981c7c3664662eaa1704bea",
+  "menus-purchases": "9bd352210649f773cfd7323c22ef7da5929eba398996c3c5d2aaea9c4e6a089c",
   "menus-tutorial": "270524f386187c9f1a4e2d4c1159fe42443708d256bdba943820110a391f12ff",
   "menus-tutorial-guide": "5339534fd491d6996b7634f04f0f02866a2e6505b49ce1a0bbfd164aa914e2ae",
   "menus-tutorial-end": "891fb34f191338e13bf0192a213b59242742e7f651509be75097547fb41fb84f",
@@ -206,5 +207,7 @@
   "missions-claim": "469e98a38cc56e6b95c98143abea4b50a0aa894b0d73288f6954cf88052912e2",
   "missions-charges": "1fce80008446b7f31c60ad10fa092371aa0abbef0a757b14d0162041e510b68e",
   "missions-unseen": "c67a29960a6e61bf3311e21d17a5d1b2986343755f6477ca415228efebbe024e",
-  "missions-no-base": "f80e38ec87b01adccd2940de2a8e26df813accc9a1d1e4f5d8769acfa9ef1f44"
+  "missions-no-base": "f80e38ec87b01adccd2940de2a8e26df813accc9a1d1e4f5d8769acfa9ef1f44",
+  "menus-privacy-policy": "61c60d9ab10f60a7211bb8366e47bbfda2919b396a4c86243c50da0d5109cb26",
+  "the-intro-privacy-form": "42d40aaf59a1bb677b6c3cb84b388b7f5664c32b0c278baed7893e5816239548"
 }

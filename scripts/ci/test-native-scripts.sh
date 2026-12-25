@@ -199,6 +199,13 @@ run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh
 check "run-tests: a Mac refuses the whole suite" 3 "a Mac cannot run the whole suite"
 run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh --shard 1/4
 check "run-tests: a Mac refuses a shard" 3 "a Mac cannot run the whole suite"
+mkdir -p "$root/rt/tests/sim"
+for everything in res://tests res://tests/ tests ./tests res:// .; do
+  run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh -a "$everything"
+  check "run-tests: a Mac refuses -a $everything" 3 "a Mac cannot run the whole suite"
+done
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh -a res://tests/sim
+check "run-tests: a Mac runs a named folder" 1 "no test cases ran"
 run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh -a res://tests/x.gd
 check "run-tests: a Mac runs a named suite without the library (no results.xml here, exit 1)" 1 "no test cases ran"
 check "run-tests: ... and says what fails there" 1 "a suite that needs the C++ kernels library fails"
