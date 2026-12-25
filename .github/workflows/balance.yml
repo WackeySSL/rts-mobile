@@ -141,7 +141,9 @@ jobs:
           for v in $VARIANTS; do
             for s in $(seq "$first" "$last"); do echo "p=$PLAYER,human=$HUMAN,map=$MAP,seed=$s,$v"; done
           done > args.txt
-          xargs -P4 -I{} godot --headless --path . res://tools/capture/normal_human.tscn -- {} < args.txt > out.txt 2>&1
+          mkdir -p outs  # One file a match: parallel writers to one file cut long lines in two.
+          xargs -P4 -I{} sh -c 'godot --headless --path . res://tools/capture/normal_human.tscn -- "$1" > "outs/$(echo "$1" | md5sum | cut -c1-12).txt" 2>&1' _ {} < args.txt
+          cat outs/*.txt > out.txt
           grep -a '^E ' out.txt | sort
           grep -a '^E ' out.txt | python3 tools/capture/normal_table.py | tee -a "$GITHUB_STEP_SUMMARY"
           test "$(grep -ac '^E ' out.txt)" -eq "$(wc -l < args.txt)"
