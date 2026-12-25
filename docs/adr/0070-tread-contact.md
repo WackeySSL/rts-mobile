@@ -80,6 +80,10 @@ ned"), so `Crush.run` asks one more thing of a type that harvests: order `MOVE` 
 `RETURN`), when it is sent to a field, and when it drives out of its factory it hurts nobody. No
 computer orders its harvesters about, so theirs crush nobody; the sentences above on harvesters'
 routes (Consequences, section 7) no longer hold. No column, format or kernel changes.
+Known edge, accepted: `crush_scan` 16 can run out among about 24 squads that stand shoulder to
+shoulder, and the 3x3 walk starts in the north-west, so a tank there may miss a squad it touches.
+Measured over 160 drives with the cap at 16 and at 64: 8.89 and 8.92 squads crushed on average, and
+no difference at 12 squads.
 
 ## Consequences
 
