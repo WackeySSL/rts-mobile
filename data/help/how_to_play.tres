@@ -514,6 +514,12 @@ id = &"combat-keep-fighting"
 title = "After a kill"
 body = "When units finish an attack they keep fighting. They go for the next enemy in reach. When none is left, they go on to where the enemy you tapped stood."
 
+[sub_resource type="Resource" id="e243"]
+script = ExtResource("3_ent")
+id = &"combat-run-over"
+title = "Run over infantry"
+body = "Select a tank and tap the ground behind enemy infantry. The tank drives through them and hurts them for as long as they touch. A tank you order to attack stops at its range and runs nobody over. A Tanker or Brine Runner can do it too, half as hard, but only when you send it yourself. Your own infantry is never hurt, but enemy tanks can run over yours."
+
 [sub_resource type="Resource" id="e66"]
 script = ExtResource("3_ent")
 id = &"combat-health-bar"
@@ -531,7 +537,7 @@ script = ExtResource("2_sec")
 id = &"combat"
 title = "Combat"
 group = &"battle"
-entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), SubResource("e64"), SubResource("e65"), SubResource("e66"), SubResource("e67")])
+entries = Array[ExtResource("3_ent")]([SubResource("e62"), SubResource("e63"), SubResource("e64"), SubResource("e65"), SubResource("e243"), SubResource("e66"), SubResource("e67")])
 
 [sub_resource type="Resource" id="e68"]
 script = ExtResource("3_ent")
