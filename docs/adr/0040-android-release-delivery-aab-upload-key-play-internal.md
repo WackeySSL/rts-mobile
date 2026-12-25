@@ -19,7 +19,7 @@ Status note (2026-12-25, row 288; Michael's yes the same day, through the lead):
 from GitHub to Michael's Mac.** The upload key, its password, the real App ID, the real ad units and
 the finished bundles are only there. This note replaces §3's second bullet (CI holds the upload
 key), §5 (`android-internal.yml`, the upload job, the GitHub environments), §7 (`write-ad-ids.sh`)
-and the "In short" text above; §1, §2, §4, Play App Signing and §6's formula stay.
+and the "In short" text above, and with them ADR 0039's `ADMOB_*` secrets; §1, §2, §4, Play App Signing and §6's formula stay.
 - **The private folder** (`~/Treadline-Release`, or `TREADLINE_RELEASE_DIR`): outside every
   repository and cloud folder, owned by Michael, closed to others. Michael makes it once with
   `scripts/release/setup-release-folder.sh`. The password is in the Keychain, in an item that
