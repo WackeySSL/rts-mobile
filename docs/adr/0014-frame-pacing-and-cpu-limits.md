@@ -1086,11 +1086,13 @@ the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
   savings hold on it too, raw on tick frames: `UnitLayer` 4.81 to 4.32 ms and `ProjectileLayer` 1.07
   to 0.87. Against them, untouched layers took 1.08 times as long and `render_cpu_p95` rose from 2.83
   to 3.07 ms. The verdict is PASS, by 0.01 ms outside the 5 % margin.
-- The health bars (part B) gained nothing on bases (1.25 to 1.26 and 1.25 ms on tick frames, 1.12 to
-  1.12 and 1.13 on the others) and cost about 0.1 ms on air (1.18 to 1.26, and 1.04 to 1.14 on the
-  others). That is not noise: two runs of one build differ by at most 0.01 ms there. The air map is
-  flat, so a bar that asks its rig saves two projections and no look at the relief, and the asking
-  costs more than that. The estimate was wrong.
+- The health bars (part B) took their places from the rigs. It gained nothing on bases (1.25 to 1.26
+  and 1.25 ms on tick frames, 1.12 to 1.12 and 1.13 on the others) and cost about 0.1 ms on air
+  (1.18 to 1.26, and 1.04 to 1.14 on the others). That is hardly noise: two runs of one build differ
+  by at most 0.01 ms there. The likely reason: the air map is flat, so a bar that asks its rig saves
+  two projections and no look at the relief, and the asking costs more. The estimate was wrong, and
+  part B went out again: a saving that no card shows is not worth a rule about the order of the
+  layers. The cards above were run with it in.
 - Raw `work_tick_p95` did not fall (15.16 to 15.42 and 15.47), because the phone ran slower: the
   clock share fell from 38.9 to 32.8 and 33.9 %, and untouched code took 1.03 and 1.09 times as long
   in the layers' own frame, 1.13 and 1.16 times in the tick handlers. That is less than the 1.15 to
