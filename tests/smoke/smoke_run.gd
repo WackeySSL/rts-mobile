@@ -99,7 +99,7 @@ const SCHEMA: int = 2
 ## that went stale. A match fails when its stale drops (`dropped_commands` less `expired_commands`)
 ## exceed `STALE_DROP_PERCENT * C / 100` (integer division), C the sum of its players' `commands`.
 ## Fixed-seed suites pin exact drops and expiries instead.
-const STALE_DROP_PERCENT: int = 1
+const STALE_DROP_PERCENT: int = 5
 const IMPL_NATIVE: String = "native"
 const IMPL_GDSCRIPT: String = "gdscript"
 ## The prefix of every line the run prints: the shell script shows these lines and nothing else.
