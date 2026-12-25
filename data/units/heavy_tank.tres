@@ -21,4 +21,4 @@ weapon = ExtResource("2_weapon")
 cost = 1000
 build_ticks = 330
 tab = 2
-crush_damage = 20
+crush_damage = 10
