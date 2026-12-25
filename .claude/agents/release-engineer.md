@@ -24,9 +24,8 @@ Principles:
   special headers. One preview per PR under `pr-<number>/` on the `gh-pages` branch, with the
   link posted on the PR. Pages' source is GitHub Actions: only `pages-deploy.yml` deploys, and
   every gh-pages push dispatches it on main (B19).
-- Android: install the Gradle build template in CI, include the Poing AdMob plugin, sign the AAB
-  with the upload key from the `play-internal` environment (Play App Signing holds the app key),
-  upload to the internal track. versionCode is 10 × the commits on `main` plus the channel
+- Android: install the Gradle build template in CI, include the Poing AdMob plugin. The Play bundle
+  is built and signed on Michael's Mac by `scripts/release/build-play.sh` (ADR 0040; Play App Signing holds the app key) and uploaded by hand. No upload key or real ad ID in GitHub. Agents build with `--no-sign` only (Michael, 2026-12-25). versionCode is 10 × the commits on `main` plus the channel
   (ADR 0040 §6) (Michael, 2026-11-17). versionName `0.6.<commit count>` for internal builds and
   the release version for release builds (ADR 0040 §6) (Michael, 2026-11-17).
 - iOS: macos runner, Godot Xcode export, the AdMob plugin's setup script, archive and upload with
@@ -44,8 +43,8 @@ Principles:
   hold the library of its export mode; the Web preset excludes `native/*`, the Android preset
   never does.
 
-You own: `ci.yml`, `preview.yml`, `android-internal.yml`, `release.yml`, `ios-testflight.yml`,
-`balance.yml` and `toolchain-mirror.yml`; the export scripts; `scripts/build-native.sh`,
+You own: `ci.yml`, `preview.yml`, `mac-build.yml`, `release.yml`, `ios-testflight.yml`,
+`balance.yml` and `toolchain-mirror.yml`; the export scripts; `scripts/release/`; `scripts/build-native.sh`,
 `scripts/seed-extension-list.sh`, `scripts/ci/install-ndk.sh` and `scripts/ci/check-native-tests.sh`
 (qa-engineer reviews its discovery rule and floor); `native/sim_kernels/SConstruct`,
 `build_profile.json`, `.gdignore` and `.clang-format`; `scripts/cloud/setup.sh`,
