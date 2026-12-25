@@ -9,7 +9,6 @@ extends RefCounted
 
 var rows: int = 0  ## Rigs left alone so far (a test hook).
 var panned: bool = false  ## The view moved since the last pass: a calm rig may have come into it.
-var _now_ms: float = -1.0
 var _view: Rect2 = Rect2()
 var _field: ReliefField = null
 var _cover: int = -1
@@ -19,24 +18,10 @@ var _life: LifeSettings = null
 var _reduced: bool = false
 
 
-## Whether the last whole pass placed every rig for match time `now_ms` on relief `field`: then a
-## rig on low ground stands at its unit's ground point as drawn now (the health bars, row 283).
-func placed(now_ms: float, field: ReliefField) -> bool:
-	return now_ms == _now_ms and field == _field
-
-
-## Starts a whole pass at match time `now_ms`; false when something all rigs share changed, so
-## that none is calm in it.
+## Starts a whole pass; false when something all rigs share changed, so that none is calm in it.
 func begin(
-	view: Rect2,
-	field: ReliefField,
-	cover: int,
-	fogged: bool,
-	player: int,
-	life: LifeSettings,
-	now_ms: float
+	view: Rect2, field: ReliefField, cover: int, fogged: bool, player: int, life: LifeSettings
 ) -> bool:
-	_now_ms = now_ms
 	panned = view != _view
 	var same: bool = field == _field and cover == _cover and fogged == _fogged
 	same = same and player == _player and life == _life and life.reduced == _reduced
