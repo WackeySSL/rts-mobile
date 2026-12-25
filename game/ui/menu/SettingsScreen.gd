@@ -231,7 +231,7 @@ func _notification(what: int) -> void:
 ## while the test version's consent form is on screen over it (Back then belongs to the form). While
 ## the consent service is only being asked, Back leaves as ever.
 func on_back() -> bool:
-	if get_tree().get_first_node_in_group(FakeConsentForm.GROUP) != null:
+	if is_inside_tree() and get_tree().get_first_node_in_group(FakeConsentForm.GROUP) != null:
 		return true
 	return remove_rows != null and remove_rows.is_busy()
 
