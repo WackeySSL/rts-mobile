@@ -2,6 +2,7 @@
 # Export the Android debug APK (no Gradle, arm64 only, ADR 0005) and check the result. Godot exits
 # 0 after export configuration errors, so the log is scanned and the APK is inspected.
 # Usage: bash scripts/export-android.sh [--release | --aab] [--out DIR]
+#        bash scripts/export-android.sh --aab [--unsigned] [--channel internal|release --app-id-file FILE [--ad-ids FILE]]
 #   --release  the perf APK of the gate instead (P51r, ADR 0012 section 4): preset "Android perf" (custom
 #              feature dev_menu), --export-release, the release template and the release keystore variables,
 #              the library entry android.release.arm64 and build/android/rts-mobile-perf-release.apk. Three
@@ -18,6 +19,13 @@
 #              test App ID (never a real one). project.godot and export_presets.cfg are backed up first and put back
 #              on every exit (an EXIT trap); a diff of what the run wrote into them is printed. The APK checks give
 #              way to scripts/ci/check-aab.sh. Cannot be combined with --release.
+#   --unsigned with --aab only: the bundle comes out unsigned (package/signed=false for this run) and no keystore
+#              variable is needed or passed on. Godot hands a keystore's password to Gradle on a command line, so
+#              scripts/release/build-play.sh signs the bundle itself (row 288, ADR 0040).
+#   --channel, --app-id-file, --ad-ids  with --aab only, handed to check-aab.sh, which holds the rules. This script
+#              writes no ID: the caller has put the App ID into project.godot and ad_ids.cfg beside it.
+#              FILE is an absolute path.
+#   Every ad ID in the log and in the diffs of this run is printed as ca-app-pub-(hidden), Google's test ones excepted.
 #   --out DIR  output directory (default: build/android), relative to the repository root and
 #              build/ or below.
 # Env:   GODOT=<binary> (default: godot). Must be version 4.7.2.stable.
@@ -69,6 +77,9 @@ PATTERN='SCRIPT ERROR|^ERROR:|Parse Error'
 PACKAGE="dk.appcode.rts.dev"
 APK_NAME="rts-mobile-debug.apk"
 AAB=0
+UNSIGNED=0
+CHANNEL=""
+aab_check_args=()
 RELEASE_FLAG=0
 NOTICE_NAME="THIRD_PARTY_LICENSES.txt"
 LICENSE_DIR="docs/licenses/godot-${GODOT_VERSION%.stable}"
@@ -85,6 +96,9 @@ die() {
   echo "export-android: $*" >&2
   exit "$code"
 }
+
+# A bundle of a Play channel carries AppCode's own App ID and units: no log line and no diff may show them.
+hide_ids() { LC_ALL=C sed -E -e 's/ca-app-pub-(3940256099942544)/ca-app-pub_\1/g' -e 's/ca-app-pub-[0-9]+([~/][0-9]+)?/ca-app-pub-(hidden)/g' -e 's/ca-app-pub_/ca-app-pub-/g'; }
 
 out="build/android"
 while [ $# -gt 0 ]; do
@@ -107,6 +121,22 @@ while [ $# -gt 0 ]; do
       APK_NAME="rts-mobile-internal.aab"
       shift
       ;;
+    --unsigned)
+      UNSIGNED=1
+      aab_check_args+=(--unsigned)
+      shift
+      ;;
+    --channel | --app-id-file | --ad-ids)
+      [ $# -ge 2 ] && [ -n "$2" ] || die 2 "$1 needs a value"
+      case "$1:$2" in
+        --channel:internal | --channel:release) CHANNEL="$2" ;;
+        --channel:*) die 2 "unknown channel '$2'" ;;
+        *:/*) ;;
+        *) die 2 "$1 needs an absolute path" ;;
+      esac
+      aab_check_args+=("$1" "$2")
+      shift 2
+      ;;
     --out)
       [ $# -ge 2 ] && [ -n "$2" ] || die 2 "--out needs a directory"
       out="${2%/}"
@@ -116,6 +146,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$AAB" = 0 ] || [ "$RELEASE_FLAG" = 0 ] || die 2 "--release and --aab cannot be combined"
+[ "$AAB" = 1 ] || [ "${#aab_check_args[@]}" = 0 ] || die 2 "--unsigned, --channel, --app-id-file and --ad-ids need --aab"
+[ -z "$CHANNEL" ] || BUILD_LABEL="$CHANNEL (AAB, Gradle build)"
 case "$out" in
   *..*) die 2 "--out '$out' contains '..'" ;;
   build | build/*) ;;
@@ -164,12 +196,17 @@ fi
 [ -z "$missing" ] || die 4 "missing${missing#;}"
 
 # (3) The keystore of the export mode (all three variables, and the file). The values are never printed.
+# --unsigned needs none, and Godot must not see one either.
 keystore_var="GODOT_ANDROID_KEYSTORE_$(tr '[:lower:]' '[:upper:]' <<<"$EXPORT_MODE")"
-for name in "${keystore_var}_PATH" "${keystore_var}_USER" "${keystore_var}_PASSWORD"; do
-  [ -n "${!name:-}" ] || die 5 "$name is not set (path, user and password must all be set)"
-done
-keystore_file="${keystore_var}_PATH"
-[ -s "${!keystore_file}" ] || die 5 "the $EXPORT_MODE keystore file is missing or empty"
+if [ "$UNSIGNED" = 1 ]; then
+  unset "${keystore_var}_PATH" "${keystore_var}_USER" "${keystore_var}_PASSWORD"
+else
+  for name in "${keystore_var}_PATH" "${keystore_var}_USER" "${keystore_var}_PASSWORD"; do
+    [ -n "${!name:-}" ] || die 5 "$name is not set (path, user and password must all be set)"
+  done
+  keystore_file="${keystore_var}_PATH"
+  [ -s "${!keystore_file}" ] || die 5 "the $EXPORT_MODE keystore file is missing or empty"
+fi
 
 # (4) Fresh output folder. build/.gdignore keeps the next import away from the exported files.
 apk="$out_abs/$APK_NAME"
@@ -193,7 +230,7 @@ restore_files() { # idempotent
   for f in project.godot export_presets.cfg; do
     if ! cmp -s "$f" "$bdir/$f.run"; then
       echo "export-android: the run rewrote $f (the AdMob plugin saves its settings into project.godot). Diff of the original against the file the run left:"
-      diff "$bdir/$f.orig" "$f" | head -n 40 || true
+      diff "$bdir/$f.orig" "$f" | hide_ids | head -n 40 || true
     fi
     cp -p "$bdir/$f.orig" "$f" || rc=1
   done
@@ -201,7 +238,7 @@ restore_files() { # idempotent
   bdir=""
   if [ "$rc" = 0 ] && [ "$project_was_clean" = 1 ] && ! git diff --quiet HEAD -- project.godot export_presets.cfg; then
     echo "export-android: project.godot or export_presets.cfg differs from HEAD after the restore" >&2
-    git diff HEAD -- project.godot export_presets.cfg | head -n 20 >&2
+    git diff HEAD -- project.godot export_presets.cfg | hide_ids | head -n 20 >&2
     rc=1
   fi
   return "$rc"
@@ -227,8 +264,18 @@ if [ "$AAB" = 1 ]; then
   cp -p project.godot "$made/project.godot.orig" && cp -p export_presets.cfg "$made/export_presets.cfg.orig" ||
     { rm -rf "$made"; die 1 "could not back up project.godot and export_presets.cfg"; }
   printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/admob/plugin.cfg")\n' >>project.godot
-  cp -p project.godot "$made/project.godot.run" && cp -p export_presets.cfg "$made/export_presets.cfg.run"
   bdir="$made" # set only now: from here the trap restores the files
+  if [ "$UNSIGNED" = 1 ]; then
+    # package/signed of this preset only: the lines from its [preset.N.options] header to the next header.
+    awk -v name="name=\"$PRESET\"" '
+      /^\[/ { if ($0 !~ /\.options\]$/) mine = 0; options = ($0 ~ /\.options\]$/) }
+      $0 == name && !options { mine = 1 }
+      mine && options && $0 == "package/signed=true" { print "package/signed=false"; next }
+      { print }' "$made/export_presets.cfg.orig" >export_presets.cfg
+    [ "$(diff "$made/export_presets.cfg.orig" export_presets.cfg | grep -c '^>' || true)" = 1 ] ||
+      die 1 "export_presets.cfg has no package/signed=true in the preset '$PRESET' (--unsigned switches it off for this run)"
+  fi
+  cp -p project.godot "$made/project.godot.run" && cp -p export_presets.cfg "$made/export_presets.cfg.run"
   # A stale android/build (another template version) must never be used: Godot unpacks a fresh one below.
   rm -rf android/build android/.build_version
 fi
@@ -253,7 +300,7 @@ set +e
 # --aab: Godot unpacks the Gradle template first (the switch only works together with an export option).
 export_args=()
 [ "$AAB" = 0 ] || export_args=(--install-android-build-template)
-{ run_godot --headless --path . --import && run_godot --headless --path . ${export_args[@]+"${export_args[@]}"} "--export-$EXPORT_MODE" "$PRESET" "$apk"; } 2>&1 | tee "$log"
+{ run_godot --headless --path . --import && run_godot --headless --path . ${export_args[@]+"${export_args[@]}"} "--export-$EXPORT_MODE" "$PRESET" "$apk"; } 2>&1 | hide_ids | tee "$log"
 status=${PIPESTATUS[0]}
 set -e
 hint=""
@@ -331,7 +378,7 @@ EOF
 if [ "$AAB" = 1 ]; then
   [ -s "$apk" ] || die 1 "$out/$APK_NAME is missing or empty (log: $log)"
   restore_files || die 1 "project.godot or export_presets.cfg was not restored (see above)"
-  bash scripts/ci/check-aab.sh "$apk" "$native_entry" || die 1 "the bundle failed its checks (scripts/ci/check-aab.sh, above)"
+  bash scripts/ci/check-aab.sh ${aab_check_args[@]+"${aab_check_args[@]}"} "$apk" "$native_entry" || die 1 "the bundle failed its checks (scripts/ci/check-aab.sh, above)"
   rm -f "$log"
   echo "export-android: OK $out/$APK_NAME"
   exit 0
