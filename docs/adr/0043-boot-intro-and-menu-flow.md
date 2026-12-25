@@ -223,6 +223,11 @@ and the note above stay as accepted and as dated):
   Licences leave Settings for MORE. ACCOUNT holds Privacy options and the Remove ads / Restore slot,
   and is hidden in a battle.
 
+Note (2026-12-25, row 285): ACCOUNT also holds Privacy policy, always, so the tab no longer hides
+outside battle. Google Play asks for the policy's text or a link within the app; the game shows the
+text itself, on pages and offline (`PrivacyPolicyScreen`), from `assets/legal/privacy-policy.md`, a
+packed copy that a test keeps equal to `docs/store/privacy-policy.md`, the page we publish.
+
 ### 6. MenuFlow
 Autoload **`MenuFlow`** (`game/ui/menu/menu_flow_service.gd`): the one owner of scene changes.
 - `start_match(setup: MatchSetup)`: picks the seed (from `Crypto.generate_random_bytes`, outside

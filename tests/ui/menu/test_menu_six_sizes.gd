@@ -259,7 +259,7 @@ func _late_answer(profile: UiMetrics, price: String) -> void:
 	_store = null
 
 
-func test_a_store_unavailable_at_open_collapses_the_rows_and_the_tab_at_every_size() -> void:
+func test_a_store_unavailable_at_open_collapses_the_rows_at_every_size() -> void:
 	for size: Vector2i in ScreenSizes.ALL:
 		_store = auto_free(CountingPurchaseService.new())
 		_store.answer("kr 19,00")
@@ -279,9 +279,12 @@ func test_a_store_unavailable_at_open_collapses_the_rows_and_the_tab_at_every_si
 		slot = rows.get_parent() as Control
 		assert_bool(slot.visible).override_failure_message(label).is_false()
 		assert_bool(rows.visible).override_failure_message(label).is_false()
-		# Nothing to show on ACCOUNT (no store, no privacy form): its tab is gone, not empty.
+		# ACCOUNT stays with no store and no privacy form: it always holds the policy (row 285).
 		var tab: Button = (_screen as SettingsScreen).tabs.get_child(3) as Button
-		assert_bool(tab.visible).override_failure_message(label).is_false()
+		assert_bool(tab.visible).override_failure_message(label).is_true()
+		await _open_account_tab()
+		var policy: Button = (_screen as SettingsScreen).policy_button
+		assert_bool(policy.is_visible_in_tree()).override_failure_message(label).is_true()
 		_close()
 		UiScale.clear_override()
 		_store = null
