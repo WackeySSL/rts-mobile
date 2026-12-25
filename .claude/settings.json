@@ -29,7 +29,11 @@
       "Read(**/*.jks)",
       "Read(**/*.p12)",
       "Read(**/*.p8)",
-      "Read(**/*.mobileprovision)"
+      "Read(**/*.mobileprovision)",
+      "Read(~/Treadline-Release/**)",
+      "Edit(~/Treadline-Release/**)",
+      "Bash(security *)",
+      "Bash(bash scripts/release/setup-release-folder.sh*)"
     ]
   },
   "hooks": {

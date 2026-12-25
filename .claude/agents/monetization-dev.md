@@ -19,4 +19,5 @@ Rules are in the preloaded skill `admob-policy`. In addition:
   granted only in the SDK's reward callback.
 - Meta-progression (rank, unlocks) lives in `game/meta/` and is saved locally; design it so a
   player who never watches an ad can still unlock everything, just slower.
-- Never put real ad unit IDs in the repo. The release workflow injects them from secrets.
+- Never put real ad unit IDs in the repo. The release build on Michael's Mac writes them
+  from a private folder (ADR 0040).
