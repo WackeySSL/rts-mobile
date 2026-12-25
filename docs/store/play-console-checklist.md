@@ -32,7 +32,10 @@ Remove ads costs 29 kr; Play App Signing (Google holds the app key, Michael keep
 - [ ] **M9** Managed product `remove_ads` at 29 kr, after a build with `BILLING` is uploaded; license testing with
   Michael's account.
 - [ ] **M10** First fill in what `privacy-policy.md` still holds in square brackets (the contact email, the date), and
-  have its wording on consent, rights, email deletion and age read by someone who knows the law. Then
+  have its wording on consent, rights, email deletion and age read by someone who knows the law. Ask
+  them about 13- and 14-year-olds: a child in Denmark can consent to the use of its data from the age of 15
+  (databeskyttelsesloven § 6), so does "13 and over" with the consent form need anything more for them? (Michael knows
+  this and chose 13 and over, 2026-12-25.) Then
   host `privacy-policy.md` on appcode.dk (Michael picks the URL, for example
   `https://appcode.dk/treadline/privacy`); put the URL in Play.
 - [ ] **M11** Serve `https://appcode.dk/app-ads.txt` with the AdMob line (`app-ads.txt.md`); Play developer website
