@@ -1,6 +1,14 @@
-name: Mac probe 2
+name: Mac build
+
+# Proof that the Android build runs on a Mac (row 287, MAC1): scripts/mac/setup.sh, then the debug APK and the Play
+# bundle through the same scripts as ci.yml's Linux jobs, with keys made for the run. The release for Google Play is
+# built on the owner's Mac; nothing here holds a release key or a real ad ID, and nothing is uploaded.
+# It runs by hand and on pull requests that touch the scripts below, so it costs nothing otherwise. It is no required
+# check. The runner is Apple silicon, like the Mac it stands for.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/r287-mac-probe2]
   pull_request:
     paths:
       - .github/workflows/mac-build.yml
@@ -23,6 +31,7 @@ concurrency:
 
 permissions:
   contents: read
+
 jobs:
   mac:
     runs-on: macos-15

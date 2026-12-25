@@ -104,11 +104,6 @@ add_scripts() {
   while IFS= read -r file; do
     file="${file#./}"
     case "$file" in addons/gdUnit4/bin/* | addons/gdUnit4/src/*) continue ;; esac
-    # What names the library or the helper that chooses between it and the twins needs it (tests/sim/support/).
-    if [ "$mac" = 1 ] && [[ "${file##*/}" == test_* ]] && grep -Eq 'SimKernels|sim_impls\.gd' "$file"; then
-      LEFT_OUT+=("$file")
-      continue
-    fi
     GD_ARGS+=(-a "$2$file")
   done < <(
     find "$1" -mindepth 1 \
@@ -118,7 +113,6 @@ add_scripts() {
 }
 
 GD_ARGS=()
-LEFT_OUT=()
 i=0
 while [ "$i" -lt "${#ARGS[@]}" ]; do
   arg="${ARGS[$i]}"
@@ -140,21 +134,6 @@ while [ "$i" -lt "${#ARGS[@]}" ]; do
     GD_ARGS+=("$arg")
   fi
 done
-
-mac_note() { # says what a Mac did not run; also after a red run
-  [ ${#LEFT_OUT[@]} -gt 0 ] || return 0
-  echo "run-tests: NOT RUN on this Mac: ${#LEFT_OUT[@]} suite files that need the C++ kernels library, which does not exist for the Mac editor (list: $MAC_LIST). CI runs them."
-}
-MAC_LIST="reports/not-run-on-mac.txt"
-rm -f "$MAC_LIST"
-if [ ${#LEFT_OUT[@]} -gt 0 ]; then
-  printf '%s\n' "${LEFT_OUT[@]}" >"$MAC_LIST"
-  if [ ${#GD_ARGS[@]} -eq 0 ]; then
-    mac_note >&2
-    echo "run-tests: nothing is left to run" >&2
-    exit 1
-  fi
-fi
 
 # Godot's --verbose is for the CI shards (RUN_TESTS_VERBOSE_EXIT=1); the filter keeps the output readable.
 # It applies to this run only: the variable is dropped from the environment Godot inherits, so a test
@@ -203,7 +182,6 @@ if [ "$status" -ne 0 ]; then
   # gdUnit4 also exits 100 when it rejects its command line, and then no test ran and there is no summary.
   if [ "$status" = 100 ] && [ -z "$counts" ]; then meaning="test failures or errors, or a rejected argument"; fi
   echo "run-tests: gdUnit4 exited with code ${status} (${meaning}): ${counts:-no Overall Summary line in the gdUnit4 output above}" >&2
-  mac_note >&2
   exit "$status"
 fi
 # Exit 0 is also returned when the runner script fails to load or finds no tests.
@@ -216,4 +194,3 @@ if [ -z "$tests" ] || [ "$tests" -eq 0 ]; then
   exit 1
 fi
 echo "run-tests: ${tests} test cases passed"
-mac_note
