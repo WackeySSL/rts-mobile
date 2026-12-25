@@ -32,6 +32,33 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## One side's own state, for row 284: army value, credits, harvesters, refineries, producers of
+## structures, infantry and vehicles, complete buildings, sites, refineries or harvesters queued, buildings lost.
+func _state(world: World, player: int) -> Array[int]:
+	var out: Array[int] = [SideStrength.of(world, player).army_value, world.credits[player], 0, 0, 0, 0, 0, 0, 0, 0, world.stat_lost_buildings[player]]
+	for row: int in world.unit_count():
+		if world.owner[row] != player or world.hp[row] <= 0:
+			continue
+		var type: int = world.type_index[row]
+		if world.type_foot_w[type] <= 0:
+			out[2] += 1 if world.type_harvest[type] > 0 else 0
+			continue
+		if world.build_left[row] != 0:
+			out[8] += 1
+			continue
+		out[7] += 1
+		out[3] += 1 if str(world.type_ids[type]).ends_with("refinery") else 0
+		var tab: int = world.type_produces[type]
+		if tab >= 0 and tab <= 2:
+			out[4 + tab] += 1
+	for tab: int in World.TABS:
+		var at: int = player * World.TABS + tab
+		for slot: int in world.queue_count[at]:
+			var type: int = world.queue_type[at * world.queue_slots + slot]
+			out[9] += 1 if world.type_harvest[type] > 0 or str(world.type_ids[type]).ends_with("refinery") else 0
+	return out
+
+
 func _order(def: OpponentDef, tier: int, change: Callable) -> void:
 	var orders: Array[AiBuildOrderDef] = def.build_orders.duplicate()
 	var order: AiBuildOrderDef = orders[tier].duplicate()
@@ -127,7 +154,7 @@ func _play(arg: String) -> void:
 	for key: String in o:
 		if key in level:
 			level.set(key, int(o[key]))
-	WorldLoad.set_income(world, 1, p[0])
+	WorldLoad.set_income(world, 1, level.income_percent if o.p == "peer" else p[0])
 	WorldLoad.set_income(world, 2, level.income_percent)
 	var me: AiDifficultyDef = Rig.level_of("easy").duplicate()
 	me.adapt_army_percent = 0
@@ -179,7 +206,7 @@ func _play(arg: String) -> void:
 	for player: int in [1, 2]:  # pert=N: both sides start with N credits more, a change that favours nobody.
 		world.credits[player] += int(o.pert)
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "q": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
@@ -204,6 +231,8 @@ func _play(arg: String) -> void:
 			r.w.append([world.tick, foe.memory.squad_launch_value[AiArmy.WAVE]])
 		if human.army.waves > r.mw.size() and r.mw.size() < 4:
 			r.mw.append([world.tick, human.memory.squad_launch_value[AiArmy.WAVE]])
+		if world.tick % 150 == 0 and o.has("q"):
+			r.q.append(_state(world, 1) + _state(world, 2))
 		if world.tick % 900 == 0:
 			var one: Dictionary = _census(world, 1)
 			var two: Dictionary = _census(world, 2)
