@@ -102,7 +102,7 @@ over. Massed rocket squads that see one tank coming still kill it before it reac
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP with a rifle that hits 15 (Ironward's 12), Breakers
 range 5.5, Swift 2.2 tiles/s and 220 HP, Torque 1.4 tiles/s and 600 HP, Arcline range 10 and
-160 HP, Brine Runner 1.4 tiles/s carrying 450, Hubcar
+160 HP, Brine Runner 1.32 tiles/s carrying 450, Hubcar
 1.0 tiles/s and 1 100 HP. Squads show three figures. Artillery needs a radar. The HQ vehicle
 (unarmed) needs the radar too; one at a time per player, queued ones counted (ADR 0063).
 

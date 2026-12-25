@@ -228,7 +228,7 @@ func test_the_six_unit_files_hold_their_body_stats() -> void:
 		["renew_scout", "Swift", 147, 400, 500, 1200, 220, 1, 2, 7000, 5500],
 		["renew_tank", "Torque", 93, 450, 500, 1300, 600, 2, 2, 7000, 5500],
 		["renew_artillery", "Arcline", 67, 400, 500, 1200, 160, 1, 2, 10000, 10000],
-		["renew_tanker", "Brine Runner", 93, 450, 650, 1400, 800, 1, 2, 5000, 0],
+		["renew_tanker", "Brine Runner", 88, 450, 650, 1400, 800, 1, 2, 5000, 0],
 	]
 	var got: Array = []
 	for row: Array in expected:
@@ -259,14 +259,14 @@ func test_the_six_unit_files_hold_their_body_stats() -> void:
 @warning_ignore("integer_division")
 func test_every_speed_is_the_gdd_tiles_per_second_rounded_to_milli_tiles_per_tick() -> void:
 	# id, speed in milli-tiles per second: Linemen 1.1, Breakers 0.9, Swift 2.2, Torque 1.4,
-	# Arcline 1.0 and Brine Runner 1.4 tiles/s.
+	# Arcline 1.0 and Brine Runner 1.32 tiles/s.
 	var per_second: Array = [
 		["renew_rifle", 1100],
 		["renew_rocket", 900],
 		["renew_scout", 2200],
 		["renew_tank", 1400],
 		["renew_artillery", 1000],
-		["renew_tanker", 1400],
+		["renew_tanker", 1320],
 	]
 	for row: Array in per_second:
 		var rounded: int = (2 * row[1] + Sim.TICK_RATE) / (2 * Sim.TICK_RATE)
