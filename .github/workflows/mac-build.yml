@@ -7,6 +7,8 @@ name: Mac build
 # check. The runner is Apple silicon, like the Mac it stands for.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/r287-mac-probe]
   pull_request:
     paths:
       - .github/workflows/mac-build.yml
