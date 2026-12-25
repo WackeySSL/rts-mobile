@@ -66,4 +66,6 @@ ramp_corner_depth_min = 2
 ore_kind_gap_tiles = 6
 exit_wait_ticks = 4
 exit_max_ticks = 30
+crush_min_step_milli = 50
+crush_scan = 16
 splash_percent = 0
