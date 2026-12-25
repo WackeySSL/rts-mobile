@@ -137,6 +137,12 @@ check "a missing App ID file is refused" 1 "cannot be read"
 run config --app-id-file "$root/app_id" --ad-ids "$root/none" "${version[@]}"
 check "a missing units file is refused" 1 "the --ad-ids file is missing or empty"
 assert "a refusal writes nothing" bash -c 'cmp -s project.godot "$1/project.godot" && cmp -s export_presets.cfg "$1/export_presets.cfg"' _ "$root/t"
+sed 's/1234567890/1234567891/' "$root/ad_ids.cfg" >"$root/other_units"
+run config --app-id-file "$root/app_id" --ad-ids "$root/other_units" "${version[@]}"
+check "units of another account are refused" 1 "belongs to another AdMob account"
+run bash -x scripts/release/write-play-config.sh --tree "$root/t" --app-id-file "$root/app_id" --ad-ids "$root/ad_ids.cfg" "${version[@]}"
+check "bash -x shows no ID" 0 "the ad units written"
+tree
 for bad in "0 0.6.1" "01 0.6.1" "1234567890 0.6.1" "x 0.6.1" "5 0.6" "5 0.6.1-rc"; do
   run config --app-id-file "$root/app_id" --version-code "${bad% *}" --version-name "${bad#* }"
   check "version '$bad' is a usage error" 2 "write-play-config: --version-"

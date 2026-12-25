@@ -260,7 +260,9 @@ if [ "$AAB" = 1 ]; then
   ! grep -q '^\[editor_plugins\]' project.godot ||
     die 1 "project.godot already has an [editor_plugins] section (the committed file has none); remove it (git checkout -- project.godot) and rerun; --aab adds it itself"
   [ "$in_git" = 0 ] || [ -n "$(git status --porcelain -- project.godot export_presets.cfg)" ] || project_was_clean=1
-  made="$(mktemp -d)"
+  # The copies can hold a real App ID, so they go where the caller's TMPDIR says: a Mac's mktemp reads it only from a
+  # template (build-play.sh points it into the private folder).
+  made="$(mktemp -d "${TMPDIR:-/tmp}/export-android-files.XXXXXX")"
   cp -p project.godot "$made/project.godot.orig" && cp -p export_presets.cfg "$made/export_presets.cfg.orig" ||
     { rm -rf "$made"; die 1 "could not back up project.godot and export_presets.cfg"; }
   printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/admob/plugin.cfg")\n' >>project.godot

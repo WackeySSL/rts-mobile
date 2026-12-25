@@ -321,6 +321,11 @@ check "release: a fourth unit fails" 1 "the bundle holds 1 ad unit(s) other than
 no_id "a fourth unit"
 MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
 check "release: an unsigned bundle fails without --unsigned" 1 "does not say 'jar verified'"
+rc=0
+out="$(cd "$root/chk" && env -i PATH="$root/bin:$PATH" HOME="$root/home" BUNDLETOOL_DIR="$root/bt" STUB_MANIFEST="$root/real.xml" STUB_LOG="$root/chk.log" \
+  bash -x scripts/ci/check-aab.sh "${release[@]}" "$root/rel.aab" "$root/built/libsim_kernels.so" 2>&1)" || rc=$?
+check "under bash -x the release bundle passes too" 0 "check-aab: OK"
+no_id "bash -x"
 CHK_ARGS=(--unsigned "${release[@]}")
 MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
 check "--unsigned: an unsigned bundle passes" 0 "check-aab: OK"
@@ -365,6 +370,7 @@ case "$*" in
     echo "godot $*" >>"$STUB_LOG"
     cp project.godot "$STUB_LOG.project"
     cp export_presets.cfg "$STUB_LOG.presets"
+    find "$STUB_APPLE_TMP" -name 'project.godot.*' >"$STUB_LOG.stray" 2>/dev/null || true
     env | grep -c '^GODOT_ANDROID_KEYSTORE_RELEASE_' >"$STUB_LOG.keyvars"
     [ -z "${STUB_ID:-}" ] || { echo "Gradle: app id $STUB_ID, test ca-app-pub-3940256099942544~3347511713"; echo "; $STUB_ID" >>project.godot; }
     [ -z "${STUB_REWRITE_PRESETS:-}" ] || printf '\n[preset.9]\n' >>export_presets.cfg
@@ -508,6 +514,17 @@ check "a hidden ID is marked in the log, and Google's test ID stays readable" 0 
 check "a hidden ID is marked in the diff" 0 "> ; ca-app-pub-(hidden)"
 aab ok -- --aab
 assert "without --unsigned the preset stays signed" cmp -s "$root/ok/export_presets.cfg" "$root/ok.log.presets"
+# A Mac's mktemp puts a folder without a template elsewhere than TMPDIR says; the copies of project.godot may not go there.
+mkdir -p "$root/appletools" "$root/appletmp"
+cat >"$root/appletools/mktemp" <<'STUB'
+#!/bin/bash
+[ "$*" != -d ] || exec /usr/bin/mktemp -d "$STUB_APPLE_TMP/tmp.XXXXXX"
+exec /usr/bin/mktemp "$@"
+STUB
+chmod +x "$root/appletools/mktemp"
+aab unsigned STUB_APPLE_TMP="$root/appletmp" PATH="$root/appletools:$root/bin:$PATH" -- --aab --unsigned
+check "with a Mac's mktemp the run passes" 0 "export-android: OK"
+assert "and no copy of project.godot lies outside TMPDIR" bash -c '[ -e "$1" ] && [ ! -s "$1" ]' _ "$root/unsigned.log.stray"
 new_tree nosigned
 sed -i.bak '/package\/signed/d' "$root/nosigned/export_presets.cfg" && rm "$root/nosigned/export_presets.cfg.bak"
 aab nosigned -- --aab --unsigned
