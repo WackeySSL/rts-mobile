@@ -36,6 +36,9 @@ and the "In short" text above; §1, §2, §4, Play App Signing and §6's formula
   units with the private folder's: an internal bundle may hold only Google's units, a release
   bundle must hold exactly the real ones, and no value is printed. This is what §4 calls
   `--real-ad-ids`.
+- **Not covered by the clean-up:** Gradle may keep the App ID in its caches under `~/.gradle` (not
+  checked). That is accepted: every published app shows its App ID. The key and its password never
+  reach Gradle.
 - **versionCode** counts the commits, so a move of the repository must keep its whole history. The
   script also refuses a code that is not above every code in the folder's `builds.tsv`.
 - **Gates:** a release build needs `check-ad-release.sh` and `check-music-licence.sh` to clear it.
