@@ -50,6 +50,8 @@
 # Bash 3.2 compatible.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
 ROOT="$(pwd -P)"
 
 GODOT="${GODOT:-godot}"
@@ -247,7 +249,10 @@ fail() {
 if [ "$godot_code" -ne 0 ]; then
   fail "Godot exited with code $godot_code"
 fi
-if grep -E "$PATTERN" "$log" >&2; then
+# A Mac's three lines about its missing kernels library are left out (host-tools.sh); on Linux nothing is.
+errors="$(grep -E "$PATTERN" "$log" | without_mac_kernel_errors || true)"
+if [ -n "$errors" ]; then
+  echo "$errors" >&2
   fail "Godot wrote errors (above)"
 fi
 if ! grep -q '^run-sim-smoke: OK, ' "$log"; then
