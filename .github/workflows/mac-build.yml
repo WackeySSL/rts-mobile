@@ -4,19 +4,17 @@ on:
     branches: [claude/r288-probe]
 permissions:
   contents: read
-env:
-  GODOT_VERSION: "4.7.2"
-  GDTOOLKIT_VERSION: "4.5.0"
-  SCONS_VERSION: "4.9.1"
-  CLANG_FORMAT_VERSION: "20.1.8"
-  # The web load guard (P451b): the browser it drives is the one this version downloads.
-  PLAYWRIGHT_VERSION: "1.55.0"
-  # godot-cpp's SConstruct caches objects here, outside the workspace (the tree stays clean).
-  SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
-
-
 jobs:
   android-aab:
+    env:
+      GODOT_VERSION: "4.7.2"
+      GDTOOLKIT_VERSION: "4.5.0"
+      SCONS_VERSION: "4.9.1"
+      CLANG_FORMAT_VERSION: "20.1.8"
+      # The web load guard (P451b): the browser it drives is the one this version downloads.
+      PLAYWRIGHT_VERSION: "1.55.0"
+      # godot-cpp's SConstruct caches objects here, outside the workspace (the tree stays clean).
+      SCONS_CACHE: /home/runner/.cache/rts-mobile-scons
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
