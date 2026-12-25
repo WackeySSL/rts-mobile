@@ -33,6 +33,10 @@ jobs:
   mac:
     runs-on: macos-15
     timeout-minutes: 90
+    env:
+      # Only what macOS and the command line tools bring (their python3 is 3.9): the image's Homebrew hides what a
+      # person's Mac lacks.
+      PATH: /usr/bin:/bin:/usr/sbin:/sbin
     defaults:
       run:
         # The Mac's own bash 3.2, not a newer one of the runner image: it is what a person's Mac has.
@@ -47,7 +51,8 @@ jobs:
           sw_vers
           uname -m
           /bin/bash --version | head -n 1
-          type sha256sum shasum readelf nm strings || true
+          type python3 git unzip sha256sum shasum readelf nm strings || true
+          python3 --version
 
       # An empty SDK folder stands for a Mac without Android Studio's pieces (the runner image has them all): setup.sh
       # has to name each one and, with --check, change nothing.
