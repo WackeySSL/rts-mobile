@@ -16,6 +16,7 @@ const SETTINGS: StringName = &"settings"  # P526
 const RANK: StringName = &"rank"  # P664 (RankScreen)
 const CONTINUE: StringName = &"continue"  # P515 (resume)
 const LICENCES: StringName = &"licences"  # P529 (LicencesScreen)
+const PRIVACY_POLICY: StringName = &"privacy_policy"  # Row 285 (PrivacyPolicyScreen)
 const PLAY: StringName = &"play"  # NS10 (PlayLevel: Missions, Skirmish, Tutorial)
 ## NS10 (MoreLevel: Rank, How to play, Credits); Settings is on the main menu since P897.
 const MORE: StringName = &"more"

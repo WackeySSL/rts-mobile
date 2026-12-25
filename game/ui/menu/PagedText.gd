@@ -189,6 +189,8 @@ func _make_label(variation: StringName = &"") -> Label:
 	var label: Label = Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.size_flags_vertical = Control.SIZE_FILL  # From the top of its slot: a label is centred else,
+	# and a cut that ends in a line break makes it a line taller, over the title above it.
 	if variation != &"":
 		label.theme_type_variation = variation
 	add_child(label)
