@@ -7,6 +7,7 @@
 #                                                  --version-code N --version-name X.Y.Z
 #   --ad-ids is for the release channel. The internal channel has no ad_ids.cfg: the game then shows Google's test ads.
 # Exit:  0 written, 1 the tree already holds one of these settings or a file is not usable, 2 usage error.
+{ set +x; } 2>/dev/null # a trace would show the IDs
 set -euo pipefail
 
 die() {
@@ -46,6 +47,13 @@ presets="$tree/export_presets.cfg"
 [ -z "$ad_ids_file" ] || [ -s "$ad_ids_file" ] || die 1 "the --ad-ids file is missing or empty"
 app_id="$(cat "$app_id_file" 2>/dev/null)" || die 1 "the App ID file cannot be read"
 [[ "$app_id" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ ]] || die 1 "the App ID file does not hold exactly one AdMob App ID"
+if [ -n "$ad_ids_file" ]; then
+  # Units of another AdMob account than the App ID's would show no ads, or pay somebody else.
+  publisher="${app_id%%~*}"
+  while IFS= read -r unit; do
+    [ "${unit%%/*}" = "$publisher" ] || die 1 "an ad unit belongs to another AdMob account than the App ID"
+  done < <(grep -o 'ca-app-pub-[0-9]*/[0-9]*' "$ad_ids_file" || true)
+fi
 
 # version/code and version/name of this preset only: its lines run from [preset.N] to the next [preset.M].
 written="$(awk -v code="$code" -v name="$name" '
