@@ -161,6 +161,10 @@ jobs:
       - name: Offline test of the Play release build
         run: bash scripts/ci/test-build-play.sh
 
+      # Row 288: the script that makes the private release folder, against a stand-in for the Keychain.
+      - name: Offline test of the release folder's setup
+        run: bash scripts/ci/test-setup-release-folder.sh
+
       # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
       # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
       - name: Offline test of the music release gate

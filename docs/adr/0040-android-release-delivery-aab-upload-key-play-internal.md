@@ -15,6 +15,41 @@ Signing with his upload key and backup; the real App ID with Google's test units
 builds; an upload on every merge to `main`; versionCode from the commit count). AppCode ApS
 already has a Play organisation account (Michael, 2026-11-15; plan M1 done).
 
+Status note (2026-12-25, row 288; Michael's yes the same day, through the lead): **the Play build moves
+from GitHub to Michael's Mac.** The upload key, its password, the real App ID, the real ad units and
+the finished bundles are only there. This note replaces §3's second bullet (CI holds the upload
+key), §5 (`android-internal.yml`, the upload job, the GitHub environments), §7 (`write-ad-ids.sh`)
+and the "In short" text above, and with them ADR 0039's `ADMOB_*` secrets; §1, §2, §4, Play App Signing and §6's formula stay.
+- **The private folder** (`~/Treadline-Release`, or `TREADLINE_RELEASE_DIR`): outside every
+  repository and cloud folder, owned by Michael, closed to others. Michael makes it once with
+  `scripts/release/setup-release-folder.sh`. The password is in the Keychain, in an item that
+  trusts no program: the Mac asks at every signing (Allow, never Always Allow).
+- **The build** is `scripts/release/build-play.sh --channel internal|release`, on a clean, full
+  checkout of a commit of `origin/main`. It works in a git worktree inside the private folder, and
+  only there are the App ID, the units and the version written; an EXIT trap removes it, and the
+  next run removes what a killed one left. **The upload is by hand** in Play Console.
+- **Signing:** Godot hands a keystore's password to Gradle on a command line. So the bundle is
+  exported unsigned (`export-android.sh --aab --unsigned`) and signed by `jarsigner`, which reads
+  the password from a pipe (`sign-bundle.sh`). The signer must be the upload certificate.
+- **The ad units:** the preset did not pack `ad_ids.cfg`, so a release would have shown Google's
+  test ads without a word. It does now, and `check-aab.sh --channel` compares the App ID and the
+  units with the private folder's: an internal bundle may hold only Google's units, a release
+  bundle must hold exactly the real ones, and no value is printed. This is what §4 calls
+  `--real-ad-ids`.
+- **Not covered by the clean-up:** Gradle may keep the App ID in its caches under `~/.gradle` (not
+  checked). That is accepted: every published app shows its App ID. The key and its password never
+  reach Gradle.
+- **versionCode** counts the commits, so a move of the repository must keep its whole history. The
+  script also refuses a code that is not above every code in the folder's `builds.tsv`.
+- **Gates:** a release build needs `check-ad-release.sh` and `check-music-licence.sh` to clear it.
+  Neither does today (real billing is P411 and P406b; the music is ADR 0058 §8). For the internal
+  track the music gate is a note.
+- **Claude** builds with `--no-sign` only; that bundle is for checks, and Play refuses it.
+  Before the folder is made, the deny rules for it and for the Keychain must be in
+  `.claude/settings.json`; they are a barrier, not a wall.
+- **Proof:** `ci.yml`'s `android-aab` job and `mac-build.yml` export, sign and check a bundle with a
+  key and IDs invented for the run.
+
 Status note (2026-11-15, P400b docs; acceptance): Michael approved the plan on 2026-11-15 ("Ja,
 planen er godkendt") with every question answered A; P400 merged as #472. The dated notes listed
 under "Amends" are placed: ADR 0005 (a status note at the top) and ADR 0013's "Not covered" note

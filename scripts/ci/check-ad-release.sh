@@ -11,7 +11,7 @@
 #      contact email, the date) or does not name Google Play Billing, which such a build sells through (1).
 # Which build is the Play release: the CALLER says so. Only the release workflow (the one naming
 # the `play-release` environment) runs this with `--channel release`,
-# after `write-ad-ids.sh` and before it exports (tests/project/test_ad_release_guard.gd pins it).
+# after `scripts/release/write-play-config.sh` and before it exports (tests/project/test_ad_release_guard.gd pins it).
 # The internal-testing build (`Android internal`, real App ID with Google's test units, ADR 0040
 # section 5) and debug builds keep test units and FakeBilling on purpose: `--channel internal` and
 # `--channel debug` check nothing and exit 0. No channel given counts as release (fail closed).
@@ -120,7 +120,7 @@ try:
         cfg_text = handle.read()
 except OSError:
     cfg_text = None
-    problems.append(f"no {cfg_path}: AdIds would use Google's test units (write-ad-ids.sh did not run)")
+    problems.append(f"no {cfg_path}: AdIds would use Google's test units (the release build writes it: scripts/release/build-play.sh)")
 if cfg_text is not None:
     # Godot's ConfigFile reads `[units]` (case-sensitive) and `key="value"` lines; AdIds reads three
     # keys from it. A line that is not a comment, a section or a quoted pair is refused, as is a
