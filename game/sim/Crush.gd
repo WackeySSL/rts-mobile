@@ -15,7 +15,8 @@ extends RefCounted
 ## counted, every other row looked at counts toward `crush_scan` (the walk stops at the cap) and
 ## adds to `stats[CRUSH_CHECKS]`. A hit is a living, crushable GROUND row of another player of 1 or
 ## more whose distance is below the radii sum (`d2 < (r_c + r_v)^2`, int64). It loses
-## `crush_damage` hp, flat: no armour and no upgrades, so hits add up and the order of crushers does not matter.
+## `crush_damage` hp, flat: no armour and no upgrades, so hits add up and the order of crushers
+## does not matter.
 ## A hit that takes a victim from above 0 hp to 0 or below writes one CRUSHED record
 ## `[13, victim id, x, y, type, owner, crusher id, crusher owner]` (the first six ints as
 ## `WorldRows.write_unit_event`); later crushers skip that victim, so there is one per victim. A row
