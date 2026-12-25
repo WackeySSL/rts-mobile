@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The ad release guard: a Play release build must not ship the stand-ins of development: it fails while either of these holds.
+# The ad release guard: a Play release build must not ship the stand-ins of development: it fails while any of these holds.
 #   1. `AdService._make_billing` can return the FakeBilling on the Play path: it must return the Play
 #      Billing backend under `_is_admob_mode()` (the `play` feature, Android, the plugins present), and
 #      FakeBilling may only follow that return as the fallback of the other builds.
@@ -7,6 +7,8 @@
 #      7) are Google's test units: the file is missing, a key (banner, interstitial, rewarded) is
 #      missing or malformed (AdIds then falls back to its test unit), or a unit is one of AdIds'
 #      TEST_* constants or sits under Google's test publisher.
+#   3. The privacy policy packed in the game (row 285) is missing, still holds a blank ("TO BE ADDED": the
+#      contact email, the date) or does not name Google Play Billing, which such a build sells through (1).
 # Which build is the Play release: the CALLER says so. Only the release workflow (the one naming
 # the `play-release` environment) runs this with `--channel release`,
 # after `write-ad-ids.sh` and before it exports (tests/project/test_ad_release_guard.gd pins it).
@@ -16,7 +18,7 @@
 # No ID value is printed, only the key and the reason. Out of scope: the AdMob App ID, and whether
 # PlayBillingBackend exists.
 # Usage: bash scripts/ci/check-ad-release.sh [--channel release|internal|debug] [--ad-ids PATH]
-#                                            [--ad-service PATH] [--ad-ids-gd PATH]
+#                                            [--ad-service PATH] [--ad-ids-gd PATH] [--policy PATH]
 # Exit:  0 cleared (or the channel is not the release), 1 blocked (each reason is named), 2 usage
 #        error or an input that is missing or unreadable
 set -euo pipefail
@@ -27,19 +29,21 @@ channel="release"
 ad_ids="ad_ids.cfg"
 ad_service="game/ads/AdService.gd"
 ad_ids_gd="game/ads/AdIds.gd"
+policy="assets/legal/privacy-policy.md"
 usage() {
-  echo "usage: bash scripts/ci/check-ad-release.sh [--channel release|internal|debug] [--ad-ids PATH] [--ad-service PATH] [--ad-ids-gd PATH]" >&2
+  echo "usage: bash scripts/ci/check-ad-release.sh [--channel release|internal|debug] [--ad-ids PATH] [--ad-service PATH] [--ad-ids-gd PATH] [--policy PATH]" >&2
   exit 2
 }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --channel | --ad-ids | --ad-service | --ad-ids-gd)
+    --channel | --ad-ids | --ad-service | --ad-ids-gd | --policy)
       [ $# -ge 2 ] || { echo "check-ad-release: $1 needs a value" >&2; exit 2; }
       case "$1" in
         --channel) channel="$2" ;;
         --ad-ids) ad_ids="$2" ;;
         --ad-service) ad_service="$2" ;;
         --ad-ids-gd) ad_ids_gd="$2" ;;
+        --policy) policy="$2" ;;
       esac
       shift 2
       ;;
@@ -61,11 +65,11 @@ esac
 [ -f "$ad_service" ] || { echo "check-ad-release: no AdService at $ad_service" >&2; exit 2; }
 [ -f "$ad_ids_gd" ] || { echo "check-ad-release: no AdIds at $ad_ids_gd" >&2; exit 2; }
 
-python3 -I - "$ad_service" "$ad_ids_gd" "$ad_ids" <<'PY'
+python3 -I - "$ad_service" "$ad_ids_gd" "$ad_ids" "$policy" <<'PY'
 import re
 import sys
 
-service_path, ids_gd_path, cfg_path = sys.argv[1:4]
+service_path, ids_gd_path, cfg_path, policy_path = sys.argv[1:5]
 GOOGLE_TEST_PUBLISHER = "3940256099942544"
 UNIT = re.compile(r"^ca-app-pub-([0-9]{16})/[0-9]{10}$")
 KEYS = ("banner", "interstitial", "rewarded")
@@ -146,10 +150,21 @@ if cfg_text is not None:
         elif value in test_units or match.group(1) == GOOGLE_TEST_PUBLISHER:
             problems.append(f"ad_ids.cfg [units] {key} is one of Google's test units")
 
+try:
+    with open(policy_path, encoding="utf-8") as fh:
+        policy = fh.read()
+except OSError:
+    problems.append("the packed privacy policy is missing")
+else:
+    if "TO BE ADDED" in policy:
+        problems.append("the privacy policy still holds a blank to fill in (TO BE ADDED)")
+    if "Google Play Billing" not in policy:
+        problems.append("the privacy policy does not name Google Play Billing")
+
 if problems:
     for problem in problems:
         print(f"check-ad-release: BLOCKED {problem}", file=sys.stderr)
     print(f"check-ad-release: {len(problems)} reason(s) why this build may not go to the Play release", file=sys.stderr)
     sys.exit(1)
-print("check-ad-release: real billing and real ad units, cleared for the Play release")
+print("check-ad-release: real billing, real ad units and a finished privacy policy, cleared for the Play release")
 PY

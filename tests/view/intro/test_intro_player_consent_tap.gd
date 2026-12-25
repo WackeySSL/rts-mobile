@@ -56,6 +56,8 @@ func test_accept_on_the_consent_form_takes_a_finger_while_the_intro_runs() -> vo
 	_rig.at(player, 0)
 	var accept: Button = _form_button(&"Accept")
 	assert_object(accept).override_failure_message("the form is drawn").is_not_null()
+	for _frame: int in 2:
+		await get_tree().process_frame  # Its containers place the buttons.
 	assert_bool(player.consent_done()).is_false()
 	var dismissed: Array[bool] = [false]
 	_ump.form_dismissed.connect(func() -> void: dismissed[0] = true)

@@ -392,6 +392,7 @@ case "$*" in
       echo "${STUB_EXT:-res://native/sim_kernels.gdextension}" >"$pack/assetPackInstallTime/assets/.godot/extension_list.cfg"
       (cd "$pack" && zip -q -r out.zip assetPackInstallTime) && mv "$pack/out.zip" "${!#}" && rm -r "$pack"
       echo "ERROR: No GDExtension library found for current OS and architecture (macos.arm64) in configuration file: res://native/sim_kernels.gdextension"
+      echo "ERROR: GDExtension dynamic library not found: 'res://native/sim_kernels.gdextension'."
       echo "ERROR: Error loading extension: 'res://native/sim_kernels.gdextension'."
       [ -z "${STUB_ERROR:-}" ] || echo "ERROR: $STUB_ERROR"
     fi
@@ -577,7 +578,7 @@ mac() { # TREE [VAR=value...]: export-android.sh --aab in TREE on the stub Mac
 }
 new_tree mac
 mac mac
-check "a Mac: the export runs through, past the two lines about the Mac editor's missing kernels" 0 "export-android: OK build/android/rts-mobile-internal.aab"
+check "a Mac: the export runs through, past the three lines about the Mac editor's missing kernels" 0 "export-android: OK build/android/rts-mobile-internal.aab"
 mac_run_home="$(head -n 1 "$root/mac.log.home")"
 assert "a Mac: Godot got a home folder of its own" bash -c "case '$mac_run_home' in '$root/tmp/'?*) ;; *) exit 1 ;; esac"
 assert "a Mac: ... with the templates in it and no settings" test "$(tail -n +2 "$root/mac.log.home" | tr '\n' ' ')" = "$root/machome/.gradle $(cat "$templates/version.txt") export_templates "
