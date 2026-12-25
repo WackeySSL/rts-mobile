@@ -195,6 +195,13 @@ check "run-tests: no .gdextension" 3 "NATIVE LIBRARY MISSING: run bash scripts/b
 printf 'linux.debug.x86_64 = "res://native/bin/lib.so"\nlinux.debug.arm64 = "res://native/bin/lib.so"\n' >"$root/rt/native/sim_kernels.gdextension"
 run rt bash scripts/run-tests.sh
 check "run-tests: .gdextension without its library" 3 "NATIVE LIBRARY MISSING"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh
+check "run-tests: a Mac refuses the whole suite" 3 "a Mac cannot run the whole suite"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh --shard 1/4
+check "run-tests: a Mac refuses a shard" 3 "a Mac cannot run the whole suite"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh -a res://tests/x.gd
+check "run-tests: a Mac runs a named suite without the library (no results.xml here, exit 1)" 1 "no test cases ran"
+check "run-tests: ... and says what fails there" 1 "a suite that needs the C++ kernels library fails"
 mkdir -p "$root/rt/native/bin" && echo lib >"$root/rt/native/bin/lib.so"
 run rt bash scripts/run-tests.sh
 check "run-tests: seeds the extension list, then goes on (no results.xml, exit 1)" 1 "no test cases ran"
