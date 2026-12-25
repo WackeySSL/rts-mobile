@@ -152,7 +152,7 @@ case "$scenarios" in
     ;;
 esac
 case "$map" in
-  '' | kestrel | heron | curlew | all) ;;
+  '' | kestrel | heron | curlew | highland | all) ;;
   *)
     echo "run-sim-smoke: --map must be kestrel, heron, curlew or all, got '${map}'" >&2
     exit 2

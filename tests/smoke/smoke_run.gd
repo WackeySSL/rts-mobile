@@ -44,13 +44,14 @@ const RENEW_MIRROR: String = "res://data/scenarios/skirmish_kestrel_flats_renew_
 ## consecutive seeds play every map from both seats. The report names the map of the run.
 const MAP_KESTREL: String = "kestrel"
 const MAP_ALL: String = "all"
-const MAPS: Array[String] = ["kestrel", "heron", "curlew"]
-const MAP_CHOICES: Array[String] = ["kestrel", "heron", "curlew", "all"]
+const MAPS: Array[String] = ["kestrel", "heron", "curlew", "highland"]
+const MAP_CHOICES: Array[String] = ["kestrel", "heron", "curlew", "highland", "all"]
 ## The scenario file stem of each map: Kestrel Flats, Heron Fords (map_2) and Curlew Crags (map_3).
 const MAP_STEMS: Dictionary[String, String] = {
 	"kestrel": "skirmish_kestrel_flats",
 	"heron": "skirmish_heron_fords",
 	"curlew": "skirmish_curlew_crags",
+	"highland": "skirmish_highland_showcase",
 }
 ## `--landscape` and `--size` (P696): a generated map of a landscape type instead of `--map`'s fixed
 ## one, through `GeneratedMatch.scenario_for` (the skirmish's path) on Kestrel Flats' scenario of

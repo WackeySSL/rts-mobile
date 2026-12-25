@@ -86,10 +86,12 @@ case "$suite" in
     for s in 1001 1026 1051 1076; do add gate normal,normal cross "$s" 25; done
     ;;
   maps)
-    sets=(heron-fords curlew-crags)
-    for s in 1 26; do
+    sets=(kestrel-flats heron-fords curlew-crags highland)
+    for s in 2401 2426 2451 2476 2501 2526 2551 2576; do
+      add kestrel-flats normal,normal cross "$s" 25 kestrel
       add heron-fords normal,normal cross "$s" 25 heron
       add curlew-crags normal,normal cross "$s" 25 curlew
+      add highland normal,normal cross "$s" 25 highland
     done
     ;;
   generated)
