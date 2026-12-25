@@ -8,7 +8,7 @@
 #   host_readelf       readelf (binutils), on a Mac the llvm-readelf of $ANDROID_NDK_ROOT: a Mac has no readelf
 #   godot_data_dir     Godot's data folder. The Mac editor reads no XDG variable (OS_MacOS::get_data_path)
 #   without_mac_kernel_errors  a filter for Godot's log. There is no kernels library for the Mac editor, so on a Mac it
-#                      logs exactly these two lines for the .gdextension and goes on with the GDScript twins. Whole
+#                      logs exactly these three lines for the .gdextension and goes on with the GDScript twins. Whole
 #                      lines only: any other error stays. On Linux nothing is filtered.
 HOST_OS="$(uname -s)"
 case "$HOST_OS" in
@@ -40,6 +40,7 @@ without_mac_kernel_errors() {
   if [ "$HOST_OS" = Darwin ]; then
     grep -v -x -E \
       -e 'ERROR: No GDExtension library found for current OS and architecture \(macos\.(arm64|x86_64)\) in configuration file: res://native/sim_kernels\.gdextension' \
+      -e "ERROR: GDExtension dynamic library not found: 'res://native/sim_kernels\\.gdextension'\\." \
       -e "ERROR: Error loading extension: 'res://native/sim_kernels\\.gdextension'\\." || true
   else
     cat
