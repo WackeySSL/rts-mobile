@@ -10,12 +10,12 @@ extends MenuScreen
 ##   never during one) as one row of two chips, Replay tutorial (a route; never in a battle) and
 ##   Developer (debug and `dev_menu` builds), which changes to the dev menu scene through
 ##   `DevRoutes` and needs no route;
-## - ACCOUNT: Privacy options (only when the consent service says they are required; the tap awaits
-##   its form) and the `PurchaseSlot` (Phase 6's Remove ads / Restore; a VBoxContainer, not a plain
-##   Container, so it takes its child's size, and it is hidden and 0 tall while no child shows).
-##   The tab is not built in battle (opened from the pause menu: no purchase slot and no privacy
-##   row, Michael, 2026-11-17), and it hides while it would be empty (the store is known to be out
-##   of reach and privacy is not required).
+## - ACCOUNT: the `PurchaseSlot` (Phase 6's Remove ads / Restore; a VBoxContainer, not a plain
+##   Container, so it takes its child's size, and it is hidden and 0 tall while no child shows),
+##   Privacy options (only when the consent service says they are required; the tap awaits its form)
+##   and Privacy policy (always, row 285: Google Play wants the text within the app), the two side
+##   by side where the room is wide. The tab is not built in battle (opened from the pause menu: no
+##   purchase slot and no privacy row, Michael, 2026-11-17).
 ## The main menu opens it (P897); How to play and Licences are in MORE (NS10). A route nobody
 ## registered leaves its button present and disabled. The saved volume reaches `AudioService` from
 ## `MenuFlow._ready`; the reduced switch reaches the intro, the menu stack and the next match's
@@ -45,6 +45,7 @@ const BATTLE_MUSIC: String = "BATTLE MUSIC"
 const VIBRATION: String = "VIBRATION"
 const REDUCED: String = "REDUCED EFFECTS"
 const PRIVACY: String = "PRIVACY OPTIONS"
+const POLICY: String = "PRIVACY POLICY"
 const REPLAY: String = "REPLAY TUTORIAL"
 const DEVELOPER_TEXT: String = "DEVELOPER"
 const ON: String = "ON"
@@ -76,6 +77,8 @@ var match_music_button: Button
 var vibration_toggle: Button
 var reduced_toggle: Button
 var privacy_button: Button
+var policy_button: Button
+var _privacy_row: BoxContainer
 var _pane: VBoxContainer
 var _routed: Dictionary[Button, StringName] = {}
 var _asking: bool = false
@@ -146,7 +149,6 @@ func _ready() -> void:
 		_into_pane(add_button(tr(DEVELOPER_TEXT), func() -> void: open_dev.call()))
 	if not battle:
 		_pane = panes[3]
-		privacy_button = _into_pane(add_button(tr(PRIVACY), _ask_privacy))
 		purchase_slot = VBoxContainer.new()
 		purchase_slot.name = &"PurchaseSlot"
 		purchase_slot.visible = false
@@ -156,8 +158,17 @@ func _ready() -> void:
 		remove_rows = RemoveAdsRows.new()
 		remove_rows.service = ad_service
 		purchase_slot.add_child(remove_rows)  # P434: hides itself with no store (or no AdService).
+		_privacy_row = BoxContainer.new()
+		_privacy_row.name = &"PrivacyRow"
+		_pane.add_child(_privacy_row)
+		privacy_button = add_button(tr(PRIVACY), _ask_privacy)
+		privacy_button.reparent(_privacy_row, false)
+		policy_button = add_button(tr(POLICY), _open.bind(MenuRoutes.PRIVACY_POLICY))
+		policy_button.reparent(_privacy_row, false)
+		_routed[policy_button] = MenuRoutes.PRIVACY_POLICY
 	_show_pane(0)
 	_fit_labels()
+	_place_privacy()
 	use_footer()  # The back link: the web has no back event (P672a).
 	_built = true
 	_listen()
@@ -168,9 +179,18 @@ func _ready() -> void:
 ## either orientation; on a tablet it stops at `MAX_DP`, which the smallest phone never reaches.
 func _apply() -> void:
 	super()
-	if column != null:
+	if column != null and is_inside_tree():  # Covered by a page it opened, it waits for its return.
 		column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(MAX_DP))
+		_place_privacy()
 		_fit_labels()
+
+
+## The two privacy buttons side by side where the room is wide, else one over the other.
+func _place_privacy() -> void:
+	if _privacy_row == null:
+		return
+	_privacy_row.vertical = column.custom_minimum_size.x < UiScale.dp(WIDE_DP)
+	_privacy_row.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
 
 
 ## Where the room is wide (`WIDE_DP`, measured, never the orientation) the name of a slider row is
@@ -207,8 +227,12 @@ func _notification(what: int) -> void:
 			routes.changed.disconnect(_refresh)
 
 
-## Back is refused while a purchase or restore call is open: its rows resume on this screen.
+## Back is refused while a purchase or restore call is open (its rows resume on this screen) and
+## while the test version's consent form is on screen over it (Back then belongs to the form). While
+## the consent service is only being asked, Back leaves as ever.
 func on_back() -> bool:
+	if is_inside_tree() and get_tree().get_first_node_in_group(FakeConsentForm.GROUP) != null:
+		return true
 	return remove_rows != null and remove_rows.is_busy()
 
 
@@ -230,7 +254,6 @@ func _refresh() -> void:
 		privacy_button.visible = (
 			ad_service != null and ad_service.call("is_privacy_options_required")
 		)
-		_sync_account()
 
 
 func _ask_privacy() -> void:
@@ -366,26 +389,12 @@ func _sync_slot() -> void:
 		if child is Control and (child as Control).visible:
 			any = true
 	purchase_slot.visible = any
-	_sync_account()
 
 
 ## Opens tab `index`'s pane and closes the others.
 func _show_pane(index: int) -> void:
 	for at: int in panes.size():
 		panes[at].visible = at == index
-
-
-## The ACCOUNT tab shows while it has a row: a purchase row, or the privacy row. A store known to be
-## out of reach with no privacy form needed leaves it empty, so it hides (and the open tab moves to
-## the first when it was the open one).
-func _sync_account() -> void:
-	if tabs == null or panes.size() < 4 or purchase_slot == null:
-		return
-	var has_row: bool = purchase_slot.visible or (privacy_button != null and privacy_button.visible)
-	tabs.set_tab_visible(3, has_row)
-	if not has_row and tabs.selected == 3:
-		tabs.select(0)
-		_show_pane(0)
 
 
 func _in_match() -> bool:

@@ -186,6 +186,13 @@ update and the form load run at once and `consent_timeout_ms` covers them as bef
 bar is outside it. `ensure_consent` still always finishes, and no ad is requested before the answer.
 This holds for the real UMP form and the fake alike, because the wait is in `ConsentGate`.
 
+Note (2026-12-25, row 285; Michael: "Betingelser når man åbner appen førstegang er ufærdige, lav den
+færdig"): the fake's form is a finished page in the menus' look (`ConsentFormScreen` in the
+`FakeConsentForm` layer, a `MenuStack` of its own). It says what the ads pay for, what a yes and a no
+mean, where to change the answer, and that it is the test version's form; yes and no have the same
+size and look. It needs an answer, so Back closes only the privacy policy opened over it. The UMP path
+is untouched: the Play build shows Google's form.
+
 ### 4. Caps and placements (`data/ads_settings.tres`)
 | Field | Value (answer 2 A for the caps) | Rule |
 | --- | --- | --- |

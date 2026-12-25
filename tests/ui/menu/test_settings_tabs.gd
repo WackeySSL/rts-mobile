@@ -1,11 +1,13 @@
 extends GdUnitTestSuite
 ## The Settings tabs (plan row NS11, ADR 0066 section 5): SOUND, VOICES, GAME and ACCOUNT on a
 ## `MenuTabs` row, every control on exactly one of them, no How to play or Licences button, and the
-## ACCOUNT tab hidden while it would be empty. The rows themselves are `test_settings_screen.gd`.
+## privacy policy always on ACCOUNT. The rows themselves are `test_settings_screen.gd`.
 
 const MENU_SCENE: String = "res://scenes/menu/menu.tscn"
 const UiProfiles: GDScript = preload("res://tests/support/ui_profiles.gd")
+const ScreenSizes: GDScript = preload("res://tests/support/screen_sizes.gd")
 const PrefsRig: GDScript = preload("res://tests/support/prefs_rig.gd")
+const PolicyScript: GDScript = preload("res://game/ui/menu/PrivacyPolicyScreen.gd")
 const TAB_WORDS: Array[String] = ["SOUND", "VOICES", "GAME", "ACCOUNT"]
 
 
@@ -68,7 +70,7 @@ func test_four_tabs_and_every_control_on_exactly_one_of_them() -> void:
 			_button("REPLAY TUTORIAL"),
 			_button("DEVELOPER")
 		],
-		[_screen.privacy_button, _screen.remove_rows],
+		[_screen.privacy_button, _screen.policy_button, _screen.remove_rows],
 	]
 	for tab: int in expected.size():
 		for control: Control in expected[tab]:
@@ -86,22 +88,26 @@ func test_four_tabs_and_every_control_on_exactly_one_of_them() -> void:
 		assert_object(_button(text)).override_failure_message(text).is_null()
 
 
-## ACCOUNT shows while it has a row (a store price, or a required privacy form) and hides when
-## it would be empty; the open tab moves to SOUND when its own tab goes.
-func test_account_hides_while_it_would_be_empty() -> void:
-	await _open(false)
-	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_false()
-	_close()
-	_ads.required = true
+## ACCOUNT is always there outside battle (row 285): Google Play wants the privacy policy within
+## the app, whatever the store or the consent service say. Its tap opens the policy.
+func test_account_always_holds_the_privacy_policy() -> void:
 	await _open(false)
 	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_true()
+	assert_bool(_screen.privacy_button.visible).is_false()
+	assert_bool(_screen.purchase_slot.visible).is_false()
 	_screen.tabs.select(3)
-	_ads.required = false
-	_screen.call("_refresh")  # The choice made in the form (the tap's await ends in this).
 	await await_idle_frame()
-	assert_bool((_screen.tabs.get_child(3) as Button).visible).is_false()
-	assert_int(_screen.tabs.selected).is_equal(0)
-	assert_bool(_screen.panes[0].visible).is_true()
+	assert_bool(_screen.policy_button.is_visible_in_tree()).is_true()
+	assert_bool(_screen.policy_button.disabled).is_true()  # This table has no route for it.
+	_screen.routes.register(MenuRoutes.PRIVACY_POLICY, PolicyScript.new)
+	assert_bool(_screen.policy_button.disabled).is_false()
+	var stack: MenuStack = _screen.get_parent() as MenuStack
+	stack.slide_ms = 0
+	_screen.policy_button.pressed.emit()
+	assert_object(stack.current()).is_instanceof(PrivacyPolicyScreen)
+	# The phone turns while the policy covers Settings: the covered page must not lay itself out.
+	get_window().size = ScreenSizes.PORTRAIT[1]
+	await await_idle_frame()
 
 
 ## Opened from the pause menu: three tabs, and no ACCOUNT pane to hold a purchase or privacy row.
@@ -112,6 +118,7 @@ func test_in_battle_there_is_no_account_tab() -> void:
 	assert_int(_screen.tabs.get_child_count()).is_equal(3)
 	assert_int(_screen.panes.size()).is_equal(3)
 	assert_object(_screen.privacy_button).is_null()
+	assert_object(_screen.policy_button).is_null()
 	assert_object(_screen.remove_rows).is_null()
 
 
@@ -127,8 +134,6 @@ func test_each_tab_has_its_icon_over_its_word_at_the_floors() -> void:
 			assert_int(buttons.size()).override_failure_message(said).is_equal(3 if battle else 4)
 			for index: int in buttons.size():
 				var button: Button = buttons[index] as Button
-				if not button.visible:
-					continue  # ACCOUNT hides while it would be empty (NS11).
 				var art: TextureRect = button.find_child("Icon", true, false) as TextureRect
 				var word: Label = button.find_child("Word", true, false) as Label
 				var label: String = "%s %s" % [said, word.text]

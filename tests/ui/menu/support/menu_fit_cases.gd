@@ -76,10 +76,22 @@ const CASES: Array[Dictionary] = [
 		"routes": [&"how_to_play"]
 	},
 	{"id": &"how_to_play_section", "kind": MENU, "classes": [&"HowToPlayScreen"], "routes": []},
+	{
+		"id": &"privacy_policy",
+		"kind": MENU,
+		"classes": [&"PrivacyPolicyScreen"],
+		"routes": [&"privacy_policy"]
+	},
 	{"id": &"licences_list", "kind": MENU, "classes": [&"LicencesScreen"], "routes": [&"licences"]},
 	{"id": &"licence_text", "kind": MENU, "classes": [&"LicencesScreen"], "routes": []},
 	{"id": &"restore", "kind": MENU, "classes": [&"RestoreScreen"], "routes": [&"continue"]},
-	{"id": &"consent_form", "kind": LAYER, "classes": [&"FakeConsentForm"], "routes": []},
+	{
+		"id": &"consent_form",
+		"kind": LAYER,
+		"classes": [&"FakeConsentForm", &"ConsentFormScreen"],
+		"routes": []
+	},
+	{"id": &"consent_form_options", "kind": LAYER, "classes": [&"FakeConsentForm"], "routes": []},
 	{"id": &"deploy_card", "kind": LAYER, "classes": [&"DeployCard"], "routes": []},
 	{"id": &"fake_ad", "kind": LAYER, "classes": [&"FakeAdPlaceholders"], "routes": []},
 	{"id": &"fake_billing", "kind": LAYER, "classes": [&"FakeBillingSheet"], "routes": []},
