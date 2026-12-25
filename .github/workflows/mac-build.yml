@@ -11,6 +11,7 @@ on:
     paths:
       - .github/workflows/mac-build.yml
       - scripts/mac/**
+      - scripts/release/**
       - scripts/build-native.sh
       - scripts/export-android.sh
       - scripts/run-tests.sh
@@ -21,6 +22,7 @@ on:
       - scripts/ci/install-android-plugins.sh
       - scripts/ci/install-godot.sh
       - scripts/ci/install-ndk.sh
+      - scripts/ci/test-play-bundle.sh
 
 concurrency:
   group: mac-build-${{ github.ref }}
@@ -113,6 +115,14 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER="aabcheck" \
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$AAB_KEY_PASSWORD" \
           /bin/bash scripts/export-android.sh --aab
+
+      # Row 288: the release build's own way, with a key and IDs invented for the run: jarsigner on a Mac takes the
+      # password from a pipe, first on a small file, then on the real bundle.
+      - name: Export, sign and check a release bundle (invented IDs, nothing uploaded)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/ci/test-play-bundle.sh
+          /bin/bash scripts/ci/test-play-bundle.sh --export release
 
       - name: Clean-tree check
         run: |

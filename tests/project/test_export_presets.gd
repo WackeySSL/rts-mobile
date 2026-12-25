@@ -188,6 +188,20 @@ func test_android_internal_preset_is_the_gradle_aab_play_build() -> void:
 		assert_str(config.get_value(section, "exclude_filter")).contains("addons/admob/*")
 
 
+## Row 288: the Play build packs the ad units the release build writes. `all_resources` leaves a
+## .cfg out, and AdIds then falls back to Google's test units without a word. No other preset names
+## it.
+func test_only_the_play_build_packs_the_ad_units() -> void:
+	var config: ConfigFile = _config()
+	for section: String in ALL_PRESETS:
+		var include: String = config.get_value(section, "include_filter", "")
+		var exclude: String = config.get_value(section, "exclude_filter", "")
+		var packed: bool = _filter_matches(include, AdIds.CFG_PATH)
+		assert_bool(packed).override_failure_message(section).is_equal(section == INTERNAL)
+		assert_bool(_filter_matches(exclude, AdIds.CFG_PATH)).is_false()
+		assert_bool(_filter_matches(include, AdIds.TEST_DEVICE_PATH)).is_false()
+
+
 ## Plan row B31: the Play build (release, no `dev_menu` feature, so `DevRoutes.is_enabled()` is
 ## false) leaves the developer routes out. The debug Android preset opens the dev menu through
 ## OS.is_debug_build(), Android perf and Web through the `dev_menu` feature: they keep them.
