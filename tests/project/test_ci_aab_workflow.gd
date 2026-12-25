@@ -12,6 +12,7 @@ const ORDER: Array[String] = [
 	"Install Godot (editor, web templates and the Gradle build template)",
 	"Cache Gradle",
 	"Export the Play bundle (generated key, nothing uploaded)",
+	"Export, sign and check a release bundle (invented IDs, nothing uploaded)",
 	"Save the Gradle cache (main only)",
 	"Clean-tree check",
 	"Delete the generated keystore",
@@ -93,13 +94,17 @@ func test_android_aab_job_is_read_only_and_deletes_its_key() -> void:
 	assert_array(Array(_step(job, ORDER[2]))).contains_exactly(
 		["- name: " + ORDER[2], "run: bash scripts/ci/install-godot.sh --android-source"]
 	)
-	assert_array(Array(_step(job, ORDER[7]))).contains_exactly(
-		["- name: " + ORDER[7], "if: always()", 'run: rm -f "$RUNNER_TEMP/aab-check.keystore"']
+	assert_array(Array(_step(job, ORDER[8]))).contains_exactly(
+		["- name: " + ORDER[8], "if: always()", 'run: rm -f "$RUNNER_TEMP/aab-check.keystore"']
 	)
 	var export: String = "\n".join(_step(job, ORDER[4]))
 	assert_str(export).contains('keystore="$RUNNER_TEMP/aab-check.keystore"')
 	assert_str(export).contains("-storepass:env AAB_KEY_PASSWORD")
 	assert_str(export).contains("bash scripts/export-android.sh --aab")
+	# Row 288: the release build's way, with a key and IDs the script invents for the run.
+	assert_array(Array(_step(job, ORDER[5]))).contains_exactly(
+		["- name: " + ORDER[5], "run: bash scripts/ci/test-play-bundle.sh --export release"]
+	)
 
 
 ## A PR sees only the caches saved on main, and no other job runs a Gradle export, so this job must
