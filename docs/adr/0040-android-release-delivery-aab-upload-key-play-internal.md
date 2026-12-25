@@ -45,6 +45,8 @@ and the "In short" text above; §1, §2, §4, Play App Signing and §6's formula
   Neither does today (real billing is P411 and P406b; the music is ADR 0058 §8). For the internal
   track the music gate is a note.
 - **Claude** builds with `--no-sign` only; that bundle is for checks, and Play refuses it.
+  Before the folder is made, the deny rules for it and for the Keychain must be in
+  `.claude/settings.json`; they are a barrier, not a wall.
 - **Proof:** `ci.yml`'s `android-aab` job and `mac-build.yml` export, sign and check a bundle with a
   key and IDs invented for the run.
 
