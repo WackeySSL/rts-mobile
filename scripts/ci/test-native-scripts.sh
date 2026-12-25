@@ -156,7 +156,7 @@ cp "$root/bin/g++" "$tc/clang++" && cp "$root/bin/readelf" "$tc/llvm-readelf" &&
 tree() {
   mkdir -p "$root/$1/scripts/ci" "$root/$1/native/sim_kernels" "$root/$1/native/godot-cpp" "$root/$1/addons/gdUnit4/bin"
   cp "$repo"/scripts/{seed-extension-list,build-native,run-tests}.sh "$root/$1/scripts/"
-  cp "$repo"/scripts/ci/{check-cpp-format,check-native-tests,install-ndk,run-sanitizer-harness}.sh "$root/$1/scripts/ci/"
+  cp "$repo"/scripts/ci/{check-cpp-format,check-native-tests,host-tools,install-ndk,run-sanitizer-harness}.sh "$root/$1/scripts/ci/"
   touch "$root/$1/addons/gdUnit4/bin/GdUnitCmdTool.gd"
 }
 run() {
@@ -373,6 +373,15 @@ run bn ANDROID_NDK_ROOT="$ndk" STUB_MACHINE=AArch64 STUB_NEEDED="libc.so libm.so
 check "build: android arm64 template_release" 0 "OK native/bin/libsim_kernels.android.template_release.arm64.so"
 run bn ANDROID_NDK_ROOT="$ndk" STUB_MACHINE=AArch64 STUB_NEEDED="libc.so libfoo.so" bash scripts/build-native.sh --platform android --arch arm64
 check "build: android, a dependency the phone cannot resolve" 4 "needs libfoo.so"
+# A Mac (row 287): the NDK's tools lie in darwin-x86_64, on Apple silicon too, and the host library does not exist.
+run bn STUB_UNAME_S=Darwin STUB_UNAME=arm64 bash scripts/build-native.sh
+check "build: a Mac refuses the host library" 2 "a Mac builds the Android library only"
+run bn STUB_UNAME_S=Darwin STUB_UNAME=arm64 ANDROID_NDK_ROOT="$ndk" bash scripts/build-native.sh --platform android
+check "build: a Mac does not take the Linux tools of an NDK" 3 "no $ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++"
+mac_ndk="$root/mac-sdk/ndk/$ndk_pin"
+mkdir -p "$mac_ndk/toolchains/llvm/prebuilt" && cp "$ndk/source.properties" "$mac_ndk/" && cp -R "${tc%/bin}" "$mac_ndk/toolchains/llvm/prebuilt/darwin-x86_64"
+run bn STUB_UNAME_S=Darwin STUB_UNAME=arm64 ANDROID_NDK_ROOT="$mac_ndk" STUB_MACHINE=AArch64 STUB_NEEDED="libc.so libc++_shared.so" bash scripts/build-native.sh --platform android
+check "build: a Mac builds the Android library with the NDK's Mac tools" 0 "OK native/bin/libsim_kernels.android.template_debug.arm64.so"
 
 # (3b) install-ndk.sh (P55a): the version is the NDK_VERSION line of build-native.sh (no second pin), sdkmanager
 # installs it into <sdk>/ndk/<version>, a second run calls nothing, and a wrong result is exit 4. The stub makes
@@ -389,12 +398,12 @@ if [ -n "${STUB_SDKM_STDIN:-}" ]; then # a licence answer on stdin would be an a
 fi
 [ "${STUB_SDKM:-}" != fail ] || { echo "stub sdkmanager: License for package NDK not accepted" >&2; exit 1; }
 for a in "$@"; do case "$a" in --sdk_root=*) dir="${a#*=}" ;; ndk\;*) version="${a#ndk;}" ;; esac; done
-bin="$dir/ndk/$version/toolchains/llvm/prebuilt/linux-x86_64/bin"
+bin="$dir/ndk/$version/toolchains/llvm/prebuilt/${STUB_SDKM_HOST:-linux-x86_64}/bin"
 mkdir -p "$bin" && echo "Pkg.Revision = ${STUB_SDKM_REVISION:-$version}" >"$dir/ndk/$version/source.properties"
 for tool in ${STUB_SDKM_TOOLS-clang++ llvm-readelf llvm-nm}; do printf '#!/bin/sh\n' >"$bin/$tool" && chmod +x "$bin/$tool"; done
 STUB
 chmod +x "$root/sdkm/sdkmanager"
-for tool in bash sed grep head dirname mkdir chmod; do ln -s "$(command -v "$tool")" "$root/tools/$tool"; done
+for tool in bash sed grep head dirname mkdir chmod uname; do ln -s "$(command -v "$tool")" "$root/tools/$tool"; done
 new_sdk() { sdk="$root/$1"; mkdir -p "$sdk"; } # name: a fresh, empty SDK folder $root/name
 tree in
 run in bash scripts/ci/install-ndk.sh --help
@@ -486,6 +495,25 @@ assert "ndk --check: ... it still sets ANDROID_NDK_ROOT" test "$(cat "$root/gith
 : >"$root/github.env4"
 run in4 GITHUB_ENV="$root/github.env4" ANDROID_HOME="$sdk" bash scripts/ci/install-ndk.sh --check
 assert "ndk --check: ... and it sets nothing when the NDK is missing" test ! -s "$root/github.env4"
+run in4 STUB_UNAME_S=Darwin ANDROID_HOME="$root/sdk" bash scripts/ci/install-ndk.sh --check
+check "ndk --check: a Mac does not take a Linux NDK" 1 "prebuilt/darwin-x86_64/bin/clang++"
+run in4 STUB_UNAME_S=Darwin ANDROID_HOME="$root/mac-sdk" bash scripts/ci/install-ndk.sh --check
+check "ndk --check: a Mac's NDK is found" 0 "OK $root/mac-sdk/ndk/$ndk_pin"
+
+# (3c) host-tools.sh: the shasum fallback, and the filter of the two lines the Mac editor logs without a kernels library.
+mkdir -p "$root/noshasum"
+for tool in bash uname grep cat; do ln -s "$(command -v "$tool")" "$root/noshasum/$tool"; done
+printf '#!/bin/sh\necho "shasum $*"\n' >"$root/noshasum/shasum" && chmod +x "$root/noshasum/shasum"
+run in4 PATH="$root/noshasum" bash -c '. scripts/ci/host-tools.sh; sha256sum file'
+check "host-tools: without sha256sum the Mac's shasum is used" 0 "shasum -a 256 file"
+mac_log="ERROR: No GDExtension library found for current OS and architecture (macos.arm64) in configuration file: res://native/sim_kernels.gdextension
+ERROR: Error loading extension: 'res://native/sim_kernels.gdextension'.
+ERROR: Error loading extension: 'res://addons/x/x.gdextension'.
+ERROR: something else"
+run in4 STUB_UNAME_S=Darwin LOG_TEXT="$mac_log" bash -c '. scripts/ci/host-tools.sh; without_mac_kernel_errors <<<"$LOG_TEXT"'
+assert "host-tools: on a Mac exactly the two kernels lines go" test "$out" = "$(tail -n 2 <<<"$mac_log")"
+run in4 LOG_TEXT="$mac_log" bash -c '. scripts/ci/host-tools.sh; without_mac_kernel_errors <<<"$LOG_TEXT"'
+assert "host-tools: on Linux nothing is filtered" test "$out" = "$mac_log"
 
 # (4) check-cpp-format.sh: the pinned clang-format, then every .cpp, .h and .hpp below native/sim_kernels,
 # in every folder (and nothing else). The stub fails only a BAD file, and only on --dry-run with --Werror.
@@ -636,7 +664,7 @@ if [ "$order" = ok ]; then echo "ok: verify.sh runs build, seed, import, tests, 
 x86_pin="9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
 arm_pin="dd59918da086bd49bde2f5450b5e567ff8650cbde9abbd7b8f4ca1197ff8c609baa38834666d032deafb47099078d7822279e2a0e06e5665745468f26533e7e2"
 mkdir -p "$root/ig/scripts/ci" "$root/curlbin"
-cp "$repo"/scripts/ci/{install-godot.sh,remote_zip.py} "$root/ig/scripts/ci/"
+cp "$repo"/scripts/ci/{install-godot.sh,host-tools.sh,remote_zip.py} "$root/ig/scripts/ci/"
 printf '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" != -o ] || echo junk >"$2"; shift; done\n' >"$root/curlbin/curl"
 chmod +x "$root/curlbin/curl"
 godot_run() { run ig PATH="$root/curlbin:$root/bin:$PATH" "$@" bash scripts/ci/install-godot.sh; }
@@ -646,8 +674,12 @@ assert "install-godot: ... and its pin" test "$(grep -Fc "pinned:   $x86_pin" <<
 godot_run STUB_UNAME=aarch64
 check "install-godot: an arm64 Linux host gets the arm64 editor" 1 "SHA-512 mismatch for Godot_v4.7.2-stable_linux.arm64.zip"
 assert "install-godot: ... and its pin" test "$(grep -Fc "pinned:   $arm_pin" <<<"$out")" = 1
-godot_run STUB_UNAME=arm64 STUB_UNAME_S=Darwin
-check "install-godot: a Mac keeps the x86_64 editor, which it only unpacks" 1 "SHA-512 mismatch for Godot_v4.7.2-stable_linux.x86_64.zip"
+mac_pin="38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca"
+for chip in arm64 x86_64; do
+  godot_run STUB_UNAME="$chip" STUB_UNAME_S=Darwin
+  check "install-godot: a Mac ($chip) gets the universal macOS editor" 1 "SHA-512 mismatch for Godot_v4.7.2-stable_macos.universal.zip"
+  assert "install-godot: ... and its pin" test "$(grep -Fc "pinned:   $mac_pin" <<<"$out")" = 1
+done
 
 # (7) install-godot.sh fetches templates/android_release.apk only with --android-release (P51r), and android_debug.apk only
 # with --android. A stub python3 records the members that remote_zip.py is asked for and fails; the editor is "installed".

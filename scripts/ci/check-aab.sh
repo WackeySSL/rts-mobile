@@ -26,6 +26,9 @@ die() {
 aab="$(readlink -f -- "$1")"
 native="$(readlink -f -- "$2")"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
+READELF="${READELF:-$(host_readelf)}"
 
 BT_VERSION="1.18.3"
 BT_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
@@ -37,7 +40,7 @@ TEST_PUBLISHER="3940256099942544"
 ABI_DIR="base/lib/arm64-v8a"
 
 bin_dir="${JAVA_HOME:+$JAVA_HOME/bin/}"
-for tool in unzip sha256sum "${READELF:-readelf}" "${bin_dir}java" "${bin_dir}jarsigner"; do
+for tool in unzip sha256sum "$READELF" "${bin_dir}java" "${bin_dir}jarsigner"; do
   command -v "$tool" >/dev/null 2>&1 || die 3 "$(basename "$tool") is missing (JAVA_HOME='${JAVA_HOME:-}')"
 done
 [ -s "$aab" ] || die 1 "$aab is missing or empty"
@@ -98,11 +101,11 @@ mkdir -p "$tmp/lib"
 unzip -q "$aab" "$ABI_DIR/*" -d "$tmp/lib" 2>/dev/null || true
 if [ -s "$tmp/lib/$ABI_DIR/$native_name" ]; then
   # Gradle strips debug symbols from the packed copy (stripDebugSymbols), so the bytes differ from the build; the
-  # code does not. Compare the .text section (GNU readelf reads an aarch64 ELF on any host).
+  # code does not. Compare the .text section (GNU readelf reads an aarch64 ELF on any host; a Mac takes the NDK's llvm-readelf).
   # An empty dump (no .text, not an ELF, readelf failed) would compare equal to another empty one, so it fails.
   text_sha() {
     local dump
-    dump="$("${READELF:-readelf}" -W -x .text "$1" 2>/dev/null)" || dump=""
+    dump="$("$READELF" -W -x .text "$1" 2>/dev/null)" || dump=""
     [ -n "$dump" ] && sha256sum <<<"$dump" | cut -d' ' -f1
   }
   packed_text="$(text_sha "$tmp/lib/$ABI_DIR/$native_name")" || packed_text=""
@@ -142,8 +145,9 @@ grep -Fq "android:value=\"$TEST_APP_ID\"" <<<"$app_id_tag" ||
 echo "check-aab: manifest permissions: $(grep -Eo '<uses-permission[^>]*android:name="[^"]*"' <<<"$flat" | sed 's/.*android:name="//; s/"$//' | tr '\n' ' ')"
 
 # No ad ID of a real publisher: the manifest and every asset entry are searched (a pack entry may be compressed, so
-# unzip -p reads it). Google's test publisher is the only one allowed (ADR 0040 section 4; real IDs are Phase 7's).
-ids="$({
+# unzip -p reads it; in the C locale, where no byte of a binary file can end a line's match). Google's test publisher is the only one allowed (ADR 0040 section 4; real IDs are Phase 7's).
+ids="$(export LC_ALL=C
+{
   printf '%s\n' "$flat"
   unzip -p "$aab" '*/assets/*' 2>/dev/null | grep -a -o 'ca-app-pub-[0-9]\{16\}' || true
 } | grep -a -o 'ca-app-pub-[0-9]\{16\}' | sort -u || true)"
@@ -154,4 +158,4 @@ if [ -n "$problems" ]; then
   printf '%s' "$problems" >&2
   exit 1
 fi
-echo "check-aab: OK $aab ($(stat -c %s "$aab") bytes, sha256 $(sha256sum <"$aab" | cut -d' ' -f1), bundletool $BT_VERSION)"
+echo "check-aab: OK $aab ($(wc -c <"$aab" | tr -d ' ') bytes, sha256 $(sha256sum <"$aab" | cut -d' ' -f1), bundletool $BT_VERSION)"

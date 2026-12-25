@@ -33,7 +33,8 @@
 #        scripts/ci/godot-cpp-notice.sh prints (the licence notices written next to the APK;
 #        export-web.sh writes the same notice text, ADR 0005 section 5), the OFL.txt of every font folder
 #        under assets/art/fonts/ (scripts/ci/font-notice.sh prints them into the same notice, P118b), and
-#        readelf and nm (binutils, or the NDK's llvm tools) for scripts/ci/check-android-elf.sh. --aab also
+#        readelf and nm (binutils, or the NDK's llvm tools) for scripts/ci/check-android-elf.sh. A Mac needs
+#        ANDROID_NDK_ROOT for them (scripts/mac/setup.sh prints the whole environment). --aab also
 #        needs the Android SDK for Gradle and unzip, jarsigner, curl (bundletool) for scripts/ci/check-aab.sh.
 # Exit:  0 ok
 #        1 export failed, an error in this run's log, a check of the APK failed (the packed library
@@ -54,6 +55,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT="$(pwd -P)"
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
 
 GODOT="${GODOT:-godot}"
 GODOT_VERSION="4.7.2.stable"
@@ -127,7 +130,7 @@ version="$("$GODOT" --version 2>/dev/null | head -n 1 | cut -d. -f1-4 || true)"
 
 # (2) Template and toolchain. A runner image change must fail here, loudly, not sign with an
 # unexpected tool (ADR 0005 section 3).
-template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${GODOT_VERSION}"
+template_dir="$(godot_data_dir)/export_templates/${GODOT_VERSION}"
 missing=""
 template_file="android_${EXPORT_MODE}.apk"
 [ "$AAB" = 0 ] || template_file="android_source.zip" # the Gradle build template (install-godot.sh --android-source)
@@ -148,6 +151,8 @@ for tool in apksigner aapt2; do
   done
   [ -n "$found" ] || missing="$missing; \$ANDROID_HOME/build-tools/36.*/$tool"
 done
+# A Mac has no readelf and nm: the checks at the end need the NDK's, so their absence is told now.
+[ "$HOST_OS" != Darwin ] || [ -x "$(host_readelf)" ] || missing="$missing; the Android NDK's llvm-readelf (ANDROID_NDK_ROOT='${ANDROID_NDK_ROOT:-}')"
 if [ "$AAB" = 1 ] && [ -s "$template_dir/android_source.zip" ]; then
   # The pin lives in install-godot.sh, which verifies it when it fetches the template; checked again here, because
   # the Gradle template is the one thing of the build that is unpacked into the project.
@@ -179,6 +184,7 @@ rm -f "$apk" "$apk.idsig" "$out_abs/$NOTICE_NAME"
 in_git=0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 && in_git=1
 work=""
+mac_home=""
 bdir=""
 project_was_clean=0
 restore_files() { # idempotent
@@ -203,6 +209,7 @@ restore_files() { # idempotent
 cleanup() {
   local rc=$?
   [ -z "$work" ] || rm -rf "$work"
+  [ -z "$mac_home" ] || rm -rf "$mac_home"
   restore_files || rc=1
   exit "$rc"
 }
@@ -230,18 +237,30 @@ fi
 # section 9). The log of this run only is scanned.
 bash scripts/seed-extension-list.sh
 log="$(mktemp -t export-android.XXXXXX)"
+# Godot takes JAVA_HOME and ANDROID_HOME only into editor settings that do not exist yet, and on a Mac those lie in the
+# home folder of a person who may use the editor (no XDG variable moves them). So on a Mac Godot gets a home folder of
+# its own for this run, with a link to the installed templates: the person's settings are neither used nor changed.
+# Gradle and the Android tools keep their usual folders.
+godot_env=()
+if [ "$HOST_OS" = Darwin ]; then
+  mac_home="$(mktemp -d)"
+  mkdir -p "$mac_home/Library/Application Support/Godot" "$mac_home/Library/Caches"
+  ln -s "$(dirname "$template_dir")" "$mac_home/Library/Application Support/Godot/export_templates"
+  godot_env=(env "HOME=$mac_home" "GRADLE_USER_HOME=${GRADLE_USER_HOME:-$HOME/.gradle}" "ANDROID_USER_HOME=${ANDROID_USER_HOME:-$HOME/.android}")
+fi
+run_godot() { ${godot_env[@]+"${godot_env[@]}"} "$GODOT" "$@"; }
 set +e
 # --aab: Godot unpacks the Gradle template first (the switch only works together with an export option).
 export_args=()
 [ "$AAB" = 0 ] || export_args=(--install-android-build-template)
-{ "$GODOT" --headless --path . --import && "$GODOT" --headless --path . ${export_args[@]+"${export_args[@]}"} "--export-$EXPORT_MODE" "$PRESET" "$apk"; } 2>&1 | tee "$log"
+{ run_godot --headless --path . --import && run_godot --headless --path . ${export_args[@]+"${export_args[@]}"} "--export-$EXPORT_MODE" "$PRESET" "$apk"; } 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 set -e
 hint=""
 [ "$AAB" = 0 ] || hint=" (godotengine/godot#123712 is a 4.7.2 shutdown crash after an export with AdMob and gdUnit4 in the tree, ADR 0013: if the log ends in a crash after the bundle was written, report it)"
 [ "$status" -eq 0 ] || die 1 "Godot export failed with exit code ${status} (log: $log)${hint}"
 
-errors="$(grep -E "$PATTERN" "$log" || true)"
+errors="$(grep -E "$PATTERN" "$log" | without_mac_kernel_errors || true)"
 allow="$(grep -v -E '^[[:space:]]*(#|$)' scripts/verify-allowlist.txt || true)"
 if [ -n "$allow" ]; then
   # An invalid regex makes grep -f exit 2 with no output, and an entry that matches the empty
@@ -255,6 +274,13 @@ fi
 if [ -n "$errors" ]; then
   echo "$errors" | head -n 20 >&2
   die 1 "Godot logged errors during the export (log: $log)"
+fi
+
+# (5b) A Mac's editor cannot load the kernels it packs, so nothing in its log would tell when a package lacks them, and
+# the phone would run the slower GDScript twins without a word: the package must name the extension itself.
+if [ "$HOST_OS" = Darwin ]; then
+  unzip -p "$apk" '*assets/.godot/extension_list.cfg' 2>/dev/null | grep -qx 'res://native/sim_kernels.gdextension' ||
+    die 1 "$out/$APK_NAME does not list res://native/sim_kernels.gdextension in assets/.godot/extension_list.cfg: the phone would not load the kernels"
 fi
 
 # (6) Licence notice: the same content as the web build's, with this build named in the header.

@@ -96,7 +96,7 @@ XML
 
 # A tree with the real check-aab.sh (its pin swapped for the stand-in's SHA-256) and a stub ELF checker that logs.
 mkdir -p "$root/chk/scripts/ci" "$root/chk/assets/art/fonts/fam"
-cp "$repo/scripts/ci/font-notice.sh" "$root/chk/scripts/ci/"
+cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/host-tools.sh" "$root/chk/scripts/ci/"
 echo "SIL OFL stand-in" >"$root/chk/assets/art/fonts/fam/OFL.txt"
 : >"$root/chk/assets/art/fonts/fam/Fam-Regular.ttf"
 sed "s/^BT_SHA256=.*/BT_SHA256=\"$bt_sha\"/" "$repo/scripts/ci/check-aab.sh" >"$root/chk/scripts/ci/check-aab.sh"
@@ -307,7 +307,7 @@ new_tree() { # NAME: a git tree with the scripts, the licence folders and a comm
   echo kernels >"$t/native/bin/libsim.release.so"
   cp "$repo/scripts/export-android.sh" "$repo/scripts/seed-extension-list.sh" "$repo/scripts/build-native.sh" \
     "$repo/scripts/verify-allowlist.txt" "$t/scripts/"
-  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$t/scripts/ci/"
+  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$repo/scripts/ci/host-tools.sh" "$t/scripts/ci/"
   sed "s/^ANDROID_SOURCE_SUM=.*/ANDROID_SOURCE_SUM=\"$tpl_sha  android_source.zip\"/" "$repo/scripts/ci/install-godot.sh" >"$t/scripts/ci/install-godot.sh"
   cp -R "$repo/docs/licenses" "$t/docs/licenses"
   while IFS= read -r f; do

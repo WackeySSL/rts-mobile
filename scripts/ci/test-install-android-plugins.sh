@@ -41,7 +41,7 @@ run() { # script, args...; runs inside a scratch tree, sets rc and out
 # A tree that holds a copy of the script at scripts/ci/ (the script works from the repository root two levels up).
 new_tree() { # name, sha256 the copy pins
   tree="$root/$1"
-  mkdir -p "$tree/scripts/ci"
+  mkdir -p "$tree/scripts/ci" && cp "$repo/scripts/ci/host-tools.sh" "$tree/scripts/ci/"
   sed "s/^ZIP_SHA256=.*/ZIP_SHA256=\"$2\"/" "$real" >"$tree/scripts/ci/install-android-plugins.sh"
 }
 
@@ -61,7 +61,7 @@ good_sha="$(sha256sum <"$root/serve/$zip_name" | cut -d' ' -f1)"
 # 1. The real script's pin refuses the fixture, and extracts nothing.
 tree="$root/real"
 mkdir -p "$tree"
-mkdir -p "$tree/scripts/ci" && cp "$real" "$tree/scripts/ci/"
+mkdir -p "$tree/scripts/ci" && cp "$real" "$repo/scripts/ci/host-tools.sh" "$tree/scripts/ci/"
 run scripts/ci/install-android-plugins.sh
 check "the pin refuses an archive with another SHA-256" 1 "SHA-256 mismatch"
 assert "a refused archive extracts nothing" test ! -e "$tree/addons/admob/android"
