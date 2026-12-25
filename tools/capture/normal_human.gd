@@ -206,7 +206,7 @@ func _play(arg: String) -> void:
 	for player: int in [1, 2]:  # pert=N: both sides start with N credits more, a change that favours nobody.
 		world.credits[player] += int(o.pert)
 	var loop: MatchLoop = Smoke.loop_of(world, seed, path)
-	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "q": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0, "crush_tank": [0, 0, 0], "crush_harv": [0, 0, 0], "crush_rocket": 0}
+	var r: Dictionary = {"arg": arg, "hit": 0, "wave1": 0, "peak": 0, "s": [], "w": [], "mw": [], "t": [], "q": [], "me830": -1, "mehar": -1, "tdead": 0, "capped": 0, "dry": 0, "zero": 0, "sold": 0, "bankzero": -1, "raidkills": 0, "second": 0, "crush_tank": [0, 0, 0], "crush_harv": [0, 0, 0], "crush_rocket": 0, "crush_log": []}
 	var tankers: int = 0
 	var seen_why: PackedInt32Array = foe.production.why.duplicate()
 	while world.tick < int(o.ticks) and world.match_end_tick == 0:
@@ -232,6 +232,7 @@ func _play(arg: String) -> void:
 				var by: int = world.index_of(world.events[at + 6])
 				var kind: String = "crush_harv" if by >= 0 and world.type_harvest[world.type_index[by]] > 0 else "crush_tank"
 				r[kind][world.events[at + 7]] += 1
+				r.crush_log.append([world.tick, world.events[at + 7], world.events[at + 6], str(world.type_ids[world.type_index[by]]) if by >= 0 else "dead", str(world.type_ids[world.events[at + 4]])])
 				r.crush_rocket += int(str(world.type_ids[world.events[at + 4]]).ends_with("rocket") or str(world.type_ids[world.events[at + 4]]).begins_with("rocket"))
 		if foe.army.waves > r.w.size() and r.w.size() < 4:
 			r.w.append([world.tick, foe.memory.squad_launch_value[AiArmy.WAVE]])
