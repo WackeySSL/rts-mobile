@@ -3,7 +3,7 @@
 # what to do about it, and installs what needs neither an administrator password nor a yes to somebody's licence.
 #   Installed here (into ~/.local/opt/rts-mobile and Godot's own template folder): the pinned Godot editor and its
 #     Android templates (scripts/ci/install-godot.sh, checked against its pins), and SCons, gdtoolkit and clang-format in
-#     a Python environment of their own.
+#     a Python environment of their own, and a throwaway key for debug APKs (never a release key).
 #   Only named here, for a person to install: the Xcode command line tools, JDK 17 and the Android SDK with the NDK.
 #     Installing an SDK package accepts Google's licence, and that is a person's act (docs of scripts/cloud/install-android.sh).
 # Nothing outside those two folders is touched: no shell profile, no other Godot, no editor settings.
@@ -57,6 +57,7 @@ venv="$home/python"
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 sdk="${sdk%/}"
 ndk="$sdk/ndk/$NDK_VERSION"
+debug_key="$home/debug.keystore"
 templates="$(godot_data_dir)/export_templates/${GODOT_VERSION}.stable"
 
 # Everything a person reads goes to stderr with --env, whose stdout is for the shell.
@@ -144,6 +145,15 @@ else
   lacks "Godot $GODOT_VERSION and its Android templates" "$run_again"
 fi
 
+# The alias and password are Android's public convention for debug keys.
+if [ "$mode" = install ] && [ ! -s "$debug_key" ] && is_jdk17 "${jdk:-/nonexistent}"; then
+  mkdir -p "$home"
+  "$jdk/bin/keytool" -genkeypair -keystore "$debug_key" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 ||
+    die 4 "the key for debug APKs could not be made ($debug_key)"
+fi
+if [ -s "$debug_key" ]; then found "Key for debug APKs"; else lacks "Key for debug APKs" "$run_again"; fi
+
 if [ "$missing" -gt 0 ]; then
   say ""
   say "mac-setup: $missing missing. Do what is written under each one, then run this script again."
@@ -152,10 +162,7 @@ fi
 if [ "$mode" = env ]; then
   printf 'export %s=%q\n' JAVA_HOME "$jdk" ANDROID_HOME "$sdk" ANDROID_SDK_ROOT "$sdk" ANDROID_NDK_ROOT "$ndk" GODOT "$bin/godot"
   printf 'export PATH=%q:"$PATH"\n' "$bin"
-  # Android Studio's own debug key (a public convention, never a release key), for a debug APK.
-  if [ -s "$HOME/.android/debug.keystore" ]; then
-    printf 'export GODOT_ANDROID_KEYSTORE_DEBUG_%s=%q\n' PATH "$HOME/.android/debug.keystore" USER androiddebugkey PASSWORD android
-  fi
+  printf 'export GODOT_ANDROID_KEYSTORE_DEBUG_%s=%q\n' PATH "$debug_key" USER androiddebugkey PASSWORD android
   exit 0
 fi
 say ""

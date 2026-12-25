@@ -245,9 +245,11 @@ restore_files() { # idempotent
 }
 cleanup() {
   local rc=$?
-  [ -z "$work" ] || rm -rf "$work"
-  [ -z "$mac_home" ] || rm -rf "$mac_home"
-  restore_files || rc=1
+  restore_files || rc=1 # first: a scratch folder that something still writes to must not keep it from running
+  [ -z "$work" ] || rm -rf "$work" || true
+  # A Godot helper may still be writing there right after the run: a second try, then say where it lies.
+  [ -z "$mac_home" ] || rm -rf "$mac_home" 2>/dev/null || { sleep 2 && rm -rf "$mac_home"; } ||
+    echo "export-android: could not delete the run's temporary folder $mac_home (it holds no key and no password)" >&2
   exit "$rc"
 }
 trap cleanup EXIT
