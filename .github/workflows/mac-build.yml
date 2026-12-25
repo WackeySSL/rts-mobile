@@ -51,14 +51,18 @@ jobs:
           /bin/bash --version | head -n 1
           type sha256sum shasum readelf nm strings || true
 
-      # The runner has an Android SDK, but not our NDK: setup.sh has to say so, change nothing with --check, and
-      # install the rest without it.
+      # An empty SDK folder stands for a Mac without Android Studio's pieces (the runner image has them all): setup.sh
+      # has to name each one and, with --check, change nothing.
       - name: setup.sh names what is missing, and --check changes nothing
         run: |
+          mkdir "$RUNNER_TEMP/empty-sdk"
+          export ANDROID_HOME="$RUNNER_TEMP/empty-sdk"
           rc=0; /bin/bash scripts/mac/setup.sh --check | tee "$RUNNER_TEMP/check.txt" || rc=$?
           [ "$rc" = 1 ]
-          grep -q 'MISSING  Android NDK' "$RUNNER_TEMP/check.txt"
-          grep -q 'MISSING  Godot' "$RUNNER_TEMP/check.txt"
+          for piece in "Android SDK Platform-Tools" "Android SDK Platform 36" "Android SDK Build-Tools" "Android NDK" SCons Godot; do
+            grep -q "MISSING  $piece" "$RUNNER_TEMP/check.txt"
+          done
+          [ -z "$(ls -A "$ANDROID_HOME")" ]
           [ ! -e "$HOME/.local/opt/rts-mobile" ]
           rc=0; /bin/bash scripts/mac/setup.sh --env >"$RUNNER_TEMP/env.txt" || rc=$?
           [ "$rc" = 1 ]
