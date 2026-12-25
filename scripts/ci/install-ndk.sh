@@ -24,6 +24,8 @@
 # Success prints "install-ndk: OK <ndk folder>". Bash 3.2 compatible.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+# shellcheck source=scripts/ci/host-tools.sh
+. "$ROOT/scripts/ci/host-tools.sh"
 
 die() {
   local code="$1"
@@ -50,7 +52,7 @@ sdk="${sdk%/}"
 [ -n "$sdk" ] || die 3 "ANDROID_HOME is not set (the Android SDK folder; the runner image sets it)"
 [ "$check" = 1 ] || [ -d "$sdk" ] || die 3 "the Android SDK folder '$sdk' does not exist"
 ndk="$sdk/ndk/$version"
-toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+toolchain="$ndk/toolchains/llvm/prebuilt/$HOST_NDK_PREBUILT/bin"
 
 # What build-native.sh checks before an Android build: the revision in source.properties and the tools it runs.
 ndk_problem() { # prints why $ndk is not the pinned NDK, nothing when it is

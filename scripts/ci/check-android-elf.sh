@@ -21,6 +21,8 @@
 # Exit:  0 ok, 1 a check failed, 2 usage error, 3 tool missing.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+# shellcheck source=scripts/ci/host-tools.sh
+. "$ROOT/scripts/ci/host-tools.sh"
 
 # The system libraries the phone resolves, as build-native.sh lists them (test-android-elf.sh compares).
 ALLOWED="libc.so libm.so libdl.so liblog.so libandroid.so libc++_shared.so"
@@ -34,7 +36,7 @@ die() {
   exit "$code"
 }
 
-ndk_bin="${ANDROID_NDK_ROOT:-/nonexistent}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+ndk_bin="${ANDROID_NDK_ROOT:-/nonexistent}/toolchains/llvm/prebuilt/$HOST_NDK_PREBUILT/bin"
 if [ -x "$ndk_bin/llvm-readelf" ] && [ -x "$ndk_bin/llvm-nm" ]; then
   readelf_bin="${READELF:-$ndk_bin/llvm-readelf}"
   nm_bin="${NM:-$ndk_bin/llvm-nm}"

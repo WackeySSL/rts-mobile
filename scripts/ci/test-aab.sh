@@ -96,7 +96,7 @@ XML
 
 # A tree with the real check-aab.sh (its pin swapped for the stand-in's SHA-256) and a stub ELF checker that logs.
 mkdir -p "$root/chk/scripts/ci" "$root/chk/assets/art/fonts/fam"
-cp "$repo/scripts/ci/font-notice.sh" "$root/chk/scripts/ci/"
+cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/host-tools.sh" "$root/chk/scripts/ci/"
 echo "SIL OFL stand-in" >"$root/chk/assets/art/fonts/fam/OFL.txt"
 : >"$root/chk/assets/art/fonts/fam/Fam-Regular.ttf"
 sed "s/^BT_SHA256=.*/BT_SHA256=\"$bt_sha\"/" "$repo/scripts/ci/check-aab.sh" >"$root/chk/scripts/ci/check-aab.sh"
@@ -294,6 +294,17 @@ case "$*" in
     [ -z "${STUB_PLUGIN_SAVES:-}" ] || printf '\n[admob]\n\n[admob/general]\nandroid/app_id="x"\nadmob/general/android/app_id="x"\n' >>project.godot
     [ -z "${STUB_EXPORT_RC:-}" ] || exit "$STUB_EXPORT_RC"
     [ -n "${STUB_NO_BUNDLE:-}" ] || echo "bundle" >"${!#}"
+    if [ -n "${STUB_MAC:-}" ]; then # a Mac run: note the home folder Godot got, and pack a real extension list
+      { echo "$HOME"; echo "$GRADLE_USER_HOME"; cat "$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable/version.txt"; } >"$STUB_LOG.home"
+      ls -A "$HOME/Library/Application Support/Godot" >>"$STUB_LOG.home"
+      pack="$(mktemp -d)" && mkdir -p "$pack/assetPackInstallTime/assets/.godot"
+      echo "${STUB_EXT:-res://native/sim_kernels.gdextension}" >"$pack/assetPackInstallTime/assets/.godot/extension_list.cfg"
+      (cd "$pack" && zip -q -r out.zip assetPackInstallTime) && mv "$pack/out.zip" "${!#}" && rm -r "$pack"
+      echo "ERROR: No GDExtension library found for current OS and architecture (macos.arm64) in configuration file: res://native/sim_kernels.gdextension"
+      echo "ERROR: GDExtension dynamic library not found: 'res://native/sim_kernels.gdextension'."
+      echo "ERROR: Error loading extension: 'res://native/sim_kernels.gdextension'."
+      [ -z "${STUB_ERROR:-}" ] || echo "ERROR: $STUB_ERROR"
+    fi
     ;;
   *) echo "godot $*" >>"$STUB_LOG" ;;
 esac
@@ -307,7 +318,7 @@ new_tree() { # NAME: a git tree with the scripts, the licence folders and a comm
   echo kernels >"$t/native/bin/libsim.release.so"
   cp "$repo/scripts/export-android.sh" "$repo/scripts/seed-extension-list.sh" "$repo/scripts/build-native.sh" \
     "$repo/scripts/verify-allowlist.txt" "$t/scripts/"
-  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$t/scripts/ci/"
+  cp "$repo/scripts/ci/font-notice.sh" "$repo/scripts/ci/godot-cpp-notice.sh" "$repo/scripts/ci/host-tools.sh" "$t/scripts/ci/"
   sed "s/^ANDROID_SOURCE_SUM=.*/ANDROID_SOURCE_SUM=\"$tpl_sha  android_source.zip\"/" "$repo/scripts/ci/install-godot.sh" >"$t/scripts/ci/install-godot.sh"
   cp -R "$repo/docs/licenses" "$t/docs/licenses"
   while IFS= read -r f; do
@@ -421,6 +432,52 @@ aab ok -- --aab --out ../x
 check "--out outside build/ is still refused with --aab" 2 "contains '..'"
 aab ok -- --nonsense
 check "an unknown flag is exit 2 and the usage names --aab" 2 "[--release | --aab]"
+
+# A Mac (row 287), with a stub uname: Godot's templates lie in ~/Library, readelf is the NDK's, and Godot gets a home
+# folder of its own that is gone afterwards.
+mkdir -p "$root/macbin" "$root/machome/Library/Application Support/Godot/export_templates" "$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+printf '#!/bin/sh\necho Darwin\n' >"$root/macbin/uname"
+printf '#!/bin/sh\n' >"$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf"
+chmod +x "$root/macbin/uname" "$root/ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-readelf"
+cp -R "$templates" "$root/machome/Library/Application Support/Godot/export_templates/4.7.2.stable"
+echo "a person's settings" >"$root/machome/Library/Application Support/Godot/editor_settings-4.7.tres"
+mac() { # TREE [VAR=value...]: export-android.sh --aab in TREE on the stub Mac
+  local t="$1"
+  shift
+  STUB_HOME="$root/machome" aab "$t" PATH="$root/macbin:$root/bin:$PATH" ANDROID_NDK_ROOT="$root/ndk" STUB_MAC=1 "$@" -- --aab
+}
+new_tree mac
+mac mac
+check "a Mac: the export runs through, past the three lines about the Mac editor's missing kernels" 0 "export-android: OK build/android/rts-mobile-internal.aab"
+mac_run_home="$(head -n 1 "$root/mac.log.home")"
+assert "a Mac: Godot got a home folder of its own" bash -c "case '$mac_run_home' in '$root/tmp/'?*) ;; *) exit 1 ;; esac"
+assert "a Mac: ... with the templates in it and no settings" test "$(tail -n +2 "$root/mac.log.home" | tr '\n' ' ')" = "$root/machome/.gradle $(cat "$templates/version.txt") export_templates "
+assert "a Mac: ... and it is gone after the run" test ! -e "$mac_run_home"
+assert "a Mac: the person's settings are untouched" grep -qx "a person's settings" "$root/machome/Library/Application Support/Godot/editor_settings-4.7.tres"
+assert "a Mac: the installed templates are still there" test -s "$root/machome/Library/Application Support/Godot/export_templates/4.7.2.stable/version.txt"
+mkdir -p "$root/rmbin" # an rm that fails for the run's home folder only
+printf '#!/usr/bin/env bash\ncase "$*" in *"$TMPDIR"/*) [ ! -d "${!#}/Library" ] || exit 1 ;; esac\ncommand -p rm "$@"\n' >"$root/rmbin/rm"
+printf '#!/bin/sh\n' >"$root/rmbin/sleep"
+chmod +x "$root/rmbin/rm" "$root/rmbin/sleep"
+mac mac STUB_EXPORT_RC=1 PATH="$root/rmbin:$root/macbin:$root/bin:$PATH"
+check "a Mac: a home folder that cannot be deleted is named" 1 "could not delete the run's temporary folder"
+pristine "a Mac: ... and does not keep the project files from being restored" mac
+find "$root/tmp" -mindepth 1 -maxdepth 1 -type d -exec rm -r {} +
+mac mac STUB_ERROR="something else"
+check "a Mac: any other Godot error still fails" 1 "Godot logged errors"
+assert "a Mac: ... and the home folder is gone after a failed run too" test ! -e "$(head -n 1 "$root/mac.log.home")"
+mac mac STUB_EXT=res://addons/x/x.gdextension
+check "a Mac: a package that does not list the kernels extension fails" 1 "the phone would not load the kernels"
+mac mac ANDROID_NDK_ROOT=
+check "a Mac: no NDK is told before the export" 4 "llvm-readelf"
+new_tree macnolib
+printf 'android.debug.arm64 = "res://native/bin/libsim.debug.so"\n' >"$root/macnolib/native/sim_kernels.gdextension"
+mac macnolib
+check "a Mac: no android.release.arm64 entry fails the export" 4 "no android.release.arm64 entry"
+new_tree macnofile
+rm "$root/macnofile/native/bin/libsim.release.so"
+mac macnofile
+check "a Mac: an entry without its library fails the export" 4 "the Android release library"
 
 assert "no scratch folder is left behind by any run" test -z "$(find "$root/tmp" -mindepth 1 -maxdepth 1 -type d)"
 if [ "$failures" -ne 0 ]; then

@@ -108,7 +108,7 @@ STUB
 }
 mkjdk "$root/jdk17" 17.0.20
 mkjdk "$root/jdk21" 21.0.4
-for tool in bash env sed grep head dirname mkdir rm mv cat cp chmod mktemp sha256sum unzip cut touch readlink; do ln -s "$(command -v "$tool")" "$root/tools/$tool"; done
+for tool in bash env sed grep head dirname mkdir rm mv cat cp chmod mktemp sha256sum unzip cut touch readlink uname; do ln -s "$(command -v "$tool")" "$root/tools/$tool"; done
 chmod +x "$root"/bin/*
 # The session's godot: a symlink to the very file that install-godot.sh pins (the stub's pin is 9.9.9), and a copy named for another version.
 printf '#!/bin/sh\n' >"$root/gh/Godot_v9.9.9-stable_linux.x86_64"
@@ -127,7 +127,7 @@ tree() {
   sed -e "s/^CMDLINE_TOOLS_SHA256=.*/CMDLINE_TOOLS_SHA256=\"${2:-$fixture_sha}\"/" -e "s/^ANDROID_CLI_SHA256=.*/ANDROID_CLI_SHA256=\"${3:-$cli_sha}\"/" \
     "$script" >"$root/$1/scripts/cloud/install-android.sh"
   cp "$repo/scripts/build-native.sh" "$root/$1/scripts/"
-  cp "$repo/scripts/ci/install-ndk.sh" "$root/$1/scripts/ci/"
+  cp "$repo/scripts/ci/install-ndk.sh" "$repo/scripts/ci/host-tools.sh" "$root/$1/scripts/ci/"
   cat >"$root/$1/scripts/ci/install-godot.sh" <<'STUB'
 #!/usr/bin/env bash
 PINNED_VERSION="9.9.9"

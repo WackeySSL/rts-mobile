@@ -19,6 +19,8 @@
 # Success prints "install-android-plugins: OK <version>".
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
 
 PLUGIN_VERSION="5.1.0"
 PLUGIN_TAG="v${PLUGIN_VERSION}"
