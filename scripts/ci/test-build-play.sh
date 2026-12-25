@@ -211,6 +211,7 @@ assert "without the ad units" test ! -e "$root/ad_ids.cfg"
 assert "with the version" bash -c 'grep -Fxq "version/code=20" "$1" && grep -Fxq "version/name=\"0.6.2\"" "$1"' _ "$root/export_presets.cfg"
 assert "the export was told to leave the bundle unsigned and what to expect" grep -Fxq \
   "export-android.sh --aab --unsigned --channel internal --app-id-file $folder/app_id --version-code 20 --version-name 0.6.2" "$root/seen"
+assert "Gradle was told to leave no daemon behind" grep -Eq '^GRADLE_OPTS=.*-Dorg\.gradle\.daemon=false' "$root/seen"
 assert "the signed bundle was checked once more" grep -Eq \
   "^check-aab.sh --channel internal --app-id-file $folder/app_id --version-code 20 --version-name 0.6.2 .*\.aab native/bin/libsim.release.so\$" "$root/seen"
 built="$folder/builds/treadline-0.6.2-20-internal"
