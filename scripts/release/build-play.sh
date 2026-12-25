@@ -91,18 +91,22 @@ if [ -e "$pid_file" ]; then
   if [[ "$other" =~ ^[0-9]+$ ]] && kill -0 "$other" 2>/dev/null; then
     die 6 "another build is running (process $other); if that is not a build, delete $pid_file"
   fi
+  rm -f "$pid_file"
 fi
+(set -o noclobber && echo "$$" >"$pid_file") 2>/dev/null || die 6 "another build started at the same moment"
 remove_work() {
+  # A run killed while git filled the worktree leaves it locked, and prune keeps a locked one.
+  git -C "$ROOT" worktree unlock "$work" 2>/dev/null || true
   rm -rf "${RELEASE_DIR:?}/work" "${RELEASE_DIR:?}/tmp" && git -C "$ROOT" worktree prune
 }
 cleanup() {
   local rc=$?
   trap - EXIT
+  trap '' HUP INT TERM # a second Ctrl-C must not stop the clean-up; rm and git inherit this
   remove_work || { echo "build-play: could not remove $work; delete it by hand, it holds the ad IDs" >&2; rc=1; }
   rm -f "$pid_file"
   exit "$rc"
 }
-echo "$$" >"$pid_file"
 trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
