@@ -1072,7 +1072,7 @@ the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
 | --- | --- | --- | --- |
 | bases | 5.590 (15.16) | median 4.886 of three runs; the two saved are 4.874 (15.42) and 4.886 (15.47) | PASS |
 | support | 5.370 (15.58) | OPEN | OPEN |
-| air | 5.163 (15.04) | OPEN | OPEN |
+| air | 5.163 (15.04) | 5.309 (15.35), one run | PASS |
 
 - So bases passes by the rule of the median of three, which the tenth note's acceptance had left
   out. On the two saved cards `work_p95` is 4.23 and 4.37, no frame is dropped (3 before), there is
@@ -1081,8 +1081,16 @@ the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
   and 1.03 times as long raw: `UnitLayer` 4.63 to 4.18 and 4.16 ms, `ProjectileLayer` 0.84 to 0.68
   and 0.71. On tick frames 5.09 to 4.70 and 4.73, and 1.06 to 0.91 and 0.89: together about 0.5 ms,
   less than the 0.7 to 1.4 the tenth note estimated for all three.
-- The health bars gained nothing that can be measured (1.25 to 1.26 and 1.25 ms on tick frames, 1.12
-  to 1.12 and 1.13 on the others); the estimate was wrong. The change is right and stays.
+- Air did not get faster as a whole: 5.163 to 5.309, at the same peak (21 us) and clock share (34.4
+  %), one run each; two runs of one build lay 3 % apart there before (5.263 and 5.419). The two
+  savings hold on it too, raw on tick frames: `UnitLayer` 4.81 to 4.32 ms and `ProjectileLayer` 1.07
+  to 0.87. Against them, untouched layers took 1.08 times as long and `render_cpu_p95` rose from 2.83
+  to 3.07 ms. The verdict is PASS, by 0.01 ms outside the 5 % margin.
+- The health bars (part B) gained nothing on bases (1.25 to 1.26 and 1.25 ms on tick frames, 1.12 to
+  1.12 and 1.13 on the others) and cost about 0.1 ms on air (1.18 to 1.26, and 1.04 to 1.14 on the
+  others). That is not noise: two runs of one build differ by at most 0.01 ms there. The air map is
+  flat, so a bar that asks its rig saves two projections and no look at the relief, and the asking
+  costs more than that. The estimate was wrong.
 - Raw `work_tick_p95` did not fall (15.16 to 15.42 and 15.47), because the phone ran slower: the
   clock share fell from 38.9 to 32.8 and 33.9 %, and untouched code took 1.03 and 1.09 times as long
   in the layers' own frame, 1.13 and 1.16 times in the tick handlers. That is less than the 1.15 to
