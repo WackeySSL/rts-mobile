@@ -12,6 +12,8 @@ var _hq: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 var _league: int = 1
 var _seen: Dictionary = {}
 var _r: Dictionary = {}
+## The changed files: a Resource nobody holds leaves the cache, and the match would load the file afresh.
+var _held: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func _change(variant: String, level: String) -> void:
 			for step: String in value.split(";"):
 				steps.append(StringName(step))
 			order.steps = steps
+			_held.append(order)
 			continue
 		var path: String = "res://data/units/%s.tres" % key.get_slice(".", 0)
 		var field: String = key.get_slice(".", 1)
@@ -50,6 +53,7 @@ func _change(variant: String, level: String) -> void:
 			get_tree().quit(1)
 			return
 		def.set(field, int(value))
+		_held.append(def)
 	print("changed ", variant)
 
 
@@ -103,6 +107,8 @@ func _play(arg: String) -> void:
 		"extra": extra,
 		"size": world.map_cols,
 		"impl": Smoke.impl_name(),
+		"defs": world.defs_hash(),
+		"crushers": Array(world.type_crush_damage).max(),
 		"dist": roundi(_hq[1].distance_to(_hq[2]) / 1000.0),
 		"t": [],
 		"died": [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
@@ -117,6 +123,7 @@ func _play(arg: String) -> void:
 	_r.winner = 0 if world.match_end_tick == 0 else world.winner
 	_r.side = "" if _r.winner == 0 else ("L" if _r.winner == _league else "A")
 	_r.tick = world.tick
+	_r.hash = world.state_hash()
 	for side: int in 2:
 		var total: int = (
 			_r.died[side][0]
