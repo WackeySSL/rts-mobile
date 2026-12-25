@@ -92,7 +92,7 @@ func _play(arg: String) -> void:
 		return
 	var world: World = setup.world
 	_league = 1 if setup.seats[0].faction == "fossil" else 2
-	var extra: int = 25 * ((number / 2) % 16)  # The same for both sides: a change that favours nobody.
+	var extra: int = 25 * (((number - 1) / 2) % 16)  # Both sides, and both seats of a map: favours nobody.
 	for player: int in [1, 2]:
 		world.credits[player] += extra
 	for row: int in world.unit_count():
