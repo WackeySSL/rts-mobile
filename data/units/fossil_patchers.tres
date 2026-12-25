@@ -27,3 +27,4 @@ repair_cost_percent = 0
 repair_reach_milli = 1500
 repair_slots = 1
 repair_seek_milli = 4000
+crushable = true
