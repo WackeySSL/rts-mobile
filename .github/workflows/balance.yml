@@ -25,7 +25,7 @@ permissions: {}
 # for a push), so two `custom` runs from one branch cancel each other: run the two custom runs of the gate procedure
 # one after the other.
 concurrency:
-  group: r278-${{ github.ref }}
+  group: r255-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
