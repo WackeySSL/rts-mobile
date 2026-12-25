@@ -1071,12 +1071,13 @@ the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
 | Arena | Before, 5415709f | Now, 369e00cb | Verdict |
 | --- | --- | --- | --- |
 | bases | 5.590 (15.16) | median 4.886 of three runs; the two saved are 4.874 (15.42) and 4.886 (15.47) | PASS |
-| support | 5.370 (15.58) | OPEN | OPEN |
+| support | 5.370 (15.58) | 5.245 (15.90), one run | PASS |
 | air | 5.163 (15.04) | 5.309 (15.35), one run | PASS |
 
-- So bases passes by the rule of the median of three, which the tenth note's acceptance had left
-  out. On the two saved cards `work_p95` is 4.23 and 4.37, no frame is dropped (3 before), there is
-  no hitch, and the longest frame is 23 ms (41 before, mostly outside the work).
+- So all three arenas pass by the rule: bases by the median of three, which the tenth note's
+  acceptance had left out, support and air on one run each outside the margin. On bases' two cards
+  `work_p95` is 4.23 and 4.37, no frame is dropped (3 before), there is no hitch, and the longest
+  frame is 23 ms (41 before, mostly outside the work).
 - What the parts saved, on the frames without a tick, where code that nobody had changed took 1.00
   and 1.03 times as long raw: `UnitLayer` 4.63 to 4.18 and 4.16 ms, `ProjectileLayer` 0.84 to 0.68
   and 0.71. On tick frames 5.09 to 4.70 and 4.73, and 1.06 to 0.91 and 0.89: together about 0.5 ms,
@@ -1092,10 +1093,14 @@ the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
   by at most 0.01 ms there. The likely reason: the air map is flat, so a bar that asks its rig saves
   two projections and no look at the relief, and the asking costs more. The estimate was wrong, and
   part B went out again: a saving that no card shows is not worth a rule about the order of the
-  layers. The cards above were run with it in.
-- Raw `work_tick_p95` did not fall (15.16 to 15.42 and 15.47), because the phone ran slower: the
-  clock share fell from 38.9 to 32.8 and 33.9 %, and untouched code took 1.03 and 1.09 times as long
-  in the layers' own frame, 1.13 and 1.16 times in the tick handlers. That is less than the 1.15 to
+  layers. The cards above were run with it in. No new ones are needed: the bars do again what they
+  did on 5415709f.
+- Support, raw on tick frames: `UnitLayer` 5.39 to 4.69 ms, `ProjectileLayer` 1.03 to 0.86,
+  `HealthBarLayer` 1.28 both times. Its 22 row frames rose from 6.06 to 6.74 normalised, one run
+  against one; why is not known (see the tenth note on the ticks in which a unit comes).
+- Raw `work_tick_p95` did not fall on bases (15.16 to 15.42 and 15.47), because the phone ran
+  slower: the clock share fell from 38.9 to 32.8 and 33.9 %, and untouched code took 1.03 and 1.09
+  times as long in the layers' own frame, 1.13 and 1.16 times in the tick handlers. That is less than the 1.15 to
   1.19 the clock share says, so the normalised fall (13 %) is again larger than the work saved. The
   whole-microsecond step is not the reason: the peak was 20 us in the first of the two and 21 in the
   second, as on 5415709f, and the two agree within 0.3 %.
