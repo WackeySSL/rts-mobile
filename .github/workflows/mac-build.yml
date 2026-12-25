@@ -24,6 +24,7 @@ on:
       - scripts/ci/install-ndk.sh
       - scripts/ci/test-build-play.sh
       - scripts/ci/test-play-bundle.sh
+      - scripts/ci/test-setup-release-folder.sh
 
 concurrency:
   group: mac-build-${{ github.ref }}
@@ -127,6 +128,8 @@ jobs:
       - name: Build for Google Play as on the owner's Mac (nothing uploaded)
         run: |
           eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/ci/test-setup-release-folder.sh
+          /bin/bash scripts/ci/test-setup-release-folder.sh --mac
           /bin/bash scripts/ci/test-build-play.sh
           /bin/bash scripts/ci/test-build-play.sh --mac
 

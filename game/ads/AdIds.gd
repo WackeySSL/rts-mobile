@@ -1,9 +1,10 @@
 class_name AdIds
 extends RefCounted
 ## The ad unit IDs for Android (ADR 0039 section 9). Google's published test units are constants
-## here; real unit IDs come only from the git-ignored `res://ad_ids.cfg` that a release workflow
-## writes into the export (`scripts/ci/write-ad-ids.sh`, P414). A debug build never reads that
-## file. The file holds unit IDs only (never the App ID), as a `[units]` section:
+## here; real unit IDs come only from the git-ignored `res://ad_ids.cfg` that the release build on
+## the owner's Mac writes into the export (`scripts/release/`, ADR 0040, 2026-12-25). A debug
+## build never reads that file. The file holds unit IDs only (never the App ID), as a `[units]`
+## section:
 ##
 ##     [units]
 ##     banner="..."

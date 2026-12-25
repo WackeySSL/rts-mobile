@@ -364,14 +364,14 @@ Michael, 2026-11-29: ADR 0056, accepted 2026-11-29. Plan: `docs/plans/2026-11-29
 - [ ] The consent and ad screens (UMP form, rewarded offer, post-match interstitial, menu banner) work in portrait and
   landscape and after a turn, checked on Michael's phone (ADR 0015 §5)
   parked (P400h/i): waits on Michael's phone check (P422)
-- [ ] `android-internal.yml`: signed AAB on every push to `main`, uploaded to Play internal testing
-  parked (P400h/i): waits on the workflow, `android-internal.yml` (P412, with P413, P414)
+- [ ] The signed bundle for Play internal testing is built on Michael's Mac (`scripts/release/build-play.sh`, ADR 0040's note of 2026-12-25; it replaces `android-internal.yml`, P412 to P414) and uploaded by hand
+  waits on Michael: `scripts/release/setup-release-folder.sh` once, then the first upload (M5)
 - [x] Privacy policy text and Play Data safety answers drafted in `docs/store/` (2026-11-29: P440 #473)
 - [ ] Gate: the build is in Play internal testing on Michael's phone, ads show test creatives, and app-ads.txt on appcode.dk covers the app
   parked (P400h/i): waits on the gate row (P441, after P422, M10 and M11)
 
 ## Phase 7: Release
-- [ ] `release.yml` (workflow_dispatch with a version input) tags `main` and calls the Android and iOS workflows as reusable workflows
+- [ ] The Android release is built on Michael's Mac (`scripts/release/build-play.sh --channel release --version X.Y.Z`, ADR 0040's note of 2026-12-25); `release.yml` (workflow_dispatch with a version input) tags `main` and calls the iOS workflow
 - [ ] `ios-testflight.yml` with the iOS AdMob plugin and an App Store Connect API key
 - [ ] Trademark search for the name (ADR 0006), the logo and every chosen faction, unit, building and upgrade name (ADR 0006's 2026-10-26 note, ADR 0032, ADR 0036 §16, ADR 0037 §14; "Zenith" first), and the missions' names (ADR 0056 §19: the chapter names "The Treadline" and "Still Air", the twelve mission titles, the commanders Ada Ferrow and Teo Saarel, the mission-only Line Crew, Pump Crew, Bore Rig and Pump Head); English store texts and screenshots in `docs/store/`
 - [x] New splash with key art and a real loading bar (ADR 0058 §2: the key art under Cover as the boot splash and the menu's backdrop) (2026-12-15: SP1 #811 the menu backdrop, SP2a #833 and SP2b #852 the boot splash under Cover and IntroPlayer v2, approved by Michael 2026-11-30, SP3 #873, B15 #871, P898 #1192 the visible bar on the real progress with its percentage)
