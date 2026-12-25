@@ -6,9 +6,10 @@ way.** Whether the number changes is Michael's choice; this report only measures
 
 All matches ran in GitHub Actions (native sim, both sides on the same level, 30-minute cap). Shares are
 the League's; an undecided match counts half. Ranges are 95 %, drawn over map pairs: seeds 2k-1 and 2k
-are one map from both seats. Every match also played the planned tank crush (tanks 20, harvesters 0),
-which is not on main. Switched off (run 51767828237) it changed the share by -1.2 points on Normal
-(-3.6 to +1.1) and +0.2 on Hard (-2.3 to +2.8), so no effect is shown.
+are one map from both seats. The matches ran on 369e00cb plus the tank crush of row 255 before it merged
+(#1339): tanks 20, harvesters 0. On main a harvester crushes too, but only on its owner's move order.
+Switched off (run 51767828237), the crush changed the share by -1.2 points on Normal (-3.6 to +1.1) and
++0.2 on Hard (-2.3 to +2.8), so no effect is shown.
 
 ## 1. The unchanged game on generated maps
 
