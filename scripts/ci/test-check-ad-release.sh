@@ -55,7 +55,10 @@ printf '; written by the workflow\n[units] ; the ids\nbanner = "%s/1111111111" ;
 mkdir "$tmp/a dir"
 cp "$tmp/placeholder.cfg" "$tmp/a dir/ad ids.cfg"
 printf 'const TEST_BANNER := "x"\nconst TEST_INTERSTITIAL := "y"\nconst TEST_REWARDED := "z"\n' >"$tmp/ad_ids_inferred.gd"
-args() { ARGS=(--ad-service "$tmp/$1" --ad-ids "$tmp/$2" --ad-ids-gd "$tmp/ad_ids.gd"); }
+args() { ARGS=(--ad-service "$tmp/$1" --ad-ids "$tmp/$2" --ad-ids-gd "$tmp/ad_ids.gd" --policy "$tmp/policy.md"); }
+printf '# Privacy policy\nGoogle Play Billing. Write to us.\n' >"$tmp/policy.md"
+printf 'Google Play Billing. [CONTACT EMAIL TO BE ADDED]\n' >"$tmp/policy_blank.md"
+printf 'Write to us.\n' >"$tmp/policy_no_billing.md"
 
 # The release path.
 args play.gd placeholder.cfg; expect "play billing and placeholder units" 0 "${ARGS[@]}"
@@ -96,9 +99,17 @@ for fixture in unquoted duplicate wrong_case garbage; do
   esac
 done
 args play.gd comments.cfg; expect "comments and spacing on valid lines clear" 0 "${ARGS[@]}"
-expect "a path with spaces" 0 --ad-service "$tmp/play.gd" --ad-ids "$tmp/a dir/ad ids.cfg" --ad-ids-gd "$tmp/ad_ids.gd"
+expect "a path with spaces" 0 --ad-service "$tmp/play.gd" --ad-ids "$tmp/a dir/ad ids.cfg" --ad-ids-gd "$tmp/ad_ids.gd" --policy "$tmp/policy.md"
 expect "TEST constants refactored to :=" 2 --ad-service "$tmp/play.gd" --ad-ids "$tmp/placeholder.cfg" --ad-ids-gd "$tmp/ad_ids_inferred.gd"
 grep -q "found 0 TEST_" "$tmp/err" || fail "refactored constants: not reported ($(cat "$tmp/err"))"
+
+# The privacy policy (row 285); the last --policy counts.
+args play.gd placeholder.cfg; expect "a policy with a blank blocks" 1 "${ARGS[@]}" --policy "$tmp/policy_blank.md"
+named "policy blank" "still holds a blank"
+args play.gd placeholder.cfg; expect "a policy without the billing blocks" 1 "${ARGS[@]}" --policy "$tmp/policy_no_billing.md"
+named "policy billing" "does not name Google Play Billing"
+args play.gd placeholder.cfg; expect "no policy blocks" 1 "${ARGS[@]}" --policy "$tmp/absent.md"
+named "no policy" "policy is missing"
 
 # Internal testing and debug keep the stand-ins and pass.
 args fake.gd test_units.cfg; expect "internal with the stand-ins" 0 --channel internal "${ARGS[@]}"

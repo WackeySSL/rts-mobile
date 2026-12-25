@@ -43,10 +43,19 @@ const SETTINGS_CASES: Array[StringName] = [
 	&"rank", &"settings", &"settings_dev", &"settings_battle", &"music_picker"
 ]
 const TEXT_CASES: Array[StringName] = [
-	&"how_to_play_list", &"how_to_play_section", &"licences_list", &"licence_text"
+	&"how_to_play_list",
+	&"how_to_play_section",
+	&"licences_list",
+	&"licence_text",
+	&"privacy_policy"
 ]
 const OTHER_CASES: Array[StringName] = [
-	&"restore", &"consent_form", &"deploy_card", &"fake_ad", &"fake_billing"
+	&"restore",
+	&"consent_form",
+	&"consent_form_options",
+	&"deploy_card",
+	&"fake_ad",
+	&"fake_billing"
 ]
 
 
@@ -377,6 +386,8 @@ func _make_screen(id: StringName) -> MenuScreen:
 			made = picker
 		&"how_to_play_list", &"how_to_play_section":
 			made = HowToPlayScreen.new()  # No help: the real data.
+		&"privacy_policy":
+			made = PrivacyPolicyScreen.new()
 		&"licences_list", &"licence_text":
 			made = LicencesScreen.new()  # No catalog: the build's own.
 		_:
@@ -493,8 +504,8 @@ func _briefing() -> MissionBriefing:
 func _open_layer(id: StringName) -> void:
 	var noop: Callable = func() -> void: pass
 	match id:
-		&"consent_form":
-			_layer = FakeConsentForm.build(true, noop, noop, noop)  # The longest: with Close.
+		&"consent_form", &"consent_form_options":
+			_layer = FakeConsentForm.build(id == &"consent_form_options", noop, noop, noop)
 		&"fake_ad":
 			_layer = FakeAdPlaceholders.build_fullscreen(noop)
 		&"fake_billing":

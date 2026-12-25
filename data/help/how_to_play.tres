@@ -1208,7 +1208,7 @@ body = "Tap How to play under More to see four groups: Controls, Battle, Base an
 script = ExtResource("3_ent")
 id = &"menus-settings"
 title = "Settings"
-body = "Open Settings on the main menu. Four tabs sit under the title: Sound, Voices, Game and Account; tap one to open it. Sound sets Sound and Music from 0 to 10 and opens Battle music. Voices sets Voices and Commander from 0 to 10 and switches Commander voice ON or OFF; OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Game switches Vibration and Reduced effects ON or OFF and holds Replay tutorial; Reduced effects takes hold at the next match. Account holds Remove ads, Restore purchases and Privacy options, and is not there when it would be empty or when Settings is opened from the pause menu. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. How to play and Credits & licences are under More. Tap the amber back link at the top left to return. Your choices are kept on the phone."
+body = "Open Settings on the main menu. Four tabs sit under the title: Sound, Voices, Game and Account; tap one to open it. Sound sets Sound and Music from 0 to 10 and opens Battle music. Voices sets Voices and Commander from 0 to 10 and switches Commander voice ON or OFF; OFF silences the officer who reports on your base. Tap the same unit again and again and it lets you know what it thinks of that. Game switches Vibration and Reduced effects ON or OFF and holds Replay tutorial; Reduced effects takes hold at the next match. Account holds Remove ads, Restore purchases, Privacy options and Privacy policy, and is not there when Settings is opened from the pause menu. While a sound is switched off on the pause menu, its slider reads OFF; moving it above 0 switches the sound back on. How to play and Credits & licences are under More. Tap the amber back link at the top left to return. Your choices are kept on the phone."
 
 [sub_resource type="Resource" id="e155"]
 script = ExtResource("3_ent")
@@ -1239,8 +1239,14 @@ body = "On the Skirmish screen, under the SIDE, MAP and LEVEL rows, you may tap 
 script = ExtResource("3_ent")
 id = &"menus-purchases"
 title = "Remove ads and Restore"
-body = "In Settings, open the Account tab and tap Remove ads (the price is the store's) to remove every banner, also the one in the pause menu, and the ads between matches. The offers you choose to watch for a reward stay. Restore purchases brings back a purchase you made before, for example on a new phone. The tab keeps room for them while the store is still answering, so nothing moves when they appear a moment after it opens. Where the store is known to be out of reach when Settings opens, the Account tab is not there, and it is never there in Settings opened from the pause menu."
+body = "In Settings, open the Account tab and tap Remove ads (the price is the store's) to remove every banner, also the one in the pause menu, and the ads between matches. The offers you choose to watch for a reward stay. Restore purchases brings back a purchase you made before, for example on a new phone. The tab keeps room for them while the store is still answering, so nothing moves when they appear a moment after it opens. Where the store is known to be out of reach when Settings opens, the two buttons are not there. Settings opened from the pause menu has no Account tab."
 
+
+[sub_resource type="Resource" id="e285p"]
+script = ExtResource("3_ent")
+id = &"menus-privacy-policy"
+title = "Privacy policy"
+body = "In Settings, open the Account tab and tap Privacy policy to read it inside the game, also without a connection. The arrows at the foot turn its pages. The link at the top left takes you back."
 
 [sub_resource type="Resource" id="e22t1"]
 script = ExtResource("3_ent")
@@ -1277,7 +1283,7 @@ script = ExtResource("2_sec")
 id = &"menus"
 title = "Menus"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e_new_map"), SubResource("e_map_code"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e_fs1")])
+entries = Array[ExtResource("3_ent")]([SubResource("e141"), SubResource("e142"), SubResource("e143"), SubResource("e_play"), SubResource("e_more"), SubResource("e154"), SubResource("e144"), SubResource("e145"), SubResource("e_new_map"), SubResource("e_map_code"), SubResource("e151"), SubResource("e146"), SubResource("e147"), SubResource("e155"), SubResource("e_pt1"), SubResource("e152"), SubResource("e285p"), SubResource("e148"), SubResource("e149"), SubResource("e22t1"), SubResource("e22t3"), SubResource("e22t2"), SubResource("e_fs1")])
 
 [sub_resource type="Resource" id="e150"]
 script = ExtResource("3_ent")
@@ -1291,12 +1297,18 @@ id = &"the-intro-loading"
 title = "Loading"
 body = "While the game starts, a loading bar above the AppCode name fills from left to right with the percentage over it. It takes at least about a second, and at 100 % the menu opens. If the privacy form has to show, it opens once the bar is full, and the menu opens after your answer. While the phone starts the game engine, before anything moves, the bar stands empty. In the browser the download fills it to 90 % first."
 
+[sub_resource type="Resource" id="e285f"]
+script = ExtResource("3_ent")
+id = &"the-intro-privacy-form"
+title = "The privacy form"
+body = "In the test version a form says what the ads pay for and what a yes or a no means. Answer it and the menu opens; Privacy policy opens the policy over it. Back does not close the form, because it needs an answer. The version on Google Play shows Google's own form."
+
 [sub_resource type="Resource" id="s19"]
 script = ExtResource("2_sec")
 id = &"the-intro"
 title = "The intro"
 group = &"match-menus"
-entries = Array[ExtResource("3_ent")]([SubResource("e150l"), SubResource("e150")])
+entries = Array[ExtResource("3_ent")]([SubResource("e150l"), SubResource("e150"), SubResource("e285f")])
 
 [sub_resource type="Resource" id="e157"]
 script = ExtResource("3_ent")

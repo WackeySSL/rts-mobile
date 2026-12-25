@@ -22,10 +22,10 @@
 // The boot marker is the console line "boot_ms=<n>" that IntroPlayer prints once the intro has handed over the
 // menu (game/view/intro/IntroPlayer.gd). The page's `load` event comes long before the wasm and the pack are
 // fetched, so each watch window starts at the marker. The intro waits for the consent call, and the web preview
-// answers it with FakeConsentForm (a "Test consent form" with Accept and Decline, drawn on the canvas, nothing
+// answers it with FakeConsentForm ("YOUR PRIVACY" with I AGREE and I DO NOT AGREE, drawn on the canvas, nothing
 // in the DOM, and shown at every start, because consent is not saved): the script taps where Accept is, once a
-// second, until the marker comes. The position is a fraction of the viewport (the form is centred, Accept is
-// the first button), so it holds for Pixel 7 in portrait; change TAP_ACCEPT if FakeConsentForm's layout changes.
+// second, until the marker comes. The position is a fraction of the viewport (the form stands at
+// the top, Accept is its first button), so it holds for Pixel 7 in portrait; change TAP_ACCEPT if FakeConsentForm's layout changes.
 //
 // Exit: 0 both phases booted, no script error, and the menu answered the tap
 //       1 a console line matched ERROR_PATTERN, or the page threw an uncaught error (at once, also before the
@@ -45,7 +45,8 @@ const ERROR_PATTERN = /SCRIPT ERROR|Parse Error|Compile Error|Failed to load scr
 const BOOT_PATTERN = /^boot_ms=\d+/;
 const TAIL_LINES = 15;
 // Fractions of the viewport (x, y), measured on Pixel 7's 412x839 in portrait. Accept: FakeConsentForm.
-const TAP_ACCEPT = [0.5, 0.469];
+// Its I AGREE, at a height that is the gap between MORE and SETTINGS in the main menu, so a late tap does nothing.
+const TAP_ACCEPT = [0.5, 0.345];
 // The main menu's second button, and the back arrow of the screen it opens.
 const TAP_MORE = [0.5, 0.31];
 const TAP_BACK = [0.12, 0.029];
@@ -108,8 +109,8 @@ async function boot(context, url, label, watchSeconds, bootTimeoutSeconds) {
   while (!booted && !failNow && Date.now() < deadline) {
     if (Date.now() - started > 1500 && Date.now() - lastTap >= 1000) {
       // A round trip to the page delivers the console events that are already on their way, so a marker printed
-      // just before is seen here, and no tap lands on the live menu (where the position is the gap above the
-      // rank label, no button, in any case).
+      // just before is seen here, and no tap lands on the live menu (where the position is the gap between
+      // two buttons in any case).
       await page.evaluate(() => 0);
       if (booted || failNow) break;
       const vp = page.viewportSize();
