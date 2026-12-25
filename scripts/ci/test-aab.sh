@@ -585,6 +585,14 @@ assert "a Mac: ... with the templates in it and no settings" test "$(tail -n +2 
 assert "a Mac: ... and it is gone after the run" test ! -e "$mac_run_home"
 assert "a Mac: the person's settings are untouched" grep -qx "a person's settings" "$root/machome/Library/Application Support/Godot/editor_settings-4.7.tres"
 assert "a Mac: the installed templates are still there" test -s "$root/machome/Library/Application Support/Godot/export_templates/4.7.2.stable/version.txt"
+mkdir -p "$root/rmbin" # an rm that fails for the run's home folder only
+printf '#!/usr/bin/env bash\ncase "$*" in *"$TMPDIR"/*) [ ! -d "${!#}/Library" ] || exit 1 ;; esac\ncommand -p rm "$@"\n' >"$root/rmbin/rm"
+printf '#!/bin/sh\n' >"$root/rmbin/sleep"
+chmod +x "$root/rmbin/rm" "$root/rmbin/sleep"
+mac mac STUB_EXPORT_RC=1 PATH="$root/rmbin:$root/macbin:$root/bin:$PATH"
+check "a Mac: a home folder that cannot be deleted is named" 1 "could not delete the run's temporary folder"
+pristine "a Mac: ... and does not keep the project files from being restored" mac
+find "$root/tmp" -mindepth 1 -maxdepth 1 -type d -exec rm -r {} +
 mac mac STUB_ERROR="something else"
 check "a Mac: any other Godot error still fails" 1 "Godot logged errors"
 assert "a Mac: ... and the home folder is gone after a failed run too" test ! -e "$(head -n 1 "$root/mac.log.home")"
