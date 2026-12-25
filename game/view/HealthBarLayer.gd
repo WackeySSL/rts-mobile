@@ -132,6 +132,7 @@ var sink: PhaseMarks = PhaseMarks.new()
 ## pins.
 var bars_kept: int = 0
 var glyph_visits: int = 0
+var bars_projected: int = 0  ## Bars whose unit's place was worked out here, not taken from the rig.
 
 var _dp_px: float = 1.0  ## Base px per dp, read when the window changes.
 ## Rect `i` of the frame: x, y, width and height in world px at 4i, and its colour. `_bars` holds
@@ -142,6 +143,7 @@ var _kinds: PackedByteArray = PackedByteArray()  ## Per type: its KIND_ bits.
 ## The rows that may wear a glyph, and the match, rows and count that they and `_kinds` are for.
 var _glyph_rows: PackedInt32Array = PackedInt32Array()
 var _rows_of: Vector3i = Vector3i(-1, -1, -1)
+var _row_ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of those rows.
 ## What bar `k` of the last plan shows: its type and side, its hp, the point (milli-tiles) its unit
 ## stands on (x -1 for one that moves) and the lift of its type.
 var _kept_look: PackedInt32Array = PackedInt32Array()
@@ -368,12 +370,20 @@ static func _make_shape(enemy: bool, width: int) -> PackedInt32Array:
 
 
 ## What each type of `snap` is, as `WorldSort.is_building` and `is_flyer` say, and the rows that may
-## wear a glyph: made again when the rows change (a row keeps its type while they do not).
-func _sync_kinds(snap: MatchSnapshot) -> void:
+## wear a glyph: made again when the rows change (a row keeps its type while they do not). The bars
+## of the last plan, `bars` of them, lose those of units that died; how many are left.
+func _sync_kinds(snap: MatchSnapshot, bars: int) -> int:
 	var rows: Vector3i = Vector3i(snap.match_serial, snap.rows_version, snap.type_index.size())
 	if rows == _rows_of:
-		return
+		return bars
+	var went: PackedInt32Array = RowDrops.gone(_row_ids, snap.unit_id)
+	var lost: bool = rows.x == _rows_of.x and not went.is_empty()  # The types are the match's.
 	_rows_of = rows
+	_row_ids = snap.unit_id
+	if lost:
+		RowDrops.follow(_glyph_rows, went)
+		return _cut_bars(went, bars)
+	RowDrops.walks += 1
 	_kinds.resize(maxi(snap.type_foot_w.size(), snap.type_layer_bit.size()))
 	for type: int in _kinds.size():
 		var building: bool = WorldSort.is_building(snap, type)
@@ -388,6 +398,34 @@ func _sync_kinds(snap: MatchSnapshot) -> void:
 		var type: int = snap.type_index[row]
 		if type >= 0 and type < _kinds.size() and _kinds[type] & KIND_GLYPH:
 			_glyph_rows.append(row)
+	return bars
+
+
+## Takes the bars of the rows `went` (part 9b) out of the last plan of `bars` bars, so that those
+## behind them stand at their new places and may be kept; how many are left.
+func _cut_bars(went: PackedInt32Array, bars: int) -> int:
+	for index: int in range(went.size() - 1, -1, -1):
+		var bar: int = _bars.slice(0, bars).bsearch(went[index])
+		if bar < bars and _bars[bar] == went[index]:
+			var first: int = _bar_first[bar]
+			var rects: int = _bar_first[bar + 1] - first
+			var colors: PackedColorArray = _colors.slice(first + rects)
+			_colors.resize(first)
+			_colors.append_array(colors)
+			var geometry: PackedFloat32Array = _geometry.slice((first + rects) * 4)
+			_geometry.resize(first * 4)
+			_geometry.append_array(geometry)
+			for keys: PackedInt32Array in [
+				_bars, _bar_first, _kept_look, _kept_hp, _kept_x, _kept_y
+			]:
+				keys.remove_at(bar)
+			_kept_lift.remove_at(bar)
+			bars -= 1
+			for behind: int in range(bar, bars + 1):
+				_bar_first[behind] -= rects
+		for behind: int in range(bar, bars):
+			_bars[behind] -= 1
+	return bars
 
 
 ## Makes the next plan of the types and the bars anew. For whoever edits a type table in a running
@@ -437,6 +475,7 @@ func _plan() -> void:
 	unit_layer.sync_rows()  # One sync for the loop: the per-row answers below do not sync.
 	if building_layer != null:
 		building_layer.sync_rows()
+	old_bars = _sync_kinds(snap, old_bars)
 	var count: int = snap.unit_id.size()
 	var chosen: PackedInt32Array = (
 		building_layer.selected_ids() if building_layer != null else _none
@@ -478,20 +517,25 @@ func _plan() -> void:
 	var hit_ms: PackedInt64Array = unit_layer.hit_times()
 	unit_layer.fill_ring_mask(_ring_mask, count)
 	var ring_mask: PackedByteArray = _ring_mask
-	_sync_kinds(snap)
 	var kinds: PackedByteArray = _kinds
 	var all_shown: bool = unit_layer.reveal_enemies
 	var air_rings: bool = air_layer != null and air_layer.has_rings()
 	var docked: PackedByteArray = unit_layer.docks.touched
 	var ids: PackedInt32Array = snap.unit_id
+	# The rigs stand where this frame's bars go when the unit layer has had its pass (row 283).
+	var placed: bool = unit_layer._calm.placed(LifeClock.ms(snap, alpha), field)
+	var hits: int = hit_ms.size()  # Asked once, not once a row.
+	var any_chosen: bool = not chosen.is_empty()
+	var kind_count: int = kinds.size()
 	var kept: int = 0
+	var projected: int = 0
 	for row: int in count:
-		var hit: int = hit_ms[row] if row < hit_ms.size() else UnitLayer.NEVER_HIT
+		var hit: int = hit_ms[row] if row < hits else UnitLayer.NEVER_HIT
 		var selected: bool = ring_mask[row] != 0
-		if not selected and not chosen.is_empty():
+		if not selected and any_chosen:
 			selected = building_layer.is_selected(row)
 		var type: int = types[row]
-		var kind: int = kinds[type] if type >= 0 and type < kinds.size() else 0
+		var kind: int = kinds[type] if type >= 0 and type < kind_count else 0
 		if not selected and air_rings and (kind & KIND_FLYER) != 0:
 			selected = air_layer.is_ringed(ids[row])
 		var building: bool = (kind & KIND_BUILDING) != 0
@@ -536,13 +580,20 @@ func _plan() -> void:
 		var fill_color: Color = enemy_color if shape >= CLASS_WIDTH_DP.size() else own_color
 		# The unit's ground point now, the way UnitLayer puts its rig (a building's is its
 		# footprint centre), and the bar's top-left corner, a lift above the top of its frame.
-		var place: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
-			IsoProjection.ground_to_px(x, y), alpha
-		)
-		if docks:
-			place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
+		var rig: UnitRig = null
+		if placed and not building and not flyer:
+			rig = unit_layer.rig(row) as UnitRig
+		var low: bool = rig != null and rig.lift == 0  # Else the sort pad is in its position.
+		var place: Vector2 = rig.position if low else Vector2.ZERO
+		if not low:
+			projected += 1
+			place = IsoProjection.ground_to_px(prev_x[row], prev_y[row]).lerp(
+				IsoProjection.ground_to_px(x, y), alpha
+			)
+			if docks:
+				place += unit_layer.docks.offset_px(row, place)  # A docked tanker's rig (P800).
 		var left: float = place.x - 0.5 * width * unit
-		if lifting and not flyer:
+		if lifting and not flyer and not low:
 			place.y -= field.lift_between(prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha)
 		var lift: float = 0.0
 		if flyer:
@@ -594,6 +645,7 @@ func _plan() -> void:
 			geometry[tick + 3] = (HEIGHT_DP - 2 * EDGE_DP) * unit
 			colors[_rects - 1] = tick_fill_color if col < fill_end else tick_track_color
 	bars_kept += kept
+	bars_projected += projected
 	_bar_first[_bar_count] = _rects
 	_plan_frames(snap, chosen, unit, local_player)
 	_put_pips(unit)

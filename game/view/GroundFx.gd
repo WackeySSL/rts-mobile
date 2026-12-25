@@ -273,6 +273,13 @@ func _sync_rows(snap: MatchSnapshot) -> void:
 	var ids: PackedInt32Array = snap.unit_id
 	if snap.rows_version == _rows_version and ids.size() == _travel.size():
 		return
+	var went: PackedInt32Array = RowDrops.gone(_ids, ids)
+	if _rows_version >= 0 and _travel.size() == _ids.size() and not went.is_empty():
+		RowDrops.cut(_travel, went)
+		_ids = ids
+		_rows_version = snap.rows_version
+		return
+	RowDrops.walks += 1
 	var next: PackedInt32Array = PackedInt32Array()
 	next.resize(ids.size())
 	for row: int in ids.size():

@@ -271,7 +271,7 @@ jobs:
       # P451b: export-web.sh scans only the export log. A script that exports fine but does not compile in the
       # running build, or a main menu that is dead, only shows in the browser. The build is loaded in headless
       # Chromium (Pixel 7 emulation) twice: with a fresh profile, and with a minimal save written into the
-      # IndexedDB that backs user://, where the main menu must come up and answer a tap on SKIRMISH. Each load waits
+      # IndexedDB that backs user://, where the main menu must come up and answer a tap on MORE. Each load waits
       # for the boot marker (boot_ms=, 90 s at most) and then watches the console for 5 s: SCRIPT ERROR, Parse
       # Error, Compile Error, Failed to load script. About 2 min with a warm browser cache. Playwright is installed
       # outside the workspace (the tree stays clean); the Chromium download is cached under the pinned version.

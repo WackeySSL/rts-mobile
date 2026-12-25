@@ -7,7 +7,7 @@ a computer steers every unit by itself, a person does not.
 
 | Normal (`data/ai/difficulty/normal.tres`) | Before | Now |
 | --- | --- | --- |
-| `adapt_army_percent`: the share of the player's strength its army may reach | 85 | 60 |
+| `adapt_army_percent`: the share of the player's strength its army may reach | 85 | 60 (70 since row 280, below) |
 | `adapt_counter_percent` (new): the counter share while the cap is above its floor | (30) | 60 |
 | `raid_recovery` (new): `AiRecover` | none | 1 |
 
@@ -90,3 +90,78 @@ human to adapt to. No mission loads `normal.tres`.
 The direction, not the figures. The raids are forced by the harness and take every harvester at once;
 the rush script loses about 100 units where Michael lost 2; the menu's Highland is generated, this
 one is the template. Felt difficulty is Michael's playtest.
+
+**Checked again with the game's Command lag (row 280).** The scene behind the tables above let the
+computers act in the tick they think; the game and `balance.yml` hold their Commands back a tick or
+more. With the lag (run 51423713629, seeds 2209-2224, 64 a cell) the findings stand. Player's units
+lost, no raid, before row 278 / at 60: rush 112 / 108, mid 72 / 72, strong 59 / 62, weak 79 / 85, home
+78 / 72; weak and home are defeated no more often. After the 4:20 raid, matches frozen over 4 minutes,
+without the rule / with it: mid, strong, weak and home 64 / 0, but **rush 51 / 25**: against steady
+pressure the recovery fails more often than the table above says. **Open:** after a raid by a fast
+player 25 of 64 still stand still for more than 4 minutes; it is the first thing to look at if Michael
+finds Normal too easy. Row 279's attack rule changes Normal's
+difficulty nowhere clearly (run 51424060585). The scene with the lag is on `claude/r278-measure`.
+
+## Row 280, the same day: 60 to 70 %
+
+Michael played the merged row 278 on Normal and won in 7:59. They and the computer built 43 units
+each; they lost 17, the computer 35 and 10 buildings; harvested 27,500 against 19,800. The recovery
+does its job. They asked for "Måske 70%" and approved the value
+with the figures below (Michael, 2026-12-23): `adapt_army_percent` goes from 60 to 70.
+
+GitHub Actions run 51412647496, seeds 2209-2224, 64 matches a cell, row 279 included. Each cell:
+player's wins, mean length, player's units lost.
+
+| Player, no raid | 60 | 70 (now) | 80 |
+| --- | --- | --- | --- |
+| rush | 58, 16:43, 100 | 56, 17:20, 102 | 54, 17:36, 109 |
+| mid | 63, 18:52, 76 | 63, 19:13, 79 | 63, 19:26, 81 |
+| strong | 64, 16:14, 59 | 64, 16:19, 61 | 64, 16:16, 62 |
+| weak | 0, 22:43, 73 | 0, 22:43, 74 | 0, 22:43, 72 |
+| home | 0, 26:09, 79 | 0, 26:09, 83 | 0, 26:09, 86 |
+
+- **70 is a small step.** For the attacking players the paired difference to 60 is not clear in any
+  case (strong +2.1 units lost, 95 % range -0.4 to 4.5). weak and home lose no more matches.
+- **Until about 5:00 the cap binds for nobody.** Normal keeps its credits for the next building, so
+  the infantry queue stands idle 72 % of the time against rush and 48 % against strong.
+- **At 7:00** against strong the cap alone stops the vehicle queue 50 % of the time at 60 and 26 % at
+  70: Normal has 5,174 army instead of 4,756.
+- After the 4:20 raid the three values play almost alike.
+
+**With the game's lag** (run 51423713629, same seeds, 64 a cell) the answer is the same. Player's
+units lost, 60 / 70: rush 108 / 115, mid 72 / 73, strong 62 / 62, weak 85 / 83, home 72 / 76. Paired
+difference for strong +0.2 (95 % range -2.4 to 2.6), for rush +6.8 (-4.3 to 17.3). Normal's army against
+strong at 7:00: 51 % of the player's at 60, 53 % at 70.
+
+### Three other values, tried at 70 and dropped
+
+Run 51415664216, seeds 2209-2224, 64 matches a cell, no raid, played without the lag.
+
+| At 70 % | nothing else | `hold_order_only` 1 | `factories_max` 2 | `defences_max` 3 |
+| --- | --- | --- | --- | --- |
+| strong, 5:00: army, Normal / player | 1,247 / 1,267 | 1,787 / 1,288 | 998 / 1,267 | 1,084 / 1,277 |
+| strong, 7:00 | 5,174 / 9,361 | 5,468 / 9,381 | 4,401 / 9,434 | 4,830 / 9,371 |
+| rush, 5:00 | 574 / 2,610 | 864 / 2,445 | 496 / 2,750 | 552 / 2,724 |
+| rush, 7:00 | 1,455 / 2,598 | 1,260 / 2,116 | 1,120 / 3,001 | 1,382 / 2,660 |
+| rush: length, units lost | 17:20, 102 | 16:41, 100 | 16:13, 85 | 16:40, 101 |
+| mid | 19:13, 79 | 19:26, 81 | 19:48, 75 | 19:38, 84 |
+| strong | 16:19, 61 | 16:16, 58 | 16:27, 58 | 16:23, 62 |
+| weak: defeats | 27 | 29 | 26 | 27 |
+| home: defeats | 21 | 12 | 14 | 23 |
+| strong: 1st attack, start and army value | 6:24, 3,542 | 5:38, 2,592 | 7:00, 4,400 | 6:39, 3,927 |
+| strong: 2nd attack | 8:26, 9,046 | 7:58, 7,291 | 8:56, 9,757 | 8:41, 9,514 |
+| weak: 1st attack | 5:23, 1,266 | 5:12, 1,311 | 6:00, 1,222 | 5:38, 1,255 |
+
+- `factories_max` 2 makes Normal easier (rush loses 17 units fewer, 95 % range 9 to 25).
+- `defences_max` 3 leaves home with 371 less army at 15:00 (92 to 635) and costs an attacker nothing
+  clear.
+- `hold_order_only` 1 gives 40 to 50 % more army at 5:00 and an earlier, smaller first attack, but
+  costs the player no more units. Against strong it stands at 139 % of the player's army at 5:00,
+  where Michael wants Normal well below theirs.
+- `hold_order_only` 1 also moves Normal against Normal on Kestrel Flats, 200 matches, seeds 2201-2400:
+  the Derrick League wins 191 and the Lumen Accord 2 (7 unfinished; run 51418638854). Without it: 108
+  to 83 (9 unfinished; run 51418633879). **That is one map, not a side that breaks:** Hard, which has
+  the field, goes to the League on Kestrel Flats (173 to 14, run 51420155267) and to the Accord on
+  Heron Fords (174 to 12, run 51420161724). Row 281 looks into it.
+- So the field stays out of Normal because of its army at 5:00 and because it costs the player nothing
+  more.

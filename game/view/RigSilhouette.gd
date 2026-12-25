@@ -23,6 +23,9 @@ var on: bool = false  ## Whether the silhouettes show.
 var near: bool = false  ## Whether the rig's cell is a near-wall cell, as of `tick`.
 var tick: int = -1  ## The tick `near` was read at.
 var cover: int = -1  ## The `WallLayer.cover_version` it was read from.
+## The tile (milli-tiles over a thousand) it was read in, -1 when the unit stood on a tile's edge.
+var tile_x: int = -1
+var tile_y: int = -1
 var stale: bool = true  ## Whether a part may have changed since the sprites last copied it.
 var writes: int = 0  ## The property writes so far (a test hook).
 
@@ -61,10 +64,24 @@ func reset() -> void:
 
 
 ## Reads whether the cell of row `row` in `snap` is near one of `walls`.
+@warning_ignore("integer_division")
 func look(snap: MatchSnapshot, row: int, walls: WallLayer) -> void:
 	tick = snap.tick
 	cover = walls.cover_version()
-	near = walls.is_near(snap.cell_of(snap.pos_x[row], snap.pos_y[row]))
+	var x: int = snap.pos_x[row]
+	var y: int = snap.pos_y[row]
+	near = walls.is_near(snap.cell_of(x, y))
+	var inside: bool = x % World.MILLI_PER_TILE != 0 and y % World.MILLI_PER_TILE != 0
+	tile_x = x / World.MILLI_PER_TILE if inside else -1
+	tile_y = y / World.MILLI_PER_TILE
+
+
+## Whether a unit at (`x`, `y`), milli-tiles, may be in another cell than the one last read. On a
+## tile's edge it says yes: which tile an edge belongs to is `MatchSnapshot.cell_of`'s to say.
+@warning_ignore("integer_division")
+func left(x: int, y: int) -> bool:
+	var tile: int = World.MILLI_PER_TILE
+	return x / tile != tile_x or y / tile != tile_y or x % tile == 0 or y % tile == 0
 
 
 ## Brings the silhouettes of the rig of row `row` up to `snap` (see the class comment).

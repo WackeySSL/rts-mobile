@@ -20,6 +20,14 @@ func note(snap: MatchSnapshot) -> void:
 			)
 
 
+## Wakes the calm rigs of `rigs` (the rows of `snap`) that shot: their turret has to turn.
+func wake(snap: MatchSnapshot, rigs: Array[Node2D]) -> void:
+	for id: int in _by_id:
+		var row: int = snap.index_of(id)
+		if row >= 0 and row < rigs.size() and rigs[row] != null:
+			(rigs[row] as UnitRig).calm_to = -1.0
+
+
 ## The bearing of the newest noted SHOT of unit `id`, NAN for none.
 func bearing(id: int) -> float:
 	return _by_id.get(id, NAN)

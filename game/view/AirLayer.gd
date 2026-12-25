@@ -68,6 +68,7 @@ var _rows_version: int = -1
 var _by_id: Dictionary[int, Rig] = {}  ## The rigs of the rows, by unit id.
 var _rows: PackedInt32Array = PackedInt32Array()  ## The snapshot rows that are flyers, ascending.
 var _rigs: Array[Rig] = []  ## The rig of `_rows[i]`.
+var _ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of all rows (the snapshot's own).
 var _fields: PackedInt32Array = PackedInt32Array()  ## `RotorSpin.airfields` of the rows.
 var _falling: Array[Rig] = []  ## Rigs of flyers that died in sight, oldest first.
 var _pool: Array[Rig] = []
@@ -294,7 +295,13 @@ func _sync() -> MatchSnapshot:
 			_clear()
 		_serial = snap.match_serial
 		_rows_version = snap.rows_version
-		_merge(snap)
+		var went: PackedInt32Array = RowDrops.gone(_ids, snap.unit_id)
+		if new_match or went.is_empty():
+			RowDrops.walks += 1
+			_merge(snap)
+		else:
+			_cut(went)
+		_ids = snap.unit_id
 	return snap
 
 
@@ -307,6 +314,24 @@ func _clear() -> void:
 	_falling.clear()
 	_rows.clear()
 	_rigs.clear()
+
+
+## The rows `went` went and no other changed: a flyer among them leaves the lists, and its rig goes
+## to the pool unless it falls (`_on_ticked` took it already). What is left is what `_merge` makes.
+func _cut(went: PackedInt32Array) -> void:
+	var cut: int = 0
+	for row: int in went:
+		var at: int = _rows.bsearch(row)
+		if at == _rows.size() or _rows[at] != row:
+			continue
+		_rigs.remove_at(at - cut)
+		cut += 1
+		var rig: Rig = _by_id.get(_ids[row])
+		if rig != null:
+			_by_id.erase(_ids[row])
+			_pool_rig(rig)
+	RowDrops.follow(_rows, went)
+	RowDrops.follow(_fields, went)
 
 
 ## The rigs the flyer rows of `snap` stand for, by a walk over its rows: a flyer that is still there

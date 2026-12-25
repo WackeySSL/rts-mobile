@@ -173,17 +173,18 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   built 0 times. Causes, the measured Linemen candidate and one decision that waits for Michael
   (surrender): `docs/balance/2026-12-22-phase-4b.md`. Proof: a `balance.yml` run of suite `balance`
   on main.
-- [ ] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
+- [x] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
-  Not met, 2026-12-23: Michael's release cards on 94b8172e9 (Pixel 9a) hold 60 fps, with 0 or 1
-  dropped frame and 21 or 22 draw calls, but FAIL on one check: `work_tick_p95_ms` is 6.36 (air),
-  6.72 (bases) and 6.44 (support) normalised against 5.60. On 2026-12-22 (7e85adbfd) it was 6.17,
-  6.93 and 7.25. Row 274 makes the tick frames cheaper. Both arenas have a golden
+  Accepted by Michael, 2026-12-24 ("Det må være godt nok"), on ONE release card per arena on
+  5415709f (Pixel 9a), after row 274. All three hold 60 fps with no hitch, 0 (air), 1 (support) and
+  3 (bases) dropped frames, and 21 or 22 draw calls. `work_tick_p95_ms` is 5.163 (air), 5.370
+  (support) and 5.590 (bases) normalised against 5.60. Only air's verdict is PASS: support and bases
+  are under the limit but inside the 5 % margin, so their cards say MARGINAL, and the median of three
+  runs that ADR 0014 asks for then was not taken (its tenth note). Both arenas have a golden
   (`test_golden_hashes.gd`) and counted bounds in CI (`test_air_perf.gd`, and
   `test_support_perf.gd` for "Perf support", P296's variant with mines and repairers). No card from
   before 2026-12-22 compares with a new one: the arenas now draw a match's dust, smoke, strike
-  effects and strike warning too. Proof: Perf air, Perf bases and Perf support cards that pass on
-  the reference phone.
+  effects and strike warning too.
 - [ ] Gate: the ADR 0031 gate run on held-out seeds passes with every gated type (the player-only
   set above is not gated, Michael, 2026-12-21), and on Michael's phone, upright and sideways, he
   flies a raid, drops squads over a cliff, repairs, sells, lays and finds mines and holds position

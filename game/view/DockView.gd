@@ -76,7 +76,9 @@ func begin(
 	dock_settle_ms = settings.dock_settle_ms
 	var reduced: bool = settings.reduced
 	if snap.match_serial != _serial or snap.rows_version != _rows_version:
-		_follow(snap, sheets)
+		if not _cut(snap):
+			RowDrops.walks += 1
+			_follow(snap, sheets)
 	var elapsed: float = maxf(now_ms - _clock_ms, 0.0)
 	_clock_ms = now_ms
 	_step = 1.0 if dock_settle_ms <= 0 else elapsed / dock_settle_ms
@@ -215,6 +217,28 @@ func _bay_of(snap: MatchSnapshot, row: int, player: int) -> int:
 			best = bay
 			best_d2 = dx * dx + dy * dy
 	return best
+
+
+## When rows only went and no bay changed, takes them out of the tables and says so: what `_follow`
+## and the list after it would leave.
+func _cut(snap: MatchSnapshot) -> bool:
+	if snap.match_serial != _serial or _rows_tick < 0:
+		return false
+	var went: PackedInt32Array = RowDrops.gone(_ids, snap.unit_id)
+	if went.is_empty():
+		return false
+	for bay: int in _bay_id.size():
+		var at: int = snap.index_of(_bay_id[bay])
+		if at < 0 or snap.hp[at] <= 0 or snap.owner[at] != _bay_owner[bay]:
+			return false
+	_rows_version = snap.rows_version
+	for list: Variant in [_ids, _at, _weight, _docked, touched]:
+		RowDrops.cut(list, went)
+	_rows.resize(_row_count)
+	RowDrops.follow(_rows, went)
+	_row_count = _rows.size()
+	_rows.resize(_ids.size())
+	return true
 
 
 ## Remakes the bays and carries the rows' dock state by unit id (rows compact on a death).

@@ -92,6 +92,7 @@ var sink: PhaseMarks = PhaseMarks.new()
 var _walled: PackedInt32Array = PackedInt32Array()  ## Rows by a wall or with a silhouette on.
 var _walled_count: int = 0  ## How many of `_walled` the last pass wrote.
 var _framing: bool = false  ## `sink` was on when this frame's `_process` began.
+var _calm: RigCalm = RigCalm.new()  ## Row 274: the rigs that need nothing this frame.
 var _flips: FlipStagger = FlipStagger.new()  ## Row 249: who does their hull side this frame.
 var _serial: int = -1  ## match_serial the rigs were made for.
 var _rows_version: int = -1  ## rows_version the rigs follow.
@@ -556,11 +557,8 @@ func _pool_rig(node: Node2D) -> void:
 	_rig_pool.put(rig)
 
 
-## The rig of unit row `row` of `snap`, facing east (`d06`): one of its kind from the pool, or a new
-## one, with the children Shadow, Hull and Turret on the atlas, where the sheet has the part, and a
-## Marker where there is no art. It appends the sprites (null for a missing part) to `layers`, its
-## sheet to `sheets` and its frames to `frames`. The Shadow draws at z 2, under the rings and the
-## fog, and the rest at the sort's z (a tanker's cargo bar at 30).
+## The rig of unit row `row` of `snap`, facing east: `RigPool.dressed`, which appends its sprites to
+## `layers`, its sheet to `sheets` and its frames to `frames`.
 func _new_rig(
 	snap: MatchSnapshot,
 	row: int,
@@ -568,55 +566,7 @@ func _new_rig(
 	sheets: Array[IsoSheetDef],
 	frames: PackedInt32Array
 ) -> Node2D:
-	var type: int = snap.type_index[row]
-	var owner_id: int = snap.owner[row]
-	var sheet: IsoSheetDef = world_sort.sheet(snap.type_ids[type])
-	var kind: int = RigPool.kind_of(
-		sheet, snap.type_armour[type], snap.type_harvest[type], world_sort
-	)
-	var rig: Rig = _rig_pool.take(kind)
-	if rig == null:
-		rig = _make_rig(kind)
-	rig.name = "Unit%d" % snap.unit_id[row]
-	var hull_base: int = -1
-	for part: int in DRAW_ORDER:
-		if rig.sprites[part] != null:
-			world_sort.dress(rig.sprites[part], sheet, PART_NAMES[part])
-			var base: int = world_sort.show_frame(
-				rig.sprites[part], sheet, PART_NAMES[part], D_EAST, owner_id
-			)
-			hull_base = base if part == HULL else hull_base
-	_poses.dress(rig.pose, sheet, hull_base, owner_id)
-	if rig.damage != null:  # Out of the pool or new: the scales of this type, the stage of now.
-		VehicleDamage.dress(
-			rig.damage, world_sort, rig.sprites[HULL], sheet, snap.unit_id[row], owner_id
-		)
-		rig.damage.want = VehicleDamage.stage_of(
-			snap.hp[row], snap.type_max_hp[type], life.vehicle_stage_percent
-		)
-		_queue_damage(rig)
-	TankerCargo.clear(rig.cargo)
-	if rig.silhouette != null:
-		rig.silhouette.reset()  # Out of the pool: its cell is read again, the sprites hide.
-	rig.lift_to(0)  # A rig out of the pool may stand on high ground still.
-	rig.turret_kick = Vector2.ZERO  # A rig out of the pool may have been kicked, shaken or turned.
-	rig.hull_kick = Vector2.ZERO
-	rig.brace = DeployView.NONE
-	rig.rest_x = -1
-	rig.idle.reset()
-	rig.idle.turns = rig.sprites[TURRET] != null and sheet.counts[TURRET] == DIRECTIONS
-	if rig.sprites[HULL] != null:
-		rig.sprites[HULL].position = Vector2.ZERO
-	if rig.sprites[TURRET] != null:
-		rig.sprites[TURRET].position = sheet.mount(D_EAST) * WorldSort.ART_SCALE
-	if rig.marker != null:
-		rig.marker.colour = world_sort.mid_colour(owner_id)
-		rig.marker.radius = IsoProjection.ellipse_px(snap.type_selection_radius[type]).x
-		rig.marker.queue_redraw()
-	layers.append_array(rig.sprites)
-	sheets.append(sheet)
-	frames.append_array([D_EAST, D_EAST])
-	return rig
+	return RigPool.dressed(self, snap, row, layers, sheets, frames)
 
 
 ## A new rig with the children of `kind` (`RigPool.make`); a seam the old reference overrides.
@@ -651,6 +601,7 @@ static func frame_of(angle: float, counts: int) -> int:
 
 
 ## Places the rigs and turns what they show. Allocates nothing: it only sets properties.
+@warning_ignore("integer_division")
 func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var only: PackedInt32Array = _only  # A merge's: just its new rows, and `_shots` is kept.
 	var whole: bool = only.is_empty()
@@ -692,9 +643,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var docking: PackedByteArray = docks.touched  # P893a: only these rows ask the docks.
 	_poses.begin(snap.tick, alpha, idle_ms, _walk, ids, targets)
 	var no_shots: bool = _shots.is_empty()  # Most frames: no bearing to look up per turret.
-	# The stagger (row 249): on a publish frame half the rigs skip the hull side of their flip work
-	# (idle, silhouette, heading, hull, brace) and do it next frame (`FlipStagger`). The position, the
-	# visibility, the turret, the ring and what a tick's pair gives (aim, poses) are never skipped.
+	# The stagger (row 249): on a publish frame half the rigs skip their idle, silhouette, heading,
+	# hull and brace and do them next frame (`FlipStagger`); all else, aim and pose too, never waits.
 	if whole:
 		_flips.begin(stagger, snap.tick, delta)
 	if _framing and whole:
@@ -702,17 +652,50 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 	var kept: int = 0
 	var cover: int = walls.cover_version() if walls != null else -1
 	var walled: int = 0
+	var calm: bool = whole and _calm.begin(view, field, cover, fogged, player, life, idle_ms)
+	var panned: bool = _calm.panned
+	var skips: int = _flips.skips if whole else -1
+	var owed: PackedByteArray = _flips.owed
+	var owed_step: float = step + turn_rate * _flips.catch_up_s
+	# What runs once for each rig that moves is written out here, not called (row 283): the answer of
+	# `FlipStagger.take`, `IsoProjection.ground_to_px`, a relief cell that is low.
+	var half_w: int = IsoProjection.HALF_W
+	var half_h: int = IsoProjection.HALF_H
+	var milli: int = World.MILLI_PER_TILE
+	var heights: PackedByteArray = field.height
+	var wide: int = field.cols
+	var calm_rows: int = 0
+	_shots.wake(snap, rigs)
 	for index: int in rigs.size() if whole else only.size():
 		var row: int = index if whole else only[index]
 		var node: Node2D = rigs[row]
 		if node == null:
 			continue  # A building: BuildingLayer draws it.
 		var rig: Rig = node as Rig
-		var flip: int = _flips.take(row) if whole else FlipStagger.RUN
-		var skip: bool = flip == FlipStagger.SKIP  # This rig's hull side waits for the next frame.
-		var row_step: float = (
-			step + (turn_rate * _flips.catch_up_s if flip == FlipStagger.CATCH_UP else 0.0)
-		)
+		if idle_ms < rig.calm_to:  # Nothing was left to do for it: does all that still stand?
+			var on: bool = calm and cur_x[row] == rig.rest_x and cur_y[row] == rig.rest_y
+			on = on and prev_x[row] == cur_x[row] and prev_y[row] == cur_y[row] and cells[row] == 0
+			on = on and targets[row] == 0 and target_rows[row] < 0 and docking[row] == 0
+			if on and panned:
+				on = view.has_point(rig.rest_at) == rig.calm_in_view
+			if on and fogged and owners[row] != player:
+				on = (counts[counts_at + rig.calm_cell] > 0) == rig.calm_shown
+			if on:
+				if skips >= 0:  # What it owes is kept as `FlipStagger.take` would.
+					owed[row] = int((row & 1) == skips) if skips < 2 else 1 - owed[row]
+				elif owed[row] != 0:
+					owed[row] = 0
+				if rig.calm_walks:
+					_walk[row * RigLife.WALK_INTS + RigLife.W_TICK] = snap.tick
+				calm_rows += 1
+				continue
+			rig.calm_to = -1.0
+		var owes: bool = whole and owed[row] != 0
+		# This rig's hull side waits for the next frame.
+		var skip: bool = not owes if skips == FlipStagger.NOT_OWING else (row & 1) == skips
+		if skip or owes:
+			owed[row] = int(skip)
+		var row_step: float = owed_step if owes and not skip else step
 		var moved_x: int = cur_x[row] - prev_x[row]
 		var moved_y: int = cur_y[row] - prev_y[row]
 		var still: bool = moved_x == 0 and moved_y == 0
@@ -725,24 +708,33 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			lift = rig.lift if lifting else 0
 			kept += 1
 		else:
-			var from: Vector2 = IsoProjection.ground_to_px(prev_x[row], prev_y[row])
-			var to: Vector2 = IsoProjection.ground_to_px(cur_x[row], cur_y[row])
-			at = from.lerp(to, alpha)
+			var x: int = prev_x[row]
+			var y: int = prev_y[row]
+			at = Vector2(float((x - y) * half_w) / milli, float((x + y) * half_h) / milli)
+			var x1: int = cur_x[row]
+			var y1: int = cur_y[row]
+			var to: Vector2 = Vector2(
+				float((x1 - y1) * half_w) / milli, float((x1 + y1) * half_h) / milli
+			)
+			at = at.lerp(to, alpha)
 			if docking[row] != 0:
 				at += docks.offset_px(row, at)
 			if lifting:  # A standing rig reads its last lift again (P893a).
-				lift = rig.lift_between(
-					field, prev_x[row], prev_y[row], cur_x[row], cur_y[row], alpha
+				var cell: int = (
+					(y + int(float(moved_y) * alpha)) / milli * wide
+					+ (x + int(float(moved_x) * alpha)) / milli
 				)
-				if rig.lift_to(lift):
+				if cell < 0 or cell >= heights.size() or heights[cell] != MapRelief.LOW:
+					lift = rig.lift_between(field, x, y, x1, y1, alpha)
+				if lift != rig.lift and rig.lift_to(lift):
 					RigShadow.show(world_sort, node, _sheets[row], _heading[row], owners[row])
 			var sorted_at: Vector2 = at + Vector2(0.0, Relief.pad_px(lift)) if lift > 0 else at
 			if node.position != sorted_at:
 				node.position = sorted_at
-			rig.rest_x = cur_x[row] if rests else -1
-			rig.rest_y = cur_y[row]
-			rig.rest_field = field
-			rig.rest_at = at
+			if rests:
+				rig.rest(cur_x[row], cur_y[row], field, at, skip)
+			elif rig.rest_x != -1:
+				rig.rest_x = -1  # It left: one write, not one in every frame it drives.
 		var fold: int = DeployView.NONE  # P863: the brace step, or HIDDEN; on the idle clock.
 		if cells[row] > 0 and readies[row] > 0:
 			fold = DeployView.hull_step(snap, row, idle_ms, life)
@@ -759,10 +751,13 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 					_rig_life.writes += placed
 				_queue_damage(rig)  # A stage that changed meanwhile.
 		var sil: RigSilhouette = rig.silhouette
-		if sil != null and cover >= 0:
-			if sil.cover != cover or (not there and sil.tick != snap.tick):
+		if sil != null and cover >= 0 and (not skip or _merged):  # Else its look waits too.
+			var ask: bool = sil.cover != cover
+			if not ask and not there and sil.tick != snap.tick:
+				ask = sil.left(cur_x[row], cur_y[row])
+			if ask and not skip:
 				sil.look(snap, row, walls)  # It came to another cell, or the walls are new.
-			if sil.near or sil.on:  # The others have nothing to show or to hide.
+			if sil.near or sil.on or (ask and skip):  # The others have nothing to show, hide or read.
 				_walled[walled] = row
 				walled += 1
 				if not skip:
@@ -834,6 +829,10 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var braced: int = fold if fold >= 0 and _heading[row] == _aim[row] else DeployView.NONE
 			if braced != rig.brace:
 				_show_brace(row, owners[row], braced)
+			if whole and no_shots and rests and seen < 0 and targets[row] == 0 and cells[row] == 0:
+				if _heading[row] == _aim[row] and (turret == null or _turret[row] == _heading[row]):
+					var cell: int = snap.cell_of(cur_x[row], cur_y[row])
+					_calm.settle(rig, shown, cell)
 		if turret == null:
 			continue
 		# The turret follows the hull while there is no target, and eases to the bearing of one.
@@ -853,7 +852,8 @@ func _update_rigs(snap: MatchSnapshot, delta: float) -> void:
 			var swing: float = angle_difference(_turret[row], want)
 			_turret[row] = want if absf(swing) <= reach else _turret[row] + signf(swing) * turn_by
 			_show_turret(row, owners[row])
-	still_rows += kept
+	still_rows += kept + calm_rows
+	_calm.rows += calm_rows
 	_walled_count = walled
 	if whole:
 		_shots.clear()
@@ -884,33 +884,9 @@ func _show_hull(row: int, owner_id: int) -> void:
 		)
 
 
-## Shows brace step `step` of an HQ vehicle that has turned to its deploy heading, or with a `step`
-## below 0 the hull's own frame again (P863). A sheet with a `brace` part (P864) shows it in its one
-## direction on the Hull dressed for it (`BraceHull`), the shadow staying on the hull's frame of the
-## heading; a sheet without one shows the hull's frame of the heading.
+## Shows brace step `step` of an HQ vehicle, below 0 the hull's own frame again (`BraceHull.show`).
 func _show_brace(row: int, owner_id: int, step: int) -> void:
-	var rig: Rig = _rigs[row] as Rig
-	var was: int = rig.brace
-	rig.brace = step
-	rig.touch()
-	var sheet: IsoSheetDef = _sheets[row]
-	var hull: Sprite2D = _layers[row * PARTS + HULL]
-	if sheet == null or hull == null:
-		return
-	var part: StringName = DeployView.brace_part(sheet)
-	var own: bool = part != PART_NAMES[HULL]
-	if step < 0:
-		_frames[row * 2] = NO_FRAME
-		if own and was >= 0:
-			BraceHull.dress(world_sort, rig, hull, sheet, PART_NAMES[HULL], life.damage_loose)
-		_show_hull(row, owner_id)
-		return
-	var dir: int = frame_of(_heading[row], sheet.counts[HULL])
-	_frames[row * 2] = dir
-	if own and was < 0:
-		BraceHull.dress(world_sort, rig, hull, sheet, part, life.damage_loose)
-	var shown: int = DeployView.brace_dir(sheet, dir)
-	world_sort.show_frame(hull, sheet, part, shown, owner_id, DeployView.brace_frame(sheet, step))
+	BraceHull.show(self, row, owner_id, step)
 
 
 ## Shows the turret frame of row `row`'s turret angle, written only when the frame index changed.
@@ -985,16 +961,9 @@ func _apply_kick(row: int, turret_offset: Vector2, hull_offset: Vector2) -> void
 ## off their rest (on top of the kicks), a look changes the Turret's region.
 func _apply_idle(row: int, changed: int, owner_id: int) -> void:
 	var rig: Rig = _rigs[row] as Rig
-	var at: int = row * PARTS
 	rig.touch()
 	if (changed & RigLife.CHANGED_SHAKE) != 0:
-		if _layers[at + HULL] != null:
-			_layers[at + HULL].position = rig.hull_kick + rig.idle.shake + rig.shift
-			_rig_life.writes += 1
-		if _layers[at + TURRET] != null:
-			var mount: Vector2 = _sheets[row].mount(_frames[row * 2]) * WorldSort.ART_SCALE
-			_layers[at + TURRET].position = mount + rig.turret_kick + rig.idle.shake + rig.shift
-			_rig_life.writes += 1
+		_rig_life.writes += rig.shake(_sheets[row], _frames[row * 2])
 	if (changed & RigLife.CHANGED_LOOK) != 0:
 		_show_turret(row, owner_id)
 		_rig_life.writes += 1

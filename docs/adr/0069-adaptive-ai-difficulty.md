@@ -1,7 +1,7 @@
 # ADR 0069: Easy and Normal hold back to the player's level; Hard plays to win
 
 **In short, for Michael:** on Easy and Normal the computer keeps its army at a share of yours
-(Easy about 25 % since 2026-12-22 and Normal about 60 % since 2026-12-23; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
+(Easy about 25 % since 2026-12-22 and Normal about 70 % since 2026-12-23; 70 % and 105 % at first). It never gets stronger than it is today, so playing better
 always pays. Hard does not change: no cap, no cheats. To know your strength the computer reads
 three totals of yours (army value, armed buildings, harvesters), even under fog, but only to hold
 itself back. The player is not told. Michael answered the six questions on 2026-12-16 (end).
@@ -202,3 +202,8 @@ from getting easier. Easy, Hard, the campaign and the frozen perf files do not c
   The price: a weak player's complete raid no longer decides the match.
 - **Numbers and limits:** `docs/balance/2026-12-23-normal-recovery.md`. Felt difficulty is Michael's
   playtest.
+
+Note (2026-12-23, row 280): **Normal's army share goes from 60 to 70 %** (`adapt_army_percent`), data
+only, approved by Michael on 2026-12-23. They won at 60 % in 7:59 with 43 units built on each side.
+Measured, it is a small step: until about 5:00 the cap binds for nobody. Numbers: the row 280 section
+of `docs/balance/2026-12-23-normal-recovery.md`.

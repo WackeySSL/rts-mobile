@@ -21,6 +21,7 @@ var visits: int = 0
 var _uses: PackedByteArray = PackedByteArray()  ## Per type: its bits.
 var _version: int = -1  ## rows_version the lists follow.
 var _count: int = -1
+var _ids: PackedInt32Array = PackedInt32Array()  ## The unit ids of the rows (the snapshot's own).
 
 
 ## Takes the uses of each type (a new match) and forgets the lists.
@@ -34,8 +35,16 @@ func sync(snap: MatchSnapshot) -> void:
 	var types: PackedInt32Array = snap.type_index
 	if snap.rows_version == _version and types.size() == _count:
 		return
+	var went: PackedInt32Array = RowDrops.gone(_ids, snap.unit_id)
+	var lost: bool = _version >= 0 and not went.is_empty()  # Rows only went: the others stay listed.
 	_version = snap.rows_version
 	_count = types.size()
+	_ids = snap.unit_id
+	if lost:
+		for list: PackedInt32Array in [ambient, damage, exhaust, buildings]:
+			RowDrops.follow(list, went)
+		return
+	RowDrops.walks += 1
 	visits += _count
 	ambient.clear()
 	damage.clear()
