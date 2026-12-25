@@ -148,6 +148,7 @@ fi
 env_lines="$(bash scripts/mac/setup.sh --env)" || die 1 "this Mac lacks a build tool (bash scripts/mac/setup.sh says which)"
 eval "$env_lines"
 export SCONS_CACHE="${SCONS_CACHE:-$HOME/.cache/rts-mobile-scons}" # the kernels need not be compiled anew each time
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false" # no Gradle process may outlive the worktree it built in
 git worktree add -q --detach "$work" "$commit"
 cd "$work"
 mkdir "$RELEASE_DIR/tmp"
