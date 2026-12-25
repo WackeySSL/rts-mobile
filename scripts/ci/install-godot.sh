@@ -122,7 +122,7 @@ if [ ! -x "$GODOT_HOME/$BIN_NAME" ]; then
   fi
   mkdir -p "$GODOT_HOME"
   # The whole app on a Mac, one file on Linux; unpacked beside its place first, so that a stopped run leaves no half app.
-  unzip -q "$tmp/$ZIP" "$EDITOR_MEMBER" "$EDITOR_MEMBER/*" -d "$tmp/editor" || [ "$?" -eq 11 ]
+  unzip -q "$tmp/$ZIP" "$EDITOR_MEMBER*" -d "$tmp/editor"
   rm -rf "${GODOT_HOME:?}/$EDITOR_MEMBER"
   mv "$tmp/editor/$EDITOR_MEMBER" "$GODOT_HOME/$EDITOR_MEMBER"
   chmod +x "$GODOT_HOME/$BIN_NAME"
