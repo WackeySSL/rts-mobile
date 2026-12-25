@@ -19,4 +19,4 @@ cost = 1200
 build_ticks = 300
 tab = 2
 harvest_capacity = 500
-crush_damage = 10
+crush_damage = 5
