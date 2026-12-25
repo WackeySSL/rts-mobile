@@ -9,9 +9,9 @@
 #        and every other flag pass as given.
 #        --shard I/N (CI follow-up #87, first and alone, no -a with it) runs shard I of N of the suite files
 #        that scripts/ci/shard-tests.py assigns by a stable rule; every file is in exactly one shard.
-# On a Mac (row 287) there is no kernels library for the editor, and the GDScript twins are the reference there: a suite
-#        that needs the library is left out of a `-a <directory>`, and the last lines say how many and where the list is.
-#        A suite named by its file still runs, and fails when it needs the library. CI runs all of them.
+# On a Mac (row 287) there is no kernels library for the editor, and hundreds of cases need it, many through a helper.
+#        So a Mac runs only what -a names, says that a suite which needs the library fails there, and refuses a run of
+#        everything or of a shard (exit 3). CI is the full run.
 # Env:   GODOT=<binary> (default: godot)
 #        RUN_TESTS_SKIP_IMPORT=1 skips the import step when the caller just ran it.
 #        RUN_TESTS_VERBOSE_EXIT=1 (set by the CI test shards only) runs Godot with --verbose, so that its exit
@@ -21,7 +21,7 @@
 #        The lines named above are always kept, and nothing is hidden from verify.sh's error scan. Unset: as before.
 # Exit:  0 only if at least one test ran and none failed, errored or leaked orphans.
 #        1 no tests ran or results.xml is missing
-#        3 Godot, the gdUnit4 addon or the native library is missing (this script does not build)
+#        3 Godot, the gdUnit4 addon or the native library is missing (this script does not build), or a full run on a Mac
 #        otherwise gdUnit4's own code (100 failures or errors, 101 orphans, 105 script errors)
 #        and a last line "run-tests: gdUnit4 exited with code <status> (<what the code means>): <counts>", where the
 #        counts are read from gdUnit4's "Overall Summary" line (kept in reports/gdunit-console.log), never from the code.
@@ -46,7 +46,14 @@ fi
 # must exist. verify.sh builds first.
 case "$(uname -m)" in aarch64 | arm64) host_arch="arm64" ;; *) host_arch="x86_64" ;; esac
 mac=0
-[ "$(uname -s)" != Darwin ] || mac=1
+if [ "$(uname -s)" = Darwin ]; then
+  mac=1
+  if [ $# -eq 0 ] || [ "$1" = "--shard" ]; then
+    echo "run-tests: a Mac cannot run the whole suite (no C++ kernels library for its editor): CI runs it. Name a suite: bash scripts/run-tests.sh -a res://tests/<path>.gd" >&2
+    exit 3
+  fi
+  echo "run-tests: on a Mac a suite that needs the C++ kernels library fails; CI's result counts for those."
+fi
 native_lib="$(sed -n "s|^linux\\.debug\\.${host_arch}[[:space:]]*=[[:space:]]*\"res://\\(.*\\)\"[[:space:]]*\$|\\1|p" native/sim_kernels.gdextension 2>/dev/null | head -n 1 || true)"
 if [ "$mac" = 0 ] && { [ -z "$native_lib" ] || [ ! -s "$native_lib" ]; }; then
   echo "NATIVE LIBRARY MISSING: run bash scripts/build-native.sh first" >&2

@@ -195,6 +195,13 @@ check "run-tests: no .gdextension" 3 "NATIVE LIBRARY MISSING: run bash scripts/b
 printf 'linux.debug.x86_64 = "res://native/bin/lib.so"\nlinux.debug.arm64 = "res://native/bin/lib.so"\n' >"$root/rt/native/sim_kernels.gdextension"
 run rt bash scripts/run-tests.sh
 check "run-tests: .gdextension without its library" 3 "NATIVE LIBRARY MISSING"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh
+check "run-tests: a Mac refuses the whole suite" 3 "a Mac cannot run the whole suite"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh --shard 1/4
+check "run-tests: a Mac refuses a shard" 3 "a Mac cannot run the whole suite"
+run rt STUB_UNAME_S=Darwin bash scripts/run-tests.sh -a res://tests/x.gd
+check "run-tests: a Mac runs a named suite without the library (no results.xml here, exit 1)" 1 "no test cases ran"
+check "run-tests: ... and says what fails there" 1 "a suite that needs the C++ kernels library fails"
 mkdir -p "$root/rt/native/bin" && echo lib >"$root/rt/native/bin/lib.so"
 run rt bash scripts/run-tests.sh
 check "run-tests: seeds the extension list, then goes on (no results.xml, exit 1)" 1 "no test cases ran"
@@ -500,18 +507,19 @@ check "ndk --check: a Mac does not take a Linux NDK" 1 "prebuilt/darwin-x86_64/b
 run in4 STUB_UNAME_S=Darwin ANDROID_HOME="$root/mac-sdk" bash scripts/ci/install-ndk.sh --check
 check "ndk --check: a Mac's NDK is found" 0 "OK $root/mac-sdk/ndk/$ndk_pin"
 
-# (3c) host-tools.sh: the shasum fallback, and the filter of the two lines the Mac editor logs without a kernels library.
+# (3c) host-tools.sh: the shasum fallback, and the filter of the three lines the Mac editor logs without a kernels library.
 mkdir -p "$root/noshasum"
 for tool in bash uname grep cat; do ln -s "$(command -v "$tool")" "$root/noshasum/$tool"; done
 printf '#!/bin/sh\necho "shasum $*"\n' >"$root/noshasum/shasum" && chmod +x "$root/noshasum/shasum"
 run in4 PATH="$root/noshasum" bash -c '. scripts/ci/host-tools.sh; sha256sum file'
 check "host-tools: without sha256sum the Mac's shasum is used" 0 "shasum -a 256 file"
 mac_log="ERROR: No GDExtension library found for current OS and architecture (macos.arm64) in configuration file: res://native/sim_kernels.gdextension
+ERROR: GDExtension dynamic library not found: 'res://native/sim_kernels.gdextension'.
 ERROR: Error loading extension: 'res://native/sim_kernels.gdextension'.
-ERROR: Error loading extension: 'res://addons/x/x.gdextension'.
+ERROR: GDExtension dynamic library not found: 'res://addons/x/x.gdextension'.
 ERROR: something else"
 run in4 STUB_UNAME_S=Darwin LOG_TEXT="$mac_log" bash -c '. scripts/ci/host-tools.sh; without_mac_kernel_errors <<<"$LOG_TEXT"'
-assert "host-tools: on a Mac exactly the two kernels lines go" test "$out" = "$(tail -n 2 <<<"$mac_log")"
+assert "host-tools: on a Mac exactly the three kernels lines go" test "$out" = "$(tail -n 2 <<<"$mac_log")"
 run in4 LOG_TEXT="$mac_log" bash -c '. scripts/ci/host-tools.sh; without_mac_kernel_errors <<<"$LOG_TEXT"'
 assert "host-tools: on Linux nothing is filtered" test "$out" = "$mac_log"
 
