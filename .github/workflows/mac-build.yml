@@ -14,8 +14,10 @@ on:
       - scripts/release/**
       - scripts/build-native.sh
       - scripts/export-android.sh
+      - scripts/run-sim-smoke.sh
       - scripts/run-tests.sh
       - scripts/seed-extension-list.sh
+      - scripts/verify.sh
       - scripts/ci/check-aab.sh
       - scripts/ci/check-android-elf.sh
       - scripts/ci/host-tools.sh
@@ -135,6 +137,14 @@ jobs:
           /bin/bash scripts/ci/test-setup-release-folder.sh --mac
           /bin/bash scripts/ci/test-build-play.sh
           /bin/bash scripts/ci/test-build-play.sh --mac
+
+      # Format, lint, import, C++ format and three AI matches on the GDScript twins; the unit tests are CI's.
+      - name: verify.sh as far as a Mac runs it, and one suite by name
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/verify.sh | tee "$RUNNER_TEMP/verify.txt"
+          grep -q '^mac:    NOT the full check' "$RUNNER_TEMP/verify.txt"
+          /bin/bash scripts/run-tests.sh -a res://tests/sim/test_det_random.gd
 
       - name: Clean-tree check
         run: |

@@ -277,6 +277,10 @@ func _project() -> String:
 	_projects.append(access)
 	var root: String = access.get_current_dir()
 	_write(root.path_join("scripts/run-sim-smoke.sh"), FileAccess.get_file_as_string(SCRIPT))
+	_write(
+		root.path_join("scripts/ci/host-tools.sh"),
+		FileAccess.get_file_as_string("res://scripts/ci/host-tools.sh")
+	)
 	var seed_script: String = FileAccess.get_file_as_string(SEED_SCRIPT)
 	_write(root.path_join("scripts/seed-extension-list.sh"), seed_script)
 	_write(root.path_join("ok_lines.txt"), OK_LINES)

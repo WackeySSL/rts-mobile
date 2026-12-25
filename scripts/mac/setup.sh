@@ -96,7 +96,7 @@ else
   lacks "JDK 17 (Java)" "Install Temurin 17 for macOS from https://adoptium.net/temurin/releases/?version=17   A newer Java does not replace it."
 fi
 
-studio="In Android Studio: Settings > Languages & Frameworks > Android SDK"
+studio="In Android Studio: Tools > SDK Manager (or Settings > Languages & Frameworks > Android SDK)"
 if [ ! -d "$sdk" ]; then
   lacks "Android SDK in $sdk" "Install Android Studio (https://developer.android.com/studio) and open it once. If your SDK is elsewhere, set ANDROID_HOME."
 fi
