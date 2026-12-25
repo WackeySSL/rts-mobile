@@ -1050,7 +1050,7 @@ Left open, parked until more speed is needed unless a line says otherwise:
   longer parked: row 283 builds them (Michael, 2026-12-24), estimated at 0.7 to 1.4 ms raw together
   and uncertain by a factor of two. `ProjectileLayer` reads its settings once a match; the health
   bars take their places from the rigs, and `UnitLayer.update` makes fewer calls per rig. Their
-  effect is not measured yet. Still parked, because it comes one frame later and needs Michael's
+  effect is in the eleventh note. Still parked, because it comes one frame later and needs Michael's
   yes: the start of the sounds (0.4 to 0.5), and the birth of dust, exhaust and smoke (0.3 to 0.8).
 - `UnitLayer.catch_up` reads 0.18 (bases) and 0.25 ms (air) against 0.07 on eba7dbc7b: that is part
   7, which gave the looks of the rigs that wait back to it, out of `UnitLayer.update`.
@@ -1063,3 +1063,31 @@ Left open, parked until more speed is needed unless a line says otherwise:
   or 21 us, a step of 5 %, as wide as the margin (air's two runs above: the same raw time, 5.263 and
   5.419). Timing 20 runs together and dividing would make the step 0.25 %. A card's figure could
   then move by up to about 2.5 % against the old ones. It is not done, and needs Michael's yes.
+
+Row 283, eleventh note: result (2026-12-25). The three savings with the same picture that the tenth
+note names (#1335, #1336). Michael's release cards on the Pixel 9a, build from main 369e00cb, against
+the one card per arena on 5415709f; `work_tick_p95` normalised (raw ms):
+
+| Arena | Before, 5415709f | Now, 369e00cb | Verdict |
+| --- | --- | --- | --- |
+| bases | 5.590 (15.16) | median 4.886 of three runs; the two saved are 4.874 (15.42) and 4.886 (15.47) | PASS |
+| support | 5.370 (15.58) | OPEN | OPEN |
+| air | 5.163 (15.04) | OPEN | OPEN |
+
+- So bases passes by the rule of the median of three, which the tenth note's acceptance had left
+  out. On the two saved cards `work_p95` is 4.23 and 4.37, no frame is dropped (3 before), there is
+  no hitch, and the longest frame is 23 ms (41 before, mostly outside the work).
+- What the parts saved, on the frames without a tick, where code that nobody had changed took 1.00
+  and 1.03 times as long raw: `UnitLayer` 4.63 to 4.18 and 4.16 ms, `ProjectileLayer` 0.84 to 0.68
+  and 0.71. On tick frames 5.09 to 4.70 and 4.73, and 1.06 to 0.91 and 0.89: together about 0.5 ms,
+  less than the 0.7 to 1.4 the tenth note estimated for all three.
+- The health bars gained nothing that can be measured (1.25 to 1.26 and 1.25 ms on tick frames, 1.12
+  to 1.12 and 1.13 on the others); the estimate was wrong. The change is right and stays.
+- Raw `work_tick_p95` did not fall (15.16 to 15.42 and 15.47), because the phone ran slower: the
+  clock share fell from 38.9 to 32.8 and 33.9 %, and untouched code took 1.03 and 1.09 times as long
+  in the layers' own frame, 1.13 and 1.16 times in the tick handlers. That is less than the 1.15 to
+  1.19 the clock share says, so the normalised fall (13 %) is again larger than the work saved. The
+  whole-microsecond step is not the reason: the peak was 20 us in the first of the two and 21 in the
+  second, as on 5415709f, and the two agree within 0.3 %.
+- The start of the sounds and the birth of dust, exhaust and smoke one frame later are not needed
+  and stay parked.
