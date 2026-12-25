@@ -51,4 +51,5 @@ camera_keys = Array[Resource]([SubResource("Key_start"), SubResource("Key_facet"
 ; Row 136 (Harvest and Mend turns on the stagger, not the id). Before: -4197972481701435128
 ; P266 (the transports and the drone squads join both rosters, 56 types to 60): in a cross match the appended Ironward types move every Facet type index by +2, so type_index, players and mission moved; play is the same. Before: -5205406530861317341
 ; Row 240 (the infantry halls step their squads out through a 600 door depth on a wall the camera sees; with both halls' new data off the old hash returns). Before: 4124825689989838430
-golden_hash = -5606292602348393309
+; Row 262 (the Brine Runner's speed 93 to 88, Michael 2026-12-25). Before: -5606292602348393309
+golden_hash = -1264942774199600595

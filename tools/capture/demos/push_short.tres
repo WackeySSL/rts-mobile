@@ -68,4 +68,5 @@ cards = Array[Resource]([SubResource("Card_place"), SubResource("Card_ironward")
 ; Row 125 (neutral line-check stagger: STATE_FORMAT 13 and the line-check phase of every unit). Before: 591431285135996041
 ; Row 136 (Harvest and Mend turns on the stagger, not the id). Before: -8001859855041887524
 ; P266 (the transports and the drone squads join both rosters, 56 types to 60): in a cross match the appended Ironward types move every Facet type index by +2, so type_index, players and mission moved; play is the same. Before: -7070126552213653833
-golden_hash = -4679239830109521212
+; Row 262 (the Brine Runner's speed 93 to 88, Michael 2026-12-25). Before: -4679239830109521212
+golden_hash = -8840380032446264326
