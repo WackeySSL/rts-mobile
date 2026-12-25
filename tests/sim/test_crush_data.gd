@@ -1,11 +1,28 @@
 extends GdUnitTestSuite
-## Tread contact data (ADR 0070, row CRUSH1): the rule is dormant in the shipped data, and the grid
-## still covers every contact once the data turns it on (CRUSH3).
+## Tread contact data (ADR 0070, row CRUSH3): who runs over whom in the shipped data, the grid that
+## covers every contact, and the frozen arenas, where the rule stays off.
 
 const UNITS_DIR: String = "res://data/units"
 const ARENA_DIR: String = "res://data/dev/arena"
 ## The cell side of the separation grid (World.gd), the bound of the grid-cover inequality.
 const CELL: int = 1000
+const CRUSH_DAMAGE: Dictionary[String, int] = {
+	"light_tank": 20,
+	"heavy_tank": 20,
+	"renew_scout": 20,
+	"renew_tank": 20,
+	"harvester": 10,
+	"renew_tanker": 10,
+}
+## In alphabetical order.
+const CRUSHABLE: Array[String] = [
+	"fossil_patchers",
+	"renew_menders",
+	"renew_rifle",
+	"renew_rocket",
+	"rifle_squad",
+	"rocket_squad",
+]
 
 
 func _rules() -> RulesDef:
@@ -22,18 +39,41 @@ func _shipped_units() -> Array[UnitDef]:
 	return found
 
 
-func test_every_shipped_unit_is_dormant() -> void:
-	var units: Array[UnitDef] = _shipped_units()
-	assert_int(units.size()).is_greater(10)
-	for def: UnitDef in units:
-		assert_int(def.crush_damage).override_failure_message(str(def.type_id)).is_equal(0)
-		assert_bool(def.crushable).override_failure_message(str(def.type_id)).is_false()
+## The crushers are the four tanks and, at half their value, the two harvesters; the victims are the
+## six foot types; nothing else in `data/units/` names a crush field (plan section 5).
+func test_the_shipped_crushers_and_victims_are_the_named_types() -> void:
+	var damages: Dictionary[String, int] = {}
+	var victims: Array[String] = []
+	for def: UnitDef in _shipped_units():
+		if def.crush_damage != 0:
+			damages[String(def.type_id)] = def.crush_damage
+			assert_int(def.move_class).is_equal(World.MoveClass.TRACKED)
+			assert_bool(def.low_flying).is_false()
+			assert_bool(def.crushable).is_false()
+		if def.crushable:
+			victims.append(String(def.type_id))
+			assert_int(def.move_class).is_equal(World.MoveClass.FOOT)
+			assert_int(def.armour).is_equal(World.Armour.INFANTRY)
+	assert_dict(damages).is_equal(CRUSH_DAMAGE)
+	victims.sort()
+	assert_array(victims).is_equal(CRUSHABLE)
 
 
-func test_the_shipped_rules_are_dormant() -> void:
+## Every foot type can be run over: a new one must be named here or left out on purpose.
+func test_no_foot_type_is_forgotten() -> void:
+	for def: UnitDef in _shipped_units():
+		if def.move_class == World.MoveClass.FOOT and def.speed > 0:
+			assert_bool(def.crushable).override_failure_message(String(def.type_id)).is_true()
+
+
+## Every crusher's full step is a driving one.
+func test_the_shipped_rules_let_every_crusher_crush_at_full_speed() -> void:
 	var rules: RulesDef = _rules()
-	assert_int(rules.crush_min_step_milli).is_equal(0)
-	assert_int(rules.crush_scan).is_equal(0)
+	assert_int(rules.crush_min_step_milli).is_equal(50)
+	assert_int(rules.crush_scan).is_equal(16)
+	for def: UnitDef in _shipped_units():
+		if def.crush_damage > 0:
+			assert_int(def.speed).is_greater(rules.crush_min_step_milli)
 
 
 func test_the_grid_cover_holds_for_the_shipped_radii_speeds_and_rules() -> void:
