@@ -22,8 +22,8 @@
 #   --unsigned with --aab only: the bundle comes out unsigned (package/signed=false for this run) and no keystore
 #              variable is needed or passed on. Godot hands a keystore's password to Gradle on a command line, so
 #              scripts/release/build-play.sh signs the bundle itself (row 288, ADR 0040).
-#   --channel, --app-id-file, --ad-ids  with --aab only, handed to check-aab.sh, which holds the rules. This script
-#              writes no ID: the caller has put the App ID into project.godot and ad_ids.cfg beside it.
+#   --channel, --app-id-file, --ad-ids, --version-code, --version-name  with --aab only, handed to check-aab.sh, which holds the rules. This script
+#              writes none of them: the caller did (scripts/release/write-play-config.sh).
 #              FILE is an absolute path.
 #   Every ad ID in the log and in the diffs of this run is printed as ca-app-pub-(hidden), Google's test ones excepted.
 #   --out DIR  output directory (default: build/android), relative to the repository root and
@@ -126,12 +126,12 @@ while [ $# -gt 0 ]; do
       aab_check_args+=(--unsigned)
       shift
       ;;
-    --channel | --app-id-file | --ad-ids)
+    --channel | --app-id-file | --ad-ids | --version-code | --version-name)
       [ $# -ge 2 ] && [ -n "$2" ] || die 2 "$1 needs a value"
       case "$1:$2" in
         --channel:internal | --channel:release) CHANNEL="$2" ;;
         --channel:*) die 2 "unknown channel '$2'" ;;
-        *:/*) ;;
+        --version-*:* | *:/*) ;;
         *) die 2 "$1 needs an absolute path" ;;
       esac
       aab_check_args+=("$1" "$2")
@@ -146,7 +146,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$AAB" = 0 ] || [ "$RELEASE_FLAG" = 0 ] || die 2 "--release and --aab cannot be combined"
-[ "$AAB" = 1 ] || [ "${#aab_check_args[@]}" = 0 ] || die 2 "--unsigned, --channel, --app-id-file and --ad-ids need --aab"
+[ "$AAB" = 1 ] || [ "${#aab_check_args[@]}" = 0 ] || die 2 "--unsigned, --channel, the ID files and the versions need --aab"
 [ -z "$CHANNEL" ] || BUILD_LABEL="$CHANNEL (AAB, Gradle build)"
 case "$out" in
   *..*) die 2 "--out '$out' contains '..'" ;;
