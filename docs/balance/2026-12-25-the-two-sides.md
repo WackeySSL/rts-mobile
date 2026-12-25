@@ -2,7 +2,7 @@
 
 On the maps Skirmish makes, two equal computers give the Lumen Accord 56 % and the Derrick League 44 %.
 A slower Brine Runner (speed 93 to 88) makes it 52 to 48. **The four fixed maps stay uneven either
-way.** Whether the number changes is Michael's choice; this report only measures.
+way.** Michael chose 88 on 2026-12-25; the change ships with this report. "Today" below is 93.
 
 All matches ran in GitHub Actions (native sim, both sides on the same level, 30-minute cap). Shares are
 the League's; an undecided match counts half. Ranges are 95 %, drawn over map pairs: seeds 2k-1 and 2k
@@ -31,7 +31,7 @@ and 3001-3100:
 
 ## 2. Why the Accord leads
 
-The Brine Runner drives 1.4 tiles/s against the Tanker's 1.1 and carries 450 against 500. By 9:00 the
+The Brine Runner drove 1.4 tiles/s against the Tanker's 1.1 and carries 450 against 500. By 9:00 the
 Accord has harvested 9 % more and has 28 % more army. Four single changes were tried:
 
 | Change | Seeds | League | Paired change | Accord's extra harvest at 9:00 |
@@ -43,7 +43,7 @@ Accord has harvested 9 % more and has 28 % more army. Four single changes were t
 | Brine Runner speed 93 to 88 | 3001-3100 | 48.2 | +4.4 (+1.4 to +7.4) | 6 % |
 
 Both speeds keep every landscape and level inside 40-60 % on the fresh seeds. 88 is the smaller change
-and takes less from the Accord, so it is the candidate. It leaves River Valley on Normal at 42.2 %.
+and takes less from the Accord, so it was the candidate. It leaves River Valley on Normal at 42.2 %.
 
 ## 3. What a player meets
 
