@@ -24,6 +24,7 @@ on:
       - scripts/ci/install-android-plugins.sh
       - scripts/ci/install-godot.sh
       - scripts/ci/install-ndk.sh
+      - scripts/ci/test-build-play.sh
       - scripts/ci/test-play-bundle.sh
 
 concurrency:
@@ -49,6 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the version code of a Play build counts the commits
 
       - name: What this Mac is
         run: |
@@ -125,6 +127,13 @@ jobs:
           eval "$(/bin/bash scripts/mac/setup.sh --env)"
           /bin/bash scripts/ci/test-play-bundle.sh
           /bin/bash scripts/ci/test-play-bundle.sh --export release
+
+      # The whole script, with a keychain, a key and IDs made for the run and a private folder under the temporary one.
+      - name: Build for Google Play as on the owner's Mac (nothing uploaded)
+        run: |
+          eval "$(/bin/bash scripts/mac/setup.sh --env)"
+          /bin/bash scripts/ci/test-build-play.sh
+          /bin/bash scripts/ci/test-build-play.sh --mac
 
       # Format, lint, import, C++ format and three AI matches on the GDScript twins; the unit tests are CI's.
       - name: verify.sh as far as a Mac runs it, and one suite by name
