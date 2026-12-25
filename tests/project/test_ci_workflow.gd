@@ -15,6 +15,8 @@ const AAB_STEP: String = "Offline test of the AAB export and its checks"
 const AAB_RUN: String = "run: bash scripts/ci/test-aab.sh"
 const PLAY_STEP: String = "Offline test of the Play bundle's settings and signing"
 const PLAY_RUN: String = "run: bash scripts/ci/test-play-bundle.sh"
+const RELEASE_STEP: String = "Offline test of the Play release build"
+const RELEASE_RUN: String = "run: bash scripts/ci/test-build-play.sh"
 const NOTICE_TEST_STEP: String = "      - name: Offline test of the export licence notices"
 const NOTICE_TEST_RUN: String = "        run: bash scripts/ci/test-export-notices.sh"
 const INSTALLER_STEP: String = "Offline test of the cloud Android installer"
@@ -338,6 +340,7 @@ func test_verify_job_runs_the_installer_tests() -> void:
 	_assert_step(job, AAB_STEP, [AAB_RUN])
 	# Row 288: and the offline test of the Play bundle's settings and signing.
 	_assert_step(job, PLAY_STEP, [PLAY_RUN])
+	_assert_step(job, RELEASE_STEP, [RELEASE_RUN])
 
 
 ## ADR 0013 section 10: check-native-tests.sh is a step after verify.sh, never inside verify.sh. It

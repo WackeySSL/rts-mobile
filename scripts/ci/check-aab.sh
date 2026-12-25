@@ -3,7 +3,7 @@
 # export-android.sh runs it after the export, test-aab.sh runs it on stubs. Every failing check is reported, then the
 # exit is 1.
 # Usage: bash scripts/ci/check-aab.sh [--unsigned] [--channel internal|release --app-id-file FILE [--ad-ids FILE]]
-#                                     BUNDLE.aab NATIVE_LIBRARY
+#                                     [--version-code N] [--version-name S] BUNDLE.aab NATIVE_LIBRARY
 #   NATIVE_LIBRARY is the library CI built (the android.release.arm64 entry of native/sim_kernels.gdextension): the
 #   bundle must pack exactly its bytes. The manifest is read with bundletool 1.18.3 (the bundle's is proto format),
 #   fetched by version and checked against a SHA-256, also when it is already in place. The permissions the plugins
@@ -14,6 +14,7 @@
 #   --channel internal (row 288): the App ID must be the one of FILE (one line), and every ad unit Google's.
 #   --channel release: the same App ID rule, and the bundle must pack the --ad-ids file byte for byte as ad_ids.cfg.
 #   Any other ID than Google's and the expected ones fails in both channels.
+#   --version-code N, --version-name S: the manifest must carry exactly these.
 #   --unsigned: the bundle must carry no signature yet (build-play.sh signs it afterwards); otherwise jarsigner must
 #   verify it.
 # Env:   BUNDLETOOL_DIR (default ~/.cache/rts-mobile), BUNDLETOOL_BASE_URL (default the GitHub release; a file:// URL
@@ -29,23 +30,27 @@ die() {
   exit "$code"
 }
 
-usage() { die 2 "${1:+$1; }usage: bash scripts/ci/check-aab.sh [--unsigned] [--channel internal|release --app-id-file FILE [--ad-ids FILE]] BUNDLE.aab NATIVE_LIBRARY"; }
+usage() { die 2 "${1:+$1; }usage: bash scripts/ci/check-aab.sh [--unsigned] [--channel internal|release --app-id-file FILE [--ad-ids FILE]] [--version-code N] [--version-name S] BUNDLE.aab NATIVE_LIBRARY"; }
 unsigned=0
 channel="test"
 app_id_file=""
 ad_ids_file=""
+version_code=""
+version_name=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --unsigned)
       unsigned=1
       shift
       ;;
-    --channel | --app-id-file | --ad-ids)
+    --channel | --app-id-file | --ad-ids | --version-code | --version-name)
       [ $# -ge 2 ] && [ -n "$2" ] || usage "$1 needs a value"
       case "$1" in
         --channel) channel="$2" ;;
         --app-id-file) app_id_file="$2" ;;
         --ad-ids) ad_ids_file="$2" ;;
+        --version-code) version_code="$2" ;;
+        --version-name) version_name="$2" ;;
       esac
       shift 2
       ;;
@@ -194,6 +199,9 @@ manifest="$("${bin_dir}java" -jar "$BT_JAR" dump manifest --bundle="$aab" 2>&1)"
 # One line, so that the attribute order and the line breaks of bundletool's output do not matter.
 flat="$(tr '\n' ' ' <<<"$manifest" | tr -s ' ')"
 grep -Eq "<manifest[^>]* package=\"${PACKAGE//./\\.}\"" <<<"$flat" || problem "the manifest package is not $PACKAGE"
+manifest_tag="$(grep -Eo '<manifest[^>]*>' <<<"$flat" | head -n 1 || true)"
+[ -z "$version_code" ] || [[ "$manifest_tag" == *" android:versionCode=\"$version_code\""* ]] || problem "the manifest versionCode is not $version_code"
+[ -z "$version_name" ] || [[ "$manifest_tag" == *" android:versionName=\"$version_name\""* ]] || problem "the manifest versionName is not $version_name"
 ! grep -Eq 'android:debuggable="true"' <<<"$flat" || problem "the manifest is debuggable"
 for permission in VIBRATE INTERNET; do
   grep -Eq "<uses-permission[^>]* android:name=\"android\.permission\.${permission}\"" <<<"$flat" || problem "the manifest lacks the $permission permission"

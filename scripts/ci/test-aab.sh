@@ -321,6 +321,14 @@ check "release: a fourth unit fails" 1 "the bundle holds 1 ad unit(s) other than
 no_id "a fourth unit"
 MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
 check "release: an unsigned bundle fails without --unsigned" 1 "does not say 'jar verified'"
+sed 's/android:versionCode="1"/android:versionCode="4321" android:versionName="0.6.432"/' "$root/real.xml" >"$root/versioned.xml"
+CHK_ARGS=("${release[@]}" --version-code 4321 --version-name 0.6.432)
+MANIFEST="$root/versioned.xml" chk rel
+check "the expected version passes" 0 "check-aab: OK"
+CHK_ARGS=("${release[@]}" --version-code 432 --version-name 0.6.43)
+MANIFEST="$root/versioned.xml" chk rel
+check "another version code fails" 1 "the manifest versionCode is not 432"
+check "another version name fails" 1 "the manifest versionName is not 0.6.43"
 CHK_ARGS=(--unsigned "${release[@]}")
 MANIFEST="$root/real.xml" chk rel STUB_JARSIGNER_TEXT="jar is unsigned."
 check "--unsigned: an unsigned bundle passes" 0 "check-aab: OK"
@@ -493,7 +501,7 @@ assert "and project.godot is untouched" cmp -s "$root/enabled/project.godot" "$r
 
 new_tree unsigned
 aab unsigned STUB_ID="$fake_pub~5555555555" GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/nonexistent/key -- \
-  --aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids.cfg
+  --aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids.cfg --version-code 5 --version-name 1.2.3
 check "--unsigned needs no keystore" 0 "export-android: OK build/android/rts-mobile-internal.aab"
 assert "Godot saw no release keystore variable" grep -qx 0 "$root/unsigned.log.keyvars"
 assert "package/signed was off in the exported preset and nowhere else" \
@@ -501,7 +509,7 @@ assert "package/signed was off in the exported preset and nowhere else" \
 assert "export_presets.cfg is restored" bash -c "cd '$root/unsigned' && git diff --quiet HEAD -- export_presets.cfg"
 pristine "after an unsigned run" unsigned
 assert "the channel options reach check-aab.sh" \
-  grep -Eq '^check-aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids\.cfg /.*\.aab native/bin/libsim\.release\.so$' "$root/unsigned.log"
+  grep -Eq '^check-aab --unsigned --channel release --app-id-file /p/app_id --ad-ids /p/ad_ids\.cfg --version-code 5 --version-name 1\.2\.3 /.*\.aab native/bin/libsim\.release\.so$' "$root/unsigned.log"
 assert "the licence notice names the channel" grep -Fq "rts-mobile Android release (AAB, Gradle build) build" "$root/unsigned/build/android/THIRD_PARTY_LICENSES.txt"
 no_id "Godot's log and the diff"
 check "a hidden ID is marked in the log, and Google's test ID stays readable" 0 "Gradle: app id ca-app-pub-(hidden), test ca-app-pub-3940256099942544~3347511713"
@@ -513,7 +521,7 @@ sed -i.bak '/package\/signed/d' "$root/nosigned/export_presets.cfg" && rm "$root
 aab nosigned -- --aab --unsigned
 check "a preset without package/signed=true stops --unsigned" 1 "has no package/signed=true in the preset 'Android internal'"
 assert "and godot did not export" bash -c "! grep -q -- '--export-release' '$root/nosigned.log'"
-for bad in "--unsigned" "--release --channel internal" "--aab --channel nope" "--aab --app-id-file relative" "--aab --channel"; do
+for bad in "--unsigned" "--release --channel internal" "--aab --channel nope" "--aab --app-id-file relative" "--version-code 5" "--aab --channel"; do
   read -r -a bad_args <<<"$bad"
   aab ok -- "${bad_args[@]}"
   check "usage error: $bad" 2 "export-android: "

@@ -67,10 +67,10 @@ if [ -n "$channel" ]; then
   units=()
   [ "$channel" != release ] || units=(--ad-ids "$root/ad_ids.cfg")
   exported=1
-  bash scripts/release/write-play-config.sh --tree . --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} \
-    --version-code 4321 --version-name 0.6.432
+  version=(--version-code 4321 --version-name 0.6.432)
+  bash scripts/release/write-play-config.sh --tree . --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} "${version[@]}"
   rc=0
-  bash scripts/export-android.sh --aab --unsigned --channel "$channel" --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} \
+  bash scripts/export-android.sh --aab --unsigned --channel "$channel" --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} "${version[@]}" \
     >"$root/export.log" 2>&1 || rc=$?
   # Judged before it is shown: a value in the log is the failure, so the log then stays unprinted.
   ! grep -Fq "$pub" "$root/export.log" || { echo "test-play-bundle: FAIL the export log holds an ID (log not shown)" >&2; exit 1; }
@@ -79,7 +79,7 @@ if [ -n "$channel" ]; then
   bundle="$repo/build/android/rts-mobile-internal.aab"
   sign "$bundle" 3< <(printf '%s\n' "$password")
   native="$(sed -n 's|^android\.release\.arm64 = "res://\(.*\)"$|\1|p' native/sim_kernels.gdextension)"
-  bash scripts/ci/check-aab.sh --channel "$channel" --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} "$bundle" "$native"
+  bash scripts/ci/check-aab.sh --channel "$channel" --app-id-file "$root/app_id" ${units[@]+"${units[@]}"} "${version[@]}" "$bundle" "$native"
   rm -f "$bundle"
   echo "test-play-bundle: OK, the $channel bundle was exported unsigned, then signed and checked"
   exit 0

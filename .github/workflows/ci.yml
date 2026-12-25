@@ -157,6 +157,10 @@ jobs:
       - name: Offline test of the Play bundle's settings and signing
         run: bash scripts/ci/test-play-bundle.sh
 
+      # Row 288: the release build of the owner's Mac against stand-ins: its refusals, its clean-up, no value shown.
+      - name: Offline test of the Play release build
+        run: bash scripts/ci/test-build-play.sh
+
       # The music release gate (ADR 0058 section 8 check 6, R1): its exits against fixture manifests. The gate itself
       # runs in every release workflow (Phase 7), never here: CI builds stay with the team.
       - name: Offline test of the music release gate
