@@ -121,6 +121,7 @@ var mine_kills: Array[Dictionary] = []
 var healed: Array[Dictionary] = []
 ## Kills by tread contact (ADR 0070), by the crusher's type: from CRUSHED records.
 var crushes: Array[Dictionary] = []
+var crush_log: Array[Array] = []
 ## Index p holds player p's `refinery_ticks`: `placed` and `done`, one entry per refinery.
 var refinery_placed: Array[PackedInt32Array] = []
 var refinery_done: Array[PackedInt32Array] = []
@@ -297,6 +298,7 @@ func after_step(world: World) -> void:
 				_repaired(world, events, at)
 			World.Event.CRUSHED:
 				var crusher: int = _meta.get(events[at + 6], -1)
+				crush_log.append([world.tick, events[at + 6], crusher, events[at + 4]])
 				if crusher >= 0:
 					_crusher[events[at + 1]] = crusher
 			World.Event.DIED:
@@ -346,6 +348,7 @@ func player_counts(world: World, player: int) -> Dictionary:
 			"mine_kills": mine_kills[player],
 			"healed": healed[player],
 			"crushes": crushes[player],
+			"crush_log": _log_of(world, player),
 			"refinery_ticks":
 			{"placed": Array(refinery_placed[player]), "done": Array(refinery_done[player])},
 			"reveals": reveals[player],
@@ -353,6 +356,15 @@ func player_counts(world: World, player: int) -> Dictionary:
 		}
 		. merged(strike[player])
 	)
+
+
+## The crushes of `player`: tick, crusher id, crusher type, victim type.
+func _log_of(world: World, player: int) -> Array[Array]:
+	var found: Array[Array] = []
+	for entry: Array in crush_log:
+		if int(entry[2]) >> META_BITS == player:
+			found.append([entry[0], entry[1], String(world.type_ids[int(entry[2]) & (META - 1)]), String(world.type_ids[entry[3]])])
+	return found
 
 
 ## `{upgrade id: 1}` for each upgrade bit `player` holds (none for a player without a slot).
