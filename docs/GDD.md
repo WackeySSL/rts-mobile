@@ -94,6 +94,11 @@ more per faction (13 in all) in the two sections named above, and ADR 0063 the H
 | Tanker | Tanker | Brine Runner | 1 200 | 800 | 1.1 | - | - | Everything |
 | HQ vehicle | Spudder | Hubcar | 2 500 | 1 500 | 0.7 | - | - | Everything |
 
+Tread contact (row 255, Michael 2026-12-25, ADR 0070): the four tanks run enemy infantry over as they
+drive through it (20 hit points a tick of contact), and the two harvesters do at 10, only on their
+owner's move order. Own infantry is never hurt. An attack stops at weapon range, so it runs nobody
+over. Massed rocket squads that see one tank coming still kill it before it reaches them.
+
 The numbers are Ironward's: heavy, robust, slow. Facet is fast, precise and
 fragile: Linemen 1.1 tiles/s and 70 HP with a rifle that hits 15 (Ironward's 12), Breakers
 range 5.5, Swift 2.2 tiles/s and 220 HP, Torque 1.4 tiles/s and 600 HP, Arcline range 10 and
