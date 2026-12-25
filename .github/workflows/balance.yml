@@ -14,7 +14,7 @@ on:
         description: JSON list of levels
         default: '["normal", "hard"]'
       seeds:
-        description: first and last seed (2001 to 2200)
+        description: first and last seed (2001 to 2200, 3001 to 3400)
         default: 2001 2048
 
 # Nothing at the top; each job names its own.
@@ -136,7 +136,7 @@ jobs:
           bash scripts/seed-extension-list.sh >/dev/null
           godot --headless --path . --import >/dev/null 2>&1
           read -r first last <<< "$SEEDS"
-          [ "$first" -ge 2001 ] && [ "$last" -le 2200 ]
+          { [ "$first" -ge 2001 ] && [ "$last" -le 2200 ]; } || { [ "$first" -ge 3001 ] && [ "$last" -le 3400 ]; }
           for s in $(seq "$first" "$last"); do echo "map=$MAP,lvl=$LEVEL,seed=$s,v=$VARIANT"; done > args.txt
           xargs -P4 -I{} godot --headless --path . res://tools/capture/side_probe.tscn -- {} < args.txt > out.txt 2>&1
           grep -a '^E ' out.txt | sort
