@@ -90,18 +90,12 @@ jobs:
           /bin/bash scripts/build-native.sh --platform android --arch arm64 --target template_release
 
       # A person's editor may have run before, with settings that name no SDK: the export must not use or change them.
-      - name: Export the debug APK (key made for the run)
+      - name: Export the debug APK (setup.sh's debug key)
         run: |
           eval "$(/bin/bash scripts/mac/setup.sh --env)"
           settings="$HOME/Library/Application Support/Godot/editor_settings-4.7.tres"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = ""\nexport/android/android_sdk_path = "/nowhere"\n' >"$settings"
           before="$(shasum -a 256 "$settings")"
-          keystore="$RUNNER_TEMP/debug.keystore"
-          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 \
-            -validity 2 -storepass android -keypass android -dname "CN=rts-mobile dev"
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$keystore" \
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey \
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android \
           /bin/bash scripts/export-android.sh
           [ "$(shasum -a 256 "$settings")" = "$before" ]
 
@@ -132,6 +126,6 @@ jobs:
           for f in "$ndk_bin/clang" "$ndk_bin/llvm-readelf" "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/36.1.0/aapt2" \
             "$ANDROID_HOME/build-tools/36.1.0/zipalign"; do echo "$(basename "$f"): $(lipo -archs "$f" 2>&1 || true)"; done
 
-      - name: Delete the generated keys
+      - name: Delete the generated key
         if: always()
-        run: rm -f "$RUNNER_TEMP/debug.keystore" "$RUNNER_TEMP/aab-check.keystore"
+        run: rm -f "$RUNNER_TEMP/aab-check.keystore"
