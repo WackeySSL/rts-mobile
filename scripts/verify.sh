@@ -6,6 +6,8 @@
 #        bash scripts/verify.sh --no-tests   everything except the gdUnit4 suites (CI job "checks")
 #        bash scripts/verify.sh --shard I/N  native build, import, shard I of N of the gdUnit4 suites and the
 #                                            error scan, no format, lint, C++ format or smoke (CI "tests" shards)
+# On a Mac (row 287) there is no kernels library for the editor: the native build is not run, run-tests.sh leaves out the
+# suites that need the library, and the summary says so. CI's Linux run stays the full check.
 # CI runs the two partial modes in parallel jobs; together they are the full run (CI follow-up #87).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
@@ -38,6 +40,8 @@ if ! command -v godot >/dev/null 2>&1; then
   exit 3
 fi
 
+# shellcheck source=scripts/ci/host-tools.sh
+. scripts/ci/host-tools.sh
 LOG="$(mktemp -t verify.XXXXXX)"
 FAILED=()
 SMOKE_SECS=""
@@ -53,7 +57,11 @@ run_step() {
 
 # Native kernels (ADR 0013 section 10): build first (a missing tool is RED, never a skip), seed
 # before the import, C++ format after the tests.
-run_step "native build (build-native.sh)" bash scripts/build-native.sh
+if [ "$HOST_OS" = Darwin ]; then
+  echo "::: native build not run (a Mac has no kernels library for its editor; the GDScript twins run instead)"
+else
+  run_step "native build (build-native.sh)" bash scripts/build-native.sh
+fi
 
 GD_DIRS=()
 for d in game tests scenes; do
@@ -131,9 +139,9 @@ if [ -s "$ALLOW" ]; then
   fi
 fi
 if [ -s "$ALLOW" ] && [ "$ALLOW_VALID" -eq 1 ]; then
-  ERRORS="$(grep -E "$PATTERN" "$LOG" | grep -v -E -f "$ALLOW" || true)"
+  ERRORS="$(grep -E "$PATTERN" "$LOG" | without_mac_kernel_errors | grep -v -E -f "$ALLOW" || true)"
 else
-  ERRORS="$(grep -E "$PATTERN" "$LOG" || true)"
+  ERRORS="$(grep -E "$PATTERN" "$LOG" | without_mac_kernel_errors || true)"
 fi
 rm -f "$ALLOW"
 if [ -n "$ERRORS" ]; then
@@ -148,6 +156,9 @@ if ! git diff --quiet 2>/dev/null; then DIRTY=" (+ uncommitted changes)"; fi
 echo "commit: $(git rev-parse --short HEAD 2>/dev/null)${DIRTY}"
 if [ -n "$SHARD" ]; then echo "shard:  ${SHARD} (gdUnit4 suites only; format, lint, C++ format and smoke run in the checks job)"; fi
 if [ "$RUN_TESTS" -eq 0 ]; then echo "tests:  not run here (--no-tests; the shard jobs run them)"; fi
+if [ "$HOST_OS" = Darwin ]; then
+  echo "mac:    NOT the full check: no native build$([ ! -s reports/not-run-on-mac.txt ] || [ "$RUN_TESTS" -eq 0 ] || echo ", $(wc -l <reports/not-run-on-mac.txt | tr -d ' ') suite files not run (reports/not-run-on-mac.txt)"). CI runs all of it."
+fi
 if [ -n "$SMOKE_SECS" ]; then echo "smoke:  ${SMOKE_SECS} s (run-sim-smoke.sh --matches 3)"; fi
 if [ ${#FAILED[@]} -eq 0 ]; then
   echo "RESULT: GREEN"
