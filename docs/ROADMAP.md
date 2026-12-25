@@ -175,16 +175,16 @@ polish rows (P200-P219, ADR 0034 and ADR 0035) run alongside it.
   on main.
 - [x] Performance: 150 units at 60 fps on the reference phone with aircraft (`perf_air`) and with
   mines and repairers (`perf_bases`), draw calls within the forecast
-  Accepted by Michael, 2026-12-24 ("Det må være godt nok"), on ONE release card per arena on
-  5415709f (Pixel 9a), after row 274. All three hold 60 fps with no hitch, 0 (air), 1 (support) and
-  3 (bases) dropped frames, and 21 or 22 draw calls. `work_tick_p95_ms` is 5.163 (air), 5.370
-  (support) and 5.590 (bases) normalised against 5.60. Only air's verdict is PASS: support and bases
-  are under the limit but inside the 5 % margin, so their cards say MARGINAL, and the median of three
-  runs that ADR 0014 asks for then was not taken (its tenth note). Both arenas have a golden
-  (`test_golden_hashes.gd`) and counted bounds in CI (`test_air_perf.gd`, and
-  `test_support_perf.gd` for "Perf support", P296's variant with mines and repairers). No card from
-  before 2026-12-22 compares with a new one: the arenas now draw a match's dust, smoke, strike
-  effects and strike warning too.
+  Met by the rule of ADR 0014, 2026-12-25 (its eleventh note): Michael's saved release cards on
+  369e00cb (Pixel 9a) all say PASS. `work_tick_p95_ms` normalised against 5.60 is 4.886 on bases (the median
+  of three runs), 5.245 on support and 5.309 on air (one run each, outside the 5 % margin). All hold
+  60 fps with no hitch, at most 3 dropped frames a run, and 21 or 22 draw calls. The cards ran with
+  part B of row 283 in, which went out after them; it saved nothing, so they were not run again.
+  Before that, Michael had accepted the item on 2026-12-24 ("Det må være godt nok") with support and
+  bases MARGINAL. Both arenas have a golden (`test_golden_hashes.gd`) and counted bounds in CI
+  (`test_air_perf.gd`, and `test_support_perf.gd` for "Perf support", P296's variant with mines and
+  repairers). No card from before 2026-12-22 compares with a new one: the arenas now draw a match's
+  dust, smoke, strike effects and strike warning too.
 - [ ] Gate: the ADR 0031 gate run on held-out seeds passes with every gated type (the player-only
   set above is not gated, Michael, 2026-12-21), and on Michael's phone, upright and sideways, he
   flies a raid, drops squads over a cliff, repairs, sells, lays and finds mines and holds position
