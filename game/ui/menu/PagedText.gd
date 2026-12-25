@@ -12,10 +12,15 @@ extends PagedView
 ## title stays with at least its first lines, and the rest goes on the next page without the
 ## title. A title never ends a page. Heights are measured with the theme's real fonts through
 ## `TextParagraph`, wrapped as the labels wrap (word smart), never by characters.
+## A line of a body that starts with `BULLET` is a list item: its wrapped lines stand under its
+## text, not under the bullet.
 
 const WRAP_FLAGS: int = (
 	TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 )
+## What starts a list item, and how far its text stands in (dp).
+const BULLET: String = "\u2022 "
+const BULLET_DP: float = 14.0
 ## Lines of a long block that must follow its title on a page that already holds something.
 const MIN_START_LINES: int = 2
 ## Theme type variations of the three kinds of label, so the look lives in `theme.tres`. The
@@ -78,6 +83,7 @@ class Piece:
 	var end: int = 0
 	var title_px: float = 0.0
 	var body_px: float = 0.0
+	var lines: Array[Vector2i] = []  # The body's lines on this page, as character ranges.
 
 
 func _init() -> void:
@@ -103,6 +109,11 @@ func set_room(room: Vector2) -> void:
 	_room = room
 	custom_minimum_size.x = room.x
 	_replan()
+
+
+## The room the pages are planned for (`set_room`).
+func room() -> Vector2:
+	return _room
 
 
 func page() -> int:
@@ -231,7 +242,8 @@ func _show() -> void:
 			_title_labels[slot].visible = piece.show_title
 			_title_labels[slot].text = block.title.to_upper()
 			_body_labels[slot].visible = true
-			_body_labels[slot].text = block.body.substr(piece.start, piece.end - piece.start)
+			_body_labels[slot].text = _display(block.body, piece)
+			_body_labels[slot].tab_stops = [UiScale.dp(BULLET_DP)]
 			used += piece.body_px + UiScale.dp(block_gap_dp)
 			if piece.show_title:
 				used += piece.title_px + UiScale.dp(title_gap_dp)
@@ -311,6 +323,7 @@ func _flow(room_y: float) -> Array[Array]:
 			piece.title_px = maxf(title_px - title_gap, 0.0) if piece.show_title else 0.0
 			piece.start = lines[at].x if at < lines.size() else 0
 			piece.end = lines[at + take - 1].y if take > 0 else 0
+			piece.lines = lines.slice(at, at + take)
 			piece.body_px = _lines_px(take, line_px)
 			used += (gap if not page_pieces.is_empty() else 0.0) + piece.body_px
 			if piece.show_title:
@@ -329,17 +342,57 @@ func _flow(room_y: float) -> Array[Array]:
 
 ## The wrapped lines of `text` at the room's width, as character ranges.
 func _lines(text: String) -> Array[Vector2i]:
+	if not text.contains(BULLET):
+		return _wrapped(text, _room.x, 0)
 	var out: Array[Vector2i] = []
-	_set_paragraph(_probe, text)
-	for i: int in _para.get_line_count():
-		out.append(_para.get_line_range(i))
+	var at: int = 0
+	for part: String in text.split("\n"):
+		if part.begins_with(BULLET):
+			var inner: float = _room.x - ceilf(UiScale.dp(BULLET_DP)) - 1.0
+			var item: Array[Vector2i] = _wrapped(
+				part.trim_prefix(BULLET), inner, at + BULLET.length()
+			)
+			item[0].x = at  # The bullet belongs to the item's first line.
+			out.append_array(item)
+		else:
+			out.append_array(_wrapped(part, _room.x, at))
+		at += part.length() + 1
 	return out
 
 
-func _set_paragraph(probe: Label, text: String) -> void:
+## The lines of `text` wrapped at `width`, as character ranges from `offset`.
+func _wrapped(text: String, width: float, offset: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	_set_paragraph(_probe, text, width)
+	for i: int in _para.get_line_count():
+		out.append(_para.get_line_range(i) + Vector2i(offset, offset))
+	return out
+
+
+## The body's text of `piece` as its label shows it. A body with a list is set line by line, each
+## line of an item behind a tab.
+func _display(body: String, piece: Piece) -> String:
+	if not body.contains(BULLET):
+		return body.substr(piece.start, piece.end - piece.start)
+	var shown: PackedStringArray = []
+	for line: Vector2i in piece.lines:
+		var text: String = body.substr(line.x, line.y - line.x).strip_edges()
+		var begins: int = body.rfind("\n", line.x - 1) + 1 if line.x > 0 else 0
+		if body.substr(begins, BULLET.length()) != BULLET:
+			shown.append(text)
+		elif line.x == begins:
+			shown.append(
+				BULLET.strip_edges() + "\t" + text.trim_prefix(BULLET.strip_edges()).strip_edges()
+			)
+		else:
+			shown.append("\t" + text)
+	return "\n".join(shown)
+
+
+func _set_paragraph(probe: Label, text: String, width: float = _room.x) -> void:
 	_para.clear()
 	_para.break_flags = WRAP_FLAGS
-	_para.width = _room.x
+	_para.width = width
 	_para.add_string(text, probe.get_theme_font("font"), probe.get_theme_font_size("font_size"))
 
 

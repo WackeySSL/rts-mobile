@@ -179,7 +179,7 @@ func _ready() -> void:
 ## either orientation; on a tablet it stops at `MAX_DP`, which the smallest phone never reaches.
 func _apply() -> void:
 	super()
-	if column != null:
+	if column != null and is_inside_tree():  # Covered by a page it opened, it waits for its return.
 		column.custom_minimum_size.x = minf(column_room_px(), UiScale.dp(MAX_DP))
 		_place_privacy()
 		_fit_labels()
@@ -228,9 +228,12 @@ func _notification(what: int) -> void:
 
 
 ## Back is refused while a purchase or restore call is open (its rows resume on this screen) and
-## while the consent form is open over it (Back then belongs to the form).
+## while the test version's consent form is on screen over it (Back then belongs to the form). While
+## the consent service is only being asked, Back leaves as ever.
 func on_back() -> bool:
-	return _asking or remove_rows != null and remove_rows.is_busy()
+	if get_tree().get_first_node_in_group(FakeConsentForm.GROUP) != null:
+		return true
+	return remove_rows != null and remove_rows.is_busy()
 
 
 func screen_name() -> String:

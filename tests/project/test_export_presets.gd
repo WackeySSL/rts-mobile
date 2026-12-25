@@ -71,6 +71,7 @@ const LICENCE_FILES: Array[String] = [
 	"res://assets/licenses/poing-godot-admob-5.1.0/LICENSE.txt",
 	"res://assets/LICENSE.md",
 	"res://assets/CREDITS.md",
+	"res://assets/legal/privacy-policy.md",  # Row 285: the policy the game shows.
 ]
 const KERNELS_FILE: String = "res://native/sim_kernels.gdextension"
 

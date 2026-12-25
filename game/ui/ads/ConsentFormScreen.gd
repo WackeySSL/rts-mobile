@@ -45,13 +45,18 @@ func _ready() -> void:
 	var plate: PanelContainer = PanelContainer.new()
 	plate.theme_type_variation = &"MenuSectionPlate"  # The words stay readable over the picture.
 	column.add_child(plate)
-	plate.add_child(_body)
+	var page: VBoxContainer = VBoxContainer.new()
+	page.add_theme_constant_override("separation", roundi(UiScale.dp(GAP_DP)))
+	plate.add_child(page)
+	page.add_child(_body)
+	page.add_child(_label(NOTE, &"MenuFooterHint"))  # The whole width: the smallest phone needs it.
 	var words: VBoxContainer = _pane(TEXT_SHARE)
 	var title: Label = _label(TITLE, &"CapsTitle")
 	words.add_child(title)
-	for text: String in [PAY, MEANING, CHANGE]:
+	for text: String in [PAY, MEANING]:
 		words.add_child(_label(text))
-	words.add_child(_label(NOTE, &"MenuFooterHint"))
+	if not with_close:  # Opened from Privacy options, the player knows the way.
+		words.add_child(_label(CHANGE))
 	var buttons: VBoxContainer = _pane(1.0)
 	_button(buttons, &"Accept", AGREE, on_accept)
 	_button(buttons, &"Decline", REFUSE, on_decline)

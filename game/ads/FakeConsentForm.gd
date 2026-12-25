@@ -7,6 +7,7 @@ extends CanvasLayer
 ## Ignores the pause.
 
 const LAYER: int = 130
+const GROUP: StringName = &"consent_form"  ## Settings leaves Back to a form on screen.
 const THEME_PATH: String = "res://game/ui/theme.tres"  ## Loaded when shown, not with the autoload.
 ## The look when the menu's picture cannot be drawn (`HudTokens`' ground).
 const GROUND: Color = Color8(28, 33, 39)
@@ -32,6 +33,7 @@ static func build(
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	add_child(HudTheme.new())  # First: it scales the theme of the roots added after it.
 	stack = MenuStack.new()
 	stack.name = &"FormStack"

@@ -8,7 +8,6 @@ extends RefCounted
 
 const PATH: String = "res://assets/legal/privacy-policy.md"
 const MISSING: String = "The privacy policy is not packed with this build."
-const BULLET: String = "\u2022 "
 
 
 static func text() -> String:
@@ -31,7 +30,7 @@ static func blocks(markdown: String) -> Array[PagedText.Block]:
 				title = line.trim_prefix("## ")
 			continue
 		if item:
-			line = BULLET + line.trim_prefix("- ")
+			line = PagedText.BULLET + line.trim_prefix("- ")
 			open = open or (not out.is_empty() and out[-1].body.ends_with(":"))
 		if open:
 			out[-1].body += ("\n" if item else " ") + line

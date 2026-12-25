@@ -307,3 +307,53 @@ func test_titles_are_measured_with_their_own_font() -> void:
 			bottom = label.position.y + label.size.y
 			assert_float(bottom).override_failure_message(note).is_less_equal(room_y + TOLERANCE_PX)
 		_text.go(1)
+
+
+## Row 285: a page cut that lands on a line break leaves the label one empty line taller than its
+## slot. It must still start at the slot's top, not move up over its title.
+func test_a_cut_at_a_line_break_keeps_the_text_under_its_title() -> void:
+	var lines: String = "One short line.\n\n".repeat(60).strip_edges()
+	await _open(&"smallest", [PagedText.Block.new("A title", lines)])
+	assert_int(_text.pages()).is_greater(1)
+	var title: Label = null
+	for child: Node in _text.get_children():
+		var label: Label = child as Label
+		if label.visible and label.theme_type_variation == _text.title_variation:
+			title = label
+	assert_object(title).is_not_null()
+	for page: int in _text.pages():
+		var top: float = 0.0
+		if page == 0:
+			top = title.position.y + title.size.y + UiScale.dp(_text.title_gap_dp)
+		(
+			assert_float(_text.body_labels()[0].position.y)
+			. override_failure_message("page %d" % (page + 1))
+			. is_equal_approx(top, 1.0)
+		)
+		_text.go(1)
+		await _settle()
+
+
+## Row 285: a list item's wrapped lines stand under its text, and no word is lost over the pages.
+func test_a_list_item_hangs_its_wrapped_lines_and_loses_no_word() -> void:
+	var item: String = "alpha beta gamma delta epsilon zeta eta theta iota kappa ".repeat(4)
+	var body: String = "Intro:"
+	for n: int in 12:
+		body += "\n" + PagedText.BULLET + "%d " % n + item.strip_edges()
+	await _open(&"smallest_portrait", [PagedText.Block.new("List", body)])
+	assert_int(_text.pages()).is_greater(1)
+	var words: PackedStringArray = []
+	for page: int in _text.pages():
+		var label: Label = _text.body_labels()[0]
+		var lines: PackedStringArray = label.text.split("\n")
+		assert_int(label.get_line_count()).is_equal(lines.size())  # The label wraps nothing more.
+		for line: String in lines:
+			(
+				assert_bool(line == "Intro:" or line.contains("\t"))
+				. override_failure_message(line)
+				. is_true()
+			)
+			words.append_array(line.replace("\t", " ").split(" ", false))
+		_text.go(1)
+		await _settle()
+	assert_array(Array(words)).is_equal(Array(body.replace("\n", " ").split(" ", false)))
