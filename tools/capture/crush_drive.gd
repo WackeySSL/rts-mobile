@@ -23,12 +23,13 @@ func _ship(world: World) -> void:
 
 
 func _play(arg: String) -> void:
-	var o: Dictionary = {"v": "light_tank", "foe": "rocket", "seed": "1", "back": "0", "n": "1", "busy": "0", "dmg": "20"}
+	var o: Dictionary = {"v": "light_tank", "foe": "rocket", "seed": "1", "back": "0", "n": "1", "busy": "0", "dmg": "20", "scan": "16", "from": "w", "gap": "900", "m": "12"}
 	for part: String in arg.split(","):
 		o[part.get_slice("=", 0)] = part.get_slice("=", 1)
 	var rng: DetRandom = DetRandom.create(int(o.seed), 48)
 	var world: World = Worlds.open(48, 48, ROSTER as Array[String], "res://data/units/")
 	_ship(world)
+	world.crush_scan = int(o.scan)
 	world.add_building(1, Worlds.type_of(world, "headquarters"), 1, 44)
 	world.add_building(2, Worlds.type_of(world, "renew_hq"), 44, 1)
 	var type: int = Worlds.type_of(world, o.v)
@@ -36,24 +37,32 @@ func _play(arg: String) -> void:
 	var foe: String = FOES[o.foe][1 if String(o.v).begins_with("renew") else 0]
 	var ids: PackedInt32Array = PackedInt32Array()
 	for at: int in int(o.n):
-		ids.append(world.add_unit(1, type, 10000, 24000 + 1100 * at))
+		ids.append(world.add_unit(1, type, 10000 if o.from == "w" else 38000, (24000 + 1100 * at) if o.from == "w" else (24000 - 1100 * at)))
 	var squads: PackedInt32Array = PackedInt32Array()
-	for at: int in 12:
-		var x: int = 20000 + 900 * (at % 3) + rng.next_int(300) - 150
-		var y: int = 22650 + 900 * (at / 3) + rng.next_int(300) - 150
-		squads.append(world.add_unit(2, Worlds.type_of(world, foe), x, y))
-	var sent: Array[Command] = [Command.move(1, ids, 30000, 24000)]
+	var gap: int = int(o.gap)
+	var lines: int = 4 if o.m == "12" else 6
+	for at: int in int(o.m):
+		# Point symmetric about (24000, 24000) between from=w and from=e.
+		var dx: int = -3000 + gap * (at % (int(o.m) / lines)) + rng.next_int(300) - 150
+		var dy: int = -gap * (lines - 1) / 2 + gap * (at / (int(o.m) / lines)) + rng.next_int(300) - 150
+		var side: int = 1 if o.from == "w" else -1
+		squads.append(world.add_unit(2, Worlds.type_of(world, foe), 24000 + side * dx, 24000 + side * dy))
+	var sent: Array[Command] = [Command.move(1, ids, 30000 if o.from == "w" else 18000, 24000)]
 	if o.busy == "1":
-		sent.append(Command.attack(2, squads, world.add_building(1, Worlds.type_of(world, "headquarters"), 20, 27)))
+		sent.append(Command.attack(2, squads, world.add_building(1, Worlds.type_of(world, "headquarters"), 20 if o.from == "w" else 25, 27 if o.from == "w" else 18)))
 	for command: Command in sent:
 		command.tick = world.tick
 	var crushed: int = 0
+	var peak: int = 0
+	var full: int = 0
 	var first: int = 0
 	var last: int = 0
 	var back: bool = false
 	while world.tick < 1200:
 		Sim.step(world, sent)
 		sent = [] as Array[Command]
+		peak = maxi(peak, world.stats[World.Stat.CRUSH_CHECKS])
+		full += int(world.stats[World.Stat.CRUSH_CHECKS] >= int(o.scan))
 		for at: int in range(0, world.events.size(), World.EVENT_STRIDE):
 			if world.events[at] == World.Event.CRUSHED:
 				crushed += 1
@@ -72,6 +81,7 @@ func _play(arg: String) -> void:
 			var home: Command = Command.move(1, alive, 10000, 24000)
 			home.tick = world.tick
 			sent = [home]
+	var most: int = peak
 	var hp: int = 0
 	var lost: int = 0
 	for id: int in ids:
@@ -81,4 +91,4 @@ func _play(arg: String) -> void:
 	var gone: int = 0
 	for id: int in squads:
 		gone += int(world.index_of(id) < 0)
-	print("D " + JSON.stringify({"arg": arg, "crushed": crushed, "shot": gone - crushed, "first": first, "last": last, "ticks": world.tick, "hp": 100.0 * hp / (ids.size() * world.type_max_hp[type]), "lost": lost, "cost_v": lost * world.type_cost[type], "cost_s": gone * world.type_cost[Worlds.type_of(world, foe)], "reached": int(crushed > 0)}))
+	print("D " + JSON.stringify({"arg": arg, "crushed": crushed, "shot": gone - crushed, "first": first, "last": last, "ticks": world.tick, "hp": 100.0 * hp / (ids.size() * world.type_max_hp[type]), "lost": lost, "cost_v": lost * world.type_cost[type], "cost_s": gone * world.type_cost[Worlds.type_of(world, foe)], "peak": most, "full": full}))
