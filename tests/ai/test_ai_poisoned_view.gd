@@ -32,11 +32,14 @@ const SEED: int = 42
 ## Long enough for both scouts, the first contact and a wave launch (tick 300 of the frozen defs).
 const TICKS: int = 420
 const POISON_TYPE: int = 0x7FFFFFFF
-## Kestrel Flats with the shipped defs, seed 42: Normal first lays a mine at tick 4346 and holds at
-## 5886; Hard lays at 5351, holds at 7086, repairs at 7955 and mends at 8205 (run to 8700 for
-## margin).
+## Kestrel Flats with the shipped defs, seed 42: Normal first lays a mine at tick 4511 and holds at
+## 5901; Hard lays at 5246, repairs at 6605, holds at 7251 and mends at 8340 (run to 8700).
 const TICKS_NORMAL: int = 6000
 const TICKS_HARD: int = 8700
+## A vehicle goes to repair in few matches (1 of 6 measured), so the Hard run does not wait for one:
+## at this tick every living armed ground vehicle drops to a quarter of its hp, for both sets alike.
+## Before the first wave, since a wave keeps its hurt vehicles.
+const HURT_TICK: int = 6600
 ## The Phase 4b Commands the clean play must emit at both levels: a mine laid and a stance (Hold).
 const P4B_TYPES: Array[int] = [Command.Type.LAY_MINE, Command.Type.STANCE]
 ## The same at Hard, whose run also reaches the repair of a vehicle and the mend of a building.
@@ -152,6 +155,8 @@ func _play_pair(level: String, ticks: int) -> Array[Result]:
 	for tick: int in ticks:
 		var commands: Array[Command] = []
 		var shadow: Array[Command] = []
+		if tick == HURT_TICK:
+			_hurt_vehicles(world)
 		for index: int in set_a.size():
 			var ai: AiController = set_a[index]
 			if (tick + ai.think_offset) % maxi(ai.think_period, 1) != 0:
@@ -167,6 +172,17 @@ func _play_pair(level: String, ticks: int) -> Array[Result]:
 	clean.final_hash = world.state_hash()
 	poisoned.final_hash = clean.final_hash
 	return [clean, poisoned]
+
+
+## Every living armed ground vehicle of `world` drops to at most a quarter of its type's hp.
+@warning_ignore("integer_division")
+func _hurt_vehicles(world: World) -> void:
+	for row: int in world.unit_count():
+		var type: int = world.type_index[row]
+		if world.hp[row] <= 0 or world.type_speed[type] <= 0 or world.type_weapon[type] < 0:
+			continue
+		if AiRepair.VEHICLE_CLASSES & (1 << world.type_move_class[type]) != 0:
+			world.hp[row] = mini(world.hp[row], world.type_max_hp[type] / 4)
 
 
 ## One think of `ai` on a view of `world`, poisoned or not, and the facts it adds to `result`.

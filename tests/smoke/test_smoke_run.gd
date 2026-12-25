@@ -779,7 +779,9 @@ func test_the_stale_and_expired_drops_of_the_fixed_seeds_are_pinned() -> void:
 	# inside the limit.
 	# Row 255 (tread contact on, exception 37: tanks run enemy squads over) moved the Hard seeds from
 	# row 279's [5, 4, 579] and [1, 1, 512]. Normal seed 1 is unchanged. Every drop is expired.
-	var cases: Array = [[1, hard, [3, 3, 538]], [2, hard, [5, 5, 503]], [1, NORMAL, [0, 0, 512]]]
+	# Row 262 (the Brine Runner's speed 93 -> 88) moved row 255's [3, 3, 538], [5, 5, 503] and
+	# [0, 0, 512]. Hard seed 2 has 1 stale drop that is not expired, inside the limit.
+	var cases: Array = [[1, hard, [1, 1, 531]], [2, hard, [5, 4, 572]], [1, NORMAL, [0, 0, 357]]]
 	for fixed: Array in cases:
 		var record: Dictionary = Smoke.play(fixed[0], Smoke.TICKS, "cross", fixed[1])
 		var sent: int = 0
