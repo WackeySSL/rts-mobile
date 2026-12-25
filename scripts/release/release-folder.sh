@@ -36,7 +36,7 @@ place_problem() { # DIR REPO
   [ -d "$parent" ] || { echo "lies in $parent, which does not exist"; return 0; }
   real="$(cd "$parent" && pwd -P)/$(basename "$1")"
   case "$real/" in "$2"/*) echo "lies in the repository"; return 0 ;; esac
-  ! git -C "$parent" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "lies in a git repository"; return 0; }
+  [ ! -e "$1/.git" ] && ! git -C "$parent" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "lies in a git repository"; return 0; }
   # iCloud Drive can hold Desktop and Documents too; the other two are where Dropbox, Google Drive and OneDrive live.
   local home_real place
   home_real="$(cd "$HOME" && pwd -P)"

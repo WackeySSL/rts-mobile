@@ -21,6 +21,7 @@
 #        for the offline test), JAVA_HOME (else java and jarsigner on PATH), READELF and NM as for check-android-elf.sh.
 # Exit:  0 ok, 1 a check failed or bundletool could not be fetched or verified, 2 usage error, 3 tool missing.
 # Success prints "check-aab: OK <bundle>".
+{ set +x; } 2>/dev/null # a trace would show the IDs of --app-id-file and --ad-ids
 set -euo pipefail
 
 die() {

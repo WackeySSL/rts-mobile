@@ -292,6 +292,32 @@ play STUB_NO_TOOLS=1 -- --channel internal
 check "the next run says that it cleans up" 1 "removing what an earlier, stopped build left behind"
 clean "after the run that follows a killed one"
 
+# A worktree that git was still filling when the run was killed is locked.
+git -C "$tree" worktree add -q --detach "$folder/work"
+git -C "$tree" worktree lock --reason initializing "$folder/work"
+play -- --channel internal --no-sign
+check "a locked worktree of a killed run does not block the next build" 0 "build-play: OK"
+clean "after a locked worktree"
+
+# Ctrl-C twice: the second one comes while the clean-up runs (its rm is slowed down here) and reaches rm too.
+printf '#!/bin/bash\ncase "$*" in *Release/work*) : >"$STUB_DIR/removing"; sleep 1 ;; esac\nexec /bin/rm "$@"\n' >"$root/bin/rm"
+chmod +x "$root/bin/rm"
+[ ! -e "$root/hanging" ] || unlink "$root/hanging"
+set -m # a process group of its own, as in a terminal
+(cd "$tree" && exec env -i "${environment[@]}" STUB_HANG=1 bash scripts/release/build-play.sh --channel internal) >"$root/hang.out" 2>&1 &
+runner=$!
+set +m
+for _ in $(seq 100); do [ ! -e "$root/hanging" ] || break; sleep 0.1; done
+[ ! -e "$root/removing" ] || unlink "$root/removing"
+kill -INT -- "-$runner"
+for _ in $(seq 100); do [ ! -e "$root/removing" ] || break; sleep 0.1; done
+kill -INT -- "-$runner"
+rc=0
+wait "$runner" || rc=$?
+assert "Ctrl-C twice ends the build with an error" test "$rc" != 0
+clean "after Ctrl-C twice"
+unlink "$root/bin/rm"
+
 # The checkout.
 echo x >"$tree/new.txt"
 play -- --channel internal
@@ -330,6 +356,7 @@ for place in Documents Desktop "Library/Mobile Documents/x"; do
 done
 git init -q "$root/home/othergit"
 refused "a folder in another git repository" "lies in a git repository" "$root/home/othergit/Release"
+refused "a folder that is a git repository itself" "lies in a git repository" "$root/home/othergit"
 ln -s "$folder" "$root/home/link"
 refused "a symbolic link" "is a symbolic link" "$root/home/link"
 chmod 750 "$folder"
@@ -368,6 +395,14 @@ if [ -e "$root/bin/uname" ]; then
 fi
 
 assert "the stand-ins did write down arguments and environments" grep -Fq "FROM_SETUP=1" "$root/seen"
-assert "no program was told an ID or the password" bash -c '! grep -Fq -e "$2" -e "$(cat "$1/password")" "$1/seen"' _ "$root" "$pub"
-assert "the repository holds none of them" bash -c '! grep -rFq -e "$2" -e "$(cat "$1/password")" "$1/tree" "$1/origin.git"' _ "$root" "$pub"
+absent() { # FILE...: grep looked and found neither (1); 2 would be a grep that could not look
+  local found=0
+  grep -rFq -e "$pub" -e "$password" "$@" || found=$?
+  [ "$found" = 1 ]
+}
+assert "no program was told an ID or the password" absent "$root/seen"
+assert "the checkout holds none of them" absent "$tree"
+for repository in "$tree" "$root/origin.git"; do git -C "$repository" cat-file --batch-all-objects --batch; done >"$root/objects"
+assert "nor does a commit, here or at origin" absent "$root/objects"
+assert "and the commits were really read" grep -aFq "gl_compatibility" "$root/objects"
 finish

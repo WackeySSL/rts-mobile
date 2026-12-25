@@ -116,7 +116,7 @@ try:
         cfg_text = handle.read()
 except OSError:
     cfg_text = None
-    problems.append(f"no {cfg_path}: AdIds would use Google's test units (write-ad-ids.sh did not run)")
+    problems.append(f"no {cfg_path}: AdIds would use Google's test units (the release build writes it: scripts/release/build-play.sh)")
 if cfg_text is not None:
     # Godot's ConfigFile reads `[units]` (case-sensitive) and `key="value"` lines; AdIds reads three
     # keys from it. A line that is not a comment, a section or a quoted pair is refused, as is a
