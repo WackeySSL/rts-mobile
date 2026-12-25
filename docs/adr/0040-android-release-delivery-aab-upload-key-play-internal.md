@@ -34,7 +34,8 @@ and the "In short" text above; §1, §2, §4, Play App Signing and §6's formula
 - **The ad units:** the preset did not pack `ad_ids.cfg`, so a release would have shown Google's
   test ads without a word. It does now, and `check-aab.sh --channel` compares the App ID and the
   units with the private folder's: an internal bundle may hold only Google's units, a release
-  bundle must hold exactly the real ones, and no value is printed.
+  bundle must hold exactly the real ones, and no value is printed. This is what §4 calls
+  `--real-ad-ids`.
 - **versionCode** counts the commits, so a move of the repository must keep its whole history. The
   script also refuses a code that is not above every code in the folder's `builds.tsv`.
 - **Gates:** a release build needs `check-ad-release.sh` and `check-music-licence.sh` to clear it.

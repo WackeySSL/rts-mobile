@@ -170,6 +170,10 @@ check "Google's test unit is named" 1 "that is one of Google's test IDs"
 setup -- "$banner" "$interstitial" "$rewarded"
 check "the units come later" 0 "is ready"
 assert "and are stored then" cmp -s "$root/want" "$folder/ad_ids.cfg"
+mv "$folder/app_id" "$root/aside"
+setup -- "ca-app-pub-$other_pub~5555555555"
+check "a new App ID of another account than the kept units is refused" 1 "belong to another AdMob account"
+cp "$root/aside" "$folder/app_id"
 unlink "$root/item"
 setup --
 check "a key without its Keychain item is named" 1 "its password is not in the Keychain"
@@ -196,6 +200,10 @@ fresh
 mkdir "$folder" && chmod 755 "$folder"
 setup -- "$password"
 check "an open folder is refused" 3 "has the rights drwxr-xr-x"
+fresh
+mkdir -p "$folder/work" && echo thesis >"$folder/work/thesis.txt"
+setup -- "$password"
+check "a folder with files of somebody's own is refused" 3 "holds other files already (work)"
 fresh
 folder="$root/tree/private"
 setup -- "$password"

@@ -44,6 +44,11 @@ problem="$(place_problem "$RELEASE_DIR" "$ROOT")"
 [ -e "$RELEASE_DIR" ] || mkdir "$RELEASE_DIR"
 problem="$(private_problem "$RELEASE_DIR" drwx------)"
 [ -z "$problem" ] || die 3 "the folder $RELEASE_DIR $problem"
+# build-play.sh empties work/ and tmp/ in this folder, so a new one may not hold anything of somebody's own.
+if [ ! -e "$RELEASE_DIR/upload-key.p12" ]; then
+  other="$(find "$RELEASE_DIR" -mindepth 1 -maxdepth 1 ! -name builds ! -name .DS_Store | head -n 1)"
+  [ -z "$other" ] || die 3 "the folder $RELEASE_DIR holds other files already ($(basename "$other")); name a new folder in TREADLINE_RELEASE_DIR"
+fi
 mkdir -p "$RELEASE_DIR/builds"
 
 answer=""
@@ -130,6 +135,9 @@ else
   printf '%s\n' "$answer" >"$RELEASE_DIR/app_id"
 fi
 if [ -e "$RELEASE_DIR/ad_ids.cfg" ]; then
+  while IFS= read -r unit; do
+    [ "${unit%%/*}" = "ca-app-pub-$publisher" ] || die 1 "the ad units in ad_ids.cfg belong to another AdMob account than the App ID; delete the wrong file and run the script again"
+  done < <(grep -o 'ca-app-pub-[0-9]*/[0-9]*' "$RELEASE_DIR/ad_ids.cfg" || true)
   echo "The ad units are there already and are kept."
 else
   units="[units]"$'\n'
